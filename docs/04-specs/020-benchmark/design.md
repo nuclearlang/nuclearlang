@@ -1,8 +1,8 @@
 ---
 status: approved
 owner: Julian Molina
-updated: 2026-12-01
-related: [requirements.md, apps.md, tasks.md, token-trace/README.md]
+updated: 2026-11-20
+related: [requirements.md, apps.md, tasks.md]
 ---
 # Spec 020: The benchmark — Design
 
@@ -84,7 +84,3 @@ Every failed Nuclear run is classified by cause (a missing word of a dialect, a 
 compiler error that did not say how to fix it), and each cause becomes a roadmap item of the project at fault, so
 the next round measures the improvement — the same loop as the local developer's evaluation
 (`nuclear-agents/nuclear_developer/eval`), at the scale of whole applications.
-
-Where a run's tokens go, step by step, is read from the same events as in the first trace
-([token-trace/README.md](token-trace/README.md)): the cost of each step, what each result carries into the later
-steps, and the reason of each step.
