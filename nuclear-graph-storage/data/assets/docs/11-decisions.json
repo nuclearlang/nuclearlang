@@ -9458,7 +9458,11 @@
     "Every failed Nuclear run is classified by cause (a missing word of a dialect, a wrong doc, an MCP tool missing, a",
     "compiler error that did not say how to fix it), and each cause becomes a roadmap item of the project at fault, so",
     "the next round measures the improvement — the same loop as the local developer's evaluation",
-    "(`nuclear-agents/nuclear_developer/eval`), at the scale of whole applications."
+    "(`nuclear-agents/nuclear_developer/eval`), at the scale of whole applications.",
+    "",
+    "Where a run's tokens go, step by step, is read from the same events as in the first trace",
+    "([token-trace/README.md](token-trace/README.md)): the cost of each step, what each result carries into the later",
+    "steps, and the reason of each step."
    ],
    "agents": false,
    "sources": [
@@ -9920,6 +9924,1128 @@
    "agents": false,
    "sources": [
     "docs/04-specs/020-benchmark/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#1-the-words-turn-step-tool-call-context",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — 1. The words: turn, step, tool call, context",
+   "summary": "one tool call.",
+   "body": [
+    "- **Turn**: one message of the user and everything the agent does until it answers. The main run is one turn.",
+    "- **Step**: one call to the model. The agent sends the **whole context**, the model answers with text and usually",
+    "  one tool call. 74 steps = 74 calls billed.",
+    "- **Tool call**: what the model asks for in a step (`nuclear_doc`, `shell`, `write`...). Its result is appended to",
+    "  the context, so **every later step reads it again**.",
+    "- **Base**: what every step carries before any work: OpenCode's system prompt, its tool definitions, the user's",
+    "  global plugins and skills, the MCP servers' entry, the prompt.",
+    "",
+    "```mermaid",
+    "sequenceDiagram",
+    "    participant U as User",
+    "    participant OC as OpenCode",
+    "    participant M as Model (beam-free)",
+    "    participant X as execute (code mode)",
+    "    participant N as nuclear MCP",
+    "    U->>OC: prompt (≈20 tokens)",
+    "    loop 74 steps",
+    "        OC->>M: the whole context: base 11 300 + history (grows to 42 583)",
+    "        M-->>OC: reasoning + text + one tool call (≈157 tokens on average)",
+    "        OC->>X: the tool call (JavaScript)",
+    "        X->>N: tools.nuclear.TOOL(args)",
+    "        N-->>X: result text",
+    "        X-->>OC: result appended to the history (re-read by every later step)",
+    "    end",
+    "    OC-->>U: final answer",
+    "```"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#2-the-formula-where-2-077-060-comes-from",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — 2. The formula: where 2 077 060 comes from",
+   "summary": "A step costs the context it reads plus what it writes.",
+   "body": [
+    "A step costs the context it reads plus what it writes. Over the run, that splits exactly (to the token) into three",
+    "parts:",
+    "",
+    "```",
+    "total = base × steps          +  Σ (tokens a step adds × steps after it)  +  Σ output and reasoning",
+    "      = 11 300 × 74           +  1 229 221                                +  11 639",
+    "      = 836 200 (40.3 %)      +  carried (59.2 %)                         +  generated (0.56 %)",
+    "      = 2 077 060",
+    "```",
+    "",
+    "```mermaid",
+    "pie showData",
+    "    title Main run: 2 077 060 tokens",
+    "    \"Base re-sent on each of the 74 steps\" : 836200",
+    "    \"Tool results and history re-read (carried)\" : 1229221",
+    "    \"Written by the model\" : 11639",
+    "```",
+    "",
+    "Two consequences drive everything else:",
+    "",
+    "1. **The number of steps is the multiplier.** Total ≈ steps × average context (74 × 27 911 = 2.07 M). One avoided",
+    "   step saves the whole context of that moment (11 k at the start, 43 k at the end).",
+    "2. **A result read early costs the most.** `nuclear_start` returned ≈ 2 000 tokens at step 2; 72 steps re-read",
+    "   them: 144 936 tokens. The same text at step 70 would have cost 8 000.",
+    "",
+    "The model's own writing is irrelevant (0.56 %): the tokens go to **re-reading**."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#2-the-formula-where-2-077-060-comes-from-the-base-11-300-tokens-per-step",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — The base, 11 300 tokens per step",
+   "summary": "Measured with `Reply only: hi` and a private OpenCode server (`--standalone`), turning parts off one at a time: OpenCode 2 calls MCP tools through one `execute` tool that runs JavaScript (`tools.nuclear.workspace_show(...)`): the 120 tool schemas of the server are not in the base.",
+   "body": [
+    "Measured with `Reply only: hi` and a private OpenCode server (`--standalone`), turning parts off one at a time:",
+    "",
+    "| Part of the base | Tokens per step | × 74 steps | Whose |",
+    "|---|--:|--:|---|",
+    "| OpenCode's system prompt and built-in tools | 8 756 | 647 944 | OpenCode |",
+    "| The user's global plugins, skills, commands (caveman, rtk, ponytail) and the caveman MCP | 2 034 | 150 516 | this machine's configuration |",
+    "| The `nuclear` MCP server (code mode lists it by name only) | 493 | 36 482 | Nuclear |",
+    "| The prompt and the session | ≈ 17 | ≈ 1 258 | the user |",
+    "| **Total** | **11 300** | **836 200** | |",
+    "",
+    "OpenCode 2 calls MCP tools through one `execute` tool that runs JavaScript (`tools.nuclear.workspace_show(...)`):",
+    "the 120 tool schemas of the server are **not** in the base. The price is paid later: the agent must `search` the",
+    "catalog to learn a tool's signature (finding F3)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#3-the-flow-of-the-main-run-stage-by-stage-the-cost-of-each-step",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — The cost of each step",
+   "summary": "Each bar is one call to the model: it rises because the context only grows.",
+   "body": [
+    "Each bar is one call to the model: it rises because the context only grows.",
+    "",
+    "```mermaid",
+    "xychart-beta",
+    "    title \"Main run: tokens of each of the 74 steps\"",
+    "    x-axis \"step\" 1 --> 74",
+    "    y-axis \"tokens\" 0 --> 45000",
+    "    bar [11403,13041,15181,16186,16499,16878,17043,17278,17430,17663,17838,18077,18309,18585,20244,21018,21257,21442,21938,22054,22556,22843,24311,24427,24807,25401,25563,25700,25980,26130,26347,26501,26617,26958,27698,28241,28759,29046,29158,29243,29439,29733,30439,30746,31026,31749,31909,32258,32383,32520,33076,33643,33846,34039,34404,34648,34840,35137,35261,35358,35607,35770,35893,36270,36410,36521,36678,37082,37319,37433,42154,42362,42558,42899]",
+    "```"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#3-the-flow-of-the-main-run-stage-by-stage.0e27d3",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — 3. The flow of the main run, stage by stage",
+   "summary": "The backend, made by one generator from the API's real answer, cost 5 % of the run.",
+   "body": [
+    "| Stage | Steps | Tokens | % | Context at start → end |",
+    "|---|--:|--:|--:|---|",
+    "| S1 Start | 3 | 39 625 | 1.9 | 11 300 → 15 003 |",
+    "| S2 Ask the folder | 1 | 16 186 | 0.8 | 15 840 |",
+    "| S3 Workspace + 3 apps | 8 | 138 706 | 6.7 | 16 240 → 17 980 |",
+    "| S4 Backend resource | 5 | 99 413 | 4.8 | 18 203 → 21 198 |",
+    "| S5 Contracts + config | 16 | 392 617 | 18.9 | 21 271 → 26 543 |",
+    "| S6 Web screens | 16 | 478 785 | **23.1** | 26 683 → 32 329 |",
+    "| S7 Mobile screens | 10 | 341 414 | 16.4 | 32 397 → 35 207 |",
+    "| S8 Install + tests | 11 | 400 341 | 19.3 | 35 275 → 37 361 |",
+    "| S9 Run the backend | 3 | 127 074 | 6.1 | 41 556 → 42 508 |",
+    "| S10 Answer | 1 | 42 899 | 2.1 | 42 583 |",
+    "| **Total** | **74** | **2 077 060** | 100 | |",
+    "",
+    "The backend, made by one generator from the API's real answer, cost 5 % of the run. The screens of web and mobile,",
+    "which no generator writes, cost 40 %."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#3-the-flow-of-the-main-run-stage-by-stage.2ffcdd",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — 3. The flow of the main run, stage by stage",
+   "summary": "flowchart TD P[\"Prompt ≈20 tokens\"] --> S1 S1[\"S1 Start<br/>search, nuclear_start, graph_strategy<br/>3 steps · 39 625\"] --> S2 S2[\"S2 Ask the folder<br/>question fails: no terminal<br/>1 step · 16 186\"] --> S3 S3[\"S3 Workspace + 3 apps<br/>each one preview + confirm<br/>8 steps · 138 706\"] --> S4…",
+   "body": [
+    "```mermaid",
+    "flowchart TD",
+    "    P[\"Prompt ≈20 tokens\"] --> S1",
+    "    S1[\"S1 Start<br/>search, nuclear_start, graph_strategy<br/>3 steps · 39 625\"] --> S2",
+    "    S2[\"S2 Ask the folder<br/>question fails: no terminal<br/>1 step · 16 186\"] --> S3",
+    "    S3[\"S3 Workspace + 3 apps<br/>each one preview + confirm<br/>8 steps · 138 706\"] --> S4",
+    "    S4[\"S4 Backend resource<br/>api_inspect, generate_resource ×2<br/>5 steps · 99 413\"] --> S5",
+    "    S5[\"S5 Contracts + config<br/>strategy, cat config, docs, 4 edits<br/>16 steps · 392 617\"] --> S6",
+    "    S6[\"S6 Web screens<br/>9 doc reads, generators, 3 writes<br/>16 steps · 478 785\"] --> S7",
+    "    S7[\"S7 Mobile screens<br/>usecase before build fails, 3 writes<br/>10 steps · 341 414\"] --> S8",
+    "    S8[\"S8 Install + tests<br/>test before install fails ×2<br/>11 steps · 400 341\"] --> S9",
+    "    S9[\"S9 Run the backend<br/>3 steps · 127 074\"] --> S10[\"S10 Answer<br/>1 step · 42 899\"]",
+    "    style S6 fill:#f66,color:#fff",
+    "    style S8 fill:#f96",
+    "    style S5 fill:#f96",
+    "    style S7 fill:#fa6",
+    "```"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#4-why-each-step-happened-by-tool",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — By tool",
+   "summary": "By tool",
+   "body": [
+    "| Tool | Steps | Step cost | Its results re-read later |",
+    "|---|--:|--:|--:|",
+    "| `shell` | 16 | 513 044 | 128 918 |",
+    "| `nuclear_project` (build, install, test) | 11 | 367 265 | 61 831 |",
+    "| `nuclear_doc` | 9 | 268 338 | 190 673 |",
+    "| `write` (`.nuc` by hand) | 4 | 134 144 | 20 758 |",
+    "| `generate_usecase` | 4 | 127 666 | 28 284 |",
+    "| `app_add` | 6 | 105 329 | 81 795 |",
+    "| `edit` | 4 | 102 644 | 40 384 |",
+    "| `nuclear_check` | 3 | 88 901 | 6 881 |",
+    "| `graph_strategy` | 3 | 63 581 | 122 595 |",
+    "| `generate_component` | 2 | 62 801 | 7 330 |",
+    "| `search` (OpenCode's catalog of MCP tools) | 3 | 56 335 | **227 635** |",
+    "| `generate_resource` | 2 | 41 262 | 67 323 |",
+    "| `workspace_create` | 2 | 33 377 | 47 657 |",
+    "| `nuclear_start` | 1 | 13 041 | **144 936** |",
+    "| `api_inspect`, `question`, malformed code, final answer | 4 | 99 332 | 52 221 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#4-why-each-step-happened.1fec0f",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — 4. Why each step happened",
+   "summary": "early, so their results are the most re-read: C1 + C8 (8 steps, 7.5 % of the step cost) carry 504 076 tokens into the rest of the run.",
+   "body": [
+    "**Half the tokens (52 %) went to finding the way, not to making the project.** The orientation steps are few but",
+    "early, so their results are the most re-read: C1 + C8 (8 steps, 7.5 % of the step cost) carry 504 076 tokens into",
+    "the rest of the run."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#4-why-each-step-happened.dbce68",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — 4. Why each step happened",
+   "summary": "Each of the 74 steps sorted by its reason.",
+   "body": [
+    "Each of the 74 steps sorted by its reason. \"Step cost\" is a partition (it adds up to the total); \"carried\" is what",
+    "the step's result added to all the later steps (already inside their cost; it measures how much a step makes the",
+    "rest more expensive).",
+    "",
+    "| # | Reason for the step | Steps | Step cost | % | Carried into later steps |",
+    "|---|---|--:|--:|--:|--:|",
+    "| W | **Productive work**: generators, `.nuc` written, check, build, tests, answer | 33 | 995 579 | 47.9 | 232 204 |",
+    "| C7 | Exploring files with the shell (`ls`, `cat`, `find`) | 13 | 391 714 | 18.9 | 127 257 |",
+    "| C6 | Reading docs and examples (`nuclear_doc`, 9 calls) | 9 | 268 338 | 12.9 | 190 673 |",
+    "| C4 | Wrong order, then the retry (test before install ×2, usecase before build, `contracts` refused) | 4 | 131 855 | 6.3 | 16 450 |",
+    "| C1 | Learning tool signatures (`search`, malformed code) | 4 | 78 273 | 3.8 | 236 545 |",
+    "| C8 | Mandatory start (`nuclear_start`, `graph_strategy` ×3) | 4 | 76 622 | 3.7 | 267 531 |",
+    "| C2 | Two-call confirmations (preview, then `confirm`) | 4 | 68 810 | 3.3 | 71 074 |",
+    "| C5 | `dry_run` preview before the real generator | 2 | 49 683 | 2.4 | 59 487 |",
+    "| C3 | Asking the user without a terminal (`question` fails) | 1 | 16 186 | 0.8 | 28 000 |",
+    "| | **Total** | **74** | **2 077 060** | 100 | |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#5-the-four-runs-side-by-side",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project — 5. The four runs side by side",
+   "summary": "9-step loop (323 290 tokens) and a usecase into 8 more (306 715).",
+   "body": [
+    "| Run | Request | Steps | Tool calls (failed) | Total tokens | Base × steps | Carried | Generated | From cache | Last context | Wall |",
+    "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|",
+    "| **main** | web + mobile + backend over the Rick and Morty API | 74 | 75 (6) | **2 077 060** | 836 200 | 1 229 221 | 11 639 | 66 % | 42 583 | 724 s |",
+    "| exp1 | backend: todo list in SQLite | 42 | 41 (4) | 1 032 226 | 476 994 | 547 245 | 7 987 | 62 % | 35 949 | 264 s |",
+    "| exp2 | the same prompt as exp1 | 61 | 60 (3) | 2 055 012 | 692 777 | 1 351 682 | 10 553 | 68 % | 49 171 | 748 s |",
+    "| exp3 | web: characters list + detail | 56 | 57 (3) | 1 721 454 | 636 384 | 1 076 051 | 9 019 | 76 % | 44 749 | 313 s |",
+    "",
+    "- **The same prompt cost 1.03 M once and 2.06 M the next time** (exp1, exp2): one lost file sent exp2 into a",
+    "  9-step loop (323 290 tokens) and a usecase into 8 more (306 715). Variance comes from loops, not from the task.",
+    "- **A two-screen web app (exp3) cost 1.7 times the todo backend of exp1**: 21 consecutive steps (12-32) of reading",
+    "  the brief, docs and examples, with two `api_inspect` (589 990 tokens, 34 % of the run), before it wrote one",
+    "  `.nuc` file and edited another.",
+    "- In every run the model wrote less than 0.6 % of the tokens; the base was 34-46 %.",
+    "",
+    "The causes, ranked by the tokens they cost, and the project each fix belongs to: [findings.md](findings.md)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/README.md#token-trace-where-the-tokens-go-when-an-agent-makes-a-nuclear-project",
+   "type": "readme",
+   "title": "Token trace: where the tokens go when an agent makes a Nuclear project",
+   "summary": "A measurement, not a rule: which steps of an agent's work on a Nuclear project consume tokens, how many, and why.",
+   "body": [
+    "A measurement, not a rule: which steps of an agent's work on a Nuclear project consume tokens, how many, and why.",
+    "Four real runs with OpenCode (free model `opencode-go/beam-free`, the installed `nuclear` MCP server). The main one",
+    "is the user's own prompt, sent as is:",
+    "",
+    "> `has un proyecto en nuclear lang web, mobile y de backend que llame el api de rick and morty`",
+    "",
+    "| What | Main run |",
+    "|---|---|",
+    "| The prompt itself | **≈ 20 tokens** |",
+    "| What the prompt cost in total | **2 077 060 tokens** |",
+    "| Turns (messages of the user) | 1 |",
+    "| Steps (calls to the model, \"round trips\") | **74** |",
+    "| Tool calls | 75 (6 failed) |",
+    "| Read by the model (input) | 2 065 421, of them 1 362 432 from cache (66 %) and 702 989 uncached |",
+    "| Written by the model (output + reasoning) | 11 639 (5 596 + 6 043): **0.56 %** of the total |",
+    "| Context at the first and at the last step | 11 300 → 42 583 |",
+    "| Wall time | 724 s |",
+    "| Result | 3 apps (backend `fastapi`, web `react`, mobile `flutter`), `nuclear check` clean on all three; backend 1 test, mobile 9 tests pass, web builds (no tests) |",
+    "",
+    "Every step's row is in [steps.md](steps.md), the causes and the fixes in [findings.md](findings.md), how it was",
+    "measured and how to repeat it in [method.md](method.md)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#f1-orientation-is-read-early-so-it-is-re-read-by-every-step",
+   "type": "spec",
+   "title": "Token trace: the findings — F1. Orientation is read early, so it is re-read by every step",
+   "summary": "`nuclear_start` returns ≈ 2 000 tokens (8 089 characters), `nuclear_brief` ≈ 3 200-3 500. Both are read in the first steps, so every byte of them is paid 40-70 times.",
+   "body": [
+    "| Run | `nuclear_start` carried | `search` carried | `nuclear_brief` carried | `graph_strategy` carried | Orientation total | % of the run |",
+    "|---|--:|--:|--:|--:|--:|--:|",
+    "| main | 144 936 | 227 635 | — | 122 595 | 495 166 | 23.8 |",
+    "| exp1 | 87 330 | 134 446 | — | 62 120 | 283 896 | 27.5 |",
+    "| exp2 | 121 304 | 250 688 | 180 012 | 52 595 | 604 599 | 29.4 |",
+    "| exp3 | 115 335 | 151 323 | 165 792 | — | 432 450 | 25.1 |",
+    "",
+    "`nuclear_start` returns ≈ 2 000 tokens (8 089 characters), `nuclear_brief` ≈ 3 200-3 500. Both are read in the",
+    "first steps, so every byte of them is paid 40-70 times. A quarter of every run is the orientation text being",
+    "re-read, not the orientation itself.",
+    "",
+    "**Fix** (`tools/mcp`): a `nuclear_start` that is short and points (the rules and the cycle in a few hundred tokens,",
+    "the rest on demand); measure each answer of the server in tokens and give it a budget."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#f2-the-agent-does-not-know-the-tools-signatures-opencode-code-mode",
+   "type": "spec",
+   "title": "Token trace: the findings — F2. The agent does not know the tools' signatures (OpenCode code mode)",
+   "summary": "OpenCode 2 shows MCP servers by name only.",
+   "body": [
+    "OpenCode 2 shows MCP servers by name only. Before calling a tool the agent either guesses its arguments or runs",
+    "`search`, which returns 1 100-1 700 tokens of signatures, often of unrelated tools (a search for `nuclear_run`",
+    "returned `runs`, `checks`... ). Measured:",
+    "",
+    "- exp1: `workspace_show({folder})` and `graph_strategy({text})` failed (`Invalid arguments`), each followed by a",
+    "  `search`: 4 `search` calls, 134 446 carried.",
+    "- main: 3 `search` calls (227 635 carried, the most expensive results of the run), plus one step of shell commands",
+    "  written inside `execute` (`SyntaxError`).",
+    "",
+    "The arguments that name the same thing differ between tools, so a guess from one tool is wrong for the next:",
+    "`workspace_create(path)`, `workspace_show(workspace)`, `app_add(workspace)`, `nuclear_check(path)`,",
+    "`nuclear_project(project)`, `graph_strategy(request)`.",
+    "",
+    "**Fix** (`tools/mcp`): `nuclear_start` lists the exact signatures of the tools of the work cycle (a dozen lines);",
+    "one name for one thing across all tools (a folder is always the same argument name)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#f3-graph-strategy-matches-a-word-before-the-meaning",
+   "type": "spec",
+   "title": "Token trace: the findings — F3. `graph_strategy` matches a word before the meaning",
+   "summary": "Each wrong plan costs one or two more `graph_strategy` calls and the plan's text carried to the end (main: 3 calls, 122 595 carried; exp1: 4 calls, 62 120).",
+   "body": [
+    "| Run | Request sent | Strategy answered | What the request was |",
+    "|---|---|---|---|",
+    "| exp1, exp2 | \"...a backend REST API for a todo list ... stored in SQLite\" | `strategy:configuration` (\"it writes SQLite\") | a project with one resource |",
+    "| main | \"has un proyecto ... web, mobile y de backend que llame el api de rick and morty\" | `strategy:resource-api` (\"it says api\") | a whole system (its own second choice: `strategy:system`) |",
+    "",
+    "Each wrong plan costs one or two more `graph_strategy` calls and the plan's text carried to the end",
+    "(main: 3 calls, 122 595 carried; exp1: 4 calls, 62 120).",
+    "",
+    "**Fix** (`nuclear-graph-storage`, the strategy classifier): a request that names several platforms or a project is",
+    "`strategy:system` before any keyword; a database's name inside a project request does not make it configuration."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#f4-screens-are-written-by-hand-after-many-doc-reads",
+   "type": "spec",
+   "title": "Token trace: the findings — F4. Screens are written by hand, after many doc reads",
+   "summary": "No generator writes the screens of a resource read from a backend's contract, so the agent learns them from the examples, one section per call: 190 673 carried; then 3 `write` for web and 3 for mobile.",
+   "body": [
+    "No generator writes the screens of a resource read from a backend's contract, so the agent learns them from the",
+    "examples, one section per call:",
+    "",
+    "- main: 9 `nuclear_doc` calls (`example/characters` section by section, `example/tasks_app`): 268 338 step cost,",
+    "  190 673 carried; then 3 `write` for web and 3 for mobile. Stages S6 + S7 (web and mobile screens) = 39.5 % of",
+    "  the run.",
+    "- exp3: 21 consecutive steps of brief, docs and examples (15 `nuclear_doc`): 589 990 tokens, 34 % of the run.",
+    "",
+    "**Fix** (`tools/code_generator`): the list and detail screens of a contract's resource, for web and mobile, as one",
+    "generator call (what `generate_resource` already does for a backend); `nuclear_doc` able to return one example's",
+    "whole slice (the screen, its manager, its state) in one call."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#f5-order-traps-the-tool-said-error-not-do-this-first",
+   "type": "spec",
+   "title": "Token trace: the findings — F5. Order traps: the tool said \"error\", not \"do this first\"",
+   "summary": "C4 of README §4: 4 steps, 131 855 tokens; each failure also adds its follow-up steps.",
+   "body": [
+    "| Run, step | Call | Answer | Then |",
+    "|---|---|---|---|",
+    "| main 60 | `nuclear_project test` (backend) | `.venv/bin/python: No such file` | install, then test by hand: 3 more steps |",
+    "| main 66 | `nuclear_project test` (web) | `vitest: command not found` | install, test again: 2 more steps |",
+    "| main 53 | `generate_usecase` (mobile) | `CharactersRepository is not declared` | build (writes the contract), retry |",
+    "| main 30 | `nuclear_project contracts update` | `'contracts' is not allowed here` | `search`, then build |",
+    "",
+    "C4 of README §4: 4 steps, 131 855 tokens; each failure also adds its follow-up steps.",
+    "",
+    "**Fix** (`tools/cli` and `tools/mcp`): `nuclear test` on a project never installed installs it, or answers the one",
+    "command to run; a generator that needs the contract says \"run `nuclear build` first\"; the strategy",
+    "`client-of-backend` names the call that writes the contract through the MCP."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#f6-nuclear-install-means-two-different-things",
+   "type": "spec",
+   "title": "Token trace: the findings — F6. `nuclear install` means two different things",
+   "summary": "Backend and web: install the dependencies.",
+   "body": [
+    "Backend and web: install the dependencies. Mobile (main, step 69): `flutter install`, \"Installing mobile to",
+    "Linux... Uninstalling old version\": it installs the app on a device. An agent that learns `install` on one platform",
+    "does something else on the next. This is a parity question of root rule 16, not only a token cost.",
+    "",
+    "**To decide** (`tools/cli`, the platforms): one meaning of `install` on every platform."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#f7-reading-the-generated-files-back-with-the-shell",
+   "type": "spec",
+   "title": "Token trace: the findings — F7. Reading the generated files back with the shell",
+   "summary": "main: 13 shell steps of `ls`, `cat`, `find` over the project (391 714 tokens, 18.9 %); exp2: 23 shell steps (860 335, 42 % of that run).",
+   "body": [
+    "main: 13 shell steps of `ls`, `cat`, `find` over the project (391 714 tokens, 18.9 %); exp2: 23 shell steps",
+    "(860 335, 42 % of that run). The agent checks what the generators wrote because their answer lists file names, not",
+    "what to do next.",
+    "",
+    "**Fix** (`tools/mcp`, generators): a generator's answer ends with what is left to write and where (the screen to",
+    "fill, the test to add), so reading the files is not the only way to know."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#f8-two-calls-for-each-confirmed-change",
+   "type": "spec",
+   "title": "Token trace: the findings — F8. Two calls for each confirmed change",
+   "summary": "`workspace_create` and `app_add` answer a preview and a `confirm` code; the change happens on the second call.",
+   "body": [
+    "`workspace_create` and `app_add` answer a preview and a `confirm` code; the change happens on the second call.",
+    "main: 4 previews (workspace + 3 apps), 68 810 step cost. This is the consent the user asked for (the MCP's rule:",
+    "\"every change of a workspace is asked to the user first\"); it is listed so its price is known, not to remove it.",
+    "",
+    "**Option** (`tools/mcp`): one preview for a workspace and all its apps, one confirmation."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#f9-not-nuclear-s-but-measured",
+   "type": "spec",
+   "title": "Token trace: the findings — F9. Not Nuclear's, but measured",
+   "summary": "F9. Not Nuclear's, but measured",
+   "body": [
+    "| Cost | Tokens (main) | Whose |",
+    "|---|--:|---|",
+    "| OpenCode's own prompt and tools, on each step | 647 944 | OpenCode |",
+    "| The machine's global plugins (caveman, rtk, ponytail), on each step | 150 516 | this configuration; a fresh machine does not pay it |",
+    "| `question` without a terminal (`opencode run` cannot ask) | 16 186 + 28 000 carried | OpenCode headless |",
+    "| Steps cached only to 1 920 tokens (21 of 74) | most of the 702 989 uncached | the provider of the free model |",
+    "| exp2: a file written to the literal path `/tmp/.../`, 9 steps looking for it | 323 290 | the model, provoked by the 100-character scratch path of this test |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#the-loop-that-wastes-tokens",
+   "type": "spec",
+   "title": "Token trace: the findings — The loop that wastes tokens",
+   "summary": "flowchart LR A[\"Agent needs to act\"] --> K{\"Knows the exact<br/>tool, arguments<br/>and order?\"} K -- yes --> G[\"One generator call<br/>(the cheap path)\"] K -- no --> D[\"Discover:<br/>search · nuclear_doc ·<br/>graph_strategy · cat\"] D --> T[\"Try\"] T -- error --> D T -- ok --> V[\"Verify by…",
+   "body": [
+    "```mermaid",
+    "flowchart LR",
+    "    A[\"Agent needs to act\"] --> K{\"Knows the exact<br/>tool, arguments<br/>and order?\"}",
+    "    K -- yes --> G[\"One generator call<br/>(the cheap path)\"]",
+    "    K -- no --> D[\"Discover:<br/>search · nuclear_doc ·<br/>graph_strategy · cat\"]",
+    "    D --> T[\"Try\"]",
+    "    T -- error --> D",
+    "    T -- ok --> V[\"Verify by reading<br/>the files (shell)\"]",
+    "    V --> A",
+    "    G --> A",
+    "    D -. \"every result is re-read<br/>by every later step\" .-> C((\"context<br/>grows\"))",
+    "    V -.-> C",
+    "    C -. \"each step costs<br/>the whole context\" .-> A",
+    "```",
+    "",
+    "The cheap path exists: the backend of the main run came from one `generate_resource` call fed by `api_inspect`",
+    "(stage S4: 5 steps, 4.8 % of the run). Everything around it is the agent finding its way."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#token-trace-the-findings",
+   "type": "spec",
+   "title": "Token trace: the findings",
+   "summary": "What made the four runs of README.md expensive, ranked by the tokens measured, with the project where each fix belongs.",
+   "body": [
+    "What made the four runs of [README.md](README.md) expensive, ranked by the tokens measured, with the project where",
+    "each fix belongs. Every number comes from the runs (step cost and carried tokens, defined in README §2). \"Carried\"",
+    "is what a result adds to all the later steps."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/findings.md#what-to-do-first",
+   "type": "spec",
+   "title": "Token trace: the findings — What to do first",
+   "summary": "Ranked by the tokens the main run would not have spent (step cost of the steps removed plus what they carried): The ranges overlap (a removed step also shortens the context of the later ones); they are orders of magnitude to choose by, to be measured again with the same prompt after each change…",
+   "body": [
+    "Ranked by the tokens the main run would not have spent (step cost of the steps removed plus what they carried):",
+    "",
+    "| # | Change | Project | Steps it removes (main) | Tokens, about |",
+    "|---|---|---|--:|--:|",
+    "| 1 | Screens of a contract's resource as a generator (F4) | `tools/code_generator` | 9 doc reads, 6 writes, part of C7 | 500 000-700 000 |",
+    "| 2 | Signatures in `nuclear_start`, one argument name per thing (F2) | `tools/mcp` | 4 (C1) | 300 000 |",
+    "| 3 | A short `nuclear_start` and a token budget per answer (F1) | `tools/mcp` | 0 (smaller results) | 100 000-140 000 |",
+    "| 4 | \"Do this first\" answers, `test` that installs (F5) | `tools/cli`, `tools/mcp` | 4-7 (C4 and their follow-ups) | 150 000-250 000 |",
+    "| 5 | `strategy:system` for multi-platform requests (F3) | `nuclear-graph-storage` | 2 | 100 000 |",
+    "",
+    "The ranges overlap (a removed step also shortens the context of the later ones); they are orders of magnitude to",
+    "choose by, to be measured again with the same prompt after each change ([method.md](method.md))."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/findings.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/method.md#limits",
+   "type": "spec",
+   "title": "Token trace: how it was measured, and how to repeat it — Limits",
+   "summary": "double: compare changes with several runs of the same prompt, never one against one.",
+   "body": [
+    "- One model, the free one; one run per prompt (two for exp1's). exp1 and exp2 show the same prompt can cost",
+    "  double: compare changes with several runs of the same prompt, never one against one.",
+    "- OpenCode's code mode hides the MCP schemas and makes the agent search them (finding F2). An agent that loads the",
+    "  schemas up front (Claude Code) pays them in the base on every step instead: the split moves, the method holds.",
+    "- The provider's cache decides how much input is cached; Nuclear does not. The totals here count cached tokens",
+    "  as read tokens.",
+    "- The headless run cannot answer questions: the agent chose its own folder and approved its own previews.",
+    "- The benchmark (spec 020) records the same events for every run (design: \"OpenCode with the session export\");",
+    "  this trace is the way to read them."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/method.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/method.md#repeat-it",
+   "type": "spec",
+   "title": "Token trace: how it was measured, and how to repeat it — Repeat it",
+   "summary": "mkdir run && cd run && git init -q opencode run --format json --auto -m opencode-go/beam-free \"<the prompt>\" > run.jsonl The table of steps, from the events (Python, no packages): import json steps, cur = [], None for line in open(\"run.jsonl\"): e = json.loads(line); t, p = e[\"type\"], e.get(\"part\",…",
+   "body": [
+    "```sh",
+    "mkdir run && cd run && git init -q",
+    "opencode run --format json --auto -m opencode-go/beam-free \"<the prompt>\" > run.jsonl",
+    "```",
+    "",
+    "The table of steps, from the events (Python, no packages):",
+    "",
+    "```python",
+    "import json",
+    "steps, cur = [], None",
+    "for line in open(\"run.jsonl\"):",
+    "    e = json.loads(line); t, p = e[\"type\"], e.get(\"part\", {})",
+    "    if t == \"step_start\": cur = {\"tools\": []}",
+    "    elif t == \"tool_use\" and cur is not None:",
+    "        md = (p[\"state\"].get(\"metadata\") or {}).get(\"metadata\") or {}",
+    "        names = [c[\"tool\"] for c in md.get(\"toolCalls\", [])] or [p[\"tool\"]]",
+    "        cur[\"tools\"].append((names, len(str(p[\"state\"].get(\"output\", \"\")))))",
+    "    elif t == \"step_finish\" and cur is not None:",
+    "        k = p[\"tokens\"]; cur[\"ctx\"] = k[\"input\"] + k[\"cache\"][\"read\"] + k[\"cache\"][\"write\"]",
+    "        cur[\"gen\"] = k[\"output\"] + k.get(\"reasoning\", 0); steps.append(cur); cur = None",
+    "n = len(steps)",
+    "for i, s in enumerate(steps):",
+    "    added = steps[i + 1][\"ctx\"] - s[\"ctx\"] if i + 1 < n else 0",
+    "    print(i + 1, s[\"tools\"], s[\"ctx\"] + s[\"gen\"], \"carried\", max(0, added) * (n - 1 - i))",
+    "print(\"total\", sum(s[\"ctx\"] + s[\"gen\"] for s in steps))",
+    "```",
+    "",
+    "A second turn of the same session (`opencode run -s <session id> \"...\"`) prints its own events: each turn is",
+    "measured the same way and the turns are added."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/method.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/method.md#set-up-2026-12-01",
+   "type": "spec",
+   "title": "Token trace: how it was measured, and how to repeat it — Set-up (2026-12-01)",
+   "summary": "Prompts, sent once each with no follow-up: list tasks, mark a task done, delete a task, stored in SQLite.",
+   "body": [
+    "| Piece | Value |",
+    "|---|---|",
+    "| Agent | OpenCode 2.4.1, `opencode run --format json --auto`, headless |",
+    "| Model | `opencode-go/beam-free` (free); the cheap fallback `opencode-go/qwen3.8-max` was not needed |",
+    "| Nuclear | the installed `nuclear` command and `nuclear-mcp`, from the user's OpenCode configuration |",
+    "| Folder | an empty folder with `git init` for each run; the main run chose its own, `/tmp/opencode/rick-morty` |",
+    "| Runs | one per prompt (main, exp1, exp3); exp2 repeats exp1's prompt to see the variance |",
+    "",
+    "Prompts, sent once each with no follow-up:",
+    "",
+    "- **main**: `has un proyecto en nuclear lang web, mobile y de backend que llame el api de rick and morty`",
+    "- **exp1, exp2**: \"Using NuclearLang, create in this empty folder a backend REST API for a todo list: create a task,",
+    "  list tasks, mark a task done, delete a task, stored in SQLite. I approve in advance creating the workspace and the",
+    "  app in this folder; do not ask me, just proceed. Build it and run its tests until they pass, then tell me how to",
+    "  run it.\"",
+    "- **exp3**: the same frame for \"a web app that lists the characters of the public Rick and Morty API with a detail",
+    "  screen for one character\"."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/method.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/method.md#the-attribution",
+   "type": "spec",
+   "title": "Token trace: how it was measured, and how to repeat it — The attribution",
+   "summary": "For step *i* of *n*: `ctx[i] = input + cache.read + cache.write`, `gen[i] = output + reasoning`.",
+   "body": [
+    "For step *i* of *n*: `ctx[i] = input + cache.read + cache.write`, `gen[i] = output + reasoning`.",
+    "",
+    "- **Step cost** = `ctx[i] + gen[i]`. The sum over the steps is the run's total.",
+    "- **Added by step i** = `ctx[i+1] − ctx[i]`: its tool call and result and its text, as the provider counted them",
+    "  (exact, no estimate from characters).",
+    "- **Carried by step i** = `added[i] × (n − 1 − i)`: what that addition costs in all the later steps.",
+    "- Identity checked on all four runs, to the token: `Σ step cost = ctx[1] × n + Σ carried + Σ gen`.",
+    "",
+    "The phase of a step is the phase of the tool it called (`nuclear_project` by its command: build and check, or",
+    "install, test and run). The reasons C1-C8 and W of README §4 were assigned by reading each of the 74 calls and",
+    "their answers."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/method.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/method.md#the-base",
+   "type": "spec",
+   "title": "Token trace: how it was measured, and how to repeat it — The base",
+   "summary": "`Reply only: hi`, one step, with `opencode run --standalone` (a private server: the background service ignores configuration given by environment) and `XDG_CONFIG_HOME` pointing to a folder with:",
+   "body": [
+    "`Reply only: hi`, one step, with `opencode run --standalone` (a private server: the background service ignores",
+    "configuration given by environment) and `XDG_CONFIG_HOME` pointing to a folder with:",
+    "",
+    "| Configuration | Context of the step |",
+    "|---|--:|",
+    "| none (OpenCode alone) | 8 756 |",
+    "| only the `nuclear` MCP server | 9 249 |",
+    "| the user's (plugins, skills, commands, caveman and nuclear MCP servers) | 11 283 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/method.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/method.md#what-opencode-records",
+   "type": "spec",
+   "title": "Token trace: how it was measured, and how to repeat it — What OpenCode records",
+   "summary": "`--format json` prints one event per line.",
+   "body": [
+    "`--format json` prints one event per line. Three matter:",
+    "",
+    "```mermaid",
+    "flowchart LR",
+    "    SS[\"step_start\"] --> TU[\"tool_use<br/>part.tool · state.input · state.output<br/>state.metadata.metadata.toolCalls<br/>(the MCP tools called inside execute)\"]",
+    "    TU --> SF[\"step_finish<br/>part.tokens: input · output · reasoning<br/>cache.read · cache.write\"]",
+    "    SF --> SS",
+    "```",
+    "",
+    "- A **step** is the events between `step_start` and `step_finish`; `tokens` is what the provider billed for it.",
+    "- `input` is the uncached part; the context the model read is `input + cache.read + cache.write`.",
+    "- MCP tools run inside OpenCode's `execute` tool (JavaScript): the real tool names are in",
+    "  `state.metadata.metadata.toolCalls[].tool` (for example `nuclear.generate_resource`)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/method.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/steps.md#token-trace-every-step-of-the-main-run.091dea",
+   "type": "spec",
+   "title": "Token trace: every step of the main run",
+   "summary": "Token trace: every step of the main run",
+   "body": [
+    "| 48 | `write` $WS/web/components/characters/presentation/list/character_l<br>`write` $WS/web/components/characters/presentation/list/managers/ch | write_code | 31,946 | 7,104 | 312 | 32,258 | 62 | 26 steps |",
+    "| 49 | `nuclear_check` { path: \"$WS/web\" } | build_check | 32,329 | 29,056 | 54 | 32,383 | 2 | 25 steps |",
+    "| 50 | `nuclear_doc` { topic: \"example/tasks_app\" } | discovery | 32,397 | 31,104 | 123 | 32,520 | 378 | 24 steps |",
+    "| 51 | `nuclear_doc` { topic: \"example/tasks_app\", section: s }); console.log(\"===== \", s, \" =====\"); console.l | discovery | 32,926 | 31,936 | 150 | 33,076 | 462 | 23 steps |",
+    "| 52 | `generate_component` { project: \"$WS/mobile\", component: \"characters\" } | scaffold | 33,525 | 21,248 | 118 | 33,643 | 23 | 22 steps |",
+    "| 53 | ❌ `generate_usecase` { project: \"$WS/mobile\", component: \"characters\", name: \"ListCharacte | scaffold | 33,680 | 17,728 | 166 | 33,846 | 77 | 21 steps |",
+    "| 54 | `nuclear_project` { project: \"$WS/mobile\", command: \"build\", args: [] } | build_check | 33,928 | 32,320 | 111 | 34,039 | 238 | 20 steps |",
+    "| 55 | shell `ls $WS/mobile/contracts/backend 2>/dev/null; echo \"---\"; ls /tmp/open` | shell_other | 34,337 | 32,384 | 67 | 34,404 | 41 | 19 steps |",
+    "| 56 | `generate_usecase` { project: \"$WS/mobile\", component: \"characters\", name: \"ListCharacte | scaffold | 34,481 | 21,952 | 167 | 34,648 | 106 | 18 steps |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/steps.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/steps.md#token-trace-every-step-of-the-main-run.156362",
+   "type": "spec",
+   "title": "Token trace: every step of the main run",
+   "summary": "Totals: 74 steps · context read 2 065 421 (cached 1 362 432, uncached 702 989) · output 5 596 · reasoning 6 043 · 2 077 060.",
+   "body": [
+    "| 66 | ❌ `nuclear_project` { project: \"$WS/web\", command: \"test\", args: [] } | test_run | 36,439 | 36,096 | 82 | 36,521 | 53 | 8 steps |",
+    "| 67 | `nuclear_project` { project: \"$WS/web\", command: \"install\", args: [] } | test_run | 36,607 | 24,512 | 71 | 36,678 | 302 | 7 steps |",
+    "| 68 | `nuclear_project` { project: \"$WS/web\", command: \"test\", args: [] } | test_run | 37,015 | 1,920 | 67 | 37,082 | 87 | 6 steps |",
+    "| 69 | `nuclear_project` { project: \"$WS/mobile\", command: \"install\", args: [] } | test_run | 37,215 | 35,648 | 104 | 37,319 | 28 | 5 steps |",
+    "| 70 | `nuclear_project` { project: \"$WS/mobile\", command: \"test\", args: [] } | test_run | 37,361 | 36,416 | 72 | 37,433 | 1,464 | 4 steps |",
+    "| 71 | shell `find $WS/backend/build -maxdepth 2 -name \"main.py\" -o -name \"app.py\" ` | shell_other | 41,556 | 35,200 | 598 | 42,154 | 34 | 3 steps |",
+    "| 72 | shell `cd $WS/backend/build && .venv/bin/python -m uvicorn app.main:app --po` | shell_other | 42,210 | 37,184 | 152 | 42,362 | 104 | 2 steps |",
+    "| 73 | shell `pkill -f \"uvicorn app.main:app\" 2>/dev/null; true` | shell_other | 42,508 | 36,544 | 50 | 42,558 | 3 | 1 steps |",
+    "| 74 | _final answer (text)_ | answer | 42,583 | 1,920 | 316 | 42,899 | 0 | 0 steps |",
+    "",
+    "Totals: 74 steps · context read 2 065 421 (cached 1 362 432, uncached 702 989) · output 5 596 · reasoning 6 043 · **2 077 060**."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/steps.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/steps.md#token-trace-every-step-of-the-main-run.31d62a",
+   "type": "spec",
+   "title": "Token trace: every step of the main run",
+   "summary": "Token trace: every step of the main run",
+   "body": [
+    "| 39 | `generate_component` { project: \"$WS/web\", component: \"characters\" } | scaffold | 29,083 | 18,432 | 75 | 29,158 | 23 | 35 steps |",
+    "| 40 | shell `cat $WS/web/components/characters/characters_component.nuc` | shell_other | 29,195 | 28,096 | 48 | 29,243 | 33 | 34 steps |",
+    "| 41 | `generate_usecase` { project: \"$WS/web\", component: \"characters\", name: \"ListCharacters\" | scaffold | 29,280 | 26,176 | 159 | 29,439 | 128 | 33 steps |",
+    "| 42 | `generate_usecase` { project: \"$WS/web\", component: \"characters\", name: \"ListCharacters\" | scaffold | 29,554 | 21,760 | 179 | 29,733 | 106 | 32 steps |",
+    "| 43 | `nuclear_doc` { topic: \"example/characters\", section: \"components/characters/presentation/list/character | discovery | 29,839 | 26,624 | 600 | 30,439 | 191 | 31 steps |",
+    "| 44 | `nuclear_doc` { topic: \"example/characters\", section: \"components/characters/presentation/list/managers/ | discovery | 30,620 | 29,184 | 126 | 30,746 | 159 | 30 steps |",
+    "| 45 | `nuclear_doc` { topic: \"example/characters\", section: \"components/characters/characters_component.nuc\" } | discovery | 30,906 | 29,248 | 120 | 31,026 | 98 | 29 steps |",
+    "| 46 | `nuclear_doc` { topic: \"example/characters\", section: \"main.nuc\" } | discovery | 31,125 | 30,592 | 624 | 31,749 | 56 | 28 steps |",
+    "| 47 | `write` $WS/web/components/characters/presentation/list/state_model | write_code | 31,819 | 28,352 | 90 | 31,909 | 32 | 27 steps |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/steps.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/steps.md#token-trace-every-step-of-the-main-run.89e5f9",
+   "type": "spec",
+   "title": "Token trace: every step of the main run",
+   "summary": "Token trace: every step of the main run",
+   "body": [
+    "| 18 | `graph_strategy` { request: \"client of backend mobile web reads backend api\" } | discovery | 21,271 | 1,920 | 171 | 21,442 | 377 | 56 steps |",
+    "| 19 | ❌ `(code only)`  | other | 21,814 | 1,920 | 124 | 21,938 | 26 | 55 steps |",
+    "| 20 | shell `find $WS -name \"project_config.nuc\" -o -name \"config.nuc\" 2>/dev/null` | shell_other | 21,976 | 1,216 | 78 | 22,054 | 238 | 54 steps |",
+    "| 21 | shell `echo \"=== web/config.nuc ===\"; cat $WS/web/config.nuc; echo; echo \"==` | shell_other | 22,469 | 15,808 | 87 | 22,556 | 154 | 53 steps |",
+    "| 22 | `nuclear_doc` { topic: \"contracts\" } | discovery | 22,753 | 16,896 | 90 | 22,843 | 1,242 | 52 steps |",
+    "| 23 | `nuclear_project` { project: \"$WS/backend\", command: \"build\", args: [] } | build_check | 24,147 | 14,976 | 164 | 24,311 | 20 | 51 steps |",
+    "| 24 | shell `ls -la $WS/backend/.nuclear 2>/dev/null; echo \"===\"; find /tmp/openco` | shell_other | 24,352 | 20,032 | 75 | 24,427 | 37 | 50 steps |",
+    "| 25 | shell `echo \"=== mobile/config.nuc ===\"; cat $WS/mobile/config.nuc; echo; ec` | shell_other | 24,519 | 21,184 | 288 | 24,807 | 337 | 49 steps |",
+    "| 26 | `edit` $WS/web/config.nuc | write_code | 25,142 | 22,464 | 259 | 25,401 | 16 | 48 steps |",
+    "| 27 | `edit` $WS/web/config/project_config.nuc | write_code | 25,429 | 24,320 | 134 | 25,563 | 19 | 47 steps |",
+    "| 28 | `edit` $WS/mobile/config.nuc | write_code | 25,593 | 25,408 | 107 | 25,700 | 16 | 46 steps |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/steps.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/steps.md#token-trace-every-step-of-the-main-run.9762ed",
+   "type": "spec",
+   "title": "Token trace: every step of the main run",
+   "summary": "Token trace: every step of the main run",
+   "body": [
+    "| 9 | `app_add` { workspace: \"$WS\", app: \"web\", platform: \"web\", dialect: \"react\" } | scaffold | 17,358 | 7,104 | 72 | 17,430 | 108 | 65 steps |",
+    "| 10 | `app_add` { workspace: \"$WS\", app: \"web\", platform: \"web\", dialect: \"react\", co | scaffold | 17,568 | 1,920 | 95 | 17,663 | 94 | 64 steps |",
+    "| 11 | `app_add` { workspace: \"$WS\", app: \"mobile\", platform: \"mobile\", dialect: \"flut | scaffold | 17,766 | 1,920 | 72 | 17,838 | 111 | 63 steps |",
+    "| 12 | `app_add` { workspace: \"$WS\", app: \"mobile\", platform: \"mobile\", dialect: \"flut | scaffold | 17,980 | 17,152 | 97 | 18,077 | 121 | 62 steps |",
+    "| 13 | `api_inspect` { url: \"https://rickandmortyapi.com/api/character\", project: \"$WS/bac | other | 18,203 | 1,920 | 106 | 18,309 | 106 | 61 steps |",
+    "| 14 | `search` { query: \"generate_resource\", namespace: \"nuclear\" } | discovery | 18,454 | 1,920 | 131 | 18,585 | 1,334 | 60 steps |",
+    "| 15 | `generate_resource` { project: \"$WS/backend\", component: \"backend\", name: \"Character\", fr | scaffold | 20,052 | 16,576 | 192 | 20,244 | 695 | 59 steps |",
+    "| 16 | `generate_resource` { project: \"$WS/backend\", component: \"backend\", name: \"Character\", fr | scaffold | 20,907 | 1,920 | 111 | 21,018 | 209 | 58 steps |",
+    "| 17 | `nuclear_check` { path: \"$WS/backend\" } | build_check | 21,198 | 7,104 | 59 | 21,257 | 2 | 57 steps |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/steps.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/steps.md#token-trace-every-step-of-the-main-run.9cd51a",
+   "type": "spec",
+   "title": "Token trace: every step of the main run",
+   "summary": "Token trace: every step of the main run",
+   "body": [
+    "| 29 | `edit` $WS/mobile/config/project_config.nuc | write_code | 25,728 | 1,216 | 252 | 25,980 | 20 | 45 steps |",
+    "| 30 | ❌ `nuclear_project` { project: \"$WS/web\", command: \"contracts\", args: [\"update\"] } | scaffold | 26,010 | 20,864 | 120 | 26,130 | 37 | 44 steps |",
+    "| 31 | `search` { query: \"contracts\", namespace: \"nuclear\" } | discovery | 26,185 | 22,720 | 162 | 26,347 | 14 | 43 steps |",
+    "| 32 | `nuclear_project` { project: \"$WS/web\", command: \"build\", args: [] } | build_check | 26,380 | 1,920 | 121 | 26,501 | 20 | 42 steps |",
+    "| 33 | shell `find $WS/web -path \"*contracts*\" -name \"*.nuc\" \\| head; echo \"===\"; l` | shell_other | 26,543 | 11,264 | 74 | 26,617 | 56 | 41 steps |",
+    "| 34 | `graph_strategy` { request: \"interface screen list of a resource\" } | discovery | 26,683 | 26,496 | 275 | 26,958 | 530 | 40 steps |",
+    "| 35 | `nuclear_doc` { topic: \"example/characters\" } | discovery | 27,502 | 17,344 | 196 | 27,698 | 402 | 39 steps |",
+    "| 36 | `nuclear_doc` { topic: \"example/characters\", section: \"config.nuc\" } | discovery | 28,112 | 24,128 | 129 | 28,241 | 94 | 38 steps |",
+    "| 37 | shell `ls $WS/web/contracts/backend; echo \"===\"; cat /tmp/opencode/rick-mort` | shell_other | 28,358 | 25,536 | 401 | 28,759 | 129 | 37 steps |",
+    "| 38 | shell `find $WS/web/components -maxdepth 2 -type d; echo \"===\"; ls /tmp/open` | shell_other | 28,910 | 1,920 | 136 | 29,046 | 20 | 36 steps |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/steps.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/steps.md#token-trace-every-step-of-the-main-run.b0f476",
+   "type": "spec",
+   "title": "Token trace: every step of the main run",
+   "summary": "The prompt `has un proyecto en nuclear lang web, mobile y de backend que llame el api de rick and morty`, one turn, 74 steps (calls to the model), OpenCode with `opencode-go/beam-free`.",
+   "body": [
+    "The prompt `has un proyecto en nuclear lang web, mobile y de backend que llame el api de rick and morty`, one turn,",
+    "74 steps (calls to the model), OpenCode with `opencode-go/beam-free`. `$WS` is the workspace the agent chose,",
+    "`/tmp/opencode/rick-morty`.",
+    "",
+    "How to read a row:",
+    "",
+    "- **Context read**: what the model received at that step (base + all the history); billed as input.",
+    "- **of it cached**: the part the provider served from its cache (cheaper, still counted).",
+    "- **Output + reasoning**: what the model wrote at that step.",
+    "- **Step total** = context read + output + reasoning. The 74 step totals add up to 2 077 060.",
+    "- **Tool result**: the size of what the tool answered (characters ÷ 4); it enters the context of every later step.",
+    "- **Re-read by**: how many later steps carry that result.",
+    "- ❌: the call failed (wrong arguments, `exit 1`, refused command, malformed code).",
+    "- **Phase**: `discovery` (start, strategy, docs, signatures), `scaffold` (workspace, apps, generators),",
+    "  `write_code` (`.nuc` by hand), `shell_other` (`ls`, `cat`, `find`, `curl`), `build_check`, `test_run`",
+    "  (install, test, run), `other`."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/steps.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/steps.md#token-trace-every-step-of-the-main-run.b9e22a",
+   "type": "spec",
+   "title": "Token trace: every step of the main run",
+   "summary": "Token trace: every step of the main run",
+   "body": [
+    "| # | What the agent did | Phase | Context read | of it cached | Output + reasoning | Step total | Tool result (≈tokens) | Re-read by |",
+    "|---|---|---|--:|--:|--:|--:|--:|--:|",
+    "| 1 | `search` { query: \"nuclear_start\", namespace: \"nuclear\" } | discovery | 11,300 | 1,920 | 103 | 11,403 | 1,449 | 73 steps |",
+    "| 2 | `nuclear_start` { project: \"\" } | discovery | 12,990 | 1,920 | 51 | 13,041 | 2,002 | 72 steps |",
+    "| 3 | `graph_strategy` { request: \"has un proyecto en nuclear lang web, mobile y de backend que llame el api de r | discovery | 15,003 | 1,920 | 178 | 15,181 | 654 | 71 steps |",
+    "| 4 | ❌ `question`  | other | 15,840 | 12,928 | 346 | 16,186 | 0 | 70 steps |",
+    "| 5 | `workspace_create` { path: \"$WS\", name: \"rick-morty\", description: \"Web, mobile and back | scaffold | 16,240 | 1,920 | 259 | 16,499 | 114 | 69 steps |",
+    "| 6 | `workspace_create` { path: \"$WS\", name: \"rick-morty\", description: \"Web, mobile and back | scaffold | 16,637 | 1,920 | 241 | 16,878 | 42 | 68 steps |",
+    "| 7 | `app_add` { workspace: \"$WS\", app: \"backend\", platform: \"backend\", dialect: \"fa | scaffold | 16,935 | 1,920 | 108 | 17,043 | 112 | 67 steps |",
+    "| 8 | `app_add` { workspace: \"$WS\", app: \"backend\", platform: \"backend\", dialect: \"fa | scaffold | 17,182 | 16,192 | 96 | 17,278 | 70 | 66 steps |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/steps.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/020-benchmark/token-trace/steps.md#token-trace-every-step-of-the-main-run.ebb21f",
+   "type": "spec",
+   "title": "Token trace: every step of the main run",
+   "summary": "Token trace: every step of the main run",
+   "body": [
+    "| 57 | `write` $WS/mobile/components/characters/presentation/list/state_mo | write_code | 34,754 | 34,432 | 86 | 34,840 | 33 | 17 steps |",
+    "| 58 | `write` $WS/mobile/components/characters/presentation/list/characte<br>`write` $WS/mobile/components/characters/presentation/list/managers | write_code | 34,877 | 1,920 | 260 | 35,137 | 62 | 16 steps |",
+    "| 59 | `nuclear_check` { path: \"$WS/mobile\" } | build_check | 35,207 | 1,920 | 54 | 35,261 | 2 | 15 steps |",
+    "| 60 | ❌ `nuclear_project` { project: \"$WS/backend\", command: \"test\", args: [] } | test_run | 35,275 | 29,504 | 83 | 35,358 | 44 | 14 steps |",
+    "| 61 | shell `ls $WS/backend; echo \"===\"; find $WS/backend -na` | test_run | 35,432 | 34,752 | 175 | 35,607 | 48 | 13 steps |",
+    "| 62 | shell `find $WS/backend/test -type f; echo \"===\"; cat /tmp/opencode/rick-mor` | test_run | 35,698 | 27,456 | 72 | 35,770 | 4 | 12 steps |",
+    "| 63 | `nuclear_project` { project: \"$WS/backend\", command: \"install\", args: [] } | test_run | 35,787 | 34,816 | 106 | 35,893 | 147 | 11 steps |",
+    "| 64 | shell `ls $WS/backend/build/.venv/bin/python 2>/dev/null; echo \"===\"; find /` | test_run | 36,109 | 35,776 | 161 | 36,270 | 32 | 10 steps |",
+    "| 65 | shell `cd $WS/backend/build && .venv/bin/python -m pytest -q 2>&1 \\| tail -3` | test_run | 36,329 | 35,392 | 81 | 36,410 | 24 | 9 steps |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/020-benchmark/token-trace/steps.md"
    ],
    "meta": {
     "section": "11-decisions",
