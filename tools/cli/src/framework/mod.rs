@@ -514,7 +514,7 @@ fn with_root(dir: Option<String>, f: impl FnOnce(&Path) -> Result<(), String>) -
 /// dialect flutter and the app goes to build/app. A nuclear.toml, if there is one, says otherwise.
 /// The project's manifest: `config.nuc` with `synapsis(platform = "mobile", dialect = "flutter")` (ADR-synapsis-0002).
 /// An app written before that line is still a flutter app (`nuclear check` asks for the line).
-fn manifest(root: &Path) -> Result<Manifest, String> {
+pub(crate) fn manifest(root: &Path) -> Result<Manifest, String> {
     let mut m = any_manifest(root)?;
     if m.platform.as_deref().is_some_and(|p| p != MOBILE) {
         return Err(format!(
@@ -1524,6 +1524,10 @@ fn build(root: &Path) -> Result<PathBuf, String> {
         machine.insert("dart.flutterSdkPath".into(), serde_json::json!(f.display().to_string()));
     }
     vscode::write(root, &m, &d, &m.out, env, machine)?;
+    // inside a workspace, its VS Code workspace gets this app as a folder (the Flutter extension skips `build/`)
+    if let Some(w) = workspace::find(root) {
+        workspace::write_editor(&workspace::load(&w)?)?;
+    }
     eprintln!(
         "{} {}: {} files transpiled → {}",
         landing::ok("✓"),

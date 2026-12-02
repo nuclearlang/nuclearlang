@@ -1760,6 +1760,64 @@
    }
   },
   {
+   "id": "doc:nuclearlang/dialects/dart/docs/07-reference/flutter.md#11-the-nuclear-cli-11-1-vs-code.74eb84",
+   "type": "spec",
+   "title": "Dialect `flutter`: the `mobile` platform in Dart — 11.1 VS Code",
+   "summary": "`build/<name>.code-workspace` (opened by `nuclear code`) has two folders: the `.nuc` files and the Flutter app (`build/app`).",
+   "body": [
+    "`build/<name>.code-workspace` (opened by `nuclear code`) has two folders: the `.nuc` files and the Flutter",
+    "app (`build/app`). With the app as a workspace folder, the Flutter extension treats it as a normal project:",
+    "device picker, run and debug (F5, debug/profile/release), hot reload and restart, DevTools, emulators and tests.",
+    "The Flutter extension finds a Flutter app only among the folders of the window, never inside a folder named `build`:",
+    "inside a workspace, `.workspace/<folder>.code-workspace` lists each built mobile app as a folder too, and the",
+    "NuclearLang extension opens a workspace or a mobile project on its workspace file.",
+    "",
+    "- The `nuclear: watch` task starts by itself when the workspace opens and transpiles each saved `.nuc`; the",
+    "  Dart extension reloads the running app when the generated `.dart` files change. Saving a `.nuc` is enough to",
+    "  see the change.",
+    "- `nuclear: build` runs before running the app. The errors of the `.nuc` files are shown by the Nuclear",
+    "  extension in the Problems panel (the tasks do not repeat them).",
+    "- Tasks: `nuclear: watch`, `nuclear: build` (Ctrl+Shift+B), `nuclear: test`, `nuclear: test --integration`,",
+    "  `nuclear: analyze`.",
+    "- It recommends the Nuclear, Dart and Flutter extensions.",
+    "- `build` rewrites the workspace: changes made to it by hand are lost."
+   ],
+   "platforms": [
+    "mobile"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/dialects/dart/docs/07-reference/flutter.md"
+   ],
+   "meta": {
+    "section": "06-mobile-dialects",
+    "repo": "nuclearlang",
+    "dialect": "flutter"
+   }
+  },
+  {
+   "id": "doc:nuclearlang/dialects/dart/docs/07-reference/flutter.md#11-the-nuclear-cli-11-1-vs-code.8ae8d8",
+   "type": "spec",
+   "title": "Dialect `flutter`: the `mobile` platform in Dart — 11.1 VS Code",
+   "summary": "Opening only the project folder (`code .`, *File → Open Folder*) works the same, with the Nuclear extension (0.15.0 or newer), which reads `build/<name>.code-workspace`:",
+   "body": [
+    "Opening only the project folder (`code .`, *File → Open Folder*) works the same, with the Nuclear extension",
+    "(0.15.0 or newer), which reads `build/<name>.code-workspace`:"
+   ],
+   "platforms": [
+    "mobile"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/dialects/dart/docs/07-reference/flutter.md"
+   ],
+   "meta": {
+    "section": "06-mobile-dialects",
+    "repo": "nuclearlang",
+    "dialect": "flutter"
+   }
+  },
+  {
    "id": "doc:nuclearlang/dialects/dart/docs/07-reference/flutter.md#11-the-nuclear-cli-11-1-vs-code.911cd8",
    "type": "spec",
    "title": "Dialect `flutter`: the `mobile` platform in Dart — 11.1 VS Code",
@@ -1833,42 +1891,6 @@
     "    ends them when VS Code no longer exists; before, they stayed alive, hundreds of MB each). Closing the",
     "    *Synapsis device* panel stops the app after 5 minutes if the panel does not open again (not if it was opened",
     "    in the browser). The language server stops 5 minutes after the last `.nuc` closes and starts with the next"
-   ],
-   "platforms": [
-    "mobile"
-   ],
-   "agents": false,
-   "sources": [
-    "nuclearlang/dialects/dart/docs/07-reference/flutter.md"
-   ],
-   "meta": {
-    "section": "06-mobile-dialects",
-    "repo": "nuclearlang",
-    "dialect": "flutter"
-   }
-  },
-  {
-   "id": "doc:nuclearlang/dialects/dart/docs/07-reference/flutter.md#11-the-nuclear-cli-11-1-vs-code.c2d033",
-   "type": "spec",
-   "title": "Dialect `flutter`: the `mobile` platform in Dart — 11.1 VS Code",
-   "summary": "`build/<name>.code-workspace` (opened by `nuclear code`) has two folders: the `.nuc` files and the Flutter app (`build/app`).",
-   "body": [
-    "`build/<name>.code-workspace` (opened by `nuclear code`) has two folders: the `.nuc` files and the Flutter",
-    "app (`build/app`). With the app as a workspace folder, the Flutter extension treats it as a normal project:",
-    "device picker, run and debug (F5, debug/profile/release), hot reload and restart, DevTools, emulators and tests.",
-    "",
-    "- The `nuclear: watch` task starts by itself when the workspace opens and transpiles each saved `.nuc`; the",
-    "  Dart extension reloads the running app when the generated `.dart` files change. Saving a `.nuc` is enough to",
-    "  see the change.",
-    "- `nuclear: build` runs before running the app. The errors of the `.nuc` files are shown by the Nuclear",
-    "  extension in the Problems panel (the tasks do not repeat them).",
-    "- Tasks: `nuclear: watch`, `nuclear: build` (Ctrl+Shift+B), `nuclear: test`, `nuclear: test --integration`,",
-    "  `nuclear: analyze`.",
-    "- It recommends the Nuclear, Dart and Flutter extensions.",
-    "- `build` rewrites the workspace: changes made to it by hand are lost.",
-    "",
-    "Opening only the project folder (`code .`, *File → Open Folder*) works the same, with the Nuclear extension",
-    "(0.15.0 or newer), which reads `build/<name>.code-workspace`:"
    ],
    "platforms": [
     "mobile"

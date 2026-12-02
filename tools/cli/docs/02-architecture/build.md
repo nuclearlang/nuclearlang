@@ -48,6 +48,12 @@ normal project: devices, F5, hot reload, DevTools), the tasks `nuclear: watch/bu
 patterns: the language server gives the errors; errors of closed `.nuc` files only show in the task's terminal), the
 launch entries debug/profile/release with `preLaunchTask`, and `dart.flutterSdkPath`.
 
+A Nuclear workspace has one more: `.workspace/<folder>.code-workspace` (`vscode::write_workspace`, from
+`workspace::write_editor`), with the workspace's folder and the generated app of each mobile app built at least once.
+Every change of the marker and every build of a mobile app inside the workspace write it again. The Flutter extension
+looks for Flutter apps only among a window's folders and skips every folder named `build`, so an app at
+`<app>/build/app` is run, debugged and given its devices only as a folder of the window.
+
 - **Do not rename `"<name> (debug)"` nor its `type: "dart"`**: the VS Code extension shows ▷ Run / Debug only if it
   exists, and launches it by name.
 - The tasks' `command` is `current_exe()` (with `cargo run` it points to `target/debug`).

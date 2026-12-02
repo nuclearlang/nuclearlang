@@ -18,6 +18,28 @@ pub fn workspace_path(root: &Path, m: &Manifest) -> PathBuf {
     root.join("build").join(format!("{}.code-workspace", m.name))
 }
 
+/// The VS Code workspace of a Nuclear workspace: `.workspace/<folder>.code-workspace`, with the workspace's folder and
+/// the generated app of each mobile app (`(name, path from the workspace)`). The Dart extension looks for Flutter
+/// projects only among a window's folders and skips every folder named `build`, so an app at `<app>/build/app` is
+/// run, debugged and given its devices only when it is a folder of the window. Written only when its content changed.
+pub fn write_workspace(root: &Path, name: &str, apps: &[(String, String)]) -> Result<PathBuf, String> {
+    let file = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "workspace".into());
+    let path = root.join(".workspace").join(format!("{file}.code-workspace"));
+    let mut folders = vec![json!({ "name": name, "path": ".." })];
+    folders.extend(apps.iter().map(|(n, p)| json!({ "name": n, "path": format!("../{p}") })));
+    let mut recommendations = vec!["nuclearlang.nuclearlang"];
+    if !apps.is_empty() {
+        recommendations.extend(["Dart-Code.flutter", "Dart-Code.dart-code"]);
+    }
+    let ws = json!({ "folders": folders, "extensions": { "recommendations": recommendations } });
+    let text = serde_json::to_string_pretty(&ws).map_err(|e| e.to_string())? + "\n";
+    if std::fs::read_to_string(&path).ok().as_deref() != Some(&text) {
+        std::fs::create_dir_all(path.parent().unwrap_or(root)).map_err(|e| e.to_string())?;
+        std::fs::write(&path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+    }
+    Ok(path)
+}
+
 /// The port of the dialect's `url` (`http://localhost:8000` → 8000), the `{{port}}` of its commands and launches.
 pub fn url_port(dialect: &Dialect) -> Option<String> {
     let url = dialect.tool("url")?;

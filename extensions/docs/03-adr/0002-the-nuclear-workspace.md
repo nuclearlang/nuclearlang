@@ -48,7 +48,11 @@ The VS Code extension first; Android Studio and Zed follow as far as their platf
    project builds it, so the running server or page reloads (`nuclear.buildOnSave`); `install` runs first when the app
    has no packages. `nuclear build` writes `build/<name>.code-workspace` for every platform (the tasks build,
    install, run, test, check and the dialect's debug launch), and every `nuclear build` writes `.nuclear/lines.json`,
-   so a breakpoint in a `.nuc` stops in every debugger and the paused line shows in the `.nuc`.
+   so a breakpoint in a `.nuc` stops in every debugger and the paused line shows in the `.nuc`. A Nuclear workspace
+   has `.workspace/<folder>.code-workspace`, its folder plus each built mobile app (the Flutter extension sees a
+   Flutter app only as a folder of the window, never inside `build/`). A window opened on the bare folder of a
+   workspace or of a built mobile project reopens on its file, and a run waits until the Flutter extension sees the
+   app (the user, 2026-12-02).
 8. **The tools are workspaces too, independent of the projects.**
    - The HTTP Connections tool works like Bruno: its pane is the endpoints tree of every project (platform → project → contracts
      / components → endpoints, OpenAPI documents, the environment); a component is an editor tab and each endpoint a

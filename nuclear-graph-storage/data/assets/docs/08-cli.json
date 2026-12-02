@@ -2582,24 +2582,23 @@
    }
   },
   {
-   "id": "doc:tools/cli/AGENTS.md#rules.625853",
+   "id": "doc:tools/cli/AGENTS.md#rules.19ac97",
    "type": "readme",
    "title": "The command line tool — Rules",
-   "summary": "1. The parser and the compiler are a library.",
+   "summary": "`config.nuc`), the tutorial `nuclear-synapsis-framework/docs/08-guides/tutorial.md`, these documents, the skeletons of the code generator when it creates files, the skill and `agent-files/` when an agent should use it, and an ADR when it is a decision.",
    "body": [
-    "1. **The parser and the compiler are a library.** Both sets of commands use `nuclear-transpile::project`,",
-    "   `nuclear-dialect::Loader` and `nuclear-diag`; a missing compiler feature is built in `nuclearlang/crates/`.",
-    "2. **Nothing here names a port, a framework command or a package manager.** How a generated project is installed,",
-    "   run, tested, migrated and given packages is the dialect's `[toolchain]` (ADR-cli-0001). The mobile path is the",
-    "   exception still to remove ([roadmap](docs/01-product/roadmap.md)).",
-    "3. **A Synapsis project has only `.nuc` files**; the CLI writes only into `build/` (the generated project and",
-    "   `build/<name>.code-workspace`) and `.nuclear/`. A generator never overwrites a file.",
-    "4. **A word is the compiler's or the framework's by `framework::claims`** (ADR-cli-0003): `build` and `check` with a",
-    "   path are the compiler's; without one (or `build apk|web|...`) the framework's; `agent init` inside a project of",
-    "   the framework is the framework's. A new framework command is added to `OWN` there.",
-    "5. **A new command or behaviour** updates, in the same change: the `USAGE` text of `main.rs` or of",
-    "   `framework/mod.rs`, the CLI section of `nuclearlang/dialects/dart/docs/07-reference/flutter.md` (§11; §3.1 for",
-    "   `config.nuc`), the tutorial `nuclear-synapsis-framework/docs/08-guides/tutorial.md`, these documents, the"
+    "`config.nuc`), the tutorial `nuclear-synapsis-framework/docs/08-guides/tutorial.md`, these documents, the",
+    "   skeletons of the code generator when it creates files, the skill and `agent-files/` when an agent should use",
+    "   it, and an ADR when it is a decision.",
+    "6. **Colors, logos and the animation only in a terminal**; `NO_COLOR` is respected; `check --json` through a pipe",
+    "   stays clean.",
+    "7. **When a dialect or a platform changes** (`@screen`, kinds, events), update the skeletons and test `new` +",
+    "   `make` + `check` + `analyze` + `test`.",
+    "8. **`agent-files/` is embedded in the binary** (`include_str!`) and the documentation topics too (`atlas::TOPICS`:",
+    "   the language's references and guides, the tools' user guides): a file renamed there breaks the build here.",
+    "10. **What an agent reads names no path of the source tree** (root rule 14): every topic is printed through",
+    "    `atlas::resolve`; the test `no_topic_links_into_the_source_tree` holds it.",
+    "9. Done = `cargo test` + `cargo clippy --all-targets` green and `installer/install.sh --no-vscode`."
    ],
    "sources": [
     "tools/cli/AGENTS.md"
@@ -2611,22 +2610,24 @@
    }
   },
   {
-   "id": "doc:tools/cli/AGENTS.md#rules.a8fc28",
+   "id": "doc:tools/cli/AGENTS.md#rules.b1b482",
    "type": "readme",
    "title": "The command line tool — Rules",
-   "summary": "skeletons of the code generator when it creates files, the skill and `agent-files/` when an agent should use it, and an ADR when it is a decision.",
+   "summary": "1. The parser and the compiler are a library.",
    "body": [
-    "skeletons of the code generator when it creates files, the skill and `agent-files/` when an agent should use",
-    "   it, and an ADR when it is a decision.",
-    "6. **Colors, logos and the animation only in a terminal**; `NO_COLOR` is respected; `check --json` through a pipe",
-    "   stays clean.",
-    "7. **When a dialect or a platform changes** (`@screen`, kinds, events), update the skeletons and test `new` +",
-    "   `make` + `check` + `analyze` + `test`.",
-    "8. **`agent-files/` is embedded in the binary** (`include_str!`) and the documentation topics too (`atlas::TOPICS`:",
-    "   the language's references and guides, the tools' user guides): a file renamed there breaks the build here.",
-    "10. **What an agent reads names no path of the source tree** (root rule 14): every topic is printed through",
-    "    `atlas::resolve`; the test `no_topic_links_into_the_source_tree` holds it.",
-    "9. Done = `cargo test` + `cargo clippy --all-targets` green and `installer/install.sh --no-vscode`."
+    "1. **The parser and the compiler are a library.** Both sets of commands use `nuclear-transpile::project`,",
+    "   `nuclear-dialect::Loader` and `nuclear-diag`; a missing compiler feature is built in `nuclearlang/crates/`.",
+    "2. **Nothing here names a port, a framework command or a package manager.** How a generated project is installed,",
+    "   run, tested, migrated and given packages is the dialect's `[toolchain]` (ADR-cli-0001). The mobile path is the",
+    "   exception still to remove ([roadmap](docs/01-product/roadmap.md)).",
+    "3. **A Synapsis project has only `.nuc` files**; the CLI writes only into `build/` (the generated project and",
+    "   `build/<name>.code-workspace`) and `.nuclear/`, and into a workspace's `.workspace/` (the marker and",
+    "   `<folder>.code-workspace`). A generator never overwrites a file.",
+    "4. **A word is the compiler's or the framework's by `framework::claims`** (ADR-cli-0003): `build` and `check` with a",
+    "   path are the compiler's; without one (or `build apk|web|...`) the framework's; `agent init` inside a project of",
+    "   the framework is the framework's. A new framework command is added to `OWN` there.",
+    "5. **A new command or behaviour** updates, in the same change: the `USAGE` text of `main.rs` or of",
+    "   `framework/mod.rs`, the CLI section of `nuclearlang/dialects/dart/docs/07-reference/flutter.md` (§11; §3.1 for"
    ],
    "sources": [
     "tools/cli/AGENTS.md"
@@ -3307,7 +3308,7 @@
    }
   },
   {
-   "id": "doc:tools/cli/docs/02-architecture/build.md#the-vs-code-workspace-vscode-rs",
+   "id": "doc:tools/cli/docs/02-architecture/build.md#the-vs-code-workspace-vscode-rs.5ba7ff",
    "type": "context",
    "title": "The build of a mobile app (`nuclear build`, `run`, `test`, `watch`, `repair`, `explain`) — The VS Code workspace (`vscode.rs`)",
    "summary": "`build/<name>.code-workspace` has the Nuclear folder and the Flutter app (the Flutter extension treats the app as a normal project: devices, F5, hot reload, DevTools), the tasks `nuclear: watch/build/test/analyze` (no problem patterns: the language server gives the errors; errors of closed `.nuc`…",
@@ -3317,6 +3318,27 @@
     "patterns: the language server gives the errors; errors of closed `.nuc` files only show in the task's terminal), the",
     "launch entries debug/profile/release with `preLaunchTask`, and `dart.flutterSdkPath`.",
     "",
+    "A Nuclear workspace has one more: `.workspace/<folder>.code-workspace` (`vscode::write_workspace`, from",
+    "`workspace::write_editor`), with the workspace's folder and the generated app of each mobile app built at least once.",
+    "Every change of the marker and every build of a mobile app inside the workspace write it again. The Flutter extension",
+    "looks for Flutter apps only among a window's folders and skips every folder named `build`, so an app at",
+    "`<app>/build/app` is run, debugged and given its devices only as a folder of the window."
+   ],
+   "sources": [
+    "tools/cli/docs/02-architecture/build.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:tools/cli/docs/02-architecture/build.md#the-vs-code-workspace-vscode-rs.fe8f9d",
+   "type": "context",
+   "title": "The build of a mobile app (`nuclear build`, `run`, `test`, `watch`, `repair`, `explain`) — The VS Code workspace (`vscode.rs`)",
+   "summary": "exists, and launches it by name.",
+   "body": [
     "- **Do not rename `\"<name> (debug)\"` nor its `type: \"dart\"`**: the VS Code extension shows ▷ Run / Debug only if it",
     "  exists, and launches it by name.",
     "- The tasks' `command` is `current_exe()` (with `cargo run` it points to `target/debug`).",
@@ -5075,7 +5097,12 @@
     "react, `mobile`: flutter) and the same options (`--org`, `--websocket`, `--token`). `nuclear new <name>` run in any",
     "folder inside a workspace does the same: the project is made in the workspace's folder, not in the current one, and",
     "written into the marker. An app's name is a project's name: letters, digits and `_` (`citofony-api` becomes",
-    "`citofony_api`), so it is always a plain folder of the workspace."
+    "`citofony_api`), so it is always a plain folder of the workspace.",
+    "",
+    "Each command that changes the marker, and each build of a mobile app inside the workspace, also writes",
+    "`.workspace/<folder>.code-workspace`. VS Code's Flutter extension finds a Flutter app only among a window's folders",
+    "and never inside a folder named `build`, where a mobile app is generated, so that file lists each built mobile app",
+    "as a folder of its own. The NuclearLang extension opens the workspace on that file."
    ],
    "sources": [
     "tools/cli/docs/08-guides/workspace.md"
@@ -5126,6 +5153,7 @@
     "```",
     "citofony/                      the workspace",
     "  .workspace/workspace.nuc     the marker: the workspace and its apps",
+    "  .workspace/citofony.code-workspace   VS Code's workspace: the folder and each built mobile app",
     "  citofony_api/                a backend (a Synapsis project: its config.nuc)",
     "  citofony_web/                a web app",
     "  citofony_client/             a mobile app",

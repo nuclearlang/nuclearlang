@@ -2849,6 +2849,9 @@ Generators: `nuclear make <what> ...` or with an alias `nuclear g <alias> ...`. 
 `build/<name>.code-workspace` (opened by `nuclear code`) has two folders: the `.nuc` files and the Flutter
 app (`build/app`). With the app as a workspace folder, the Flutter extension treats it as a normal project:
 device picker, run and debug (F5, debug/profile/release), hot reload and restart, DevTools, emulators and tests.
+The Flutter extension finds a Flutter app only among the folders of the window, never inside a folder named `build`:
+inside a workspace, `.workspace/<folder>.code-workspace` lists each built mobile app as a folder too, and the
+NuclearLang extension opens a workspace or a mobile project on its workspace file.
 
 - The `nuclear: watch` task starts by itself when the workspace opens and transpiles each saved `.nuc`; the
   Dart extension reloads the running app when the generated `.dart` files change. Saving a `.nuc` is enough to

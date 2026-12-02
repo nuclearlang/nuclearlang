@@ -12167,23 +12167,45 @@
    }
   },
   {
-   "id": "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.29b993",
+   "id": "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.01c0b3",
    "type": "adr",
    "title": "ADR-0002: The Nuclear workspace in the editor: projects and tools as tabs, one thing on screen, keyboard first — Decision",
-   "summary": "tablets and phones), rotation, *Responsive* with any size, zoom; an address bar with back, forward, reload (Shift: without cache), the page in the user's browser and Chrome's DevTools of the page; `prefers-color-scheme`, network throttling (fast 4G, slow 3G, offline), no cache; a dock with the…",
+   "summary": "workspace…* and *Create a workspace*.",
    "body": [
-    "tablets and phones), rotation, *Responsive* with any size, zoom; an address bar with back, forward, reload (Shift:",
+    "workspace…* and *Create a workspace*. The first run starts with the workspace: the welcome's three steps (create",
+    "    it, add its apps, a tour of every tool), each also done by chat with the user's agent through the MCP server,",
+    "    which asks before each change. A folder without a marker still works as before: its projects are the tabs.",
+    "14. **The other editors.** Android Studio gets tool windows and actions with shortcuts (the HTTP Connections tool window,",
+    "    `Alt+Shift+H`). Zed cannot contribute keybindings or views."
+   ],
+   "agents": false,
+   "sources": [
+    "extensions/docs/03-adr/0002-the-nuclear-workspace.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.358eab",
+   "type": "adr",
+   "title": "ADR-0002: The Nuclear workspace in the editor: projects and tools as tabs, one thing on screen, keyboard first — Decision",
+   "summary": "its session end it at once (session, page connection, browser, Flutter).",
+   "body": [
+    "its session end it at once (session, page connection, browser, Flutter). A watchdog runs every minute: a device",
+    "     nobody looked at for 30 minutes ends, and any Flutter or browser process of this window that no device owns is",
+    "     killed. Devices take the lowest free number; a session is named after its device.",
+    "9. **The web device.** ▭ Device of a web project opens the app beside the code in a headless Chromium the editor",
+    "   drives, with the mobile device's machinery: desktop, laptop, tablet and phone sizes (user agent and touch for",
+    "   tablets and phones), rotation, *Responsive* with any size, zoom; an address bar with back, forward, reload (Shift:",
     "   without cache), the page in the user's browser and Chrome's DevTools of the page; `prefers-color-scheme`, network",
     "   throttling (fast 4G, slow 3G, offline), no cache; a dock with the page's Console (errors counted, a line's source",
     "   opens the generated file) and Network (method, status, address, type, size, time), filtered; a screenshot into",
     "   `build/screenshots/`; ◉ Debug attaches VS Code's JavaScript debugger to that page.",
     "10. **The file tree is the explorer's equal.** It wears the Chernobyl icon theme with VS Code's own lookup (file",
-    "    name, longest extension, folder name, open or closed) and hides what `files.exclude` hides.",
-    "11. **Keyboard first.** Fixed bindings: `Ctrl+1` … `Ctrl+9` the project tabs, `Ctrl+Alt+N` the container,",
-    "    `Ctrl+Alt+O` open a project, `Ctrl+Alt+W` the welcome page, one `Ctrl+Alt+<letter>` per tool (`H`, `V`, `P`, `D`,",
-    "    `M`, `A`, `S`) and per action (`R`, `G`, `L`, `B`, `T`, `C`). Clicking a tab or an action does the same and shows",
-    "    a short toast with its shortcut, so the mouse teaches the keys. The user may rebind any of them.",
-    "12. **A welcome page at startup** (`nuclear.workspace.welcome`, on by default, only when the window restored no"
+    "    name, longest extension, folder name, open or closed) and hides what `files.exclude` hides."
    ],
    "agents": false,
    "sources": [
@@ -12225,24 +12247,24 @@
    }
   },
   {
-   "id": "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.8dc311",
+   "id": "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.7bc0b3",
    "type": "adr",
    "title": "ADR-0002: The Nuclear workspace in the editor: projects and tools as tabs, one thing on screen, keyboard first — Decision",
-   "summary": "extension's storage).",
+   "summary": "For an editor that hides an extension's title bar buttons (Cursor), the same actions are an *Actions* accordion at the bottom of the files pane, apart from the tree and collapsed by default, like VS Code's npm scripts (the user, 2026-11-20); never a row above the tree.",
    "body": [
-    "extension's storage).",
-    "   - The Devices tool lists the open Synapsis devices with their state and opens as many as wanted (a preset each),",
-    "     each in its own locked editor group tiled horizontally with its own app, so several users can be signed in at",
-    "     once. A project's ▭ Device offers the open devices, a new one or the Devices workspace; ▷ Run and ◉ Debug of a",
-    "     mobile project offer the same plus *Other Flutter device…* (Flutter's own picker). A run that names no device",
-    "     takes a free one or opens a new one, never a running one; a device's ▷ run restarts its own app.",
-    "   - **An app lives on its own.** Closing a device tab only hides it (the app and its session go on; the Devices",
-    "     workspace lists it as hidden and shows it again). The ✕ of the Devices workspace, the panel's ■ or the end of",
-    "     its session end it at once (session, page connection, browser, Flutter). A watchdog runs every minute: a device",
-    "     nobody looked at for 30 minutes ends, and any Flutter or browser process of this window that no device owns is",
-    "     killed. Devices take the lowest free number; a session is named after its device.",
-    "9. **The web device.** ▭ Device of a web project opens the app beside the code in a headless Chromium the editor",
-    "   drives, with the mobile device's machinery: desktop, laptop, tablet and phone sizes (user agent and touch for"
+    "For an editor that hides an extension's title bar buttons (Cursor), the same actions are an *Actions* accordion",
+    "   at the bottom of the files pane, apart from the tree and collapsed by default, like VS Code's npm scripts (the",
+    "   user, 2026-11-20); never a row above the tree.",
+    "7. **Every platform runs, debugs and reloads pre-configured, as Flutter does.** Saving a `.nuc` of a backend or web",
+    "   project builds it, so the running server or page reloads (`nuclear.buildOnSave`); `install` runs first when the app",
+    "   has no packages. `nuclear build` writes `build/<name>.code-workspace` for every platform (the tasks build,",
+    "   install, run, test, check and the dialect's debug launch), and every `nuclear build` writes `.nuclear/lines.json`,",
+    "   so a breakpoint in a `.nuc` stops in every debugger and the paused line shows in the `.nuc`. A Nuclear workspace",
+    "   has `.workspace/<folder>.code-workspace`, its folder plus each built mobile app (the Flutter extension sees a",
+    "   Flutter app only as a folder of the window, never inside `build/`). A window opened on the bare folder of a",
+    "   workspace or of a built mobile project reopens on its file, and a run waits until the Flutter extension sees the",
+    "   app (the user, 2026-12-02).",
+    "8. **The tools are workspaces too, independent of the projects.**"
    ],
    "agents": false,
    "sources": [
@@ -12255,24 +12277,23 @@
    }
   },
   {
-   "id": "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.b7fb8e",
+   "id": "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.bfa148",
    "type": "adr",
    "title": "ADR-0002: The Nuclear workspace in the editor: projects and tools as tabs, one thing on screen, keyboard first — Decision",
-   "summary": "For an editor that hides an extension's title bar buttons (Cursor), the same actions are an *Actions* accordion at the bottom of the files pane, apart from the tree and collapsed by default, like VS Code's npm scripts (the user, 2026-11-20); never a row above the tree.",
+   "summary": "/ components → endpoints, OpenAPI documents, the environment); a component is an editor tab and each endpoint a tab inside it, so the tab bar never fills with requests.",
    "body": [
-    "For an editor that hides an extension's title bar buttons (Cursor), the same actions are an *Actions* accordion",
-    "   at the bottom of the files pane, apart from the tree and collapsed by default, like VS Code's npm scripts (the",
-    "   user, 2026-11-20); never a row above the tree.",
-    "7. **Every platform runs, debugs and reloads pre-configured, as Flutter does.** Saving a `.nuc` of a backend or web",
-    "   project builds it, so the running server or page reloads (`nuclear.buildOnSave`); `install` runs first when the app",
-    "   has no packages. `nuclear build` writes `build/<name>.code-workspace` for every platform (the tasks build,",
-    "   install, run, test, check and the dialect's debug launch), and every `nuclear build` writes `.nuclear/lines.json`,",
-    "   so a breakpoint in a `.nuc` stops in every debugger and the paused line shows in the `.nuc`.",
-    "8. **The tools are workspaces too, independent of the projects.**",
-    "   - The HTTP Connections tool works like Bruno: its pane is the endpoints tree of every project (platform → project → contracts",
+    "- The HTTP Connections tool works like Bruno: its pane is the endpoints tree of every project (platform → project → contracts",
     "     / components → endpoints, OpenAPI documents, the environment); a component is an editor tab and each endpoint a",
     "     tab inside it, so the tab bar never fills with requests. A component panel keeps its tabs, forms and responses",
-    "     while its workspace is left. Environments belong to the window (`<first folder>/.nuclear/http.json`, else the"
+    "     while its workspace is left. Environments belong to the window (`<first folder>/.nuclear/http.json`, else the",
+    "     extension's storage).",
+    "   - The Devices tool lists the open Synapsis devices with their state and opens as many as wanted (a preset each),",
+    "     each in its own locked editor group tiled horizontally with its own app, so several users can be signed in at",
+    "     once. A project's ▭ Device offers the open devices, a new one or the Devices workspace; ▷ Run and ◉ Debug of a",
+    "     mobile project offer the same plus *Other Flutter device…* (Flutter's own picker). A run that names no device",
+    "     takes a free one or opens a new one, never a running one; a device's ▷ run restarts its own app.",
+    "   - **An app lives on its own.** Closing a device tab only hides it (the app and its session go on; the Devices",
+    "     workspace lists it as hidden and shows it again). The ✕ of the Devices workspace, the panel's ■ or the end of"
    ],
    "agents": false,
    "sources": [
@@ -12331,23 +12352,23 @@
    }
   },
   {
-   "id": "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.fa374d",
+   "id": "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.fad0ba",
    "type": "adr",
    "title": "ADR-0002: The Nuclear workspace in the editor: projects and tools as tabs, one thing on screen, keyboard first — Decision",
-   "summary": "editor) explains the workspace, lists the projects with their shortcut and the tools, and can turn itself off.",
+   "summary": "11. Keyboard first.",
    "body": [
-    "editor) explains the workspace, lists the projects with their shortcut and the tools, and can turn itself off.",
+    "11. **Keyboard first.** Fixed bindings: `Ctrl+1` … `Ctrl+9` the project tabs, `Ctrl+Alt+N` the container,",
+    "    `Ctrl+Alt+O` open a project, `Ctrl+Alt+W` the welcome page, one `Ctrl+Alt+<letter>` per tool (`H`, `V`, `P`, `D`,",
+    "    `M`, `A`, `S`) and per action (`R`, `G`, `L`, `B`, `T`, `C`). Clicking a tab or an action does the same and shows",
+    "    a short toast with its shortcut, so the mouse teaches the keys. The user may rebind any of them.",
+    "12. **A welcome page at startup** (`nuclear.workspace.welcome`, on by default, only when the window restored no",
+    "    editor) explains the workspace, lists the projects with their shortcut and the tools, and can turn itself off.",
     "13. **The Nuclear workspace is the unit of work** (amended by the user, 2026-11-20, spec 022). A Nuclear workspace is",
     "    a folder for one business project with `.workspace/workspace.nuc`, the marker that names its apps; the strip's",
     "    project tabs are its apps, read through `nuclear workspace … --json` and refreshed when the marker changes. The",
     "    editor, not VS Code's folder, remembers the workspaces (the recent list) and the projects opened by hand, so a",
     "    change of VS Code's folder never loses them; the open one is the workspace that holds VS Code's folder, else the",
-    "    last one opened. With no workspace and no project the view says why and offers the recent workspaces, *Open a",
-    "    workspace…* and *Create a workspace*. The first run starts with the workspace: the welcome's three steps (create",
-    "    it, add its apps, a tour of every tool), each also done by chat with the user's agent through the MCP server,",
-    "    which asks before each change. A folder without a marker still works as before: its projects are the tabs.",
-    "14. **The other editors.** Android Studio gets tool windows and actions with shortcuts (the HTTP Connections tool window,",
-    "    `Alt+Shift+H`). Zed cannot contribute keybindings or views."
+    "    last one opened. With no workspace and no project the view says why and offers the recent workspaces, *Open a"
    ],
    "agents": false,
    "sources": [

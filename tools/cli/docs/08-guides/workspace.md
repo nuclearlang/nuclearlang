@@ -13,6 +13,7 @@ apps through it instead of searching a folder full of projects in other language
 ```
 citofony/                      the workspace
   .workspace/workspace.nuc     the marker: the workspace and its apps
+  .workspace/citofony.code-workspace   VS Code's workspace: the folder and each built mobile app
   citofony_api/                a backend (a Synapsis project: its config.nuc)
   citofony_web/                a web app
   citofony_client/             a mobile app
@@ -43,6 +44,11 @@ react, `mobile`: flutter) and the same options (`--org`, `--websocket`, `--token
 folder inside a workspace does the same: the project is made in the workspace's folder, not in the current one, and
 written into the marker. An app's name is a project's name: letters, digits and `_` (`citofony-api` becomes
 `citofony_api`), so it is always a plain folder of the workspace.
+
+Each command that changes the marker, and each build of a mobile app inside the workspace, also writes
+`.workspace/<folder>.code-workspace`. VS Code's Flutter extension finds a Flutter app only among a window's folders
+and never inside a folder named `build`, where a mobile app is generated, so that file lists each built mobile app
+as a folder of its own. The NuclearLang extension opens the workspace on that file.
 
 ## Where its apps run
 

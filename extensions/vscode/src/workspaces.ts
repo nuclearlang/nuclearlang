@@ -134,3 +134,29 @@ export function shownProjects<T extends { root: string }>(known: boolean, w: Wor
  * write in progress, `nuclear` busy), the workspace it was, never none (none would scan VS Code's folders instead). */
 export const afterReload = (current: WorkspaceInfo | undefined, fresh: WorkspaceInfo | null, markerThere: boolean): WorkspaceInfo | undefined =>
   fresh ?? (markerThere ? current : undefined);
+
+/** The VS Code workspace a window opened on `folder` becomes, so the Flutter extension sees every Flutter app: it looks
+ * for them only among the window's folders and skips each folder named `build`, where a mobile app is generated. A
+ * Nuclear workspace's `.workspace/<folder>.code-workspace` (written by `nuclear workspace` and each mobile build), or a
+ * mobile project's `build/<name>.code-workspace` once its app is built. Undefined: the folder needs nothing. */
+export function editorWorkspaceOf(folder: string): string | undefined {
+  const files = (dir: string) => {
+    try {
+      return fs.readdirSync(dir).filter((n) => n.endsWith('.code-workspace')).map((n) => path.join(dir, n));
+    } catch {
+      return [];
+    }
+  };
+  if (fs.existsSync(markerOf(folder))) return files(path.join(folder, '.workspace'))[0];
+  if (!fs.existsSync(path.join(folder, 'config.nuc'))) return undefined;
+  // a project's own: only a mobile one (its launch is the Dart extension's) whose app is built
+  return files(path.join(folder, 'build')).find((file) => {
+    try {
+      const ws = JSON.parse(fs.readFileSync(file, 'utf8')) as { folders?: { name?: string; path?: string }[]; launch?: { configurations?: { type?: string }[] } };
+      const app = ws.folders?.find((f) => f.name?.endsWith(' (app)'))?.path;
+      return ws.launch?.configurations?.some((c) => c.type === 'dart') && app !== undefined && fs.existsSync(path.join(path.dirname(file), app, 'pubspec.yaml'));
+    } catch {
+      return false;
+    }
+  });
+}
