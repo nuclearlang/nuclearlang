@@ -177,7 +177,25 @@ pub fn save(ws: &Workspace) -> Result<(), String> {
     let dir = path.parent().unwrap_or(&ws.root);
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     let tmp = path.with_extension("nuc.tmp");
-    std::fs::write(&tmp, render(ws)).and_then(|_| std::fs::rename(&tmp, &path)).map_err(|e| format!("cannot write {}: {e}", path.display()))
+    std::fs::write(&tmp, render(ws)).and_then(|_| std::fs::rename(&tmp, &path)).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+    write_editor(ws).map(|_| ())
+}
+
+/// The workspace's VS Code workspace (`super::vscode::write_workspace`): its folder and the generated app of every
+/// mobile app already built (a `pubspec.yaml` in its output), so the Flutter extension sees each app. Every change of
+/// the marker and every build of a mobile app inside the workspace write it again.
+pub fn write_editor(ws: &Workspace) -> Result<PathBuf, String> {
+    let apps: Vec<(String, String)> = ws
+        .apps
+        .iter()
+        .filter(|a| a.platform == "mobile")
+        .filter_map(|a| {
+            let out = super::manifest(&ws.root.join(&a.folder)).ok()?.out;
+            let rel = format!("{}/{}", a.folder, out.trim_end_matches('/'));
+            ws.root.join(&rel).join("pubspec.yaml").is_file().then(|| (format!("{} (app)", a.folder), rel))
+        })
+        .collect();
+    super::vscode::write_workspace(&ws.root, &ws.name, &apps)
 }
 
 /// `nuclear new` inside a workspace: the app written into the marker (again: its platform is the new one).
@@ -613,6 +631,27 @@ mod tests {
         let ws = load(&w).unwrap();
         assert_eq!(ws.apps.iter().map(|a| a.folder.as_str()).collect::<Vec<_>>(), ["shop_api", "site"]);
         assert_eq!(to_json(&ws)["apps"][1]["dialect"], "react");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    #[test]
+    fn the_editor_workspace_has_the_folder_and_each_built_mobile_app() {
+        let dir = temp("editor");
+        std::fs::create_dir_all(dir.join("phone/build/app")).unwrap();
+        std::fs::create_dir_all(dir.join("tablet")).unwrap();
+        for app in ["phone", "tablet"] {
+            std::fs::write(dir.join(app).join("config.nuc"), format!("synapsis(platform = \"mobile\", dialect = \"flutter\")\napp(name = \"{app}\", version = \"0.1.0\")\n")).unwrap();
+        }
+        let text = "workspace(name = \"Shop\")\napp(folder = \"phone\", platform = \"mobile\")\napp(folder = \"tablet\", platform = \"mobile\")\n";
+        let ws = parse(&dir, text).unwrap();
+        let read = |ws: &Workspace| -> Value { serde_json::from_str(&std::fs::read_to_string(write_editor(ws).unwrap()).unwrap()).unwrap() };
+        // never built: only the workspace's folder
+        let file = dir.file_name().unwrap().to_string_lossy().into_owned();
+        assert_eq!(write_editor(&ws).unwrap(), dir.join(format!(".workspace/{file}.code-workspace")));
+        assert_eq!(read(&ws)["folders"], json!([{ "name": "Shop", "path": ".." }]));
+        // built (a pubspec.yaml in its output): the app is a folder, so the Flutter extension finds it
+        std::fs::write(dir.join("phone/build/app/pubspec.yaml"), "name: phone\n").unwrap();
+        assert_eq!(read(&ws)["folders"], json!([{ "name": "Shop", "path": ".." }, { "name": "phone (app)", "path": "../phone/build/app" }]));
+        assert_eq!(read(&ws)["extensions"]["recommendations"][1], "Dart-Code.flutter");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

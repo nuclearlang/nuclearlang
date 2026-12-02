@@ -32,7 +32,7 @@ import { lang, langButton, localize, onDidChangeLang, pageI18n, texts, l10n } fr
 import { STRIP } from './workspaceL10n';
 import { WELCOME as WELCOME_TEXTS } from './welcomeL10n';
 import { activateEnvironments } from '../../tools/nuclear-environments/src/panel';
-import { afterReload, alive, appFolder, dialectsOf, emptyState, markerOf, parseDialects, savedHere, PLATFORMS, RECENT, Recent, remember, shownProjects, WorkspaceInfo, workspaceCli } from './workspaces';
+import { afterReload, alive, appFolder, dialectsOf, emptyState, markerOf, parseDialects, savedHere, PLATFORMS, RECENT, Recent, remember, shownProjects, WorkspaceInfo, workspaceCli, editorWorkspaceOf } from './workspaces';
 import { nuclearCommand } from './toolchains';
 import { advance, markerHasApps, ONBOARDING, Onboarding, resume, Step, WELCOMED, withoutGone } from './onboarding';
 import { toolEnv } from '../../tools/nuclear-builder/src/support';
@@ -578,7 +578,8 @@ class Workspace implements vscode.WebviewViewProvider {
       newWindow = pick === apart;
     }
     if (onboarding) await this.setOnboarding('apps', { root: w.root, chosenWindow: newWindow ? 'new' : 'this' });
-    await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(w.root), { forceNewWindow: newWindow });
+    // its VS Code workspace when it has one: the Flutter extension sees the mobile apps only as folders of the window
+    await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(editorWorkspaceOf(w.root) ?? w.root), { forceNewWindow: newWindow });
     // the new window resumes the welcome (the progress is global): this one hands it over
     if (newWindow && onboarding) WelcomePanel.handOver();
   }

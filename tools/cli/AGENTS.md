@@ -55,7 +55,8 @@ nuclear new shop_app && cd shop_app && nuclear code
    run, tested, migrated and given packages is the dialect's `[toolchain]` (ADR-cli-0001). The mobile path is the
    exception still to remove ([roadmap](docs/01-product/roadmap.md)).
 3. **A Synapsis project has only `.nuc` files**; the CLI writes only into `build/` (the generated project and
-   `build/<name>.code-workspace`) and `.nuclear/`. A generator never overwrites a file.
+   `build/<name>.code-workspace`) and `.nuclear/`, and into a workspace's `.workspace/` (the marker and
+   `<folder>.code-workspace`). A generator never overwrites a file.
 4. **A word is the compiler's or the framework's by `framework::claims`** (ADR-cli-0003): `build` and `check` with a
    path are the compiler's; without one (or `build apk|web|...`) the framework's; `agent init` inside a project of
    the framework is the framework's. A new framework command is added to `OWN` there.

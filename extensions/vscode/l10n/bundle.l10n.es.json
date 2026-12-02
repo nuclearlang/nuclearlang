@@ -418,5 +418,10 @@
   "Its folder, with the documents the agents wrote and its checks, moves to {0}: nothing is lost.": "Su carpeta, con los documentos que escribieron los agentes y sus checks, pasa a {0}: no se pierde nada.",
   "Its run stays in the runs' list.": "Su corrida sigue en la lista de corridas.",
   "Delete the spec \"{0}\"?": "¿Borrar la spec \"{0}\"?",
-  "The spec \"{0}\" is in {1}.": "La spec \"{0}\" está en {1}."
+  "The spec \"{0}\" is in {1}.": "La spec \"{0}\" está en {1}.",
+  "Reopening the window as its workspace, where the Flutter extension sees the app; the launch goes on there.": "Reabriendo la ventana como su workspace, donde la extensión de Flutter ve la app; el lanzamiento sigue allí.",
+  "Adding the app to the workspace, so the Flutter extension sees it…": "Añadiendo la app al workspace para que la extensión de Flutter la vea…",
+  "Waiting for the Flutter extension…": "Esperando a la extensión de Flutter…",
+  "The Flutter extension does not see the app {0}: it finds a Flutter app only among the folders of the window. Open the workspace of the project (its .code-workspace file).": "La extensión de Flutter no ve la app {0}: solo encuentra apps de Flutter entre las carpetas de la ventana. Abre el workspace del proyecto (su archivo .code-workspace).",
+  "the Flutter extension does not see the app.": "la extensión de Flutter no ve la app."
 }

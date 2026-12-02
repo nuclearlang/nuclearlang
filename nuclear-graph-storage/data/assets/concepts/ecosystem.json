@@ -334,7 +334,8 @@
     "- `nuclear check` in the workspace's root checks every app; `nuclear doctor` shows the workspace and a missing app's folder.",
     "- An agent: `workspace_show` first, then `workspace_create` / `app_add` (never a loose folder); every change is asked first.",
     "- The editor remembers the workspaces (recent ones) and shows the open one's apps as the projects of the Nuclear workspace.",
-    "- Every app is also in the machine's registry of projects (`nuclear projects`, MCP `projects_list`) with its own development port; a web or mobile app built in `development` without an `API_URL` calls the workspace's backend there, and that backend, run in development, lets every local address call it from a browser (CORS)."
+    "- Every app is also in the machine's registry of projects (`nuclear projects`, MCP `projects_list`) with its own development port; a web or mobile app built in `development` without an `API_URL` calls the workspace's backend there, and that backend, run in development, lets every local address call it from a browser (CORS).",
+    "- `.workspace/<folder>.code-workspace` is VS Code's workspace of it: the folder and the generated app of each mobile app built at least once, written again by every change of the marker and every mobile build. VS Code's Flutter extension finds a Flutter app only among a window's folders and never inside `build/`; the NuclearLang extension opens the workspace on this file (a window on the bare folder reopens on it)."
    ],
    "keys": [
     "workspace",

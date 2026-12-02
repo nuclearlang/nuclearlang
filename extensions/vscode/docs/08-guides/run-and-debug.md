@@ -11,6 +11,16 @@ Every `nuclear build` writes `build/<name>.code-workspace` for a Synapsis projec
 `nuclear code` opens it. If you open only the project folder (`code .`), the extension still reads it. Each build
 rewrites the file, so changes you make to it by hand are lost.
 
+A Nuclear workspace has its own file, `.workspace/<folder>.code-workspace`: the workspace's folder and the app of each
+mobile project once it is built. The Flutter extension finds a Flutter app only among the folders of the window and
+never inside a folder named `build`, so the app must be a folder of its own:
+
+- A window opened on the folder of a Nuclear workspace, or of a mobile project already built, reopens by itself on
+  that file. Opening a workspace from the Nuclear panel opens the file directly.
+- ▷ Run and ◉ Debug wait until the Flutter extension sees the app. The first build of a mobile app adds it to the
+  workspace's file, and VS Code shows the new folder by itself. A window that is still a plain folder reopens as its
+  workspace, and the run goes on there.
+
 ## Tasks
 
 *Terminal → Run Task…* lists the tasks of the workspace file. The project's folder is their working folder.

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import test from 'node:test';
-import { afterReload, alive, appFolder, dialectsOf, emptyState, markerOf, parseCli, parseDialects, remember, savedHere, shownProjects } from '../src/workspaces';
+import { afterReload, alive, appFolder, dialectsOf, editorWorkspaceOf, emptyState, markerOf, parseCli, parseDialects, remember, savedHere, shownProjects } from '../src/workspaces';
 
 const FIXTURES = path.resolve(__dirname, '..', '..', 'test', 'fixtures', 'compat');
 const fixture = (f: string) => JSON.parse(fs.readFileSync(path.join(FIXTURES, f), 'utf8')) as Record<string, string[]>;
@@ -75,4 +75,28 @@ test('a failed reading after the marker changed keeps the workspace while its ma
   assert.equal(afterReload(w, null, false), undefined);
   const fresh = { ...w, name: 'renamed' };
   assert.equal(afterReload(w, fresh, true), fresh);
+});
+
+test("the VS Code workspace of a window: a Nuclear workspace's, a built mobile project's, else none", () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'nuclear-editor-ws-'));
+  const write = (f: string, text: string) => (fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }), fs.writeFileSync(path.join(dir, f), text));
+  // a Nuclear workspace: its file in .workspace/
+  write('shop/.workspace/workspace.nuc', 'workspace(name = "shop")\n');
+  assert.equal(editorWorkspaceOf(path.join(dir, 'shop')), undefined);
+  write('shop/.workspace/shop.code-workspace', '{"folders":[{"path":".."}]}');
+  assert.equal(editorWorkspaceOf(path.join(dir, 'shop')), path.join(dir, 'shop/.workspace/shop.code-workspace'));
+  // a mobile project: its build's file, once the app has its pubspec.yaml
+  const mobile = '{"folders":[{"name":"phone (.nuc)","path":".."},{"name":"phone (app)","path":"app"}],"launch":{"configurations":[{"type":"dart"}]}}';
+  write('phone/config.nuc', '');
+  write('phone/build/phone.code-workspace', mobile);
+  assert.equal(editorWorkspaceOf(path.join(dir, 'phone')), undefined);
+  write('phone/build/app/pubspec.yaml', 'name: phone\n');
+  assert.equal(editorWorkspaceOf(path.join(dir, 'phone')), path.join(dir, 'phone/build/phone.code-workspace'));
+  // a backend's launch is not the Dart extension's: nothing to reopen
+  write('api/config.nuc', '');
+  write('api/build/app/pubspec.yaml', '');
+  write('api/build/api.code-workspace', mobile.replace('"dart"', '"debugpy"'));
+  assert.equal(editorWorkspaceOf(path.join(dir, 'api')), undefined);
+  assert.equal(editorWorkspaceOf(path.join(dir, 'nothing')), undefined);
+  fs.rmSync(dir, { recursive: true, force: true });
 });

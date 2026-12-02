@@ -21,6 +21,7 @@ import { activateMonitor } from '../../tools/nuclear-monitor/src/panel';
 import { appDir, CARD, projectCard, readCard } from './card';
 import { activateWebDevice } from '../../tools/nuclear-device-manager/src/web-device';
 import { activateWorkspace } from './workspace';
+import { editorWorkspaceOf } from './workspaces';
 import { initAssets } from './assetsPage';
 import { checkSnapshot } from './snapshot';
 import {
@@ -40,8 +41,12 @@ let statusItem: vscode.StatusBarItem;
 let generated: GeneratedCodeProvider;
 let metricsDecoration: CodeMetricsDecoration;
 let debugNuc: { built(): void } | undefined;
+let extContext: vscode.ExtensionContext | undefined;
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  extContext = context;
+  // the bare folder of a Nuclear workspace or of a built mobile project: the window becomes its VS Code workspace
+  if (reopenAsWorkspace()) return;
   // the settings that moved to their tool's section, before any tool reads them
   await migrateSettings();
   // the language of every page and message (nuclear.language): the status bar's globe and the change event
@@ -116,6 +121,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   // one release, one snapshot (ADR-platform-0011): an extension the store updated alone offers to bring the rest
   setTimeout(() => checkSnapshot(context), 4000);
   activateDevice(context, findSynapsis, (deviceId, extra, root, noDebug) => runApp(noDebug ?? false, deviceId, extra, root));
+  resumeLaunch(context);
   // a web project's app: from the workspace `nuclear build` writes, or (never built yet) its default place
   // a web project's app: its card (output, toolchain) and the synapsis of its workspace (else the one on the PATH)
   activateWebDevice(context, (root) => {
@@ -275,6 +281,8 @@ async function startDart(folder: vscode.WorkspaceFolder | undefined, config: vsc
       return false;
     }
   }
+  if (!(await flutterSees(config, options, out))) return false;
+  folder = typeof config.cwd === 'string' ? (vscode.workspace.getWorkspaceFolder(vscode.Uri.file(config.cwd)) ?? folder) : folder;
   out.appendLine(l10n.t('Launching {0} on {1}…', String(config.name ?? 'the app'), String(config.deviceId ?? 'the device')));
   const ok = await vscode.debug.startDebugging(folder, config, options);
   if (!ok) {
@@ -282,6 +290,73 @@ async function startDart(folder: vscode.WorkspaceFolder | undefined, config: vsc
     await showBuildError(l10n.t('the app could not be launched.'));
   }
   return ok;
+}
+
+/** The command the Flutter extension registers only when it sees a Flutter app among the window's folders. */
+const FLUTTER_COMMAND = 'flutter.getSelectedDeviceId';
+/** A launch that reopened the window as its VS Code workspace: it goes on in the reopened window. */
+const PENDING_LAUNCH = 'nuclear.pendingLaunch';
+
+interface PendingLaunch {
+  file: string;
+  config: vscode.DebugConfiguration;
+  noDebug: boolean;
+  at: number;
+}
+
+/** A window opened on the bare folder of a Nuclear workspace or of a built mobile project reopens on its VS Code
+ * workspace (`editorWorkspaceOf`): the Flutter extension looks for Flutter apps only among the window's folders and
+ * skips every folder named `build`, where the app is generated. True when it reopens. */
+function reopenAsWorkspace(): boolean {
+  const folders = vscode.workspace.workspaceFolders ?? [];
+  if (vscode.workspace.workspaceFile || folders.length !== 1) return false;
+  const file = editorWorkspaceOf(folders[0].uri.fsPath);
+  if (!file) return false;
+  void vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(file), { forceReuseWindow: true });
+  return true;
+}
+
+/** The launch that reopened this window, run again here (once, within two minutes). */
+function resumeLaunch(context: vscode.ExtensionContext): void {
+  const p = context.globalState.get<PendingLaunch>(PENDING_LAUNCH);
+  if (!p) return;
+  void context.globalState.update(PENDING_LAUNCH, undefined);
+  if (Date.now() - p.at > 120_000 || vscode.workspace.workspaceFile?.fsPath !== p.file || typeof p.config.cwd !== 'string') return;
+  void startDart(vscode.workspace.getWorkspaceFolder(vscode.Uri.file(p.config.cwd)), p.config, { noDebug: p.noDebug });
+}
+
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** The Flutter extension sees the app (`config.cwd`) before its launch: the app is made a folder of the window (the
+ * workspace's file already lists it after a build; else it is added, or a bare folder reopens as its workspace and the
+ * launch goes on there), then its Flutter commands are awaited, since it reloads itself when the folders change. */
+async function flutterSees(config: vscode.DebugConfiguration, options: vscode.DebugSessionOptions | undefined, out: { appendLine(l: string): void }): Promise<boolean> {
+  const ready = async () => (await vscode.commands.getCommands(true)).includes(FLUTTER_COMMAND);
+  if (await ready()) return true;
+  const app = typeof config.cwd === 'string' ? config.cwd : undefined;
+  const isFolder = () => (vscode.workspace.workspaceFolders ?? []).some((f) => f.uri.fsPath === app);
+  // a build just wrote the workspace's file: VS Code reads its new folder by itself
+  for (let i = 0; i < 6 && app && !isFolder(); i++) await sleep(500);
+  if (app && !isFolder()) {
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    const file = !vscode.workspace.workspaceFile && folders.length === 1 ? editorWorkspaceOf(folders[0].uri.fsPath) : undefined;
+    if (file && extContext) {
+      out.appendLine(l10n.t('Reopening the window as its workspace, where the Flutter extension sees the app; the launch goes on there.'));
+      await extContext.globalState.update(PENDING_LAUNCH, { file, config, noDebug: !!options?.noDebug, at: Date.now() } satisfies PendingLaunch);
+      await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(file), { forceReuseWindow: true });
+      return false;
+    }
+    if (vscode.workspace.workspaceFile) {
+      out.appendLine(l10n.t('Adding the app to the workspace, so the Flutter extension sees it…'));
+      vscode.workspace.updateWorkspaceFolders(folders.length, 0, { uri: vscode.Uri.file(app), name: `${path.basename(path.dirname(path.dirname(app)))} (app)` });
+    }
+  }
+  out.appendLine(l10n.t('Waiting for the Flutter extension…'));
+  for (let i = 0; i < 60 && !(await ready()); i++) await sleep(500);
+  if (await ready()) return true;
+  out.appendLine(l10n.t('The Flutter extension does not see the app {0}: it finds a Flutter app only among the folders of the window. Open the workspace of the project (its .code-workspace file).', app ?? ''));
+  await showBuildError(l10n.t('the Flutter extension does not see the app.'));
+  return false;
 }
 
 /** The app's launch config with the given mode; the project is transpiled first (no preLaunchTask, so it

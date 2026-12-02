@@ -11389,5 +11389,50 @@
    "doc:tools/mcp/docs/08-guides/walkthrough-rick-and-morty.md#walkthrough-one-prompt-every-call",
    "doc:tools/mcp/AGENTS.md#documents"
   ]
+ },
+ {
+  "revision": 420,
+  "date": "2026-12-02",
+  "added": 13,
+  "changed": 3,
+  "removed": 10,
+  "rows": [
+   "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.01c0b3",
+   "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.358eab",
+   "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.7bc0b3",
+   "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.bfa148",
+   "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.fad0ba",
+   "doc:extensions/vscode/CHANGELOG.md#unreleased.119081",
+   "doc:extensions/vscode/CHANGELOG.md#unreleased.7e47e6",
+   "doc:nuclearlang/dialects/dart/docs/07-reference/flutter.md#11-the-nuclear-cli-11-1-vs-code.74eb84",
+   "doc:nuclearlang/dialects/dart/docs/07-reference/flutter.md#11-the-nuclear-cli-11-1-vs-code.8ae8d8",
+   "doc:tools/cli/AGENTS.md#rules.19ac97",
+   "doc:tools/cli/AGENTS.md#rules.b1b482",
+   "doc:tools/cli/docs/02-architecture/build.md#the-vs-code-workspace-vscode-rs.5ba7ff",
+   "doc:tools/cli/docs/02-architecture/build.md#the-vs-code-workspace-vscode-rs.fe8f9d",
+   "doc:extensions/vscode/docs/08-guides/run-and-debug.md#run-debug-and-tasks-in-vs-code",
+   "doc:tools/cli/docs/08-guides/workspace.md#make-one-and-add-its-apps",
+   "doc:tools/cli/docs/08-guides/workspace.md#workspaces",
+   "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.29b993",
+   "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.8dc311",
+   "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.b7fb8e",
+   "doc:extensions/docs/03-adr/0002-the-nuclear-workspace.md#decision.fa374d",
+   "doc:extensions/vscode/CHANGELOG.md#unreleased.5031ed",
+   "doc:extensions/vscode/CHANGELOG.md#unreleased.f7e612",
+   "doc:nuclearlang/dialects/dart/docs/07-reference/flutter.md#11-the-nuclear-cli-11-1-vs-code.c2d033",
+   "doc:tools/cli/AGENTS.md#rules.625853",
+   "doc:tools/cli/AGENTS.md#rules.a8fc28",
+   "doc:tools/cli/docs/02-architecture/build.md#the-vs-code-workspace-vscode-rs"
+  ]
+ },
+ {
+  "revision": 421,
+  "date": "2026-12-02",
+  "added": 0,
+  "changed": 1,
+  "removed": 0,
+  "rows": [
+   "concept:workspace"
+  ]
  }
 ]
