@@ -131,6 +131,12 @@ pub fn needs_install(out: &Path, d: &Dialect) -> bool {
     !out.join(i).exists() || by.trim() != env!("CARGO_PKG_VERSION")
 }
 
+/// Whether `nuclear install` of another version of the platform installed the generated project (its mark names
+/// another version). A project installed some other way (no mark: a check's shared environment) is left as it is.
+pub fn installed_by_another_version(out: &Path) -> bool {
+    std::fs::read_to_string(out.join(INSTALLED_BY)).is_ok_and(|by| by.trim() != env!("CARGO_PKG_VERSION"))
+}
+
 /// Records that this version of the platform installed the generated project's packages.
 pub fn mark_installed(out: &Path) {
     let _ = std::fs::write(out.join(INSTALLED_BY), format!("{}\n", env!("CARGO_PKG_VERSION")));
@@ -228,10 +234,14 @@ mod tests {
         assert!(needs_install(&out, &d), "never installed");
         std::fs::create_dir_all(out.join(".venv")).unwrap();
         assert!(needs_install(&out, &d), "installed by a version that wrote no mark (before 0.96.1)");
+        // `test` and the other commands install again only what `nuclear install` of another version marked
+        assert!(!installed_by_another_version(&out), "installed some other way: left as it is");
         std::fs::write(out.join(INSTALLED_BY), "0.95.1\n").unwrap();
         assert!(needs_install(&out, &d), "installed by another version");
+        assert!(installed_by_another_version(&out));
         mark_installed(&out);
         assert!(!needs_install(&out, &d), "installed by this version");
+        assert!(!installed_by_another_version(&out));
         let _ = std::fs::remove_dir_all(&out);
     }
 
