@@ -36,6 +36,33 @@ output lines that explain it (`reason`), *Try again* and *Show the log*. The bui
 Flutter's output and every failure go to the project's `.nuclear/logs/run.log` (timestamped, kept under 1 MB),
 which outlives the window: a person or an agent reads it after a failure.
 
+### The Flutter extension must see the app
+
+The Flutter extension (Dart-Code) runs a `dart` launch, lists devices and registers `flutter.selectDevice` and
+`flutter.getSelectedDeviceId` only when it found a Flutter project among the window's folders; otherwise VS Code
+refuses the launch and the device picker says `command 'flutter.selectDevice' not found`. How it looks, read in its
+code:
+
+| Dart-Code | From each folder of the window | `<project>/build/app` found from the project's or workspace's folder |
+|---|---|---|
+| 3.140 – 3.146 | 5 levels down; never `bin`, `cache` or a folder that is a window folder itself | yes, inside `build/` |
+| 3.148 and newer | the same, and never a folder named `build` without a `pubspec.yaml`, nor a hidden one | **no** |
+
+Both look at every folder of the window and never count a project twice, so **the generated app is always a folder
+of the window**, in every version: never rely on a search inside a folder. The editor guarantees it:
+
+- a project's `build/<name>.code-workspace` and a workspace's `.workspace/<folder>.code-workspace` (written by the
+  CLI) list the app as a folder;
+- a window opened on the bare folder of a workspace or of a built mobile project reopens on that file
+  (`reopenAsWorkspace`, `editorWorkspaceOf` in `vscode/src/workspaces.ts`), and so does opening a workspace from the
+  Nuclear panel;
+- before a launch, `flutterSees` waits until `flutter.getSelectedDeviceId` exists (the Flutter extension reloads
+  itself when the folders change); a window still a plain folder reopens as its workspace and the launch goes on there
+  (`nuclear.pendingLaunch`, within two minutes).
+
+`test/workspaces.test.ts` models both searches and holds that the app is found once by each. A new version of
+Dart-Code that changes how it finds projects is read the same way, added to this table and to that test.
+
 `launchProvider` is the `resolveDebugConfiguration` of `dart` (a `-d` in `toolArgs` does NOT work). It sets:
 
 - `deviceId: 'chrome'`, `--web-port`, `--web-browser-debug-port`;

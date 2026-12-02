@@ -2114,7 +2114,7 @@
    }
   },
   {
-   "id": "doc:extensions/tools/nuclear-device-manager/AGENTS.md#rules",
+   "id": "doc:extensions/tools/nuclear-device-manager/AGENTS.md#rules.145f72",
    "type": "readme",
    "title": "nuclear-device-manager — Rules",
    "summary": "run log, its origin is given to the Monitor's collector (`allowOrigin`), and a device that stops writes `exited: 0`.",
@@ -2130,6 +2130,27 @@
     "- A launch never fails in silence: every step is shown on the device, a step without news past its limit is a",
     "  failure, and every failure says why (its error lines), offers *Try again* and *Show the log*, and is written to",
     "  the project's `.nuclear/logs/run.log`.",
+    "- The generated Flutter app is always a folder of the window (a workspace's or a project's `.code-workspace`): the",
+    "  Flutter extension finds a project only among the window's folders, and from Dart-Code 3.148 never inside a folder",
+    "  named `build`. Never rely on its search inside a folder; every Dart-Code version is in the table of"
+   ],
+   "sources": [
+    "extensions/tools/nuclear-device-manager/AGENTS.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-device-manager/AGENTS.md#rules.b12de7",
+   "type": "readme",
+   "title": "nuclear-device-manager — Rules",
+   "summary": "mobile-device.md and in `vscode/test/workspaces.test.ts`.",
+   "body": [
+    "[mobile-device.md](docs/02-architecture/mobile-device.md#the-flutter-extension-must-see-the-app) and in",
+    "  `vscode/test/workspaces.test.ts`.",
     "- The decisions: ADR-extensions-0002 (several devices, park, the web device), ADR-devices-0001 (the Synapsis device)."
    ],
    "sources": [
@@ -2332,32 +2353,7 @@
    }
   },
   {
-   "id": "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch.3536e5",
-   "type": "context",
-   "title": "The Synapsis device (`mobile-device.ts`) — The launch",
-   "summary": "process marker (`about:blank` does not work).",
-   "body": [
-    "- `deviceId: 'chrome'`, `--web-port`, `--web-browser-debug-port`;",
-    "- `--web-browser-flag=--headless=new`, `--enable-unsafe-swiftshader`;",
-    "- `--web-launch-url http://127.0.0.1:<port>/assets/__synapsis_device__`: an empty 404 page that carries the",
-    "  process marker (`about:blank` does not work).",
-    "",
-    "Flutter's `web-server` device is rejected: its debug service has no breakpoints."
-   ],
-   "platforms": [
-    "mobile"
-   ],
-   "sources": [
-    "extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md"
-   ],
-   "meta": {
-    "section": "09-editors",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch.3d5c8b",
+   "id": "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch",
    "type": "context",
    "title": "The Synapsis device (`mobile-device.ts`) — The launch",
    "summary": "The launch goes through `startDart` (`vscode/src/extension.ts`): the Dart extension is activated first (it starts by itself only when a `pubspec.yaml` is at most two folders deep, and a Synapsis app is `<project>/build/app`; without it VS Code refuses the `dart` launch in silence).",
@@ -2374,9 +2370,77 @@
     "missing Flutter extension or a refused launch (`nuclear.deviceLaunchFailed`) show on the device the message, the",
     "output lines that explain it (`reason`), *Try again* and *Show the log*. The build's output, the launch's steps,",
     "Flutter's output and every failure go to the project's `.nuclear/logs/run.log` (timestamped, kept under 1 MB),",
-    "which outlives the window: a person or an agent reads it after a failure.",
+    "which outlives the window: a person or an agent reads it after a failure."
+   ],
+   "platforms": [
+    "mobile"
+   ],
+   "sources": [
+    "extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch-the-flutter-extension-must-see-the-app.968368",
+   "type": "context",
+   "title": "The Synapsis device (`mobile-device.ts`) — The Flutter extension must see the app",
+   "summary": "The Flutter extension (Dart-Code) runs a `dart` launch, lists devices and registers `flutter.selectDevice` and `flutter.getSelectedDeviceId` only when it found a Flutter project among the window's folders; otherwise VS Code refuses the launch and the device picker says `command…",
+   "body": [
+    "The Flutter extension (Dart-Code) runs a `dart` launch, lists devices and registers `flutter.selectDevice` and",
+    "`flutter.getSelectedDeviceId` only when it found a Flutter project among the window's folders; otherwise VS Code",
+    "refuses the launch and the device picker says `command 'flutter.selectDevice' not found`. How it looks, read in its",
+    "code:",
     "",
-    "`launchProvider` is the `resolveDebugConfiguration` of `dart` (a `-d` in `toolArgs` does NOT work). It sets:"
+    "| Dart-Code | From each folder of the window | `<project>/build/app` found from the project's or workspace's folder |",
+    "|---|---|---|",
+    "| 3.140 – 3.146 | 5 levels down; never `bin`, `cache` or a folder that is a window folder itself | yes, inside `build/` |",
+    "| 3.148 and newer | the same, and never a folder named `build` without a `pubspec.yaml`, nor a hidden one | **no** |",
+    "",
+    "Both look at every folder of the window and never count a project twice, so **the generated app is always a folder",
+    "of the window**, in every version: never rely on a search inside a folder. The editor guarantees it:"
+   ],
+   "platforms": [
+    "mobile"
+   ],
+   "sources": [
+    "extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch-the-flutter-extension-must-see-the-app.c0981c",
+   "type": "context",
+   "title": "The Synapsis device (`mobile-device.ts`) — The Flutter extension must see the app",
+   "summary": "CLI) list the app as a folder; (`reopenAsWorkspace`, `editorWorkspaceOf` in `vscode/src/workspaces.ts`), and so does opening a workspace from the Nuclear panel; itself when the folders change); a window still a plain folder reopens as its workspace and the launch goes on there…",
+   "body": [
+    "- a project's `build/<name>.code-workspace` and a workspace's `.workspace/<folder>.code-workspace` (written by the",
+    "  CLI) list the app as a folder;",
+    "- a window opened on the bare folder of a workspace or of a built mobile project reopens on that file",
+    "  (`reopenAsWorkspace`, `editorWorkspaceOf` in `vscode/src/workspaces.ts`), and so does opening a workspace from the",
+    "  Nuclear panel;",
+    "- before a launch, `flutterSees` waits until `flutter.getSelectedDeviceId` exists (the Flutter extension reloads",
+    "  itself when the folders change); a window still a plain folder reopens as its workspace and the launch goes on there",
+    "  (`nuclear.pendingLaunch`, within two minutes).",
+    "",
+    "`test/workspaces.test.ts` models both searches and holds that the app is found once by each. A new version of",
+    "Dart-Code that changes how it finds projects is read the same way, added to this table and to that test.",
+    "",
+    "`launchProvider` is the `resolveDebugConfiguration` of `dart` (a `-d` in `toolArgs` does NOT work). It sets:",
+    "",
+    "- `deviceId: 'chrome'`, `--web-port`, `--web-browser-debug-port`;",
+    "- `--web-browser-flag=--headless=new`, `--enable-unsafe-swiftshader`;",
+    "- `--web-launch-url http://127.0.0.1:<port>/assets/__synapsis_device__`: an empty 404 page that carries the",
+    "  process marker (`about:blank` does not work).",
+    "",
+    "Flutter's `web-server` device is rejected: its debug service has no breakpoints."
    ],
    "platforms": [
     "mobile"
@@ -5380,6 +5444,25 @@
    }
   },
   {
+   "id": "doc:extensions/vscode/CHANGELOG.md#unreleased.00dfce",
+   "type": "changelog",
+   "title": "Changelog — Unreleased",
+   "summary": "Unreleased",
+   "body": [
+    "- Fix: ▷ Run and ▭ Device of a mobile app failed with \"VS Code refused the launch\" and `command 'flutter.selectDevice' not found`: since Dart-Code 3.148 the Flutter extension skips every folder named `build`, where the app is generated, and saw no Flutter app in the window. A Nuclear workspace now has `.workspace/<folder>.code-workspace` (its folder and each built mobile app, written by `nuclear workspace` and each mobile build); a window opened on the folder of a workspace or of a built mobile project reopens on its workspace file, and a run waits until the Flutter extension sees the app (a window still a plain folder reopens and the run goes on there). It works the same with Dart-Code 3.140 to 3.146, which still searched inside `build/`: the app as a folder of the window is found once by every version.",
+    "- Nuclear Builder: a spec is deleted from the page (*Delete* in the spec's view and in the head of its run when nothing runs), asked first; its folder moves to `.nuclear/builder/deleted/`, nothing is lost.",
+    "- HTTP Connections no longer repeats an endpoint: a mobile or web app's call to the window's own backend is that backend's route, shown once with the apps that call it (`api · app, web`); a call to another service (a weather API) stays under the app. The HTTP Connections request tests, never run before, now run with the extension's tests."
+   ],
+   "sources": [
+    "extensions/vscode/CHANGELOG.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:extensions/vscode/CHANGELOG.md#unreleased.019ef5",
    "type": "changelog",
    "title": "Changelog — Unreleased",
@@ -5460,25 +5543,6 @@
    "title": "Changelog — Unreleased",
    "summary": "Unreleased",
    "body": "- Skills are real files. A library of 31 tested skills (`nuclear-agents/skills/`: payments, bank accounts, authentication, offline sync, notifications, GDPR… the Synapsis backend, mobile and web, WebSockets, SQL, Ollama, CI… TDD, an OWASP review, clean architecture) and 5 agent files (backend, mobile and web engineers, a QA security tester, a tech writer) replaces the wizard's joke chips: step 2 shows them by kind with a search, a name opens the file drawn as a page, and you add it, clone it into the team or a member, or edit a copy. A team's skills are inherited by every member; a member's own win over the team's, the team's over the library's. *Team skills* on the team's page and the member's *Skills* tab (the role's switches, a base agent, their own first, the team's marked inherited) open the skills editor: name, description, kind, tags, Spanish, the markdown with its live preview. Every action is a command and an MCP tool (`nuclear-builder skills list|show|clone|create|update|delete`, `team skills set`), the delete asked of you; an old team's skill words become library ids, the rest kept in its purpose. Every provider gets the skills whole: Claude Code as plugin skills, OpenCode, Codex and Gemini CLI in their agent files, an API model in its prompt, the local Developer in its context.",
-   "sources": [
-    "extensions/vscode/CHANGELOG.md"
-   ],
-   "meta": {
-    "section": "09-editors",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:extensions/vscode/CHANGELOG.md#unreleased.119081",
-   "type": "changelog",
-   "title": "Changelog — Unreleased",
-   "summary": "Unreleased",
-   "body": [
-    "- Fix: ▷ Run and ▭ Device of a mobile app failed with \"VS Code refused the launch\" and `command 'flutter.selectDevice' not found`: since Dart-Code 3.148 the Flutter extension skips every folder named `build`, where the app is generated, and saw no Flutter app in the window. A Nuclear workspace now has `.workspace/<folder>.code-workspace` (its folder and each built mobile app, written by `nuclear workspace` and each mobile build); a window opened on the folder of a workspace or of a built mobile project reopens on its workspace file, and a run waits until the Flutter extension sees the app (a window still a plain folder reopens and the run goes on there).",
-    "- Nuclear Builder: a spec is deleted from the page (*Delete* in the spec's view and in the head of its run when nothing runs), asked first; its folder moves to `.nuclear/builder/deleted/`, nothing is lost.",
-    "- HTTP Connections no longer repeats an endpoint: a mobile or web app's call to the window's own backend is that backend's route, shown once with the apps that call it (`api · app, web`); a call to another service (a weather API) stays under the app. The HTTP Connections request tests, never run before, now run with the extension's tests."
-   ],
    "sources": [
     "extensions/vscode/CHANGELOG.md"
    ],
@@ -8537,14 +8601,14 @@
    }
   },
   {
-   "id": "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.540261",
+   "id": "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.53b131",
    "type": "context",
    "title": "Testing the VS Code extension — What is tested",
    "summary": "What is tested",
    "body": [
-    "| The toolchains | the variables the settings give `nuclear` (a Flutter executable or SDK root, the included Python by default, the user's own variables kept), where each is found (setting → variable → NuclearLang's own → PATH, Windows' extensions), `nuclear doctor --json` and an older CLI without it | `npm test` → `test/toolchains.test.ts`; the welcome's step and the settings' section by hand in a headless browser |",
-    "| The notifications' rules | what pops up for each `nuclear.notifications`, a notice seen by its tool or place, a repeat folded, the badges, which chat events call the user (direct messages, `@you`, questions, an answer's end; never the user's own, `system`, an edit, a run's progress or question) | `npm test` → `test/notify.test.ts`; the strip and the Builder's page by hand in a headless browser |",
-    "| Nuclear Chat's host | the relay of the pages' frames (ids apart, the token added, one subscription per topic), the host file → the registration, a run's posts and buttons, a spec draft's difference, the connection against a fake socket (registered again and caught up after a reconnection; a service down answered 503 with how to fix it) | `npm test` → `test/chat.test.ts`; against the real service, by hand from Node (spec 013 T3.2's check) |"
+    "| Nuclear Chat's host | the relay of the pages' frames (ids apart, the token added, one subscription per topic), the host file → the registration, a run's posts and buttons, a spec draft's difference, the connection against a fake socket (registered again and caught up after a reconnection; a service down answered 503 with how to fix it) | `npm test` → `test/chat.test.ts`; against the real service, by hand from Node (spec 013 T3.2's check) |",
+    "| HTTP Connections' WebSockets | the contract's WebSocket fields read tolerantly, the tree's `WS` badges and events, the ws:// urls of an environment, the urls and `{{var}}`, the message log and history (also from their source, as the page runs them), the page's script, a real socket against an echo server (the guard's header sent, no `Origin`) | `npm test` → `../tools/nuclear-http-connections/test/sockets.test.ts` (its own stub, `test/vscode-stub.ts`) |",
+    "| The Builder's engine | the stations, the gates, the checks, the money, the delivery, the safety | Nuclear's tests: `../tools/nuclear-builder/tests/test_factory.nuc` and the others there (pytest, in its `build/`) |"
    ],
    "sources": [
     "extensions/vscode/docs/05-standards/testing.md"
@@ -8556,11 +8620,52 @@
    }
   },
   {
-   "id": "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.6bf236",
+   "id": "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.6e33ef",
+   "type": "context",
+   "title": "Testing the VS Code extension — What is tested",
+   "summary": "What is tested",
+   "body": [
+    "| The Nuclear workspaces (spec 022) | `nuclear workspace … --json` parsed (the last JSON line, `null`, `{error}`, an older `nuclear`'s usage), the recent list (first, once, at most 10, only those still there), the projects opened by hand kept per folder until 0.83 joining the global list (fixtures `global-state-0.62.json`, `workspace-state-0.83.json`), the empty panel's reason, the dialects of a platform, an open workspace showing its apps only (no scan, no project opened by hand, none before it is known), a failed reading keeping the workspace while its marker is there, the VS Code workspace a window becomes (`editorWorkspaceOf`), a workspace's mobile app found once by the Flutter extension's search before and after Dart-Code 3.148 (a model of both, read in its code) | `npm test` → `test/workspaces.test.ts` |",
+    "| Spanish everywhere | every key of `package.nls.json` in `package.nls.es.json`; every `l10n.t('…')` literal of `src/` and `../tools/*/src` (and the backend scripts' details) in `l10n/bundle.l10n.es.json`; every page dictionary's `es` with every key of its `en` (nested ones too), and no file with a dictionary left out of the test | `npm test` → `test/l10n.test.ts` |"
+   ],
+   "sources": [
+    "extensions/vscode/docs/05-standards/testing.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.879c93",
+   "type": "context",
+   "title": "Testing the VS Code extension — What is tested",
+   "summary": "What is tested",
+   "body": [
+    "| No local models (ADR-platform-0013) | no contributed setting (its id, its texts in English and Spanish) nor the Settings and integrations page names Ollama, a local model or profile, the Nuclear Developer or `contextTokens`; the Smart Graph's settings stay | `npm test` → `test/no-local.test.ts`; the old values in `../tools/nuclear-builder/test/compat.test.ts` |",
+    "| The toolchains | the variables the settings give `nuclear` (a Flutter executable or SDK root, the included Python by default, the user's own variables kept), where each is found (setting → variable → NuclearLang's own → PATH, Windows' extensions), `nuclear doctor --json` and an older CLI without it | `npm test` → `test/toolchains.test.ts`; the welcome's step and the settings' section by hand in a headless browser |",
+    "| The notifications' rules | what pops up for each `nuclear.notifications`, a notice seen by its tool or place, a repeat folded, the badges, which chat events call the user (direct messages, `@you`, questions, an answer's end; never the user's own, `system`, an edit, a run's progress or question) | `npm test` → `test/notify.test.ts`; the strip and the Builder's page by hand in a headless browser |"
+   ],
+   "sources": [
+    "extensions/vscode/docs/05-standards/testing.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.b52f3d",
    "type": "context",
    "title": "Testing the VS Code extension — What is tested",
    "summary": "`npm test` (the `test` script of `package.json`, whose version is the extensions' one: 0.53.1) bundles the test file with esbuild (`vscode` aliased to the stub) into `out/test/` and runs it with `node --test`.",
    "body": [
+    "| The set-up | the profiles and what each says, the suggested profile, the machine file, the files that start the services on each system, the steps of a profile, the requirements on the three systems, the ports, the AI archive's launchers; the user's guide `installer/docs/08-guides/ai-setup.md` says of each profile what `setup.json` says | Nuclear's tests: `../tools/nuclear-builder/tests/test_setup.nuc` (pytest, in its `build/`) |",
+    "| The bundle | the bundled server loads every bundled dialect without the tree | `npm run server` ends with `nuclear-lsp --check-bundle` |",
+    "| The server | completion, hover, projects | `cargo test -p nuclear-lsp`, in the language project |",
+    "",
     "`npm test` (the `test` script of `package.json`, whose version is the extensions' one: 0.53.1) bundles the test file with esbuild (`vscode` aliased to the stub) into `out/test/` and runs it with",
     "`node --test`."
    ],
@@ -8584,46 +8689,6 @@
     "| Types | every file of `src/` and of `../tools/*/src` | `npm run compile` (`tsc -p . --noEmit` before the bundle) |",
     "| The editors' side, without the editor | the money's two confirmations, the moved settings, the teams through `nuclear-builder team`, a Builder run as a process (its question as an `ask`, the answer on stdin, exit 3 when nobody answers) against a stub command, the retries, the tools' `PATH`, the connections, Nuclear Atlas's templates, the 3B rule of the local models, every host text in Spanish, the language (`nuclear.language`: the setting, the editor, the system, the default), `l10n.t` (the Spanish bundle, the English fallback), every page dictionary's Spanish, the globe in every page's header | `npm test` → `../tools/nuclear-builder/test/editors.test.ts` (`vscode` stubbed by `test/vscode-stub.ts`) |",
     "| The onboarding resumed (spec 022) | the steps only go forward; a saved step resumed (after *This window*'s reload, a closed editor, a new window), `services` until the set-up is finished or declined; the first run; 0.84.0's flag resumed once when nothing says it was finished (fixture `global-state-0.84.0-onboarding.json`); a marker's apps; Atlas's chat root without a project (`chatRoots`) | `npm test` → `test/onboarding.test.ts` |"
-   ],
-   "sources": [
-    "extensions/vscode/docs/05-standards/testing.md"
-   ],
-   "meta": {
-    "section": "09-editors",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.e6def1",
-   "type": "context",
-   "title": "Testing the VS Code extension — What is tested",
-   "summary": "What is tested",
-   "body": [
-    "| HTTP Connections' WebSockets | the contract's WebSocket fields read tolerantly, the tree's `WS` badges and events, the ws:// urls of an environment, the urls and `{{var}}`, the message log and history (also from their source, as the page runs them), the page's script, a real socket against an echo server (the guard's header sent, no `Origin`) | `npm test` → `../tools/nuclear-http-connections/test/sockets.test.ts` (its own stub, `test/vscode-stub.ts`) |",
-    "| The Builder's engine | the stations, the gates, the checks, the money, the delivery, the safety | Nuclear's tests: `../tools/nuclear-builder/tests/test_factory.nuc` and the others there (pytest, in its `build/`) |",
-    "| The set-up | the profiles and what each says, the suggested profile, the machine file, the files that start the services on each system, the steps of a profile, the requirements on the three systems, the ports, the AI archive's launchers; the user's guide `installer/docs/08-guides/ai-setup.md` says of each profile what `setup.json` says | Nuclear's tests: `../tools/nuclear-builder/tests/test_setup.nuc` (pytest, in its `build/`) |",
-    "| The bundle | the bundled server loads every bundled dialect without the tree | `npm run server` ends with `nuclear-lsp --check-bundle` |",
-    "| The server | completion, hover, projects | `cargo test -p nuclear-lsp`, in the language project |"
-   ],
-   "sources": [
-    "extensions/vscode/docs/05-standards/testing.md"
-   ],
-   "meta": {
-    "section": "09-editors",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.f8b8b8",
-   "type": "context",
-   "title": "Testing the VS Code extension — What is tested",
-   "summary": "What is tested",
-   "body": [
-    "| The Nuclear workspaces (spec 022) | `nuclear workspace … --json` parsed (the last JSON line, `null`, `{error}`, an older `nuclear`'s usage), the recent list (first, once, at most 10, only those still there), the projects opened by hand kept per folder until 0.83 joining the global list (fixtures `global-state-0.62.json`, `workspace-state-0.83.json`), the empty panel's reason, the dialects of a platform, an open workspace showing its apps only (no scan, no project opened by hand, none before it is known), a failed reading keeping the workspace while its marker is there | `npm test` → `test/workspaces.test.ts` |",
-    "| Spanish everywhere | every key of `package.nls.json` in `package.nls.es.json`; every `l10n.t('…')` literal of `src/` and `../tools/*/src` (and the backend scripts' details) in `l10n/bundle.l10n.es.json`; every page dictionary's `es` with every key of its `en` (nested ones too), and no file with a dictionary left out of the test | `npm test` → `test/l10n.test.ts` |",
-    "| No local models (ADR-platform-0013) | no contributed setting (its id, its texts in English and Spanish) nor the Settings and integrations page names Ollama, a local model or profile, the Nuclear Developer or `contextTokens`; the Smart Graph's settings stay | `npm test` → `test/no-local.test.ts`; the old values in `../tools/nuclear-builder/test/compat.test.ts` |"
    ],
    "sources": [
     "extensions/vscode/docs/05-standards/testing.md"

@@ -44,6 +44,11 @@ with node without the editor ([testing](../../vscode/docs/05-standards/testing.m
 - A launch never fails in silence: every step is shown on the device, a step without news past its limit is a
   failure, and every failure says why (its error lines), offers *Try again* and *Show the log*, and is written to
   the project's `.nuclear/logs/run.log`.
+- The generated Flutter app is always a folder of the window (a workspace's or a project's `.code-workspace`): the
+  Flutter extension finds a project only among the window's folders, and from Dart-Code 3.148 never inside a folder
+  named `build`. Never rely on its search inside a folder; every Dart-Code version is in the table of
+  [mobile-device.md](docs/02-architecture/mobile-device.md#the-flutter-extension-must-see-the-app) and in
+  `vscode/test/workspaces.test.ts`.
 - The decisions: ADR-extensions-0002 (several devices, park, the web device), ADR-devices-0001 (the Synapsis device).
 
 ## Documents (read by task)
