@@ -94,6 +94,9 @@ mobile app. For it (ADR-cli-0001):
   package comes with the platform, so a project installed by an earlier release gets the new runtime (0.96's
   `synapsis.server` was missing in projects 0.95 had installed). `build` of a compiled server (`[toolchain] compile`)
   installs again first too, or it would compile against the old runtime (a nestjs project of 0.95 lacked `RequiredPipe`).
+  Every other command (`test`, `migrate`...) of a project whose mark names another version installs again first too
+  (one without a mark, installed some other way as a check's shared environment, is left as it is): a fastapi project of
+  0.102 tested by 0.103 ran the new generated code against the old runtime (`Database(file=)`).
 - `nuclear migrate [make "<message>" | up | down | status]` runs `migrate_make` / `migrate` / `migrate_down` /
   `migrate_status` with `{{message}}` and `{{migrations}}` = `<project>/migrations`; `--rename` of make (its shape
   checked here: `<table>=<new table>`, `<table>.<column>=<new column>`) and the options of up and down

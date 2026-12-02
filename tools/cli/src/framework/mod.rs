@@ -871,6 +871,16 @@ fn backend_command(root: &Path, cmd: &str, m: &Manifest, rest: &[String], vars: 
         return Ok(());
     }
     toolchain::ready(dialect.tool("needs"))?;
+    // installed by `nuclear install` of another version of the platform: its runtime is installed again first, or `test` (and every
+    // other command) runs the new generated code against the old runtime (a fastapi project of 0.102 tested by 0.103:
+    // `Database.__init__() got an unexpected keyword argument 'file'`), as `run` and a nestjs build already do
+    if cmd != "install"
+        && dialect.tool("installed").is_some_and(|i| out.join(i).exists())
+        && dependencies::installed_by_another_version(&out)
+    {
+        shell(&out, &toolchain_command(root, "install", m, &dialect, &[], &[])?)?;
+        dependencies::mark_installed(&out);
+    }
     shell(&out, &toolchain_command(root, cmd, m, &dialect, rest, vars)?)?;
     if cmd == "install" {
         dependencies::mark_installed(&out);
