@@ -100,3 +100,50 @@ test("the VS Code workspace of a window: a Nuclear workspace's, a built mobile p
   assert.equal(editorWorkspaceOf(path.join(dir, 'nothing')), undefined);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+// The Flutter extension (Dart-Code) looks for Flutter projects as its code does, read in 3.140, 3.144, 3.146 and 3.148:
+// from each folder of the window, `dart.projectSearchDepth` (5) levels down, never into `bin`, `cache` or a folder
+// that is a folder of the window itself (no project twice). From 3.148 it also skips each folder named `build`
+// without a `pubspec.yaml` (and hidden folders), where a Synapsis app is generated (`<project>/build/app`).
+function dartCodeFinds(roots: string[], skipsBuild: boolean, depth = 5): string[] {
+  const rootSet = new Set(roots);
+  let level = [...roots];
+  const all = [...roots];
+  for (let i = 1; i < depth; i++) {
+    const next: string[] = [];
+    for (const dir of level) {
+      const entries = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()) : [];
+      for (const e of entries) {
+        const child = path.join(dir, e.name);
+        if (e.name === 'bin' || e.name === 'cache' || rootSet.has(child)) continue;
+        if (skipsBuild && (e.name.startsWith('.') || (e.name === 'build' && !fs.existsSync(path.join(child, 'pubspec.yaml'))))) continue;
+        next.push(child);
+      }
+    }
+    all.push(...next);
+    level = next;
+  }
+  return all.filter((f) => fs.existsSync(path.join(f, 'pubspec.yaml')));
+}
+
+test('the Flutter extension sees a workspace\'s mobile app exactly once, in its versions before and after 3.148', () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'nuclear-dart-code-'));
+  const shop = path.join(dir, 'shop');
+  const app = path.join(shop, 'phone', 'build', 'app');
+  for (const d of [path.join(shop, '.workspace'), path.join(app, 'lib'), path.join(app, 'build', 'web')]) fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(markerOf(shop), 'workspace(name = "shop")\napp(folder = "phone", platform = "mobile")\n');
+  fs.writeFileSync(path.join(shop, 'phone', 'config.nuc'), '');
+  fs.writeFileSync(path.join(app, 'pubspec.yaml'), 'name: phone\n');
+  // what `nuclear workspace` and a mobile build write (tools/cli: vscode::write_workspace)
+  const file = path.join(shop, '.workspace', 'shop.code-workspace');
+  fs.writeFileSync(file, JSON.stringify({ folders: [{ name: 'shop', path: '..' }, { name: 'phone (app)', path: '../phone/build/app' }] }));
+  // the window on the bare folder: 3.146 found the app inside build/, 3.148 does not (the bug of 2026-12-02)
+  assert.deepEqual(dartCodeFinds([shop], false), [app]);
+  assert.deepEqual(dartCodeFinds([shop], true), []);
+  // the window on the workspace's file (what the extension opens): both versions see it, once
+  assert.equal(editorWorkspaceOf(shop), file);
+  const folders = (JSON.parse(fs.readFileSync(file, 'utf8')) as { folders: { path: string }[] }).folders.map((f) => path.resolve(path.dirname(file), f.path));
+  assert.deepEqual(dartCodeFinds(folders, false), [app]);
+  assert.deepEqual(dartCodeFinds(folders, true), [app]);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

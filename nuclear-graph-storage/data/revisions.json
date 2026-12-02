@@ -11434,5 +11434,32 @@
   "rows": [
    "concept:workspace"
   ]
+ },
+ {
+  "revision": 422,
+  "date": "2026-12-02",
+  "added": 10,
+  "changed": 0,
+  "removed": 8,
+  "rows": [
+   "doc:extensions/tools/nuclear-device-manager/AGENTS.md#rules.145f72",
+   "doc:extensions/tools/nuclear-device-manager/AGENTS.md#rules.b12de7",
+   "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch",
+   "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch-the-flutter-extension-must-see-the-app.968368",
+   "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch-the-flutter-extension-must-see-the-app.c0981c",
+   "doc:extensions/vscode/CHANGELOG.md#unreleased.00dfce",
+   "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.53b131",
+   "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.6e33ef",
+   "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.879c93",
+   "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.b52f3d",
+   "doc:extensions/tools/nuclear-device-manager/AGENTS.md#rules",
+   "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch.3536e5",
+   "doc:extensions/tools/nuclear-device-manager/docs/02-architecture/mobile-device.md#the-launch.3d5c8b",
+   "doc:extensions/vscode/CHANGELOG.md#unreleased.119081",
+   "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.540261",
+   "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.6bf236",
+   "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.e6def1",
+   "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.f8b8b8"
+  ]
  }
 ]

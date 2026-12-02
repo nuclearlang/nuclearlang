@@ -12,6 +12,11 @@ MCP server, in the project [`tools/mcp`](../../../tools/mcp/AGENTS.md).
 
 ## Pending
 
+- **The Python it runs on.** `extract_docs.nuc` calls `fullMatch` (Python's `PurePath.full_match`, 3.13 or newer), but
+  `pyproject.toml` says `>=3.12` and the set-up (`extensions/tools/nuclear-builder/setup.nuc`, `uv python find
+  >=3.12`) may pick a 3.12: then `nuclear-graph knowledge build` fails with `'PurePosixPath' object has no attribute
+  'full_match'` (seen 2026-12-02 after `installer/install.sh --ai`). One minimum everywhere: 3.13 (the AI runtime's).
+
 - **Found measuring an OpenCode agent (2026-11-25):** `graph_search` with `k: 8` answers 9-13 k chars and
   `graph_answer` 16.7 k for one question: every hit is its whole card. An agent pays them again on every later turn
   (~1.8 M tokens in one run); a hit should be its id, title and summary, the card read with `graph_card` when chosen.

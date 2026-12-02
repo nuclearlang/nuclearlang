@@ -19,6 +19,9 @@ Never tried in a running VS Code:
   across the Devices tool, a backend and back, with the device's width kept, was seen in a real VS Code.)
 - 0.36.1–0.36.3: the device keeping its own group across a workspace round-trip, the monitor-aware sharp streaming.
 - The web device panel (only its engine ran).
+- The Flutter app as a folder of the window (2026-12-02): a bare folder reopening on its `.code-workspace`, a run
+  waiting for the Flutter extension and going on after the reopen, with Dart-Code 3.148 and with 3.146; held only by
+  `vscode/test/workspaces.test.ts`'s model of both searches.
 
 ## To decide with the user
 
