@@ -4,6 +4,12 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **The Synapsis device and ▷ Run of a mobile app work again with the Flutter extension 3.148** (Dart-Code skips every
+  folder named `build`, where the app is generated, so it saw no Flutter app: "VS Code refused the launch",
+  `command 'flutter.selectDevice' not found`). A workspace has `.workspace/<folder>.code-workspace` (its folder and each
+  built mobile app, written by `nuclear workspace` and every mobile build); the VS Code extension reopens a bare folder
+  on it and a run waits until the Flutter extension sees the app. The same with Dart-Code 3.140 to 3.146.
+
 - **An agent that builds a workspace from an API spends far less.** Found with an OpenCode agent that built a backend
   for frontend, a website and an app over The One API, and spent 4 times the tokens of the same work without Nuclear:
   the generator took the API's page `{docs: [...], total, page}` for the item, so the agent rewrote 145 files by

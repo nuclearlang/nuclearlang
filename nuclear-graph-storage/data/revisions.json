@@ -11461,5 +11461,54 @@
    "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.e6def1",
    "doc:extensions/vscode/docs/05-standards/testing.md#what-is-tested.f8b8b8"
   ]
+ },
+ {
+  "revision": 423,
+  "date": "2026-12-02",
+  "added": 1,
+  "changed": 13,
+  "removed": 0,
+  "rows": [
+   "doc:CHANGELOG.md#unreleased.93c526",
+   "component:nuclear",
+   "component:nuclear-developer",
+   "component:nuclear-graph",
+   "component:nuclear-jetbrains",
+   "component:nuclear-vscode",
+   "component:nuclear-zed",
+   "component:synapsis-dart",
+   "component:synapsis-nest",
+   "component:synapsis-py",
+   "component:synapsis-web",
+   "example:nuclear_chat/config",
+   "example:nuclear_developer/config",
+   "example:ui/config"
+  ]
+ },
+ {
+  "revision": 424,
+  "date": "2026-12-02",
+  "added": 3,
+  "changed": 0,
+  "removed": 2,
+  "rows": [
+   "doc:tools/cli/CHANGELOG.md#unreleased.36c6f1",
+   "doc:tools/cli/CHANGELOG.md#unreleased.84a8c8",
+   "doc:tools/cli/docs/02-architecture/overview.md#backend-and-web-projects.42df4c",
+   "doc:tools/cli/CHANGELOG.md#unreleased.b68a7a",
+   "doc:tools/cli/docs/02-architecture/overview.md#backend-and-web-projects.f2b1c5"
+  ]
+ },
+ {
+  "revision": 425,
+  "date": "2026-12-02",
+  "added": 2,
+  "changed": 0,
+  "removed": 1,
+  "rows": [
+   "doc:tools/cli/docs/02-architecture/overview.md#backend-and-web-projects.07e303",
+   "doc:tools/cli/docs/02-architecture/overview.md#backend-and-web-projects.2cc028",
+   "doc:tools/cli/docs/02-architecture/overview.md#backend-and-web-projects.42df4c"
+  ]
  }
 ]

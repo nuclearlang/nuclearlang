@@ -2799,6 +2799,40 @@
    }
   },
   {
+   "id": "doc:tools/cli/CHANGELOG.md#unreleased.36c6f1",
+   "type": "changelog",
+   "title": "Changelog — Unreleased",
+   "summary": "Unreleased",
+   "body": [
+    "- Fix: `nuclear test` (and every command but `run` and `install`) of a backend project installed by an earlier release ran the new generated code against the old runtime: a fastapi project of 0.102 failed with `Database.__init__() got an unexpected keyword argument 'file'`. Such a project is installed again first, as `run` already did.",
+    "- `nuclear new` writes the oracle's rule into a project's `docs/README.md` and `AGENTS.md` (Nuclear is the MCP server's, the architecture the project's); `nuclear agent init` adds it to an older project's `docs/README.md`, what the user wrote kept (spec 025).",
+    "- Fix: a mobile app whose packages an earlier release fetched failed with `Couldn't resolve the package 'decimal'` (the `synapsis` runtime of 0.100 needs it, and `pub get` ran again only when the app's own pubspec changed): `nuclear build` runs `pub get` again when another version of the platform made the last one."
+   ],
+   "sources": [
+    "tools/cli/CHANGELOG.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:tools/cli/CHANGELOG.md#unreleased.84a8c8",
+   "type": "changelog",
+   "title": "Changelog — Unreleased",
+   "summary": "Unreleased",
+   "body": "- A project's development port never moves by itself: the dialect's, or the `PORT` of the project's `.env` files (`nuclear env set PORT <port>`); the registry of projects records it and never assigns another (it moved a workspace's backend to 8008 while its apps called 8000). `nuclear run` refuses a port another process holds and says which one (`lsof`) and which project of the registry has it. The registry holds only the person's projects: a temporary folder, Nuclear's installation and the folders of Nuclear's source tree stay out, and are pruned from an existing file on read. A web or mobile app of a workspace gets its backend's address from the backend's own files (not the registry), also when its `.env` value equals the code's default.",
+   "sources": [
+    "tools/cli/CHANGELOG.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:tools/cli/CHANGELOG.md#unreleased.85fc60",
    "type": "changelog",
    "title": "Changelog — Unreleased",
@@ -2868,25 +2902,6 @@
     "- `nuclear dialect check` (and the bundle check) warn of a plugin the dialect does not bring yet (N0305); a build no longer prints that warning on every project, and a project that enables such a plugin gets an error instead.",
     "- `nuclear make` and `nuclear gen` (and the MCP server's generators) refuse a name that is not snake_case or is a reserved word of Nuclear or of the project's target (`_global`, `users_`, `if`, `global` with `fastapi`): such a name was written as a folder (`components/_global`).",
     "- `nuclear migrate make \"<message>\" --rename <table>=<new table>` and `--rename <table>.<column>=<new column>` (any number, the database's names): the migration renames in place and keeps the rows, where `make` would write a drop and an add. The command checks the shape of each rename; the dialect's tool refuses one that is not there."
-   ],
-   "sources": [
-    "tools/cli/CHANGELOG.md"
-   ],
-   "meta": {
-    "section": "08-cli",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:tools/cli/CHANGELOG.md#unreleased.b68a7a",
-   "type": "changelog",
-   "title": "Changelog — Unreleased",
-   "summary": "Unreleased",
-   "body": [
-    "- `nuclear new` writes the oracle's rule into a project's `docs/README.md` and `AGENTS.md` (Nuclear is the MCP server's, the architecture the project's); `nuclear agent init` adds it to an older project's `docs/README.md`, what the user wrote kept (spec 025).",
-    "- Fix: a mobile app whose packages an earlier release fetched failed with `Couldn't resolve the package 'decimal'` (the `synapsis` runtime of 0.100 needs it, and `pub get` ran again only when the app's own pubspec changed): `nuclear build` runs `pub get` again when another version of the platform made the last one.",
-    "- A project's development port never moves by itself: the dialect's, or the `PORT` of the project's `.env` files (`nuclear env set PORT <port>`); the registry of projects records it and never assigns another (it moved a workspace's backend to 8008 while its apps called 8000). `nuclear run` refuses a port another process holds and says which one (`lsof`) and which project of the registry has it. The registry holds only the person's projects: a temporary folder, Nuclear's installation and the folders of Nuclear's source tree stay out, and are pruned from an existing file on read. A web or mobile app of a workspace gets its backend's address from the backend's own files (not the registry), also when its `.env` value equals the code's default."
    ],
    "sources": [
     "tools/cli/CHANGELOG.md"
@@ -3671,6 +3686,50 @@
    }
   },
   {
+   "id": "doc:tools/cli/docs/02-architecture/overview.md#backend-and-web-projects.07e303",
+   "type": "context",
+   "title": "The command line tool: overview — Backend and web projects",
+   "summary": "`[layout]` path (the code generator).",
+   "body": "`[layout]` path ([the code generator](../../../code_generator/docs/02-architecture/overview.md)).",
+   "sources": [
+    "tools/cli/docs/02-architecture/overview.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:tools/cli/docs/02-architecture/overview.md#backend-and-web-projects.2cc028",
+   "type": "context",
+   "title": "The command line tool: overview — Backend and web projects",
+   "summary": "installs again first too, or it would compile against the old runtime (a nestjs project of 0.95 lacked `RequiredPipe`).",
+   "body": [
+    "installs again first too, or it would compile against the old runtime (a nestjs project of 0.95 lacked `RequiredPipe`).",
+    "  Every other command (`test`, `migrate`...) of a project whose mark names another version installs again first too",
+    "  (one without a mark, installed some other way as a check's shared environment, is left as it is): a fastapi project of",
+    "  0.102 tested by 0.103 ran the new generated code against the old runtime (`Database(file=)`).",
+    "- `nuclear migrate [make \"<message>\" | up | down | status]` runs `migrate_make` / `migrate` / `migrate_down` /",
+    "  `migrate_status` with `{{message}}` and `{{migrations}}` = `<project>/migrations`; `--rename` of make (its shape",
+    "  checked here: `<table>=<new table>`, `<table>.<column>=<new column>`) and the options of up and down",
+    "  (`--to <migration>`, `--fake`, `--transaction all|each|none`) go to the dialect's tool as they are",
+    "  (`migrate_command`, `migrate_args`; `ADR-backend-0001` §5, `ADR-backend-0002`).",
+    "- A `[toolchain]` command needs the install directory only when it names it (`{{packages}}`, `{{tools}}`:",
+    "  `fill_command`), so `migrate`, `run` and `test` also run with the tree's own build.",
+    "- `nuclear check` (no path) delegates to `nuclear check .` (the Flutter check resolves a pubspec and fonts they do not have).",
+    "- `nuclear make <kind> <component> <Name> [--screen <s>]` writes the platform's `[skeletons]` entry at its"
+   ],
+   "sources": [
+    "tools/cli/docs/02-architecture/overview.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:tools/cli/docs/02-architecture/overview.md#backend-and-web-projects.a8fdd6",
    "type": "context",
    "title": "The command line tool: overview — Backend and web projects",
@@ -3706,33 +3765,6 @@
     "  package command) installs again when that file is missing or names another version (`needs_install`): the runtime",
     "  package comes with the platform, so a project installed by an earlier release gets the new runtime (0.96's",
     "  `synapsis.server` was missing in projects 0.95 had installed). `build` of a compiled server (`[toolchain] compile`)"
-   ],
-   "sources": [
-    "tools/cli/docs/02-architecture/overview.md"
-   ],
-   "meta": {
-    "section": "08-cli",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:tools/cli/docs/02-architecture/overview.md#backend-and-web-projects.f2b1c5",
-   "type": "context",
-   "title": "The command line tool: overview — Backend and web projects",
-   "summary": "installs again first too, or it would compile against the old runtime (a nestjs project of 0.95 lacked `RequiredPipe`).",
-   "body": [
-    "installs again first too, or it would compile against the old runtime (a nestjs project of 0.95 lacked `RequiredPipe`).",
-    "- `nuclear migrate [make \"<message>\" | up | down | status]` runs `migrate_make` / `migrate` / `migrate_down` /",
-    "  `migrate_status` with `{{message}}` and `{{migrations}}` = `<project>/migrations`; `--rename` of make (its shape",
-    "  checked here: `<table>=<new table>`, `<table>.<column>=<new column>`) and the options of up and down",
-    "  (`--to <migration>`, `--fake`, `--transaction all|each|none`) go to the dialect's tool as they are",
-    "  (`migrate_command`, `migrate_args`; `ADR-backend-0001` §5, `ADR-backend-0002`).",
-    "- A `[toolchain]` command needs the install directory only when it names it (`{{packages}}`, `{{tools}}`:",
-    "  `fill_command`), so `migrate`, `run` and `test` also run with the tree's own build.",
-    "- `nuclear check` (no path) delegates to `nuclear check .` (the Flutter check resolves a pubspec and fonts they do not have).",
-    "- `nuclear make <kind> <component> <Name> [--screen <s>]` writes the platform's `[skeletons]` entry at its",
-    "  `[layout]` path ([the code generator](../../../code_generator/docs/02-architecture/overview.md))."
    ],
    "sources": [
     "tools/cli/docs/02-architecture/overview.md"
