@@ -1,0 +1,50 @@
+// The tools of FastMCP's tests/server/test_tool_annotations.py and tests/deprecated/test_exclude_args.py.
+
+// echo, with annotations
+mcp EchoAnnotatedServer
+
+  // echo
+  @tool(annotations = { "title": "Echo Tool", "readOnlyHint": true, "openWorldHint": false })
+  echo(message: string) string
+    message
+
+// modify, with every annotation
+mcp DirectAnnotationsServer
+
+  // modify
+  @tool(annotations = { "title": "Direct Tool", "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": true })
+  modify(data: <string, any>) <string, any>
+    found: <string, any> = { "modified": true }
+    for key, value in data
+      found[key] = value
+    found
+
+// create_item, with annotations
+mcp CreateItemServer
+
+  // create_item
+  @tool("create_item", annotations = { "title": "Create Item", "readOnlyHint": false, "destructiveHint": false })
+  createItem(name: string, value: int) <string, any>
+    { "name": name, "value": value }
+
+// A parameter left out of the schema.
+mcp ExcludeArgsServer
+
+  // echo
+  @tool(excludeArgs = ["state"])
+  echo(message: string, state?: <string, any> = null) string
+    message
+
+  // create_item
+  @tool("create_item", excludeArgs = ["state"])
+  createItem(name: string, value: int, state?: <string, any> = null) <string, any>
+    { "name": name, "value": value }
+
+// A parameter left out without a default: refused (an optional parameter of Nuclear has `null` by default, so the
+// original's `state: dict | None` with no default is a required one).
+mcp ExcludeArgsWithoutDefaultServer
+
+  // echo
+  @tool(excludeArgs = ["state"])
+  echo(message: string, state: <string, any>) string
+    message

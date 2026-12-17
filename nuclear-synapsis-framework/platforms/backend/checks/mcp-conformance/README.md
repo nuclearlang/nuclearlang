@@ -23,6 +23,8 @@ input and the same expected answer, as an MCP client sees them (`mcpClient`). Fa
 | `resources/test_resource_template_meta.py` | 1 | 1 | 0 | 0 |
 | `resources/test_resource_manager.py` | 31 | 24 | 7 | 0 (a FileResource is a method's resource with its content: FileResource itself is P5) |
 | `resources/test_resource_template.py` | 47 | 39 | 8 | 0 (a template's `matches` read through the server; `{unknown}` refused by the compiler, N0315) |
+| `server/test_tool_annotations.py` | 10 | 8 | 0 | 2 (`task`, a tool run as a background task) |
+| `deprecated/test_exclude_args.py` | 5 | 4 | 1 | 0 |
 
 Found while porting, fixed in the runtime: `onDuplicateTools`, `onDuplicateResources`, `onDuplicatePrompts` (the
 design's fields, the runtime had `"error"` fixed); the answers of the test client read with Nuclear's names

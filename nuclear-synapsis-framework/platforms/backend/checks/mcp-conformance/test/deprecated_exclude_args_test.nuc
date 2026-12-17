@@ -1,0 +1,34 @@
+// FastMCP 2.14.7 tests/deprecated/test_exclude_args.py, ported (spec 026, T2.3).
+// n/a: test_exclude_args_with_non_serializable_type (a ServerSession parameter, a Python type of the SDK).
+tests DeprecatedExcludeArgs
+  schemaOf(name: string) any
+    client = mcpClient(inject<ExcludeArgsServer>())
+    tools: any[] = ~client.listTools()
+    tools.filter((t) => t.name == name)[0].inputSchema
+
+  @test("tool_exclude_args_in_tool_manager")
+  toolExcludeArgsInToolManager() void
+    schema = ~schemaOf("echo")
+    expect(not ("state" in schema["properties"]))
+    expect("message" in schema["properties"])
+
+  @test("tool_exclude_args_without_default_value_raises_error")
+  toolExcludeArgsWithoutDefaultValueRaisesError() void
+    message = ""
+    try
+      mcpClient(inject<ExcludeArgsWithoutDefaultServer>())
+    catch error
+      message = "${error}"
+    expect(message != "")
+
+  @test("add_tool_method_exclude_args")
+  addToolMethodExcludeArgs() void
+    schema = ~schemaOf("create_item")
+    expect(not ("state" in schema["properties"]))
+
+  @test("tool_functionality_with_exclude_args")
+  toolFunctionalityWithExcludeArgs() void
+    client = mcpClient(inject<ExcludeArgsServer>())
+    result = ~client.callTool("create_item", { "name": "test_item", "value": 42 })
+    expect(result.data["name"] == "test_item")
+    expect(result.data["value"] == 42)

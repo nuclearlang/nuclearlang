@@ -1,0 +1,72 @@
+// FastMCP 2.14.7 tests/server/test_tool_annotations.py, ported (spec 026, T2.3). The tool manager, the protocol's
+// list and the client's are one list to a client: the three tests of each kind read it the same way.
+// gap: test_task_execution_auto_populated_for_task_enabled_tool and test_task_execution_omitted_for_task_disabled_tool
+// (`task`, a tool run as a background task: the kind does not offer it yet).
+tests ServerToolAnnotations
+  echoAnnotations() any
+    client = mcpClient(inject<EchoAnnotatedServer>())
+    tools: any[] = ~client.listTools()
+    expect(tools.length == 1)
+    expect(tools[0].name == "echo")
+    tools[0].annotations
+
+  @test("tool_annotations_in_tool_manager")
+  toolAnnotationsInToolManager() void
+    annotations = ~echoAnnotations()
+    expect(annotations.title == "Echo Tool")
+    expect(annotations.readOnlyHint == true)
+    expect(annotations.openWorldHint == false)
+
+  @test("tool_annotations_in_mcp_protocol")
+  toolAnnotationsInMcpProtocol() void
+    annotations = ~echoAnnotations()
+    expect(annotations.title == "Echo Tool")
+    expect(annotations.readOnlyHint == true)
+
+  @test("tool_annotations_in_client_api")
+  toolAnnotationsInClientApi() void
+    annotations = ~echoAnnotations()
+    expect(annotations.title == "Echo Tool")
+    expect(annotations.openWorldHint == false)
+
+  @test("provide_tool_annotations_as_dict_to_decorator")
+  provideToolAnnotationsAsDictToDecorator() void
+    annotations = ~echoAnnotations()
+    expect(annotations.title == "Echo Tool")
+    expect(annotations.readOnlyHint == true)
+    expect(annotations.openWorldHint == false)
+
+  @test("direct_tool_annotations_in_tool_manager")
+  directToolAnnotationsInToolManager() void
+    client = mcpClient(inject<DirectAnnotationsServer>())
+    tools: any[] = ~client.listTools()
+    annotations = tools[0].annotations
+    expect(annotations.title == "Direct Tool")
+    expect(annotations.readOnlyHint == false)
+    expect(annotations.destructiveHint == true)
+    expect(annotations.idempotentHint == false)
+    expect(annotations.openWorldHint == true)
+
+  @test("direct_tool_annotations_in_client_api")
+  directToolAnnotationsInClientApi() void
+    client = mcpClient(inject<DirectAnnotationsServer>())
+    tools: any[] = ~client.listTools()
+    expect(tools.length == 1)
+    expect(tools[0].name == "modify")
+    expect(tools[0].annotations.title == "Direct Tool")
+    expect(tools[0].annotations.destructiveHint == true)
+
+  @test("add_tool_method_annotations")
+  addToolMethodAnnotations() void
+    client = mcpClient(inject<CreateItemServer>())
+    tools: any[] = ~client.listTools()
+    expect(tools[0].annotations.title == "Create Item")
+    expect(tools[0].annotations.readOnlyHint == false)
+    expect(tools[0].annotations.destructiveHint == false)
+
+  @test("tool_functionality_with_annotations")
+  toolFunctionalityWithAnnotations() void
+    client = mcpClient(inject<CreateItemServer>())
+    result = ~client.callTool("create_item", { "name": "test_item", "value": 42 })
+    expect(result.data["name"] == "test_item")
+    expect(result.data["value"] == 42)
