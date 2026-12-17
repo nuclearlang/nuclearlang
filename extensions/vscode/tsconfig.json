@@ -10,7 +10,19 @@
     "sourceMap": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@modelcontextprotocol/client": [
+        "node_modules/@modelcontextprotocol/client/dist/index.d.cts"
+      ],
+      "@modelcontextprotocol/client/stdio": [
+        "node_modules/@modelcontextprotocol/client/dist/stdio.d.cts"
+      ],
+      "jsdom": [
+        "node_modules/@types/jsdom"
+      ]
+    }
   },
   "include": [
     "src",

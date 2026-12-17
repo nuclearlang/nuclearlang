@@ -34,3 +34,37 @@ tests Calculator
     client = mcpClient(inject<CalculatorServer>())
     prompt = ~client.getPrompt("explain", { "operation": "2 + 2" })
     expect(prompt.messages[0].content.text == "Explain step by step how to compute 2 + 2.")
+
+tests Notebook
+  @test("a tool of an excluded tag is not listed")
+  excludesTags() void
+    client = mcpClient(inject<NotebookServer>())
+    names = (~client.listTools()).map((t) => t.name)
+    expect("note_card" in names)
+    expect(not ("hidden" in names))
+
+  @test("a tool keeps a value in the state of its call")
+  keepsState() void
+    client = mcpClient(inject<NotebookServer>())
+    result = ~client.callTool("remember", { "text": "milk" })
+    expect(result.data == "milk")
+
+  @test("a whole tool result gives its text and its structured content")
+  givesAToolResult() void
+    client = mcpClient(inject<NotebookServer>())
+    result = ~client.callTool("note_card", { "title": "milk" })
+    expect(result.content[0].text == "note: milk")
+    expect(result.structuredContent["title"] == "milk")
+
+  @test("an Err of a tool is a tool error with its message, through the errors middleware")
+  answersAnErr() void
+    client = mcpClient(inject<NotebookServer>())
+    result = ~client.callTool("broken", {})
+    expect(result.isError)
+    expect("a secret detail" in result.content[0].text)
+
+  @test("a prompt of several messages keeps their roles")
+  getsMessages() void
+    client = mcpClient(inject<NotebookServer>())
+    prompt = ~client.getPrompt("review", { "note": "milk" })
+    expect(prompt.messages[1].role == "assistant")

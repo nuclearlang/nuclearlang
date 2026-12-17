@@ -107,6 +107,7 @@ A backend's contract also says how it is reached (ADR-synapsis-0007, ADR-synapsi
 | `webSocket` | the path of the app's WebSocket (`"/ws"`), or `null` when its config has no `WebSocketServer` |
 | `controllers.<C>.transports` | `["http"]`, or `["http", "websocket"]` when the app has a WebSocket |
 | `guards`, `controllers.<C>.guards` | the app's guards and each controller's own, in order: `{"guard": "token", "header": "X-Token"}`, `{"guard": "noOrigin"}`; a token's value is never written |
+| `mcp.<Server>` | each `mcp` of the backend (spec 026): its `name` (the `name` field, else the declaration's in kebab-case), its `component`, the `path` it is served at (`/mcp`, or `/mcp/<name>` when the app has several) and its `description` when it has one; `{}` when it has none |
 | `events.<topic>` | each topic the app publishes (`~publish("topic", value)`): the `component` that publishes it and its `payload`: the model built in place, a typed parameter's type, or `<string, any>` with the map's `fields`; `any` when the source does not say |
 
 Every project of a platform also lists its environment variables (spec 021, ADR-platform-0012), one per name of

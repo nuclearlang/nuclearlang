@@ -1245,7 +1245,7 @@ class Workspace implements vscode.WebviewViewProvider {
         case 'nodeAction':
           if (m.action?.type === 'updateContracts') void this.http.updateContracts(m.action.root, m.action.name);
           if (m.action?.type === 'addOpenApi') void this.http.addOpenApi();
-          if (m.action?.type === 'open' || m.action?.type === 'addSocket') this.http.runAction(m.action);
+          if (m.action?.type === 'open' || m.action?.type === 'addSocket' || m.action?.type === 'addMcp') this.http.runAction(m.action);
           break;
         case 'environment':
           void this.http.selectEnvironment();
@@ -1407,6 +1407,7 @@ const GLYPHS: Record<string, string> = {
   book: '<path d="M3 3h4a2 2 0 012 2v9a1 1 0 00-1-1H3zM13 3H9a2 2 0 00-2 2v9a1 1 0 011-1h5z"/>',
   cloud: '<path d="M5 13a3 3 0 010-6 4 4 0 017.7 1A2.5 2.5 0 0112 13z"/>',
   tag: '<path d="M2 2h6l6 6-6 6-6-6zM5 5h.5"/>',
+  mcp: '<circle cx="4" cy="8" r="2"/><circle cx="12" cy="3.5" r="2"/><circle cx="12" cy="12.5" r="2"/><path d="M5.8 7l4.4-2.5M5.8 9l4.4 2.5"/>',
   info: '<circle cx="8" cy="8" r="6.5"/><path d="M8 7v4M8 5v.5"/>',
   device: '<rect x="4" y="1.5" width="8" height="13" rx="1.5"/><path d="M7 12.5h2"/>',
 };

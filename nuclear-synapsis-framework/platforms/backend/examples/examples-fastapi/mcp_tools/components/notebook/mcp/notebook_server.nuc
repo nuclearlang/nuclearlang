@@ -1,0 +1,59 @@
+// A notebook over MCP: the call's context (progress, state, the client's model, a question to the user, the roots),
+// a prompt of several messages, a whole tool result, a tool left out by its tag and the errors middleware.
+mcp NotebookServer(errors: McpErrors)
+  instructions: string = "Keeps notes and asks the client's model and user."
+  excludeTags: string[] = ["internal"]
+  maskErrorDetails: bool = true
+
+  // Counts to a number, reporting the progress of each step.
+  @tool
+  countTo(steps: int, ctx: McpContext) int
+    for step in 1..steps + 1
+      ~ctx.reportProgress(step, steps, "step ${step}")
+    steps
+
+  // Keeps a value in the state of this call and reads it back.
+  @tool
+  remember(text: string, ctx: McpContext) string
+    ctx.setState("note", text)
+    ctx.getState("note")
+
+  // Asks the client's model to summarize a text.
+  @tool
+  summarize(text: string, ctx: McpContext) string
+    reply = ~ctx.sample("Summarize: ${text}", maxTokens = 50)
+    reply.text ?? ""
+
+  // Asks the user to choose a color.
+  @tool
+  pickColor(ctx: McpContext) string
+    answer = ~ctx.elicit("Pick a color", responseType = ["red", "green"])
+    if answer.action == "accept"
+      return answer.data
+    answer.action
+
+  // How many roots the client shares.
+  @tool
+  countRoots(ctx: McpContext) int
+    roots: any[] = ~ctx.listRoots()
+    roots.length
+
+  // A text and its structured form at once.
+  @tool
+  noteCard(title: string) McpToolResult
+    McpToolResult(content = "note: ${title}", structuredContent = { "title": title })
+
+  // Fails on purpose: the client gets a tool error with the message.
+  @tool
+  broken() Result<Error, string>
+    Err(Error("a secret detail"))
+
+  // Left out of the list by `excludeTags`.
+  @tool(tags = ["internal"])
+  hidden() string
+    "hidden"
+
+  // A conversation that starts a review of a note.
+  @prompt
+  review(note: string) McpMessage[]
+    [McpMessage("Review this note: ${note}"), McpMessage("I will review it.", role = "assistant")]

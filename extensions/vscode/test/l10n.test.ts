@@ -19,7 +19,7 @@ import { SQUAD } from '../../tools/nuclear-builder/src/teams/l10n';
 import { REPORTS } from '../../tools/nuclear-builder/src/reports/l10n';
 import { MOBILE_DEVICE, WEB_DEVICE } from '../../tools/nuclear-device-manager/src/l10n';
 import { ENV } from '../../tools/nuclear-environments/src/l10n';
-import { HTTP, WS } from '../../tools/nuclear-http-connections/src/l10n';
+import { HTTP, MCP, WS } from '../../tools/nuclear-http-connections/src/l10n';
 import { TEXTS as MONITOR } from '../../tools/nuclear-monitor/src/monitor';
 
 // the bundle runs from extensions/vscode/out/test; the sources are read where they are
@@ -75,7 +75,7 @@ function missingIn(en: unknown, es: unknown, at = ''): string[] {
 }
 
 const DICTIONARIES: Record<string, { en: unknown; es: unknown }> = {
-  LANGUAGE, WELCOME, SETTINGS, SETUP, STRIP, TC_TEXTS, RUN_TEXTS, WHY_TEXTS, ATLAS, TEMPLATES, BUILDER, SQUAD, REPORTS, MOBILE_DEVICE, WEB_DEVICE, ENV, HTTP, WS, MONITOR,
+  LANGUAGE, WELCOME, SETTINGS, SETUP, STRIP, TC_TEXTS, RUN_TEXTS, WHY_TEXTS, ATLAS, TEMPLATES, BUILDER, SQUAD, REPORTS, MOBILE_DEVICE, WEB_DEVICE, ENV, HTTP, WS, MCP, MONITOR,
 };
 
 test("every page's dictionary has every key in Spanish", () => {

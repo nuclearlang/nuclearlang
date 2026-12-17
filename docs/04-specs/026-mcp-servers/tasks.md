@@ -38,6 +38,14 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
       `@middleware`, the built-in middleware, `@mount`, stdio and HTTP, the test client `mcpClient`; names linked
       to the target's case.
 - [ ] T2.2b agent: `@import`; SSE.
+- [x] T2.5 agent: the validation of phases 1–2 (2026-12-17): the example `mcp_tools` covers the context (progress,
+      state, sampling, elicitation, roots), `excludeTags`, `maskErrorDetails`, `McpErrors`, a `Result`'s `Err` as a
+      tool error, `McpToolResult` and a prompt of several roles (10 tests; `smoke_mcp.py` over stdio and HTTP); two
+      runtime bugs fixed (`McpMessage` unusable as a type, a `Result` answered as an object).
+- [x] T2.6 agent: the contract lists every `mcp` (`mcp.<Server>`: name, component, path), and HTTP Connections
+      inspects it in VS Code and JetBrains (what the MCP Inspector does: stdio, Streamable HTTP, SSE, tools,
+      resources, prompts, sampling, elicitation, roots, history); the guides `mcp-servers.md` and
+      `agents-and-graphs.md` on the website.
 - [ ] T2.4 agent: the deploy of phases 1–2 (root rule 15): `nuclear-graph knowledge build`, `check` (review
       `limit:backend-not-yet`, `pitfall:a-call-without-its-await`, `playbook:fix-compiler-errors`), `ingest`, and
       `installer/install.sh --ai`. Left on 2026-12-17: the build refused to version while the installed

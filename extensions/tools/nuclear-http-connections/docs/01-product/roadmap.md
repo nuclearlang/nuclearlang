@@ -22,6 +22,12 @@ related: [../02-architecture/overview.md, ../../../../vscode/docs/01-product/roa
 - The *HTTP Connections* tool window in a running IDE, its socket panel too (only compiled, against Android Studio
   2026.2).
 
+- **The MCP inspector in a running VS Code**: the session is tested against a raw JSON-RPC server (stdio, HTTP) and
+  tried by hand against the FastMCP example `mcp_tools` (stdio and HTTP: sampling, elicitation, roots, progress);
+  the page is driven in jsdom by its tests, never seen in a webview. SSE only against the SDK's own transport.
+- **The MCP inspector in JetBrains**: `McpClient.java` is checked against the raw server (`jetbrains/test/check.sh`)
+  and was run by hand against `mcp_tools` over stdio and HTTP; `McpPanel.java` is only compiled.
+
 ## Pending
 
 - **More protocols**, in this order (the user's plan): HTTP and WebSockets are done; next raw TCP sockets, then gRPC
@@ -39,6 +45,12 @@ related: [../02-architecture/overview.md, ../../../../vscode/docs/01-product/roa
   `vars` and `headers` (a scoped file loads there), and has no header rows, auth tab, rules, JSON tree nor variables
   editor. Its `writeEnvironments` keeps the fields it does not know (`projects`, `secrets`), so it never drops what
   VS Code wrote.
+- **The MCP inspector's next parts** (the MCP Inspector has them): OAuth 2.1 (discovery, dynamic registration, PKCE
+  through the browser, the token refreshed), the MCP Apps' UI resources, tasks and the events of a long call, a
+  load test of a tool, the CLI mode; the lists are walked to their last page (a page at a time is an option to add);
+  JetBrains has no completions box popup by default (a combo with the server's values) and English only.
+- **A stdio command for a Nuclear MCP server**: the contract gives the HTTP path only; `python -m synapsis.mcp
+  <Server>` from the build works but is the dialect's, so the tree does not propose it.
 - **Big responses**: over 300 kB the body is shown without colors; a JSON tree of thousands of nodes opens only its
   first levels but has no virtual scrolling.
 - **Two token guards share `{{token}}`**: a controller with its own token (`Authorization: Bearer`) besides the app's

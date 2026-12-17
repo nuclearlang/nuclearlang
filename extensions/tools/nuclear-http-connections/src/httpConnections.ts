@@ -2,7 +2,8 @@
 // ADR-synapsis-0006), as a tree by platform, project and component like the code; the contracts a client declares; OpenAPI
 // documents of APIs that are not Nuclear; environments with variables and headers. The tree is drawn by the Nuclear
 // workspace (workspace.ts); a component is a panel with one tab per endpoint (panel.ts), and what is served over
-// WebSockets opens in a socket panel (socketPanel.ts). A basic Bruno / Postman inside the editor (ADR-extensions-0002).
+// WebSockets opens in a socket panel (socketPanel.ts), and an MCP server in the MCP inspector (mcpPanel.ts). A basic
+// Bruno / Postman / MCP Inspector inside the editor (ADR-extensions-0002).
 
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -14,6 +15,8 @@ import { readCard } from '../../../vscode/src/card';
 import { ComponentPanel } from './panel';
 import { eventsOf, guardHeadersOf, Protocol, socketPathOf, transportsOf } from './socket';
 import { SocketPanel } from './socketPanel';
+import { McpPanel } from './mcpPanel';
+import { McpServerEntry, parseMcpJson, splitCommand } from './mcp';
 import { compactEnvironments, Environments, normalizeEnvironments } from './request';
 
 export interface Field {
@@ -62,6 +65,8 @@ export interface Contract {
   models: Record<string, Model>;
   controllers: Record<string, Api>;
   repositories: Record<string, Api>;
+  /** A backend's MCP servers (spec 026): where the app serves each one; absent in a contract of an earlier version. */
+  mcp?: Record<string, { name: string; component: string; path: string; description?: string }>;
 }
 export interface DeclaredContract {
   name: string;
@@ -76,10 +81,11 @@ export interface Project {
   contract?: Contract;
   contracts: DeclaredContract[];
 }
-/** One request the tree offers: a backend route, a client call, an OpenAPI operation, a pushed event or a socket url. */
+/** One request the tree offers: a backend route, a client call, an OpenAPI operation, a pushed event, a socket url, an
+ * `mcp` of a backend or an MCP server of the environment. */
 export interface Endpoint {
   project: string;
-  kind: 'route' | 'call' | 'openapi' | 'event' | 'socket';
+  kind: 'route' | 'call' | 'openapi' | 'event' | 'socket' | 'mcp' | 'mcpServer';
   owner: string;
   component: string;
   verb: string;
@@ -100,6 +106,8 @@ export interface Endpoint {
   guardHeaders?: [string, string][];
   /** A backend route: the client projects that call it (their calls are not listed again under them). */
   usedBy?: string[];
+  /** An MCP server of the environment (`mcpServer`): its command or url, as `mcp.json` writes it. */
+  mcp?: McpServerEntry;
 }
 
 export type { Environment, Environments } from './request';
@@ -122,7 +130,9 @@ export function activateHttpConnections(context: vscode.ExtensionContext): HttpM
     watcher.onDidDelete(refresh),
     vscode.workspace.onDidChangeWorkspaceFolders(refresh),
     vscode.commands.registerCommand('nuclear.httpConnections.refresh', refresh),
-    vscode.commands.registerCommand('nuclear.httpConnections.open', (e: Endpoint) => (e.protocol === 'websocket' ? SocketPanel.open(context, model, e) : ComponentPanel.open(context, model, e))),
+    vscode.commands.registerCommand('nuclear.httpConnections.open', (e: Endpoint) =>
+      e.kind === 'mcp' || e.kind === 'mcpServer' ? McpPanel.open(context, model, e) : e.protocol === 'websocket' ? SocketPanel.open(context, model, e) : ComponentPanel.open(context, model, e),
+    ),
     vscode.commands.registerCommand('nuclear.httpConnections.selectEnvironment', () => model.selectEnvironment()),
     vscode.commands.registerCommand('nuclear.httpConnections.editEnvironments', () => model.editEnvironments()),
     vscode.commands.registerCommand('nuclear.httpConnections.addOpenApi', () => model.addOpenApi()),
@@ -160,6 +170,7 @@ export type NodeAction =
   | { type: 'updateContracts'; root: string; name?: string }
   | { type: 'addOpenApi' }
   | { type: 'addSocket' }
+  | { type: 'addMcp' }
   | { type: 'open'; endpoint: Endpoint };
 
 /** What a component panel keeps between its closings: the webview's own state (tabs, forms, responses). */
@@ -176,6 +187,8 @@ export class HttpModel {
   private openapiDocs: OpenApiDoc[] = [];
   /** The ws:// urls of the active environment (read on refresh: `tree()` is drawn often). */
   private sockets: string[] = [];
+  /** The MCP servers of the active environment. */
+  private mcpServers: McpServerEntry[] = [];
   /** The state of every component panel ever opened in this window, by key, so a closed one comes back as it was. */
   readonly memory = new Map<string, PanelMemory>();
   /** The panels open when the HTTP Connections workspace was left, to reopen on return. */
@@ -192,6 +205,7 @@ export class HttpModel {
     this.projects = findProjects(this.extraRoots());
     const env = this.environments();
     this.sockets = env.environments[env.active]?.sockets ?? [];
+    this.mcpServers = env.environments[env.active]?.mcp ?? [];
     void this.loadOpenApi(env.environments[env.active]?.openapi ?? []).then(() => this.changed.fire());
     this.changed.fire();
   }
@@ -240,6 +254,15 @@ export class HttpModel {
         endpointNode({ project: 'WebSockets', kind: 'socket', owner: '', component: 'WebSockets', verb: 'ws', path: url, params: [], returns: '', protocol: 'websocket' }),
       ),
     });
+    out.push({
+      id: 'mcp',
+      label: l10n.t('MCP servers'),
+      icon: 'mcp',
+      color: 'platform',
+      tooltip: l10n.t('MCP servers that are not Nuclear projects: add a url, a command or an mcp.json with +'),
+      button: { label: '+', title: l10n.t('Add an MCP server (url, command or mcp.json) to this environment'), action: { type: 'addMcp' } },
+      children: this.mcpServers.map((m) => endpointNode(mcpServerEndpoint(m))),
+    });
     return out;
   }
 
@@ -247,6 +270,7 @@ export class HttpModel {
   runAction(a: NodeAction): void {
     if (a.type === 'open') void vscode.commands.executeCommand('nuclear.httpConnections.open', a.endpoint);
     if (a.type === 'addSocket') void this.addSocket();
+    if (a.type === 'addMcp') void this.addMcp();
   }
 
   /** Which backend route each client call of our own backends is (`ours.calls`) and who calls each route (`ours.users`). */
@@ -304,11 +328,18 @@ export class HttpModel {
         byComponent.set(ev.component, [...(byComponent.get(ev.component) ?? []), event]);
       }
     }
+    // the app's MCP servers, under their component (spec 026)
+    const mcp = p.platform === 'backend' ? Object.entries(p.contract?.mcp ?? {}) : [];
+    for (const [owner, m] of mcp) {
+      const component = m.component || 'shared';
+      const e: Endpoint = { project: p.name, kind: 'mcp', owner, component, verb: 'mcp', path: m.path, description: m.description, params: [], returns: '' };
+      byComponent.set(component, [...(byComponent.get(component) ?? []), e]);
+    }
     for (const [name, endpoints] of [...byComponent.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       children.push({ id: `component:${p.root}:${name}`, label: name, icon: 'component', color: 'component', children: endpoints.map((e) => endpointNode(e)) });
     }
     if (p.platform !== 'backend' && apis.length && !byComponent.size && !p.contracts.length) return undefined;
-    if (!apis.length && !p.contracts.length) {
+    if (!apis.length && !p.contracts.length && !mcp.length) {
       children.push({ id: `empty:${p.root}`, label: l10n.t('no endpoints'), desc: l10n.t('no controller or repository with http methods in the contract'), icon: 'info' });
     }
     return { id: `project:${p.root}`, label: p.name, desc: p.dialect, tooltip: p.root, icon: 'project', color: 'project', children };
@@ -329,7 +360,7 @@ export class HttpModel {
     });
     const fallback: Environments = {
       active: 'local',
-      environments: { local: { vars: { baseUrl: urls[0]?.[1] ?? '' }, headers: {}, secrets: [], baseUrls: Object.fromEntries(urls), openapi: [], sockets: [], projects: {} } },
+      environments: { local: { vars: { baseUrl: urls[0]?.[1] ?? '' }, headers: {}, secrets: [], baseUrls: Object.fromEntries(urls), openapi: [], sockets: [], mcp: [], projects: {} } },
     };
     try {
       // every field this version added is optional: a file of an earlier version loads unchanged
@@ -371,7 +402,7 @@ export class HttpModel {
     if (picked.add) {
       const name = await vscode.window.showInputBox({ prompt: l10n.t('Name of the environment'), value: 'staging' });
       if (!name) return;
-      envs.environments[name] = { vars: { baseUrl: 'https://' }, headers: {}, secrets: [], baseUrls: {}, openapi: [], sockets: [], projects: {} };
+      envs.environments[name] = { vars: { baseUrl: 'https://' }, headers: {}, secrets: [], baseUrls: {}, openapi: [], sockets: [], mcp: [], projects: {} };
       envs.active = name;
       this.writeEnvironments(envs);
       await this.editEnvironments();
@@ -415,6 +446,51 @@ export class HttpModel {
     this.writeEnvironments(envs);
     this.refresh();
     await vscode.commands.executeCommand('nuclear.httpConnections.open', { project: 'WebSockets', kind: 'socket', owner: '', component: 'WebSockets', verb: 'ws', path: url.trim(), params: [], returns: '', protocol: 'websocket' } satisfies Endpoint);
+  }
+
+  /** An MCP server that is not a project's: a url (Streamable HTTP or SSE), a command (stdio) or the servers of an
+   * `mcp.json`; kept in the environment and opened in the MCP inspector. */
+  async addMcp(): Promise<void> {
+    const url = l10n.t('A url (Streamable HTTP or SSE)');
+    const command = l10n.t('A command (stdio)');
+    const file = l10n.t('The servers of an mcp.json file');
+    const pick = await vscode.window.showQuickPick([url, command, file], { placeHolder: l10n.t('The MCP server to add') });
+    if (!pick) return;
+    let entries: McpServerEntry[] = [];
+    if (pick === file) {
+      const uri = (await vscode.window.showOpenDialog({ canSelectMany: false, filters: { JSON: ['json'] }, openLabel: l10n.t('Import') }))?.[0];
+      if (!uri) return;
+      try {
+        entries = parseMcpJson(fs.readFileSync(uri.fsPath, 'utf8'));
+      } catch (e) {
+        void vscode.window.showErrorMessage(l10n.t('Not an mcp.json: {0}', String(e)));
+        return;
+      }
+    } else {
+      const value = await vscode.window.showInputBox({
+        prompt: pick === url ? l10n.t('The url of the MCP server') : l10n.t('The command that starts the MCP server, with its arguments'),
+        placeHolder: pick === url ? 'http://localhost:8000/mcp  ·  https://example.com/sse  ·  {{baseUrl}}/mcp' : 'npx -y @modelcontextprotocol/server-everything',
+      });
+      if (!value?.trim()) return;
+      const words = splitCommand(value.trim());
+      entries = [
+        pick === url
+          ? { name: value.trim().replace(/^https?:\/\//, ''), type: /\/sse\/?$/.test(value.trim()) ? 'sse' : 'http', url: value.trim() }
+          : { name: words.slice(0, 3).join(' '), type: 'stdio', command: words[0], args: words.slice(1) },
+      ];
+    }
+    for (const e of entries) this.saveMcpServer(e, false);
+    this.refresh();
+    if (entries.length === 1) await vscode.commands.executeCommand('nuclear.httpConnections.open', mcpServerEndpoint(entries[0]));
+  }
+
+  /** Keeps a server in the active environment's MCP servers (one per name: a new one replaces it). */
+  saveMcpServer(entry: McpServerEntry, refresh = true): void {
+    const envs = this.environments();
+    const env = envs.environments[envs.active];
+    env.mcp = [...env.mcp.filter((m) => m.name !== entry.name), entry];
+    this.writeEnvironments(envs);
+    if (refresh) this.refresh();
   }
 
   // ---------- contracts ----------
@@ -462,7 +538,25 @@ export class HttpModel {
   }
 }
 
+/** An MCP server of the environment as the endpoint the tree opens. */
+export function mcpServerEndpoint(m: McpServerEntry): Endpoint {
+  return { project: 'MCP servers', kind: 'mcpServer', owner: m.name, component: 'MCP servers', verb: 'mcp', path: m.url ?? [m.command, ...(m.args ?? [])].join(' '), params: [], returns: '', mcp: m };
+}
+
 function endpointNode(e: Endpoint): TreeNode {
+  if (e.kind === 'mcp' || e.kind === 'mcpServer') {
+    const where = e.mcp?.type === 'stdio' ? 'stdio' : e.mcp?.type === 'sse' ? 'SSE' : 'HTTP';
+    return {
+      id: `endpoint:${componentKey(e)}:mcp ${e.path} ${e.owner}`,
+      label: e.kind === 'mcp' ? `MCP ${e.path}` : e.owner,
+      desc: e.kind === 'mcp' ? e.owner : e.path,
+      tooltip: `${e.owner} · ${where}\n${e.path}${e.description ? '\n' + e.description : ''}`,
+      icon: 'mcp',
+      color: 'component',
+      badge: { label: 'MCP', title: l10n.t('an MCP server: open it in the MCP inspector') },
+      endpoint: e,
+    };
+  }
   const socket = { ...e, protocol: 'websocket' as const };
   const badge =
     e.kind === 'socket'

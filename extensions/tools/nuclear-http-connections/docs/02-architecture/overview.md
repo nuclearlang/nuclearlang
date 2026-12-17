@@ -139,6 +139,31 @@ copy).
 - The state goes to the host's `memory` like the HTTP panel's; `ComponentPanel.openKeys`/`restore` cover the
   `ws::` panels too, which come back with their sockets closed.
 
+## The MCP inspector (`mcpPanel.ts`, `mcp.ts`)
+
+What the MCP Inspector (v2) does, for a backend's `mcp` servers and any other server.
+
+- **Where the servers come from.** The contract's `mcp` (`{ <Class>: { name, component, path, description } }`,
+  written by the compiler for a backend's `mcp` kind) gives an endpoint of kind `mcp` under its component, over
+  Streamable HTTP at the project's base url plus `path`. The environment's `mcp` list (`McpServerEntry`, as
+  `mcp.json` writes them with a `name`) gives the *MCP servers* node; `addMcp` adds one from a url, a command or an
+  `mcp.json` (`parseMcpJson` reads `mcpServers` and VS Code's `servers`, and infers the transport).
+- **The session** (`McpSession`, no `vscode`): the official client `@modelcontextprotocol/client` (the SDK the
+  MCP Inspector uses) over `StdioClientTransport`, `StreamableHTTPClientTransport` or `SSEClientTransport`. The
+  transport's `send` and `onmessage` are wrapped, so every JSON-RPC message either way reaches the history. The
+  client declares `sampling`, `elicitation` (form) and `roots` (`listChanged`); their requests go to the panel, which
+  waits for the user's answer. Each request has the settings' timeout, reset on progress, with a maximum total. A list
+  without a cursor walks every page (the SDK's behavior).
+- **The panel** (`McpPanel`, the key `mcp::<project>::<component>`): one editor tab per component, one inner tab and
+  one session per server. The host resolves `{{var}}`, adds the environment's headers and the bearer token, refuses
+  stdio in an untrusted workspace, and runs only the operations of its list (`OPS`). The page is plain HTML and
+  script; its pure helpers (`schemaFields`, `formArguments`, `templateVariables`, `fillTemplate`, `messageKind`) are
+  inlined from `mcp.ts`, so they are tested once. Texts: `MCP` in `l10n.ts`.
+- **The tests**: `test/mcp.test.ts` runs the session against `test/fake-mcp-server.mjs` (raw JSON-RPC over stdio and
+  `--http`: paginated tools, a tool that asks back with sampling, elicitation and roots, resources, a template with
+  completions, prompts, logging), `mcp.json`, the helpers and the tree; `test/mcpPage.test.ts` opens the real panel
+  and drives its page in jsdom against the same server.
+
 ## In the workspace
 
 The tool `http-connections` of the strip (`Ctrl+Alt+H`). Its pane is the environment bar and the tree; the ⇄ API action of a
@@ -165,7 +190,13 @@ The VS Code view in Swing, on the left, `Alt+Shift+H` (`keyboard-shortcut` in `p
   filtered log as VS Code's, closed when the tool window's content is disposed).
 - The contract's WebSocket fields are read as in VS Code (`transportsOf`, `eventsOf`, `socketPathOf`,
   `guardHeadersOf`); an event proposes `subscribe` only.
-- Title actions: select the environment, add an OpenAPI document, add a WebSocket url, update the contracts
+- `McpPanel.java` is the MCP inspector in Swing, over `McpClient.java` (the JDK's `HttpClient` on HTTP/1.1 and a
+  `Process`, Gson; no IDE class, so `jetbrains/test/check.sh` runs it against the fake server): stdio, Streamable HTTP
+  (the session id, an SSE answer, the GET stream for the server's own requests) and SSE; the server's sampling and
+  elicitation are asked in dialogs, its `roots/list` and `ping` answered. The tree shows the contract's `mcp` under
+  its component (`mcpOf`) and the environment's `mcp` list (`McpNode`); `writeEnvironments` writes `mcp` and drops it
+  when empty.
+- Title actions: select the environment, add an OpenAPI document, add a WebSocket url, add an MCP server, update the contracts
   (`~/.local/bin/nuclear contracts update`, with a notification), refresh.
 
 ## Settings and languages

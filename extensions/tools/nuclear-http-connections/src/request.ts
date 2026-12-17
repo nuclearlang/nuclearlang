@@ -4,6 +4,8 @@
 // helpers. The functions marked "page" are also inlined into the request page (panel.ts) by their source, so
 // they must not use anything outside their own body.
 
+import { McpServerEntry, normalizeMcp } from './mcp';
+
 export type ScopeName = 'global' | 'project' | 'component';
 
 /** Variables and headers of one scope; `secrets` names the variables the editor masks. */
@@ -22,6 +24,8 @@ export interface Environment extends Scope {
   openapi: string[];
   /** WebSocket urls (ws:// or wss://) of servers that are not Nuclear projects. */
   sockets: string[];
+  /** MCP servers that are not an `mcp` of a project of the window (`mcp.json` entries: a command or a url). */
+  mcp: McpServerEntry[];
   /** The variables and headers of a project, and of its components. */
   projects: Record<string, ProjectScope>;
 }
@@ -54,14 +58,14 @@ export function normalizeEnvironments(raw: unknown): Environments | undefined {
       for (const [c, cs] of Object.entries(object(object(ps).components))) components[c] = scope(cs);
       projects[p] = { ...scope(ps), components };
     }
-    environments[name] = { ...scope(x), baseUrls: record(x.baseUrls), openapi: strings(x.openapi), sockets: strings(x.sockets), projects };
+    environments[name] = { ...scope(x), baseUrls: record(x.baseUrls), openapi: strings(x.openapi), sockets: strings(x.sockets), mcp: normalizeMcp(x.mcp), projects };
   }
   if (!Object.keys(environments).length) return undefined;
   const active = typeof o.active === 'string' && environments[o.active] ? o.active : Object.keys(environments)[0];
   return { active, environments };
 }
 
-/** What is written back: the empty fields this version added (`projects`, `secrets`, empty scopes) left out. */
+/** What is written back: the empty fields this version added (`projects`, `secrets`, `mcp`, empty scopes) left out. */
 export function compactEnvironments(envs: Environments): unknown {
   const compactScope = (s: Scope, extra: Record<string, unknown> = {}) => {
     const out: Record<string, unknown> = { vars: s.vars };
@@ -85,6 +89,7 @@ export function compactEnvironments(envs: Environments): unknown {
       baseUrls: e.baseUrls,
       openapi: e.openapi,
       sockets: e.sockets,
+      ...(e.mcp?.length ? { mcp: e.mcp } : {}),
       ...(Object.keys(projects).length ? { projects } : {}),
     };
   }
