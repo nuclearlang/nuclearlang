@@ -1,0 +1,160 @@
+// The tools of FastMCP's tests/tools/test_tool_manager.py. A ToolManager is the tools of one server.
+mcp ToolManagerServer
+
+  // Add two numbers.
+  @tool
+  add(a: int, b: int) int
+    a + b
+
+  // Fetch data from URL.
+  @tool
+  fetchData(url: string) string
+    "Data from ${url}"
+
+  // Create a new user.
+  @tool
+  createUser(user: UserInput, flag: boolean) <string, any>
+    { "id": 1, "name": user.name, "age": user.age }
+
+  @tool
+  imageTool(data: Bytes) McpImage
+    McpImage(data = data)
+
+  @tool(tags = ["math", "utility"])
+  exampleTool(x: int) int
+    x * 2
+
+  @tool
+  untagged(x: int) int
+    x * 2
+
+  @tool(tags = ["math"])
+  mathTool(x: int) int
+    x * 2
+
+  @tool(tags = ["string", "utility"])
+  stringTool(x: string) string
+    x.upper()
+
+  @tool(tags = ["math", "utility", "string"])
+  mixedTool(x: int) string
+    "${x}"
+
+  @tool
+  double(n: int) int
+    n * 2
+
+  @tool
+  addDefault(a: int, b: int = 1) int
+    a + b
+
+  @tool
+  sumVals(vals: int[]) int
+    total = 0
+    for value in vals
+      total = total + value
+    total
+
+  @tool
+  nameShrimp(tank: MyShrimpTank, ctx?: McpContext) string[]
+    tank.shrimp.map((s) => s.name)
+
+  @tool
+  something(a: int, ctx: McpContext) int
+    a
+
+  @tool
+  somethingOptional(a: int, ctx?: McpContext) int
+    a
+
+  @tool
+  toolWithContext(x: int, ctx: McpContext) string
+    "${x}"
+
+  @tool
+  toolWithOptionalContext(x: int, ctx?: McpContext) int
+    x
+
+  @tool
+  toolWithoutContext(x: int) string
+    "${x}"
+
+  @tool
+  toolWithFailingContext(x: int, ctx: McpContext) string
+    items: int[] = []
+    "${items[1]}"
+
+  @tool
+  decoratedTool(ctx: McpContext, query: string) string
+    "query: ${query}"
+
+  @tool("custom_name")
+  originalFn(x: int) int
+    x * 2
+
+  @tool("custom_multiply")
+  multiply(a: int, b: int) int
+    a * b
+
+  @tool
+  errorTool(x: int) Result<Error, int>
+    Err(Error("Specific tool error"))
+
+  @tool
+  buggyTool(x: int) int
+    items: int[] = []
+    items[1]
+
+// The same failure, its details masked.
+mcp MaskedToolServer
+  maskErrorDetails: boolean = true
+
+  @tool
+  buggyTool(x: int) int
+    items: int[] = []
+    items[1]
+
+// Two tools with one name, by duplicate behaviour.
+mcp ToolDuplicateWarnServer
+  onDuplicateTools: string = "warn"
+
+  @tool("test_tool")
+  originalFn(x: int) int
+    x
+
+  @tool("test_tool")
+  replacementFn(x: int) int
+    x + 1
+
+mcp ToolDuplicateErrorServer
+  onDuplicateTools: string = "error"
+
+  @tool("test_tool")
+  originalFn(x: int) int
+    x
+
+  @tool("test_tool")
+  replacementFn(x: int) int
+    x + 1
+
+mcp ToolDuplicateReplaceServer
+  onDuplicateTools: string = "replace"
+
+  @tool("test_tool")
+  originalFn(x: int) int
+    x
+
+  @tool("test_tool")
+  replacementFn(x: int) int
+    x * 2
+
+mcp ToolDuplicateIgnoreServer
+  onDuplicateTools: string = "ignore"
+
+  @tool("test_tool")
+  originalFn(x: int) int
+    x
+
+  @tool("test_tool")
+  replacementFn(x: int) int
+    x * 2
