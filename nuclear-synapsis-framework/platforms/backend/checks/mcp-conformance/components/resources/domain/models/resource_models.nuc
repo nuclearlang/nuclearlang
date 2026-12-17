@@ -1,0 +1,8 @@
+// MyModel of test_basemodel_conversion.
+MyModel
+  name: string
+
+// MyModel of test_resource_template's test_basemodel_conversion.
+KeyValue
+  key: string
+  value: int

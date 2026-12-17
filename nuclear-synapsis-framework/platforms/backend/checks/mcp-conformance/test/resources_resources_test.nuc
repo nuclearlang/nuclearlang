@@ -1,0 +1,37 @@
+// FastMCP 2.14.7 tests/resources/test_resources.py, ported (spec 026, T2.3).
+// n/a: test_resource_name_from_uri (a FunctionResource built without a name: a method always has one);
+// test_resource_read_not_implemented (a Python subclass of Resource).
+tests ResourcesResources
+  @test("resource_uri_validation")
+  resourceUriValidation() void
+    client = mcpClient(inject<FunctionResourceServer>())
+    resources: any[] = ~client.listResources()
+    found = resources.filter((r) => r.name == "test_url")[0]
+    expect("${found.uri}" == "http://example.com/data")
+    message = ""
+    try
+      mcpClient(inject<InvalidUriServer>())
+    catch error
+      message = "${error}"
+    expect("Input should be a valid URL" in message)
+
+  @test("provided_name_takes_precedence_over_uri")
+  providedNameTakesPrecedenceOverUri() void
+    client = mcpClient(inject<FunctionResourceServer>())
+    resources: any[] = ~client.listResources()
+    expect(resources.filter((r) => "${r.uri}" == "resource://uri-name")[0].name == "explicit-name")
+
+  @test("resource_mime_type")
+  resourceMimeType() void
+    client = mcpClient(inject<FunctionResourceServer>())
+    resources: any[] = ~client.listResources()
+    expect(resources.filter((r) => "${r.uri}" == "resource://uri-name")[0].mimeType == "text/plain")
+    expect(resources.filter((r) => "${r.uri}" == "resource://json")[0].mimeType == "application/json")
+
+  @test("resource_meta_parameter")
+  resourceMetaParameter() void
+    client = mcpClient(inject<FunctionResourceServer>())
+    resources: any[] = ~client.listResources()
+    found = resources.filter((r) => r.name == "test_resource")[0]
+    expect(found.meta["version"] == "1.0")
+    expect(found.meta["category"] == "test")

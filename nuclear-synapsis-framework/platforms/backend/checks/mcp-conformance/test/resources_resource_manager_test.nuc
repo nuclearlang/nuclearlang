@@ -1,0 +1,201 @@
+// FastMCP 2.14.7 tests/resources/test_resource_manager.py, ported (spec 026, T2.3). A ResourceManager is the
+// resources of a server; a FileResource of the original is a method's resource with the same content (FastMCP's
+// FileResource is not offered by the kind yet: a gap of P5); a log a test reads is the server's, its outcome is checked.
+// n/a: TestCustomResourceKeys (4: `model_copy(key=...)`, a Python API); test_add_duplicate_resource and
+// test_disable_warn_on_duplicate_resources add one object twice (in Nuclear, test_warn_on_duplicate_resources and
+// test_ignore_duplicate_resources); test_has_resource_with_query_only_template (`has_resource`, the manager's
+// own call: reading it is the two query tests).
+tests ResourcesResourceManager
+  @test("add_resource")
+  addResource() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    resources: any[] = ~client.listResources()
+    expect(resources.filter((r) => r.name == "test").length == 1)
+
+  @test("warn_on_duplicate_resources")
+  warnOnDuplicateResources() void
+    client = mcpClient(inject<ResourceDuplicateWarnServer>())
+    resources: any[] = ~client.listResources()
+    expect(resources.length == 1)
+
+  @test("error_on_duplicate_resources")
+  errorOnDuplicateResources() void
+    message = ""
+    try
+      mcpClient(inject<ResourceDuplicateErrorServer>())
+    catch error
+      message = "${error}"
+    expect("Resource already exists" in message)
+
+  @test("replace_duplicate_resources")
+  replaceDuplicateResources() void
+    client = mcpClient(inject<ResourceDuplicateReplaceServer>())
+    resources: any[] = ~client.listResources()
+    expect(resources.length == 1)
+    expect(resources[0].name == "replacement")
+
+  @test("ignore_duplicate_resources")
+  ignoreDuplicateResources() void
+    client = mcpClient(inject<ResourceDuplicateIgnoreServer>())
+    resources: any[] = ~client.listResources()
+    expect(resources.length == 1)
+    expect(resources[0].name == "original")
+
+  @test("warn_on_duplicate_templates")
+  warnOnDuplicateTemplates() void
+    client = mcpClient(inject<ResourceDuplicateWarnServer>())
+    templates: any[] = ~client.listResourceTemplates()
+    expect(templates.length == 1)
+    expect(templates[0].uriTemplate == "test://{id}")
+
+  @test("error_on_duplicate_templates")
+  errorOnDuplicateTemplates() void
+    message = ""
+    try
+      mcpClient(inject<TemplateDuplicateErrorServer>())
+    catch error
+      message = "${error}"
+    expect("Template already exists" in message)
+
+  @test("replace_duplicate_templates")
+  replaceDuplicateTemplates() void
+    client = mcpClient(inject<ResourceDuplicateReplaceServer>())
+    templates: any[] = ~client.listResourceTemplates()
+    expect(templates.length == 1)
+    expect(templates[0].name == "replacement_template")
+
+  @test("ignore_duplicate_templates")
+  ignoreDuplicateTemplates() void
+    client = mcpClient(inject<ResourceDuplicateIgnoreServer>())
+    templates: any[] = ~client.listResourceTemplates()
+    expect(templates.length == 1)
+    expect(templates[0].name == "original_template")
+
+  @test("get_resource")
+  getResource() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    contents: any[] = ~client.readResource("file://test-resource")
+    expect(contents[0].text == "test content")
+
+  @test("get_resource_from_template")
+  getResourceFromTemplate() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    contents: any[] = ~client.readResource("greet://world")
+    expect(contents[0].text == "Hello, world!")
+
+  @test("get_unknown_resource")
+  getUnknownResource() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    message = ""
+    try
+      ~client.readResource("unknown://test")
+    catch error
+      message = "${error}"
+    expect("Unknown resource" in message)
+
+  @test("get_resources")
+  getResources() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    resources: any[] = ~client.listResources()
+    names = resources.map((r) => r.name)
+    expect("test" in names)
+    expect("weather_data" in names)
+
+  @test("add_resource_with_tags")
+  addResourceWithTags() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    resources: any[] = ~client.listResources()
+    tags: string[] = resources.filter((r) => r.name == "weather_data")[0].meta["_fastmcp"]["tags"]
+    expect(tags.length == 2)
+    expect("weather" in tags)
+    expect("data" in tags)
+
+  @test("add_function_resource_with_tags")
+  addFunctionResourceWithTags() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    resources: any[] = ~client.listResources()
+    tags: string[] = resources.filter((r) => r.name == "sample_data")[0].meta["_fastmcp"]["tags"]
+    expect(tags.length == 3)
+    expect("sample" in tags)
+    expect("test" in tags)
+
+  @test("add_template_with_tags")
+  addTemplateWithTags() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    templates: any[] = ~client.listResourceTemplates()
+    found = templates.filter((t) => t.name == "user_template")[0]
+    tags: string[] = found.meta["_fastmcp"]["tags"]
+    expect(found.description == "Get user data by ID")
+    expect(tags.length == 3)
+    expect("users" in tags)
+
+  @test("filter_resources_by_tags")
+  filterResourcesByTags() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    resources: any[] = ~client.listResources()
+    data = resources.filter((r) => "data" in r.meta["_fastmcp"]["tags"]).map((r) => r.name)
+    admin = resources.filter((r) => "admin" in r.meta["_fastmcp"]["tags"]).map((r) => r.name)
+    expect(data.length == 3)
+    expect("weather_data" in data)
+    expect("user_data" in data)
+    expect(admin.length == 1)
+    expect(admin[0] == "system_data")
+
+  @test("template_with_only_query_params_no_query_string")
+  templateWithOnlyQueryParamsNoQueryString() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    contents: any[] = ~client.readResource("data://config")
+    expect(contents[0].text == "Config in json format")
+
+  @test("template_with_only_query_params_with_query_string")
+  templateWithOnlyQueryParamsWithQueryString() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    contents: any[] = ~client.readResource("data://config?format=xml")
+    expect(contents[0].text == "Config in xml format")
+
+  @test("template_with_only_multiple_query_params")
+  templateWithOnlyMultipleQueryParams() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    first: any[] = ~client.readResource("data://items")
+    second: any[] = ~client.readResource("data://items?format=xml")
+    third: any[] = ~client.readResource("data://items?format=xml&limit=20")
+    expect(first[0].text == "Data in json (limit: 10)")
+    expect(second[0].text == "Data in xml (limit: 10)")
+    expect(third[0].text == "Data in xml (limit: 20)")
+
+  @test("resource_error_passthrough")
+  resourceErrorPassthrough() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    message = ""
+    try
+      ~client.readResource("error://resource")
+    catch error
+      message = "${error}"
+    expect("Specific resource error" in message)
+
+  @test("template_resource_error_passthrough")
+  templateResourceErrorPassthrough() void
+    client = mcpClient(inject<ResourceManagerServer>())
+    message = ""
+    try
+      ~client.readResource("error://test")
+    catch error
+      message = "${error}"
+    expect("Template error with param test" in message)
+
+  @test("exception_converted_to_resource_error_with_details, and masked: the details are the failure's own text (the target's), so the unmasked message is the masked one and more")
+  exceptionConvertedToResourceError() void
+    shown = ""
+    masked = ""
+    try
+      ~mcpClient(inject<ResourceManagerServer>()).readResource("buggy://resource")
+    catch error
+      shown = "${error}"
+    try
+      ~mcpClient(inject<MaskedResourceServer>()).readResource("buggy://resource")
+    catch error
+      masked = "${error}"
+    expect("Error reading resource 'buggy://resource'" in shown)
+    expect("Error reading resource 'buggy://resource'" in masked)
+    expect(masked in shown)
+    expect(shown.length > masked.length + 2)

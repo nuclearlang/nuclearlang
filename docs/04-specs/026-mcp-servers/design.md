@@ -137,6 +137,6 @@ the runtime names are prefixed, and the mobile platform's `tools` is another pla
   each tool, resource and prompt, the errors, the middleware, the context's notifications) and compares the JSON
   after normalizing ids and times.
 - `checks/mcp-conformance/`: a backend project with `plugins(mcp = true)`; each ported test file is
-  `test/<area>_<file>.nuc` (`tests/server/test_mount.py` → `test/server_mount.nuc`), with FastMCP's `NOTICE`.
+  `test/<area>_<file>_test.nuc` (`tests/server/test_mount.py` → `test/server_mount_test.nuc`), with FastMCP's `NOTICE`.
   It runs with `nuclear test` in both dialects.
 - `examples/examples-backend/mcp/<name>/`: each example of FastMCP 2, with its goldens in `examples/expected/`.

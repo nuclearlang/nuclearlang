@@ -1,0 +1,156 @@
+// The resources of FastMCP's tests/resources/test_resource_manager.py. A ResourceManager is the resources and
+// templates of one server: each test's manager is one of these servers.
+
+// A resource, a template, tags, queries, errors.
+mcp ResourceManagerServer
+
+  // test
+  @resource("file://test-resource", name = "test")
+  testResource() string
+    "test content"
+
+  // greeter
+  @resource("greet://{name}", name = "greeter")
+  greet(name: string) string
+    "Hello, ${name}!"
+
+  // weather_data
+  @resource("file://weather-data", name = "weather_data", tags = ["weather", "data"])
+  weatherData() string
+    "test content"
+
+  // Sample data resource
+  @resource("data://sample", name = "sample_data", mimeType = "text/plain", tags = ["sample", "test", "data"])
+  getData() string
+    "Sample data"
+
+  // User data resource
+  @resource("data://users", name = "user_data", mimeType = "text/plain", tags = ["users", "data"])
+  getUserData() string
+    "User data"
+
+  // System data resource
+  @resource("data://system", name = "system_data", mimeType = "text/plain", tags = ["system", "admin"])
+  getSystemData() string
+    "System data"
+
+  // Get user data by ID
+  @resource("users://{userId}", name = "user_template", tags = ["users", "template", "data"])
+  userData(userId: string) string
+    "Data for user ${userId}"
+
+  // config
+  @resource("data://config{?format}", name = "config")
+  getConfig(format: string = "json") string
+    "Config in ${format} format"
+
+  // items
+  @resource("data://items{?format,limit}", name = "items")
+  getItems(format: string = "json", limit: int = 10) string
+    "Data in ${format} (limit: ${limit})"
+
+  // error_resource
+  @resource("error://resource", name = "error_resource")
+  errorResource() Result<Error, string>
+    Err(Error("Specific resource error"))
+
+  // error_template
+  @resource("error://{param}", name = "error_template")
+  errorTemplate(param: string) Result<Error, string>
+    Err(Error("Template error with param ${param}"))
+
+  // buggy_resource: an unexpected failure
+  @resource("buggy://resource", name = "buggy_resource")
+  buggyResource() string
+    items: int[] = []
+    "${items[1]}"
+
+// The same failure, its details masked.
+mcp MaskedResourceServer
+  maskErrorDetails: boolean = true
+
+  // buggy_resource
+  @resource("buggy://resource", name = "buggy_resource")
+  buggyResource() string
+    items: int[] = []
+    "${items[1]}"
+
+// Two resources and two templates with one key each, by duplicate behaviour.
+mcp ResourceDuplicateWarnServer
+  onDuplicateResources: string = "warn"
+
+  @resource("file://test-resource", name = "original")
+  original() string
+    "test content"
+
+  @resource("file://test-resource", name = "replacement")
+  replacement() string
+    "test content"
+
+  @resource("test://{id}", name = "original_template")
+  originalFn(id: string) string
+    "Original ${id}"
+
+  @resource("test://{id}", name = "replacement_template")
+  replacementFn(id: string) string
+    "Replacement ${id}"
+
+mcp ResourceDuplicateErrorServer
+  onDuplicateResources: string = "error"
+
+  @resource("file://test-resource", name = "original")
+  original() string
+    "test content"
+
+  @resource("file://test-resource", name = "replacement")
+  replacement() string
+    "test content"
+
+mcp TemplateDuplicateErrorServer
+  onDuplicateResources: string = "error"
+
+  @resource("test://{id}", name = "original_template")
+  originalFn(id: string) string
+    "Original ${id}"
+
+  @resource("test://{id}", name = "replacement_template")
+  replacementFn(id: string) string
+    "Replacement ${id}"
+
+mcp ResourceDuplicateReplaceServer
+  onDuplicateResources: string = "replace"
+
+  @resource("file://test-resource", name = "original")
+  original() string
+    "test content"
+
+  @resource("file://test-resource", name = "replacement")
+  replacement() string
+    "test content"
+
+  @resource("test://{id}", name = "original_template")
+  originalFn(id: string) string
+    "Original ${id}"
+
+  @resource("test://{id}", name = "replacement_template")
+  replacementFn(id: string) string
+    "Replacement ${id}"
+
+mcp ResourceDuplicateIgnoreServer
+  onDuplicateResources: string = "ignore"
+
+  @resource("file://test-resource", name = "original")
+  original() string
+    "test content"
+
+  @resource("file://test-resource", name = "replacement")
+  replacement() string
+    "test content"
+
+  @resource("test://{id}", name = "original_template")
+  originalFn(id: string) string
+    "Original ${id}"
+
+  @resource("test://{id}", name = "replacement_template")
+  replacementFn(id: string) string
+    "Replacement ${id}"

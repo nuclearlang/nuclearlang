@@ -18,7 +18,15 @@ input and the same expected answer, as an MCP client sees them (`mcpClient`). Fa
 |---|---|---|---|---|
 | `prompts/test_prompt.py` | 23 | 15 | 3 | 5 (an embedded resource in a message, P5; a parameter's own description) |
 | `prompts/test_prompt_manager.py` | 29 | 19 | 7 | 0 (outcome checked where the original reads the log) |
+| `resources/test_function_resources.py` | 8 | 6 | 2 | 0 |
+| `resources/test_resources.py` | 6 | 4 | 2 | 0 |
+| `resources/test_resource_template_meta.py` | 1 | 1 | 0 | 0 |
+| `resources/test_resource_manager.py` | 31 | 24 | 7 | 0 (a FileResource is a method's resource with its content: FileResource itself is P5) |
+| `resources/test_resource_template.py` | 47 | 39 | 8 | 0 (a template's `matches` read through the server; `{unknown}` refused by the compiler, N0315) |
 
 Found while porting, fixed in the runtime: `onDuplicateTools`, `onDuplicateResources`, `onDuplicatePrompts` (the
-design's fields, the runtime had `"error"` fixed). Reported to the language: `bool` accepted as a type in silence
+design's fields, the runtime had `"error"` fixed); the answers of the test client read with Nuclear's names
+(`mimeType`, not `mime_type`); a resource's or a prompt's `Err` is FastMCP's `ResourceError` / `PromptError` (it was a
+tool's); a URI template's query (`{?format,limit}`) linked to the method's parameters in any case, and checked by the
+compiler (N0315 read only `{name}` segments). Reported to the language: `bool` accepted as a type in silence
 (`nuclearlang/docs/01-product/roadmap.md`).

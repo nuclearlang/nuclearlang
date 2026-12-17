@@ -50,7 +50,10 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
       `limit:backend-not-yet`, `pitfall:a-call-without-its-await`, `playbook:fix-compiler-errors`), `ingest`, and
       `installer/install.sh --ai`. Left on 2026-12-17: the build refused to version while the installed
       `nuclear-mcp` gave `nuclear_doc` an empty description (the server's refactor in progress).
-- [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`.
+- [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`. In progress: the
+      prompts and the resources (7 of 50 files, 107 tests green); the tools, the server, the middleware, the client
+      (it needs a test client with the handlers of logs, progress, sampling, elicitation and roots) and the
+      utilities are left; the progress is the check's README.
 
 ## Phase 3 — `nestjs` (postponed by the user, 2026-12-17: Python first)
 

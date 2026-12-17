@@ -8958,12 +8958,27 @@ fn route_params(decorators: &[Decorator]) -> HashSet<String> {
         };
         for p in pieces {
             let StrPiece::Text(t) = p else { continue };
+            // `:id`, a whole segment of an HTTP route
             for seg in t.split('/') {
-                let name = seg.strip_prefix(':').or_else(|| seg.strip_prefix('{').and_then(|x| x.strip_suffix('}')));
-                // `{path*}`: a parameter that takes the rest of the route
-                if let Some(n) = name.map(|n| n.trim_end_matches('*')).filter(|n| !n.is_empty()) {
+                if let Some(n) = seg.strip_prefix(':').filter(|n| !n.is_empty()) {
                     out.insert(n.to_string());
                 }
+            }
+            // `{...}`, anywhere: a URI template's expression (RFC 6570): `{id}`, `{path*}` (the rest of the route),
+            // `{?format,limit}` (its query), `{+path}`, `{name:3}`
+            let mut rest = t.as_str();
+            while let Some(open) = rest.find('{') {
+                let Some(close) = rest[open..].find('}') else { break };
+                let inner = &rest[open + 1..open + close];
+                let inner = inner.trim_start_matches(['+', '#', '.', '/', ';', '?', '&']);
+                for var in inner.split(',') {
+                    let var = var.trim().trim_end_matches('*');
+                    let var = var.split(':').next().unwrap_or("");
+                    if !var.is_empty() {
+                        out.insert(var.to_string());
+                    }
+                }
+                rest = &rest[open + close + 1..];
             }
         }
     }

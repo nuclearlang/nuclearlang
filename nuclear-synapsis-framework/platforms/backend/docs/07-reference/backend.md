@@ -912,13 +912,13 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
 | Annotation | What the method is | Arguments (FastMCP's, in camelCase) |
 |---|---|---|
 | `@tool` | a tool: the parameters are its input schema, the return its output (a model gives structured content) | the name (`@tool("multiply")`), `title`, `description`, `tags`, `annotations`, `outputSchema`, `excludeArgs`, `meta`, `enabled` |
-| `@resource("uri")` | a resource; with `{name}` or `{name*}` in the URI, a template whose parameters are the method's | `name`, `title`, `description`, `mimeType`, `tags`, `annotations`, `meta`, `enabled` |
+| `@resource("uri")` | a resource; with `{name}`, `{name*}` (the rest of the path) or a query `{?a,b}` in the URI, a template whose parameters are the method's (a query's have a default) | `name`, `title`, `description`, `mimeType`, `tags`, `annotations`, `meta`, `enabled` |
 | `@prompt` | a prompt: its parameters are the arguments; it returns a `string` (a user message) or `McpMessage`s (`McpMessage(text)` is the user's, `McpMessage(text, role = "assistant")` the assistant's) | the name, `title`, `description`, `tags`, `meta`, `enabled` |
 | `@middleware` | a hook run around an operation, named after it: `onMessage`, `onRequest`, `onNotification`, `onInitialize`, `onCallTool`, `onReadResource`, `onGetPrompt`, `onListTools`, `onListResources`, `onListResourceTemplates`, `onListPrompts`; it calls `~next(context)` to go on | none |
 | `@mount("prefix")` | on a constructor parameter that is another `mcp`: its tools, resources and prompts are served here under the prefix | the prefix |
 
-- The annotations are written only in an `mcp` (N0314). A `{name}` of a URI that names no parameter of the method,
-  as written or in another case (`{user_name}` is `userName`), is N0315.
+- The annotations are written only in an `mcp` (N0314). A name of a URI's expression (`{name}`, `{?a,b}`) that
+  names no parameter of the method, as written or in another case (`{user_name}` is `userName`), is N0315.
 - Names follow the target's naming, as an ORM names a column: a tool without a name is called as the method is
   written in the target, and so are its arguments and a URI's parameters; the runtime links them to the method.
 - The fields are FastMCP's settings: `instructions`, `version`, `websiteUrl`, `includeTags`, `excludeTags`,
@@ -930,8 +930,8 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
 - A parameter `McpContext` is the call's context (`~ctx.info(text)`, `debug`, `warning`, `error`,
   `reportProgress`, `readResource`, `sample`, `elicit`, `listRoots`, `getState`/`setState`), never in a schema.
 - A tool may answer `McpImage`, `McpAudio`, `McpFile` or `McpToolResult` (its `content` and `structuredContent`).
-- A tool that returns a `Result` answers its `Ok` value; an `Err` is a tool error whose message is the error's (with
-  `McpErrors`, prefixed `Internal error:`). An unexpected failure's detail is hidden when `maskErrorDetails` is true.
+- A tool, a resource or a prompt that returns a `Result` answers its `Ok` value; an `Err` is its error (a tool's,
+  a resource's, a prompt's) whose message is the error's (with `McpErrors`, prefixed `Internal error:`). An unexpected failure's detail is hidden when `maskErrorDetails` is true.
 - `excludeTags` and `includeTags` hide or keep the tools, resources and prompts by their `tags`.
 - The app serves every `mcp` over streamable HTTP at `/mcp` (`/mcp/<name>` when it has several), with the app's
   limits and origins; `nuclear run` starts it. The contract lists them (`mcp`), so HTTP Connections opens each in its
@@ -939,7 +939,8 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
   runtime has a command of its own (the dialect's reference names it).
 - In a test, `mcpClient(inject<CalculatorServer>())` calls it in memory: `listTools`, `callTool(name, arguments)`
   (its `data` is the structured result), `listResources`, `listResourceTemplates`, `readResource(uri)`,
-  `listPrompts`, `getPrompt(name, arguments)`.
+  `listPrompts`, `getPrompt(name, arguments)`; their answers are read with Nuclear's names (`mimeType`,
+  `uriTemplate`), whatever the target's.
 
 ## 3. What the dialect decides
 

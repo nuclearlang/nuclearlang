@@ -1,0 +1,64 @@
+// The resources of FastMCP's tests/resources/test_function_resources.py, test_resources.py and
+// test_resource_template_meta.py.
+mcp FunctionResourceServer
+
+  // test function
+  @resource("fn://test", name = "test")
+  myFunc() string
+    "test content"
+
+  // get_data
+  @resource("function://text")
+  readText() string
+    "Hello, world!"
+
+  // get_data, binary
+  @resource("function://binary")
+  readBinary() Bytes
+    "Hello, world!".toBytes()
+
+  // get_data, a map
+  @resource("function://json")
+  jsonConversion() <string, string>
+    { "key": "value" }
+
+  // failing_func
+  @resource("function://failing")
+  failingFunc() Result<Error, string>
+    Err(Error("Test error"))
+
+  // a model
+  @resource("function://model")
+  basemodelConversion() MyModel
+    MyModel(name = "test")
+
+  // a url
+  @resource("http://example.com/data", name = "test_url")
+  dummyFunc() string
+    "data"
+
+  // explicit-name
+  @resource("resource://uri-name", name = "explicit-name")
+  namedFunc() string
+    "data"
+
+  // a json mime type
+  @resource("resource://json", mimeType = "application/json")
+  jsonMime() string
+    "data"
+
+  // resource_func
+  @resource("resource://test", name = "test_resource", meta = { "version": "1.0", "category": "test" })
+  resourceFunc() string
+    "test content"
+
+  // template_func
+  @resource("test://{param}", name = "test_template", meta = { "version": "2.0", "template": "test" })
+  templateFunc(param: string) string
+    "Result: ${param}"
+
+// A resource with an invalid uri: the server is refused.
+mcp InvalidUriServer
+  @resource("invalid")
+  dummyFunc() string
+    "data"
