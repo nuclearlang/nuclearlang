@@ -423,5 +423,19 @@
   "Adding the app to the workspace, so the Flutter extension sees it…": "Añadiendo la app al workspace para que la extensión de Flutter la vea…",
   "Waiting for the Flutter extension…": "Esperando a la extensión de Flutter…",
   "The Flutter extension does not see the app {0}: it finds a Flutter app only among the folders of the window. Open the workspace of the project (its .code-workspace file).": "La extensión de Flutter no ve la app {0}: solo encuentra apps de Flutter entre las carpetas de la ventana. Abre el workspace del proyecto (su archivo .code-workspace).",
-  "the Flutter extension does not see the app.": "la extensión de Flutter no ve la app."
+  "the Flutter extension does not see the app.": "la extensión de Flutter no ve la app.",
+  "MCP servers": "Servidores MCP",
+  "MCP servers that are not Nuclear projects: add a url, a command or an mcp.json with +": "Servidores MCP que no son proyectos de Nuclear: añade una url, un comando o un mcp.json con +",
+  "Add an MCP server (url, command or mcp.json) to this environment": "Añade un servidor MCP (url, comando o mcp.json) a este entorno",
+  "A url (Streamable HTTP or SSE)": "Una url (Streamable HTTP o SSE)",
+  "A command (stdio)": "Un comando (stdio)",
+  "The servers of an mcp.json file": "Los servidores de un archivo mcp.json",
+  "The MCP server to add": "El servidor MCP a añadir",
+  "Import": "Importar",
+  "Not an mcp.json: {0}": "No es un mcp.json: {0}",
+  "The url of the MCP server": "La url del servidor MCP",
+  "The command that starts the MCP server, with its arguments": "El comando que inicia el servidor MCP, con sus argumentos",
+  "an MCP server: open it in the MCP inspector": "un servidor MCP: ábrelo en el inspector MCP",
+  "A stdio server runs a command: trust this workspace first (Restricted Mode)": "Un servidor stdio ejecuta un comando: confía primero en este workspace (Modo restringido)",
+  "Nuclear: {0} copied as mcp.json": "Nuclear: {0} copiado como mcp.json"
 }

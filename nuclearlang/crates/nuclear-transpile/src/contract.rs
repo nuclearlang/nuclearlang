@@ -40,6 +40,7 @@ pub fn contract(root: &Path, manifest: &Manifest, dialect: &Dialect) -> Value {
     let mut controllers = Map::new();
     let mut repositories = Map::new();
     let mut events = Map::new();
+    let mut mcp = Map::new();
     let mut web_socket = Value::Null;
     let mut guards = Vec::new();
     let mut env: BTreeMap<String, Map<String, Value>> = BTreeMap::new();
@@ -96,6 +97,10 @@ pub fn contract(root: &Path, manifest: &Manifest, dialect: &Dialect) -> Value {
                 "controller" => {
                     controllers.insert(d.name.name.clone(), api(d, &lines, &component, true));
                 }
+                // spec 026: an MCP server, for the tools that inspect it (its tools are asked to the running server)
+                "mcp" if dialect.platform.as_deref() == Some("backend") => {
+                    mcp.insert(d.name.name.clone(), mcp_server(d, &lines, &component));
+                }
                 // ADR-synapsis-0007/0008: the app's guards and its WebSocket, for the tools that call it
                 "appConfig" if dialect.platform.as_deref() == Some("backend") => {
                     for (field, value) in config_lists(d) {
@@ -117,6 +122,14 @@ pub fn contract(root: &Path, manifest: &Manifest, dialect: &Dialect) -> Value {
                 }
                 _ => {}
             }
+        }
+    }
+    // the app serves its only MCP server at /mcp, each of several at /mcp/<name> (backend.md §2.16)
+    let several = mcp.len() > 1;
+    for m in mcp.values_mut() {
+        if let Value::Object(m) = m {
+            let path = if several { format!("/mcp/{}", m["name"].as_str().unwrap_or_default()) } else { "/mcp".into() };
+            m.insert("path".into(), path.into());
         }
     }
     // every controller is served over HTTP, and over the app's WebSocket when its config has one
@@ -151,8 +164,41 @@ pub fn contract(root: &Path, manifest: &Manifest, dialect: &Dialect) -> Value {
         out["webSocket"] = web_socket;
         out["guards"] = Value::Array(guards);
         out["events"] = Value::Object(events);
+        out["mcp"] = Value::Object(mcp);
     }
     out
+}
+
+/// An `mcp` of the contract: its name (the `name` field, or the declaration's in kebab-case), its component and its
+/// doc comment; `path` is set once every server is known.
+fn mcp_server(d: &Decl, lines: &Lines, component: &str) -> Value {
+    let field = match &d.body {
+        Body::Members(ms) => ms.iter().find_map(|m| match m {
+            Member::Field(f) if f.name.name == "name" => f.default.as_ref().and_then(literal).and_then(|v| v.as_str().map(String::from)),
+            _ => None,
+        }),
+        _ => None,
+    };
+    let name = field.unwrap_or_else(|| {
+        // as the runtimes name it: a dash before a capital that follows a lowercase letter or a digit
+        let mut out = String::new();
+        let mut prev: Option<char> = None;
+        for c in d.name.name.chars() {
+            if c.is_uppercase() && prev.is_some_and(|p| p.is_lowercase() || p.is_ascii_digit()) {
+                out.push('-');
+            }
+            out.extend(c.to_lowercase());
+            prev = Some(c);
+        }
+        out
+    });
+    let mut m = Map::new();
+    m.insert("name".into(), name.into());
+    m.insert("component".into(), component.into());
+    if let Some(doc) = lines.doc(d.span.start) {
+        m.insert("description".into(), doc.into());
+    }
+    Value::Object(m)
 }
 
 /// One `env("NAME", "default")` of a file (spec 021): the variable's name, its default, where it is written.

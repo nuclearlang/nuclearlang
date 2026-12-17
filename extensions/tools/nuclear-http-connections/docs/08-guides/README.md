@@ -142,6 +142,41 @@ In JetBrains the tree shows the same **WS** marks, events and *WebSockets* (adde
 served only over WebSockets, an event or a url opens the socket panel; a route served over both has **Open over
 WebSocket** beside **Send**. One socket is open at a time in the tool window.
 
+## Inspect an MCP server
+
+What the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) does, inside the editor, for an MCP
+server of a backend (the `mcp` kind) or any other one.
+
+- **Where they come from.** A backend's MCP servers are in its contract (`mcp`): each shows under its component as
+  `MCP <path>` and connects over Streamable HTTP at the project's base url (`/mcp`, or `/mcp/<name>` when the backend
+  has more than one); run the backend first (`nuclear run`). Any other server is added with **+** on the *MCP
+  servers* node (*Add an MCP Server* in JetBrains): a url, a command (stdio) or an `mcp.json` file (Claude, Cursor,
+  VS Code's `servers`); it is kept in the environment's `mcp` list.
+- **Connect.** The bar has the transport (*stdio*, *Streamable HTTP*, *SSE*), the url or command, and **Connect**.
+  The connection's details hold the headers, a bearer token, the environment variables and working folder of a stdio
+  server, and the timeouts (a request's, reset on progress, a maximum total, the connection's). `{{var}}` is replaced
+  from the environment, and its headers are sent too. A stdio server runs a command on your machine: it is refused
+  in Restricted Mode (an untrusted project in JetBrains). Once connected, the bar shows the server's name and version,
+  the protocol, its capabilities and instructions.
+- **Tools.** *List* shows them (every page); one opens a form built from its input schema (text, numbers,
+  check boxes, choices, JSON for objects and lists), or **Edit as JSON**, and an optional `_meta`. **Run** shows each
+  content block (text, image, audio, a resource link or an embedded resource), the structured content, an error
+  answer in red, and the time it took.
+- **Resources.** The resources and the templates: a template asks its variables (with the server's completions
+  when it offers them) and reads the filled URI. **Subscribe** reports its updates in *Notifications*.
+- **Prompts.** Their arguments (with completions) and the messages the server answers, by role.
+- **Ping** answers the round trip; the **log level** sets what the server sends as log notifications.
+- **Sampling and elicitation.** When a tool asks the client's model (`sampling`) or the user (`elicitation`), the
+  request appears: write the reply and **Approve** (or **Reject**), or fill the form the server asks for and
+  **Accept**, **Decline** or **Cancel**.
+- **Roots.** The folders and files shared with the server; saving them tells it (`roots/list_changed`).
+- **History.** Every JSON-RPC message both ways, filtered; one opens; a request of the client can be sent again
+  (edit its params first). **Notifications** keeps the server's notifications and its stderr.
+- **mcp.json** copies the server as an `mcp.json` entry; **Save** keeps it in the environment.
+
+In JetBrains the same inspector is a panel of the tool window (one server at a time, English only): tools,
+resources, prompts, ping, roots, history and notifications as tabs, sampling and elicitation in dialogs.
+
 ## Environments
 
 The environment of the requests is picked in the bar of the pane and of the request page (*New environment…* too).
@@ -167,6 +202,8 @@ storage. In JetBrains, in `.nuclear/http.json` of the project (without the scope
       "baseUrls": { "shop_api": "http://localhost:8000" },
       "openapi": ["https://api.example.com/openapi.json"],
       "sockets": ["wss://echo.example.com/ws"],
+      "mcp": [{ "name": "docs", "type": "http", "url": "https://mcp.example.com/mcp" },
+              { "name": "files", "type": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."] }],
       "projects": {
         "shop_api": {
           "vars": { "token": "shop-dev" },
@@ -187,6 +224,7 @@ storage. In JetBrains, in `.nuclear/http.json` of the project (without the scope
   from `{{baseUrl}}`.
 - `openapi`: the OpenAPI documents of this environment.
 - `sockets`: the WebSocket urls of servers that are not Nuclear projects.
+- `mcp`: the MCP servers that are not in a contract, as `mcp.json` writes them, each with its `name`.
 - `projects`: the scoped variables and headers, by project name and then by component name. Every field is
   optional: a file without them works as before.
 

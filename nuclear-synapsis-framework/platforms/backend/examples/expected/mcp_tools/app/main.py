@@ -9,6 +9,7 @@ from synapsis import create_app
 from app.config.project_config import ProjectConfig
 from app.components.calculator.mcp.calculator_server import CalculatorServer
 from app.components.calculator.mcp.units_server import UnitsServer
+from app.components.notebook.mcp.notebook_server import NotebookServer
 
 
 def create() -> FastAPI:
@@ -19,7 +20,7 @@ def create() -> FastAPI:
         listeners=[],
         title="mcp_tools",
         entities=[],
-        mcp=[CalculatorServer, UnitsServer],
+        mcp=[CalculatorServer, UnitsServer, NotebookServer],
     )
 
 

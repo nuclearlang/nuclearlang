@@ -108,7 +108,10 @@ public final class HttpConnections {
 
     record OpenApiDoc(String source, String title, List<Endpoint> endpoints, String error) {}
 
-    record Environment(Map<String, String> vars, Map<String, String> headers, Map<String, String> baseUrls, List<String> openapi, List<String> sockets) {}
+    record Environment(Map<String, String> vars, Map<String, String> headers, Map<String, String> baseUrls, List<String> openapi, List<String> sockets, List<JsonObject> mcp) {}
+
+    /** An MCP server the tree offers: one of a project's contract (`mcp`, served over HTTP) or of the environment. */
+    record McpNode(String project, String label, McpClient.Entry entry, String description) {}
 
     record Environments(String active, Map<String, Environment> environments) {}
 
@@ -259,6 +262,29 @@ public final class HttpConnections {
     }
 
     /** `webSocket`: the path of the app's socket, or null when it has none. */
+    /**
+     * The MCP servers of a backend's contract (`mcp`: class → name, component, path), each over Streamable HTTP at the
+     * project's base url of the environment (`nuclear run` serves them there).
+     */
+    static List<McpNode> mcpOf(Proj p, Environment env) {
+        List<McpNode> out = new ArrayList<>();
+        if (p.contract() == null || !p.contract().has("mcp") || !p.contract().get("mcp").isJsonObject()) return out;
+        JsonObject all = p.contract().getAsJsonObject("mcp");
+        String base = env != null && env.baseUrls().containsKey(p.name()) ? env.baseUrls().get(p.name()) : "{{baseUrl}}";
+        for (String cls : all.keySet()) {
+            JsonObject m = all.getAsJsonObject(cls);
+            String name = str(m, "name") == null ? cls : str(m, "name");
+            String path = str(m, "path") == null ? "/mcp" : str(m, "path");
+            out.add(new McpNode(p.name(), cls, new McpClient.Entry(name, "http", null, List.of(), Map.of(), null, base.replaceAll("/$", "") + path, Map.of()), str(m, "description")));
+        }
+        return out;
+    }
+
+    static String componentOf(Proj p, String cls) {
+        String c = str(p.contract().getAsJsonObject("mcp").getAsJsonObject(cls), "component");
+        return c == null || c.isEmpty() ? "shared" : c;
+    }
+
     static String socketPathOf(JsonObject contract) {
         String p = str(contract, "webSocket");
         return p == null || p.isEmpty() ? null : p.startsWith("/") ? p : "/" + p;
@@ -310,7 +336,7 @@ public final class HttpConnections {
 
     static Environments environments(Path base) {
         Environments fallback = new Environments("local", new LinkedHashMap<>(Map.of("local",
-                new Environment(new LinkedHashMap<>(Map.of("baseUrl", "http://localhost:3000")), new LinkedHashMap<>(), new LinkedHashMap<>(), new ArrayList<>(), new ArrayList<>()))));
+                new Environment(new LinkedHashMap<>(Map.of("baseUrl", "http://localhost:3000")), new LinkedHashMap<>(), new LinkedHashMap<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>()))));
         Path file = base.resolve(".nuclear/http.json");
         if (!Files.exists(file)) return fallback;
         try {
@@ -324,7 +350,9 @@ public final class HttpConnections {
                     if (e.has("openapi")) for (JsonElement x : e.getAsJsonArray("openapi")) openapi.add(x.getAsString());
                     List<String> sockets = new ArrayList<>();
                     if (e.has("sockets")) for (JsonElement x : e.getAsJsonArray("sockets")) sockets.add(x.getAsString());
-                    envs.put(name, new Environment(strings(e.getAsJsonObject("vars")), strings(e.getAsJsonObject("headers")), strings(e.getAsJsonObject("baseUrls")), openapi, sockets));
+                    List<JsonObject> mcp = new ArrayList<>();
+                    if (e.has("mcp") && e.get("mcp").isJsonArray()) for (JsonElement x : e.getAsJsonArray("mcp")) if (x.isJsonObject() && str(x.getAsJsonObject(), "name") != null) mcp.add(x.getAsJsonObject());
+                    envs.put(name, new Environment(strings(e.getAsJsonObject("vars")), strings(e.getAsJsonObject("headers")), strings(e.getAsJsonObject("baseUrls")), openapi, sockets, mcp));
                 }
             }
             if (envs.isEmpty()) return fallback;
@@ -362,6 +390,8 @@ public final class HttpConnections {
             o.add("baseUrls", PRETTY.toJsonTree(e.getValue().baseUrls()));
             o.add("openapi", PRETTY.toJsonTree(e.getValue().openapi()));
             o.add("sockets", PRETTY.toJsonTree(e.getValue().sockets()));
+            if (e.getValue().mcp().isEmpty()) o.remove("mcp");
+            else o.add("mcp", PRETTY.toJsonTree(e.getValue().mcp()));
             all.add(e.getKey(), o);
         }
         root.add("environments", all);
@@ -414,11 +444,15 @@ public final class HttpConnections {
         public void createToolWindowContent(@NotNull Project project, @NotNull ToolWindow window) {
             Panel panel = new Panel(project);
             com.intellij.ui.content.Content content = ContentFactory.getInstance().createContent(panel, "", false);
-            content.setDisposer(panel.sockets::close);
+            content.setDisposer(() -> {
+                panel.sockets.close();
+                panel.mcp.disconnect();
+            });
             window.getContentManager().addContent(content);
             window.setTitleActions(List.of(panel.action("Select Environment", AllIcons.General.Settings, panel::selectEnvironment),
                     panel.action("Add an OpenAPI Document", AllIcons.General.Add, panel::addOpenApi),
                     panel.action("Add a WebSocket Url (ws:// or wss://)", AllIcons.General.Web, panel::addSocket),
+                    panel.action("Add an MCP Server (url, command or mcp.json)", AllIcons.Nodes.Plugin, panel::addMcp),
                     panel.action("Update Contracts (nuclear contracts update)", AllIcons.Actions.Download, panel::updateContracts),
                     panel.action("Refresh", AllIcons.Actions.Refresh, panel::refresh)));
         }
@@ -459,17 +493,22 @@ public final class HttpConnections {
         private final CardLayout cards = new CardLayout();
         private final JPanel right = new JPanel(cards);
         final SocketPanel sockets = new SocketPanel(this::env);
+        final McpPanel mcp;
 
         Panel(Project project) {
             super(new BorderLayout());
             this.project = project;
             this.base = Path.of(project.getBasePath() == null ? "." : project.getBasePath());
+            this.mcp = new McpPanel(project, this::env, e -> saveMcp(e));
             tree.setRootVisible(false);
             tree.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
             tree.setCellRenderer(new Renderer());
             tree.addTreeSelectionListener(e -> {
                 DefaultMutableTreeNode n = (DefaultMutableTreeNode) tree.getLastSelectedPathComponent();
-                if (n != null && n.getUserObject() instanceof Endpoint ep) {
+                if (n != null && n.getUserObject() instanceof McpNode m) {
+                    mcp.load(m.entry(), m.description());
+                    cards.show(right, "mcp");
+                } else if (n != null && n.getUserObject() instanceof Endpoint ep) {
                     if ("websocket".equals(ep.protocol())) openSocket(ep);
                     else load(ep);
                 }
@@ -478,6 +517,7 @@ public final class HttpConnections {
             split.setFirstComponent(new JBScrollPane(tree));
             right.add(requestPanel(), "http");
             right.add(sockets, "ws");
+            right.add(mcp, "mcp");
             split.setSecondComponent(right);
             add(split, BorderLayout.CENTER);
             refresh();
@@ -585,6 +625,14 @@ public final class HttpConnections {
                             return n;
                         }).add(new DefaultMutableTreeNode(e));
                     }
+                    for (McpNode m : mcpOf(p, env())) {
+                        String c = componentOf(p, m.label());
+                        components.computeIfAbsent(c, k -> {
+                            DefaultMutableTreeNode n = new DefaultMutableTreeNode(new Label(k, "component"));
+                            pn.add(n);
+                            return n;
+                        }).add(new DefaultMutableTreeNode(m));
+                    }
                     if (components.isEmpty() && p.contracts().isEmpty()) pn.add(new DefaultMutableTreeNode(new Label("no endpoints in the contract", "message")));
                 }
             }
@@ -609,6 +657,14 @@ public final class HttpConnections {
                 DefaultMutableTreeNode wn = new DefaultMutableTreeNode(new Label("WebSockets", "platform"));
                 root.add(wn);
                 for (String u : env.sockets()) wn.add(new DefaultMutableTreeNode(new Endpoint("WebSockets", "socket", "", "WebSockets", "ws", u, null, List.of(), "", null, null, "websocket", null, null)));
+            }
+            if (env != null && !env.mcp().isEmpty()) {
+                DefaultMutableTreeNode mn = new DefaultMutableTreeNode(new Label("MCP servers", "platform"));
+                root.add(mn);
+                for (JsonObject o : env.mcp()) {
+                    McpClient.Entry e = McpClient.entryOf(str(o, "name"), o);
+                    mn.add(new DefaultMutableTreeNode(new McpNode("", e.name(), e, "stdio".equals(e.type()) ? e.command() + " " + String.join(" ", e.args()) : e.url())));
+                }
             }
             if (root.getChildCount() == 0) root.add(new DefaultMutableTreeNode(new Label("No Nuclear project found: build one, or add an OpenAPI document", "message")));
             return root;
@@ -639,6 +695,11 @@ public final class HttpConnections {
                     setIcon(d.error() == null ? AllIcons.Nodes.PpWeb : AllIcons.General.Warning);
                     append(d.title(), new SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, PLATFORM));
                     append("  " + (d.error() == null ? d.source() : "could not load"), SimpleTextAttributes.GRAYED_ATTRIBUTES);
+                } else if (o instanceof McpNode m) {
+                    setIcon(AllIcons.Nodes.Plugin);
+                    append("MCP ", new SimpleTextAttributes(SimpleTextAttributes.STYLE_BOLD, COMPONENT));
+                    append(m.label(), SimpleTextAttributes.REGULAR_ATTRIBUTES);
+                    append("  " + m.entry().type() + (m.project().isEmpty() ? "" : " · " + m.entry().url()), SimpleTextAttributes.GRAYED_ATTRIBUTES);
                 } else if (o instanceof Endpoint e) {
                     setIcon(AllIcons.Nodes.Method);
                     append(e.verb().toUpperCase() + " ", new SimpleTextAttributes(SimpleTextAttributes.STYLE_BOLD, verbColor(e.verb())));
@@ -820,7 +881,7 @@ public final class HttpConnections {
             if (i == names.size() - 1) {
                 String name = Messages.showInputDialog(project, "Name of the environment", "HTTP Connections", null, "staging", null);
                 if (name == null || name.isBlank()) return;
-                envs.environments().put(name, new Environment(new LinkedHashMap<>(Map.of("baseUrl", "https://")), new LinkedHashMap<>(), new LinkedHashMap<>(), new ArrayList<>(), new ArrayList<>()));
+                envs.environments().put(name, new Environment(new LinkedHashMap<>(Map.of("baseUrl", "https://")), new LinkedHashMap<>(), new LinkedHashMap<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
                 envs = new Environments(name, envs.environments());
                 write(envs);
                 editEnvironments();
@@ -865,6 +926,47 @@ public final class HttpConnections {
             Environments envs = environments(base);
             Environment env = envs.environments().get(envs.active());
             if (env != null && !env.sockets().contains(url.trim())) env.sockets().add(url.trim());
+            write(envs);
+            refresh();
+        }
+
+        void addMcp() {
+            String[] ways = {"A url (Streamable HTTP or SSE)", "A command (stdio)", "Import an mcp.json file"};
+            int i = Messages.showChooseDialog(project, "An MCP server that is not in a project's contract", "HTTP Connections", null, ways, ways[0]);
+            if (i < 0) return;
+            if (i == 2) {
+                VirtualFile f = com.intellij.openapi.fileChooser.FileChooser.chooseFile(com.intellij.openapi.fileChooser.FileChooserDescriptorFactory.createSingleFileDescriptor("json"), project, null);
+                if (f == null) return;
+                try {
+                    List<McpClient.Entry> read = McpClient.parseMcpJson(new String(f.contentsToByteArray(), StandardCharsets.UTF_8));
+                    if (read.isEmpty()) {
+                        Messages.showErrorDialog(project, "No server in " + f.getName() + " (mcpServers or servers)", "HTTP Connections");
+                        return;
+                    }
+                    for (McpClient.Entry e : read) saveMcp(e);
+                } catch (Exception ex) {
+                    Messages.showErrorDialog(project, "Not an mcp.json: " + ex.getMessage(), "HTTP Connections");
+                }
+                return;
+            }
+            String text = Messages.showInputDialog(project, i == 0 ? "The server's url (http://, https:// or {{variable}}; a url ending in /sse is SSE)" : "The command and its arguments (it runs on this machine)", "HTTP Connections", null, i == 0 ? "http://localhost:8000/mcp" : "python -m my_server", null);
+            if (text == null || text.isBlank()) return;
+            String name = Messages.showInputDialog(project, "A name for the server", "HTTP Connections", null, "server", null);
+            if (name == null || name.isBlank()) return;
+            List<String> words = McpClient.splitCommand(text.trim());
+            McpClient.Entry e = i == 0
+                    ? new McpClient.Entry(name.trim(), text.trim().matches(".*/sse/?$") ? "sse" : "http", null, List.of(), Map.of(), null, text.trim(), Map.of())
+                    : new McpClient.Entry(name.trim(), "stdio", words.get(0), words.subList(1, words.size()), Map.of(), null, null, Map.of());
+            saveMcp(e);
+        }
+
+        /** Keeps a server in the active environment's `mcp` list: one entry per name. */
+        void saveMcp(McpClient.Entry e) {
+            Environments envs = environments(base);
+            Environment env = envs.environments().get(envs.active());
+            if (env == null) return;
+            env.mcp().removeIf(o -> e.name().equals(str(o, "name")));
+            env.mcp().add(McpClient.toJson(e, true));
             write(envs);
             refresh();
         }

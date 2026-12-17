@@ -14,14 +14,16 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import inspect
 import re
 import sys
+import typing
 from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from typing import Any, ClassVar, cast
 
 from fastmcp import Client, Context, FastMCP
-from fastmcp.prompts.prompt import Message
+from fastmcp.exceptions import ToolError
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.server.middleware.caching import ResponseCachingMiddleware
 from fastmcp.server.middleware.error_handling import ErrorHandlingMiddleware
@@ -30,6 +32,10 @@ from fastmcp.server.middleware.rate_limiting import RateLimitingMiddleware
 from fastmcp.server.middleware.timing import TimingMiddleware
 from fastmcp.tools.tool import ToolResult
 from fastmcp.utilities.types import Audio, File, Image
+from mcp.types import ContentBlock, PromptMessage, Role, TextContent
+
+from .errors import AppError
+from .result import Result
 
 __all__ = [
     "Mcp", "mcp_tool", "mcp_resource", "mcp_prompt", "mcp_middleware", "mcp_client", "McpClient",
@@ -43,8 +49,16 @@ McpMiddlewareContext = MiddlewareContext
 """What a middleware hook receives (FastMCP's `MiddlewareContext`): the message, its method, the call's context."""
 McpNext = CallNext
 """The rest of the chain a middleware hook calls (`~next(ctx)`)."""
-McpMessage = Message
-"""A message of a prompt (role and content)."""
+
+
+class McpMessage(PromptMessage):
+    """A message of a prompt: `McpMessage(text)` is the user's, `McpMessage(text, role = "assistant")` the model's."""
+
+    def __init__(self, content: str | ContentBlock, role: Role = "user") -> None:
+        block = TextContent(type="text", text=content) if isinstance(content, str) else content
+        super().__init__(role=role, content=block)
+
+
 McpTiming = TimingMiddleware
 McpLogging = LoggingMiddleware
 McpRateLimit = RateLimitingMiddleware
@@ -183,7 +197,7 @@ class Mcp:
             options = dict(marked)
             bound = getattr(self, attr)
             if what == "tool":
-                server.tool(bound, **options)
+                server.tool(_unwrapped(bound), **options)
             elif what == "resource":
                 uri = _linked_uri(options.pop("uri"), bound)
                 server.resource(uri, **options)(bound)
@@ -204,6 +218,33 @@ class Mcp:
             server.mount(other.mcp_server(), prefix=prefix)
         self._server = server
         return server
+
+
+def _unwrapped(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """A tool that answers a `Result`: its `Ok` value is the tool's result (and its output schema), its `Err` a tool
+    error whose message the client reads, as a controller answers an `Err` with its status."""
+    hints = typing.get_type_hints(fn)
+    answer = hints.get("return")
+    if typing.get_origin(answer) is not Result:
+        return fn
+
+    def unwrap(value: Any) -> Any:
+        r = cast(Result[Any, Any], value)
+        if r.is_err:
+            e = r.error
+            raise ToolError(e.message if isinstance(e, AppError) else str(e))
+        return r.value
+
+    @functools.wraps(fn)
+    async def tool(*args: Any, **kwargs: Any) -> Any:
+        value = fn(*args, **kwargs)
+        return unwrap(await value if inspect.isawaitable(value) else value)
+
+    sig = inspect.signature(fn)
+    params = [p.replace(annotation=hints.get(p.name, p.annotation)) for p in sig.parameters.values()]
+    tool.__signature__ = sig.replace(parameters=params, return_annotation=typing.get_args(answer)[1])  # type: ignore[attr-defined]
+    del tool.__wrapped__  # FastMCP reads the signature above, not the method's
+    return tool
 
 
 def _hook(fn: Callable[[Any, Any], Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:

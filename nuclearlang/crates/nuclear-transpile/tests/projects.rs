@@ -1187,7 +1187,7 @@ fn telemetry_writes_a_span_on_each_use_case_but_the_untraced() {
 }
 
 /// An MCP server (spec 026): its annotations are written only in an `mcp` (N0314), a `{name}` of a resource's URI is
-/// a parameter of the method in any case (N0315), and both are FastMCP's calls of the runtime.
+/// a parameter of the method in any case (N0315), both are FastMCP's calls of the runtime, and the contract lists it.
 #[test]
 fn an_mcp_server_takes_annotations_only_in_its_kind() {
     let root = std::env::temp_dir().join(format!("nuclear-mcp-{}", std::process::id()));
@@ -1220,6 +1220,9 @@ fn an_mcp_server_takes_annotations_only_in_its_kind() {
     assert!(py.contains("class NotesServer(Mcp):"), "{py}");
     assert!(py.contains("@Mcp.resource(\"notes://{noteId}\")\n    def note(self, note_id: int) -> str:"), "{py}");
     assert!(py.contains("@Mcp.tool(title=\"Add\", annotations={\"readOnlyHint\": False})\n    def add_note(self, text: str) -> str:"), "{py}");
+    // the contract lists the server for the editors' inspector: the only one is served at /mcp
+    let contract = nuclear_transpile::contract::contract(&root, &Manifest::read(&root).unwrap(), &d);
+    assert_eq!(contract["mcp"]["NotesServer"], serde_json::json!({ "name": "notes-server", "component": "notes", "path": "/mcp" }));
     let _ = std::fs::remove_dir_all(&root);
 }
 

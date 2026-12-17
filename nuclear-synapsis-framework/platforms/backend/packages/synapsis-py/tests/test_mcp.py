@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from synapsis.mcp import Mcp, mcp_client
+from synapsis import AppError, Err, Ok, Result
+from synapsis.mcp import Mcp, McpMessage, mcp_client
 
 
 class Notes(Mcp):
@@ -61,3 +62,44 @@ def test_two_tools_of_one_name_are_refused() -> None:
 
     with pytest.raises(ValueError, match="already exists"):
         Twice().mcp_server()
+
+
+class Results(Mcp):
+    mask_error_details = True
+
+    @Mcp.tool()
+    async def found(self, n: int) -> Result[AppError, int]:
+        """Ok gives its value."""
+        return Ok(n * 2)
+
+    @Mcp.tool()
+    def missing(self) -> Result[AppError, int]:
+        """Err gives a tool error with its message."""
+        return Err(AppError("no such note"))
+
+    @Mcp.tool()
+    def crash(self) -> str:
+        """An unexpected failure is masked."""
+        raise RuntimeError("a secret detail")
+
+    @Mcp.prompt()
+    def chat(self) -> list[McpMessage]:
+        """Two messages."""
+        return [McpMessage("hi"), McpMessage("hello", role="assistant")]
+
+
+async def test_a_result_is_unwrapped_and_its_err_is_a_tool_error() -> None:
+    client = mcp_client(Results())
+    tools = {t.name: t for t in await client.list_tools()}
+    assert (tools["found"].outputSchema or {})["properties"] == {"result": {"type": "integer"}}
+    assert (await client.call_tool("found", {"n": 4})).data == 8
+    err = await client.call_tool("missing")
+    assert err.is_error and err.content[0].text == "no such note"  # pyright: ignore[reportAttributeAccessIssue]
+    crash = await client.call_tool("crash")
+    assert crash.is_error and "secret" not in crash.content[0].text  # pyright: ignore[reportAttributeAccessIssue]
+
+
+async def test_a_prompt_returns_messages_with_their_roles() -> None:
+    prompt = await mcp_client(Results()).get_prompt("chat")
+    assert [m.role for m in prompt.messages] == ["user", "assistant"]
+    assert prompt.messages[1].content.text == "hello"  # pyright: ignore[reportAttributeAccessIssue]
