@@ -1,8 +1,7 @@
 // FastMCP 2.14.7 tests/prompts/test_prompt.py, ported (spec 026, T2.3). Each test keeps the original's name.
-// n/a: test_async_fn, test_callable_object, test_async_callable_object (a Python function's or callable object's
-// form: Nuclear has one kind of method); test_fn_returns_resource_content, test_fn_returns_mixed_content,
-// test_fn_returns_message_with_resource (an embedded resource in a message: no Nuclear name yet, spec 026 P5);
-// test_enhanced_descriptions_with_existing_descriptions (a parameter's own description: no Nuclear form yet).
+// Not ported, a form of Python only (the goal, a prompt from a declaration, is test_basic_fn's): test_callable_object,
+// test_async_callable_object. gap (postponed by the user): test_fn_returns_resource_content,
+// test_fn_returns_mixed_content, test_fn_returns_message_with_resource (an embedded resource in a message, P5).
 tests PromptsPrompt
   @test("basic_fn")
   basicFn() void
@@ -127,3 +126,18 @@ tests PromptsPrompt
     found = prompts.filter((p) => p.name == "meta_prompt")[0]
     expect(found.meta["version"] == "3.0")
     expect(found.meta["type"] == "prompt")
+
+  @test("async_fn")
+  asyncFn() void
+    result = ~mcpClient(inject<PromptServer>()).getPrompt("async_fn")
+    expect(result.messages[0].role == "user")
+    expect(result.messages[0].content.text == "Hello, world!")
+
+  @test("enhanced_descriptions_with_existing_descriptions: `@param`")
+  enhancedDescriptionsWithExistingDescriptions() void
+    prompts: any[] = ~mcpClient(inject<PromptServer>()).listPrompts()
+    arguments: any[] = prompts.filter((p) => p.name == "documented_prompt")[0].arguments
+    description: string = arguments.filter((a) => a.name == "numbers")[0].description
+    expect("A list of integers to process" in description)
+    expect("\n\n" in description)
+    expect("Provide as a JSON string matching the following schema:" in description)

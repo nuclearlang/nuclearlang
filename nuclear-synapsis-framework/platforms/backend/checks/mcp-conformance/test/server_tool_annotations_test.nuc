@@ -1,6 +1,6 @@
 // FastMCP 2.14.7 tests/server/test_tool_annotations.py, ported (spec 026, T2.3). The tool manager, the protocol's
 // list and the client's are one list to a client: the three tests of each kind read it the same way.
-// gap: test_task_execution_auto_populated_for_task_enabled_tool and test_task_execution_omitted_for_task_disabled_tool
+// gap (postponed by the user): test_task_execution_auto_populated_for_task_enabled_tool and test_task_execution_omitted_for_task_disabled_tool
 // (`task`, a tool run as a background task: the kind does not offer it yet).
 tests ServerToolAnnotations
   echoAnnotations() any

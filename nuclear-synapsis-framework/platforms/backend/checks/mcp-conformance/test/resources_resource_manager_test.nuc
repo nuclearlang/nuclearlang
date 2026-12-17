@@ -1,7 +1,7 @@
 // FastMCP 2.14.7 tests/resources/test_resource_manager.py, ported (spec 026, T2.3). A ResourceManager is the
 // resources of a server; a FileResource of the original is a method's resource with the same content (FastMCP's
 // FileResource is not offered by the kind yet: a gap of P5); a log a test reads is the server's, its outcome is checked.
-// n/a: TestCustomResourceKeys (4: `model_copy(key=...)`, a Python API); test_add_duplicate_resource and
+// Not ported, a form of Python only: TestCustomResourceKeys (4: `model_copy(key=...)`, a Python API); test_add_duplicate_resource and
 // test_disable_warn_on_duplicate_resources add one object twice (in Nuclear, test_warn_on_duplicate_resources and
 // test_ignore_duplicate_resources); test_has_resource_with_query_only_template (`has_resource`, the manager's
 // own call: reading it is the two query tests).

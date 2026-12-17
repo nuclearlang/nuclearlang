@@ -238,7 +238,7 @@ def _resolved(fn: Callable[..., Any], failure: type[Exception]) -> Callable[...,
     FastMCP unresolved and change the schemas). A tool that answers a `Result` answers its `Ok` value (and its
     schema), its `Err` the error of its kind (a tool's, a resource's, a prompt's) whose message the client reads, as a
     controller answers an `Err`."""
-    hints = typing.get_type_hints(fn)
+    hints = typing.get_type_hints(fn, include_extras=True)  # a parameter's rules (`Annotated`) are its schema's
     answer = hints.get("return", inspect.Signature.empty)
     if answer is type(None):
         answer = None  # get_type_hints gives NoneType; FastMCP knows a tool that answers nothing by `None`

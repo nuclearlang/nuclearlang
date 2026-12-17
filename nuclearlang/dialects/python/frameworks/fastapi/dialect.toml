@@ -214,6 +214,8 @@ template = { file = "templates/mcp.tpl" }
 # instructions, version...: FastMCP's settings, read by synapsis.mcp.Mcp
 field = "{{name}}{{#type}}: {{type}}{{/type}}{{#default}} = {{default}}{{/default}}"
 method = { file = "templates/mcp_method.tpl" }
+# a parameter's rules (`@min(1) count: int`) are its schema's and validated, as a model field's
+param = { file = "templates/mcp_param.tpl" }
 
 # --- tests (pytest) ---
 [kinds.tests]

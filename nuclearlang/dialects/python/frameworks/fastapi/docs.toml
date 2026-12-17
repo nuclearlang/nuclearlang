@@ -551,15 +551,15 @@ On a tests method: `@test("what it checks")`, one test.
 '''
 
 required = '''
-On a model field: it cannot be empty (a text of at least one character); otherwise a 400.
+On a model field or a parameter of an `mcp` method (its schema and its validation): it cannot be empty (a text of at least one character); otherwise a 400.
 '''
 
 email = '''
-On a model field: the value must be an e-mail address; otherwise a 400.
+On a model field or a parameter of an `mcp` method (its schema and its validation): the value must be an e-mail address; otherwise a 400.
 '''
 
 url = '''
-On a model field: the value must be an http(s) URL; otherwise a 400.
+On a model field or a parameter of an `mcp` method (its schema and its validation): the value must be an http(s) URL; otherwise a 400.
 '''
 
 key = '''
@@ -575,23 +575,23 @@ Episode
 '''
 
 minLength = '''
-On a model field: `@minLength(n)`, the text has at least n characters.
+On a model field or a parameter of an `mcp` method (its schema and its validation): `@minLength(n)`, the text has at least n characters.
 '''
 
 maxLength = '''
-On a model field: `@maxLength(n)`, the text has at most n characters.
+On a model field or a parameter of an `mcp` method (its schema and its validation): `@maxLength(n)`, the text has at most n characters.
 '''
 
 min = '''
-On a model field: `@min(n)`, the number must be at least n.
+On a model field or a parameter of an `mcp` method (its schema and its validation): `@min(n)`, the number must be at least n.
 '''
 
 max = '''
-On a model field: `@max(n)`, the number must be at most n.
+On a model field or a parameter of an `mcp` method (its schema and its validation): `@max(n)`, the number must be at most n.
 '''
 
 pattern = '''
-On a model field: `@pattern(r"^[a-z]+$")`, the text must match the regular expression.
+On a model field or a parameter of an `mcp` method (its schema and its validation): `@pattern(r"^[a-z]+$")`, the text must match the regular expression.
 '''
 
 # What this dialect writes underneath each word (its framework): the editor and `nuclear help` show it after the

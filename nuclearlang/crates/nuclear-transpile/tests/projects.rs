@@ -1197,9 +1197,10 @@ fn an_mcp_server_takes_annotations_only_in_its_kind() {
         ("config/project_config.nuc", "appConfig ProjectConfig\n  connections: Connection[] = []\n"),
         (
             "components/notes/mcp/notes_server.nuc",
-            "mcp NotesServer\n  // A note by its id.\n  @resource(\"notes://{noteId}\")\n  note(noteId: int) string\n    \"note ${noteId}\"\n\n  // A wrong one.\n  @resource(\"notes://{owner}/{id}\")\n  byOwner(id: int) string\n    \"\"\n\n  // Adds a note.\n  @tool(title = \"Add\", annotations = { \"readOnlyHint\": false })\n  addNote(text: string) string\n    text\n\n  // Its query and a name inside a segment.\n  @resource(\"notes://all{?pageSize,sort}\")\n  all(pageSize: int = 10, sort: string = \"id\") string\n    \"\"\n\n  // A wrong query.\n  @resource(\"notes://some{?limt}\")\n  some(limit: int = 1) string\n    \"\"\n\n  // Inside a segment.\n  @resource(\"files://{fileName}.json\")\n  json(fileName: string) string\n    \"\"\n",
+            "mcp NotesServer\n  // A note by its id.\n  @resource(\"notes://{noteId}\")\n  note(noteId: int) string\n    \"note ${noteId}\"\n\n  // A wrong one.\n  @resource(\"notes://{owner}/{id}\")\n  byOwner(id: int) string\n    \"\"\n\n  // Adds a note.\n  @tool(title = \"Add\", annotations = { \"readOnlyHint\": false })\n  addNote(text: string) string\n    text\n\n  // Its query and a name inside a segment.\n  @resource(\"notes://all{?pageSize,sort}\")\n  all(pageSize: int = 10, sort: string = \"id\") string\n    \"\"\n\n  // A wrong query.\n  @resource(\"notes://some{?limt}\")\n  some(limit: int = 1) string\n    \"\"\n\n  // Inside a segment.\n  @resource(\"files://{fileName}.json\")\n  json(fileName: string) string\n    \"\"\n\n  // A rule of a parameter.\n   * @param count how many notes\n  @tool\n  bounded(@min(1) count: int) int\n    count\n",
         ),
         ("components/notes/domain/usecases/find_note.nuc", "usecase FindNote\n  @tool\n  exec(id: int) Result<Error, int>\n    Ok(id)\n"),
+        ("components/notes/domain/usecases/count_notes.nuc", "usecase CountNotes\n  exec(@min(1) limit: int) Result<Error, int>\n    Ok(limit)\n"),
     ];
     for (rel, text) in files {
         let path = root.join(rel);
@@ -1219,7 +1220,12 @@ fn an_mcp_server_takes_annotations_only_in_its_kind() {
     let usecase = codes("find_note.nuc");
     assert_eq!(usecase.iter().map(|c| c.0).collect::<Vec<_>>(), ["N0314"], "{usecase:?}");
     let py = &code("notes_server.nuc").code;
+    // a parameter's rule is written where the kind reads it, and refused where it would be lost
+    let lost = codes("count_notes.nuc");
+    assert_eq!(lost.iter().map(|c| c.0).collect::<Vec<_>>(), ["N0218"], "{lost:?}");
+    assert!(lost[0].1.contains("@min of the parameter 'limit'"), "{lost:?}");
     assert!(py.contains("class NotesServer(Mcp):"), "{py}");
+    assert!(py.contains("def bounded(self, count: Annotated[int, Ge(1), Field(description=\"how many notes\")]) -> int:"), "{py}");
     assert!(py.contains("@Mcp.resource(\"notes://{noteId}\")\n    def note(self, note_id: int) -> str:"), "{py}");
     assert!(py.contains("@Mcp.tool(title=\"Add\", annotations={\"readOnlyHint\": False})\n    def add_note(self, text: str) -> str:"), "{py}");
     // the contract lists the server for the editors' inspector: the only one is served at /mcp

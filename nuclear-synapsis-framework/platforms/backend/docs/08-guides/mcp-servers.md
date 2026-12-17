@@ -52,6 +52,9 @@ mcp CalculatorServer(timing: McpTiming)
   snake case), unless `@tool("name")` gives one.
 - A `{name}` of a resource's URI makes it a template; `{path*}` takes the rest of the path, and `{?format,limit}`
   is its query, whose parameters have a default (`format: string = "json"`). Every name must be a parameter (N0315).
+- A parameter takes the rules of a model's field: `bounded(@min(1) count: int)` gives `"minimum": 1` in the schema,
+  and a call with `0` is refused before the method runs.
+- `@param name text` in the method's doc comment is that parameter's description for the client.
 - A resource or a prompt that returns a `Result` answers its `Ok`; an `Err` is the error the client receives.
 - `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache` are middleware: received in the constructor,
   run in its order. `@middleware` methods hook one operation (`onCallTool`, `onReadResource`...).

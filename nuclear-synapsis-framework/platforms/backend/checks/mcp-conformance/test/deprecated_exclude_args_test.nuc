@@ -1,5 +1,5 @@
 // FastMCP 2.14.7 tests/deprecated/test_exclude_args.py, ported (spec 026, T2.3).
-// n/a: test_exclude_args_with_non_serializable_type (a ServerSession parameter, a Python type of the SDK).
+// Not ported, a form of Python only: test_exclude_args_with_non_serializable_type (a ServerSession parameter, a Python type of the SDK).
 tests DeprecatedExcludeArgs
   schemaOf(name: string) any
     client = mcpClient(inject<ExcludeArgsServer>())

@@ -5,28 +5,36 @@ FastMCP 2.14.7's tests, written again in Nuclear: each FastMCP test file `tests/
 input and the same expected answer, as an MCP client sees them (`mcpClient`). FastMCP is Apache-2.0
 (`FASTMCP-LICENSE`): the tests are ported, the code is Nuclear's.
 
-- `n/a` (in each file's head, with its reason): a test of a Python form Nuclear does not have (a callable object, a
-  function's `*args`, `Annotated`, a decorator of Python). They wait for the user's yes (spec 026's inventory).
-- `gap`: a behaviour the kind `mcp` does not offer yet; the test is written when it does (the phase is named).
+- Every test uses Nuclear's equivalent ([the rule of ports](../../../../../docs/05-standards/coding.md)): where
+  Nuclear has the form but it does not work, it is fixed; where it lacks it, the user is asked.
+- Not ported (in each file's head, with its reason): a test that only checks a form of Python Nuclear cannot write by
+  design (a callable object, `*args`, `**kwargs`, a `classmethod`); a test with a goal beyond the form is ported by
+  its goal.
+- `gap`: a behaviour of FastMCP whose Nuclear form is planned in spec 026 but not built (tasks, transformations,
+  `enable`/`disable`); postponed by the user (2026-12-17), written when it is built.
 - A difference with FastMCP is fixed in the runtime, never in the expected answer.
 
 `sh check.sh` builds the project with `fastapi` and runs it; `checks/fastapi-check/check.sh` runs it too.
 
 ## Progress (the `P2` rows of the inventory: 50 files, 1 293 tests)
 
-| FastMCP file | Tests | Ported | n/a | gap |
+| FastMCP file | Tests | Ported | Not ported (a form of Python) | gap (postponed) |
 |---|---|---|---|---|
-| `prompts/test_prompt.py` | 23 | 15 | 3 | 5 (an embedded resource in a message, P5; a parameter's own description) |
-| `prompts/test_prompt_manager.py` | 29 | 19 | 7 | 0 (outcome checked where the original reads the log) |
-| `resources/test_function_resources.py` | 8 | 6 | 2 | 0 |
+| `prompts/test_prompt.py` | 22 | 17 | 2 | 3 (an embedded resource in a message) |
+| `prompts/test_prompt_manager.py` | 27 | 20 | 7 | 0 |
+| `resources/test_function_resources.py` | 8 | 7 | 1 | 0 |
 | `resources/test_resources.py` | 6 | 4 | 2 | 0 |
 | `resources/test_resource_template_meta.py` | 1 | 1 | 0 | 0 |
-| `resources/test_resource_manager.py` | 31 | 24 | 7 | 0 (a FileResource is a method's resource with its content: FileResource itself is P5) |
-| `resources/test_resource_template.py` | 47 | 39 | 8 | 0 (a template's `matches` read through the server; `{unknown}` refused by the compiler, N0315) |
-| `server/test_tool_annotations.py` | 10 | 8 | 0 | 2 (`task`, a tool run as a background task) |
+| `resources/test_resource_manager.py` | 31 | 24 | 7 | 0 |
+| `resources/test_resource_template.py` | 47 | 40 | 7 | 0 |
+| `server/test_tool_annotations.py` | 10 | 8 | 0 | 2 (`task`) |
 | `deprecated/test_exclude_args.py` | 5 | 4 | 1 | 0 |
-| `tools/test_tool.py` | 94 | 61 | 23 | 10 (`serializer`, an MCP content block answered as it is, a tool's `execution`) |
-| `tools/test_tool_manager.py` | 60 | 32 | 20 | 8 (a tool removed at run time, a tool's transformation, `serializer`) |
+| `tools/test_tool.py` | 94 | 69 | 18 | 7 (`execution`, an MCP content block answered as it is) |
+| `tools/test_tool_manager.py` | 60 | 39 | 16 | 5 (`enable`/`disable`, transformations) |
+| **11 of 50 files** | **311** | **233** | **61** | **17** |
+
+A test's count is FastMCP's tests of the file (a helper named `test_...` inside a test is not one); a ported test
+covers several originals where Nuclear has one form for them (its `@test` names them).
 
 Found while porting, fixed in the runtime: `onDuplicateTools`, `onDuplicateResources`, `onDuplicatePrompts` (the
 design's fields, the runtime had `"error"` fixed); the answers of the test client read with Nuclear's names

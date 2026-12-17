@@ -1,9 +1,10 @@
 // FastMCP 2.14.7 tests/prompts/test_prompt_manager.py, ported (spec 026, T2.3). A PromptManager is the prompts of a
 // server; a log a test reads (caplog) is the server's, so the outcome is checked instead.
-// n/a: test_render_prompt_callable_object, test_render_prompt_callable_object_async, test_prompt_with_varargs_not_allowed,
-// test_prompt_with_varkwargs_not_allowed, test_parameterized_context_parameter_detection,
-// test_parameterized_union_context_parameter_detection, test_annotated_context_parameter_detection (forms of a Python function: Nuclear has one kind of method and its
-// `McpContext` parameter); test_add_prompt_with_none_tags (no tags is test_add_prompt_with_empty_tags in Nuclear).
+// Not ported, a form of Python only: test_render_prompt_callable_object, test_render_prompt_callable_object_async (the
+// goal, a prompt from a declaration, is test_render_prompt's), test_parameterized_context_parameter_detection,
+// test_parameterized_union_context_parameter_detection, test_annotated_context_parameter_detection (Nuclear's context
+// parameter is `McpContext`), and the two of `*args`/`**kwargs` (left out by the user, 2026-12-17).
+// test_add_prompt_with_none_tags is test_add_prompt_with_empty_tags (a prompt without tags).
 tests PromptsPromptManager
   @test("add_prompt")
   addPrompt() void

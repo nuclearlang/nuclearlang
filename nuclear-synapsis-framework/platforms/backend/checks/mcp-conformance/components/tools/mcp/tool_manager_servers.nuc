@@ -8,7 +8,7 @@ mcp ToolManagerServer
 
   // Fetch data from URL.
   @tool
-  fetchData(url: string) string
+  ~fetchData(url: string) string
     "Data from ${url}"
 
   // Create a new user.
@@ -105,9 +105,34 @@ mcp ToolManagerServer
     items: int[] = []
     items[1]
 
+  @tool
+  concatStrs(vals: string[] | string) string
+    if vals is string[]
+      return vals.join("")
+    vals
+
+  // The asynchronous methods (`~`) of the async tests.
+  @tool
+  ~asyncTool(x: int, ctx: McpContext) string
+    "${x}"
+
+  @tool
+  ~asyncErrorTool(x: int) Result<Error, int>
+    Err(Error("Async tool error"))
+
+  @tool
+  ~asyncBuggyTool(x: int) int
+    items: int[] = []
+    items[1]
+
 // The same failure, its details masked.
 mcp MaskedToolServer
   maskErrorDetails: boolean = true
+
+  @tool
+  ~asyncBuggyTool(x: int) int
+    items: int[] = []
+    items[1]
 
   @tool
   buggyTool(x: int) int

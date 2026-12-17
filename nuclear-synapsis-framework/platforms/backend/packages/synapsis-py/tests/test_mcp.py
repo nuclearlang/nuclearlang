@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import pytest
+from annotated_types import Ge
+from pydantic import Field
+from typing import Annotated
 
 from synapsis import AppError, Err, Model, Ok, Result
 from synapsis.mcp import Mcp, McpMessage, mcp_client
@@ -164,3 +167,19 @@ async def test_a_query_is_linked_and_a_resources_err_is_a_resource_error() -> No
     assert (await client.read_resource("items://books?page_size=5&sort=name"))[0].text == "books:5:name"
     with pytest.raises(Exception, match="no such resource"):
         await client.read_resource("broken://resource")
+
+
+class Rules(Mcp):
+    @Mcp.tool()
+    def bounded(self, count: Annotated[int, Ge(1), Field(description="how many")]) -> int:
+        """A parameter with a rule and a description."""
+        return count
+
+
+async def test_a_parameters_rules_are_its_schemas_and_checked() -> None:
+    client = mcp_client(Rules())
+    tools = await client.list_tools()
+    assert tools[0].inputSchema["properties"]["count"] == {"description": "how many", "minimum": 1, "type": "integer"}
+    assert (await client.call_tool("bounded", {"count": 2})).data == 2
+    refused = await client.call_tool("bounded", {"count": 0})
+    assert refused.is_error  # pyright: ignore[reportAttributeAccessIssue]

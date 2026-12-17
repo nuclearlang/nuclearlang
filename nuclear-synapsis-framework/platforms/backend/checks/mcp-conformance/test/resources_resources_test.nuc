@@ -1,5 +1,5 @@
 // FastMCP 2.14.7 tests/resources/test_resources.py, ported (spec 026, T2.3).
-// n/a: test_resource_name_from_uri (a FunctionResource built without a name: a method always has one);
+// Not ported, a form of Python only: test_resource_name_from_uri (a FunctionResource built without a name: a method always has one);
 // test_resource_read_not_implemented (a Python subclass of Resource).
 tests ResourcesResources
   @test("resource_uri_validation")

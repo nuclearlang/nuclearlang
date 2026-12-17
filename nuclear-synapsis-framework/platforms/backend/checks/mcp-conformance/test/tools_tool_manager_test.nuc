@@ -1,18 +1,17 @@
 // FastMCP 2.14.7 tests/tools/test_tool_manager.py, ported (spec 026, T2.3). A ToolManager is the tools of a server;
 // `get_tool` is the client's list, `call_tool` its call; a failure is the call's error, as a client receives it.
-// n/a: test_callable_object, test_async_callable_object, test_add_noncallable_tool, test_add_lambda,
+// Not ported, a form of Python only (the goal, a tool from a declaration, is test_basic_function's):
+// test_callable_object, test_async_callable_object, test_add_noncallable_tool, test_add_lambda,
 // test_add_lambda_with_no_name, test_call_tool_callable_object, test_call_tool_callable_object_async,
 // test_annotated_context_arg_excluded_from_schema, test_parameterized_context_parameter_detection,
-// test_annotated_context_parameter_detection, test_parameterized_union_context_parameter_detection (Python forms);
-// test_call_tool_with_list_str_or_str_input (`list[str] | str`, a union); test_disable_warn_on_duplicate_tools (one
-// object added twice: test_ignore_duplicate_tools); test_add_tool_object_with_custom_key (`model_copy(key=...)`);
-// test_context_injection_async, test_async_tool_error_passthrough,
-// test_async_exception_converted_to_tool_error_with_details, test_async_exception_converted_to_masked_tool_error
-// (Nuclear has one kind of method: the same as the tests before them); TestMountedComponentsRaiseOnLoadError (2:
-// a setting of FastMCP's process and a broken list of its internals).
-// gap: test_remove_tool_successfully and test_remove_tool_missing_key (a tool removed at run time: the kind declares
-// its tools), TestListTools (2) and test_call_transformed_tool (a tool's transformation), test_call_tool_with_custom_serializer,
-// test_call_tool_with_list_result_custom_serializer and test_custom_serializer_fallback_on_error (`serializer`).
+// test_annotated_context_parameter_detection, test_parameterized_union_context_parameter_detection (the forms of a
+// context parameter: Nuclear's is `McpContext`, test_context_arg_excluded_from_schema); test_disable_warn_on_duplicate_tools
+// (one object added twice: test_ignore_duplicate_tools); test_add_tool_object_with_custom_key (`model_copy`);
+// TestMountedComponentsRaiseOnLoadError (2: a setting of FastMCP's process and its internals).
+// gap (postponed by the user): test_remove_tool_successfully and test_remove_tool_missing_key (`enable`/`disable`),
+// TestListTools (2) and test_call_transformed_tool (transformations). `serializer` is ported by its goal (the method
+// writes its own text, `McpToolResult`); not ported: test_custom_serializer_fallback_on_error (a serializer function
+// that fails).
 tests ToolsToolManager
   toolNamed(server: any, name: string) any
     tools: any[] = ~mcpClient(server).listTools()
@@ -31,7 +30,7 @@ tests ToolsToolManager
     expect(tool.inputSchema["properties"]["a"]["type"] == "integer")
     expect(tool.inputSchema["properties"]["b"]["type"] == "integer")
 
-  @test("async_function: Nuclear has one kind of method")
+  @test("async_function")
   asyncFunction() void
     tool = ~toolNamed(inject<ToolManagerServer>(), "fetch_data")
     expect(tool.description == "Fetch data from URL.")
@@ -216,3 +215,47 @@ tests ToolsToolManager
     expect("Error calling tool 'buggy_tool'" in masked)
     expect(masked in shown)
     expect(shown.length > masked.length + 2)
+
+  @test("call_tool_with_list_str_or_str_input")
+  callToolWithListStrOrStrInput() void
+    many = ~call("concat_strs", { "vals": ["a", "b", "c"] })
+    expect(many.content[0].text == "abc")
+    expect(many.structuredContent == { "result": "abc" })
+    one = ~call("concat_strs", { "vals": "a" })
+    expect(one.content[0].text == "a")
+    expect(one.structuredContent == { "result": "a" })
+
+  @test("context_injection_async")
+  contextInjectionAsync() void
+    result = ~call("async_tool", { "x": 42 })
+    expect(result.content[0].text == "42")
+    expect(result.structuredContent == { "result": "42" })
+
+  @test("async_tool_error_passthrough")
+  asyncToolErrorPassthrough() void
+    result = ~call("async_error_tool", { "x": 42 })
+    expect(result.isError == true)
+    expect("Async tool error" in result.content[0].text)
+
+  @test("async_exception_converted_to_tool_error_with_details, and masked")
+  asyncExceptionConvertedToToolError() void
+    shown: string = (~call("async_buggy_tool", { "x": 42 })).content[0].text
+    masked: string = (~mcpClient(inject<MaskedToolServer>()).callTool("async_buggy_tool", { "x": 42 })).content[0].text
+    expect("Error calling tool 'async_buggy_tool'" in shown)
+    expect("Error calling tool 'async_buggy_tool'" in masked)
+    expect(masked in shown)
+    expect(shown.length > masked.length + 2)
+
+  @test("call_tool_with_custom_serializer")
+  callToolWithCustomSerializer() void
+    result = ~mcpClient(inject<SerializerServer>()).callTool("get_data", {})
+    expect(result.content[0].text == "CUSTOM:{\"key\":\"value\",\"number\":123}")
+    expect(result.structuredContent == { "key": "value", "number": 123 })
+
+  @test("call_tool_with_list_result_custom_serializer")
+  callToolWithListResultCustomSerializer() void
+    result = ~mcpClient(inject<SerializerServer>()).callTool("get_rows", {})
+    content: any[] = result.content
+    expect(content.length == 1)
+    expect(content[0].text == "CUSTOM:[{\"key\":\"value\",\"number\":123},{\"key\":\"value2\",\"number\":456}]")
+    expect(result.structuredContent == { "result": [{ "key": "value", "number": 123 }, { "key": "value2", "number": 456 }] })

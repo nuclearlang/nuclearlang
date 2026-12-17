@@ -38,3 +38,12 @@ Shrimp
 
 MyShrimpTank
   shrimp: Shrimp[]
+
+// Data of TestUnionReturnTypes.
+Data
+  value: int
+
+// Component of TestSerializationAlias: a field's name on the wire is its Nuclear name (`componentId`), whatever the
+// target's (`component_id` in Python), the equivalent of pydantic's serialization alias.
+Component
+  componentId: string

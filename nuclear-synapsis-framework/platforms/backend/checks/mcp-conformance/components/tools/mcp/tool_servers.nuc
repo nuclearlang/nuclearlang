@@ -15,7 +15,7 @@ mcp ToolFromFunctionServer
 
   // Fetch data from URL.
   @tool
-  fetchData(url: string) string
+  ~fetchData(url: string) string
     "Data from ${url}"
 
   // Create a new user.
@@ -328,3 +328,54 @@ mcp ToolTitleServer
   @tool("invalid tool name!")
   add(a: int, b: int) int
     a + b
+
+// The equivalents in Nuclear of the forms of Python: an untyped parameter, a union, a field's wire name.
+mcp NuclearFormsServer
+
+  // test_lambda: a parameter without a type
+  @tool("my_tool")
+  myTool(x) any
+    x
+
+  // Add two numbers.
+  @tool
+  addNamed(first: int, second: int) int
+    first + second
+
+  @tool
+  returnsNumber() int | double
+    1
+
+  @tool(outputSchema = { "type": "object", "properties": { "flag": { "type": "boolean" } } })
+  overUnion() string | int?
+    "hello"
+
+  @tool
+  getData(returnError: boolean) Data | string
+    if returnError
+      return "error occurred"
+    Data(value = 42)
+
+  @tool("get-component")
+  getComponent(componentId: string) Component
+    Component(componentId = componentId)
+
+// `serializer` of FastMCP: in Nuclear the method writes its own text (`McpToolResult`), its data stays structured.
+mcp SerializerServer
+
+  @tool
+  processList(items: int[]) McpToolResult
+    total = 0
+    for item in items
+      total = total + item
+    McpToolResult(content = "Custom serializer: ${total}", structuredContent = { "result": total })
+
+  @tool
+  getData() McpToolResult
+    data: <string, any> = { "key": "value", "number": 123 }
+    McpToolResult(content = "CUSTOM:${Json.encode(data)}", structuredContent = data)
+
+  @tool
+  getRows() McpToolResult
+    rows: <string, any>[] = [{ "key": "value", "number": 123 }, { "key": "value2", "number": 456 }]
+    McpToolResult(content = "CUSTOM:${Json.encode(rows)}", structuredContent = { "result": rows })
