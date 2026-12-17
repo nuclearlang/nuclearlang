@@ -31,6 +31,8 @@ q="$here/checks/mcp-parity"
 rm -rf "$q/twin/build"
 (cd "$root" && cargo run -q -p nuclear-cli -- build "$q/twin")
 "$V/python" -W ignore "$q/compare.py" "$q/twin/build" 2>/dev/null
+# spec 026 T2.3: FastMCP's tests ported to Nuclear
+last sh "$here/checks/mcp-conformance/check.sh"
 # ADR-synapsis-0002: the backend example (examples/examples-backend/tasks_api, written for nestjs) builds with fastapi too
 c=$(mktemp -d)
 cp -r "$here/examples/examples-backend/tasks_api/." "$c" && rm -rf "$c/build"

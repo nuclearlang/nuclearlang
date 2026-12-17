@@ -147,7 +147,7 @@ class Mcp:
     # FastMCP's settings a declaration may give as fields (read by name, so a field keeps the type it is written with)
     _SETTINGS: ClassVar[tuple[str, ...]] = (
         "instructions", "version", "website_url", "include_tags", "exclude_tags", "mask_error_details",
-        "strict_input_validation",
+        "strict_input_validation", "on_duplicate_tools", "on_duplicate_resources", "on_duplicate_prompts",
     )
     # `@mount("prefix")` on a constructor parameter is written `_mount_<parameter> = "prefix"` by the template
     _MOUNT: ClassVar[str] = "_mount_"
@@ -175,13 +175,10 @@ class Mcp:
         for k in ("include_tags", "exclude_tags"):
             if k in settings:
                 settings[k] = set(settings[k])
-        server: FastMCP[Any] = FastMCP(
-            self.mcp_name(),
-            **settings,
-            on_duplicate_tools="error",
-            on_duplicate_resources="error",
-            on_duplicate_prompts="error",
-        )
+        # two functions with one name are an error unless the declaration says otherwise (FastMCP warns)
+        for k in ("on_duplicate_tools", "on_duplicate_resources", "on_duplicate_prompts"):
+            settings.setdefault(k, "error")
+        server: FastMCP[Any] = FastMCP(self.mcp_name(), **settings)
         # the middleware the server receives (McpTiming...), in the order of the constructor
         for value in vars(self).values():
             if isinstance(value, Middleware):

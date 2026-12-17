@@ -1,0 +1,98 @@
+// The prompts of FastMCP's tests/prompts/test_prompt_manager.py. A PromptManager of FastMCP is the prompts of one
+// server: each test's manager is one of these servers.
+
+// add_prompt, get_prompts, render_prompt, unknown and missing arguments, tags, the context.
+mcp ManagerServer
+
+  // An example prompt.
+  @prompt
+  fn() string
+    "Hello, world!"
+
+  // An example prompt.
+  @prompt
+  fnWithName(name: string) string
+    "Hello, ${name}!"
+
+  // fn2
+  @prompt
+  fn2() string
+    "Goodbye, world!"
+
+  // greeting
+  @prompt(tags = ["greeting", "simple"])
+  greeting() string
+    "Hello, world!"
+
+  // weather
+  @prompt(tags = ["weather", "location"])
+  weather(location: string) string
+    "Weather for ${location}"
+
+  // summary
+  @prompt(tags = ["summary", "nlp", "simple"])
+  summary(text: string) string
+    "Summary of: ${text}"
+
+  // prompt_with_context
+  @prompt
+  promptWithContext(x: int, ctx: McpContext) string
+    "${x}"
+
+  // prompt_with_optional_context
+  @prompt
+  promptWithOptionalContext(x: int, ctx?: McpContext) string
+    "${x}"
+
+  // decorated_prompt (the context first)
+  @prompt
+  decoratedPrompt(ctx: McpContext, topic: string) string
+    "Write about ${topic}"
+
+// Two prompts named test_prompt: the second is refused.
+mcp DuplicateErrorServer
+  onDuplicatePrompts: string = "error"
+
+  @prompt("test_prompt")
+  originalFn() string
+    "Original prompt"
+
+  @prompt("test_prompt")
+  replacementFn() string
+    "Replacement prompt"
+
+// Two prompts named test_prompt: the second replaces the first.
+mcp DuplicateReplaceServer
+  onDuplicatePrompts: string = "replace"
+
+  @prompt("test_prompt")
+  originalFn() string
+    "Original prompt"
+
+  @prompt("test_prompt")
+  replacementFn() string
+    "Replacement prompt"
+
+// Two prompts named test_prompt: the first is kept.
+mcp DuplicateIgnoreServer
+  onDuplicatePrompts: string = "ignore"
+
+  @prompt("test_prompt")
+  originalFn() string
+    "Original prompt"
+
+  @prompt("test_prompt")
+  replacementFn() string
+    "Replacement prompt"
+
+// Two prompts named test_prompt: a warning, the second kept.
+mcp DuplicateWarnServer
+  onDuplicatePrompts: string = "warn"
+
+  @prompt("test_prompt")
+  originalFn() string
+    "Original prompt"
+
+  @prompt("test_prompt")
+  replacementFn() string
+    "Replacement prompt"
