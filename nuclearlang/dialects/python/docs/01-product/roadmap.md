@@ -18,8 +18,8 @@ package, its commands) is in that platform's roadmap.
 
 ## Pending
 
-- **The plugin `mcp` in `fastapi`** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 2): `[project.plugins.mcp]`, the kind `mcp`
-  and its method template, the consumed annotations, `synapsis.mcp` over the `mcp` SDK.
+- **The plugin `mcp` in `fastapi`** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md)): `@import`, SSE, and the
+  ported FastMCP tests (phase 2 rows).
 
 - **`fastapi` has no `[toolchain] analyze`.** `nuclear analyze` in a fastapi project answers "the fastapi dialect
   has no toolchain.analyze" (found in `nuclear-agents/nuclear_developer/`). The `AGENTS.md` that

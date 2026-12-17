@@ -30,7 +30,9 @@ files or the `config.nuc` checks. Rules: `docs/07-reference/projects.md`. Code:
   project's files as `plugins/<file>` (`PLUGINS_DIR`), with `ProjectCtx::package_values` for its templates'
   `package.<key>`; it skips the architecture rules and the map. A folder with a `kind.toml` is never one of the
   project's sources (`sources`). Before pass 2, `refused_values` gives N0313 for each decorator argument a plugin's
-  `@refuses` lists (`Dialect::decorator_refusals`, from `[decorators.refusals]` of the platform).
+  `@refuses` lists (`Dialect::decorator_refusals`, from `[decorators.refusals]` of the platform). Each top
+  declaration's decorators are checked against `[decorators.kinds]` (`check_decorator_kinds`, N0314), and a method's
+  route against its parameters for the decorators of `[decorators] routes` (`check_route_params`, N0315).
 - Result runtime in `nuclear/result`; `[project.files]` templates (`project_context`: `decls`, `kinds.<k>`,
   `decorated.<d>`, `files`, `has.<kind>`, `has.@<decorator>`, `components`, `uses`); a project file whose template
   renders empty is not written; it imports the files whose names its code writes.

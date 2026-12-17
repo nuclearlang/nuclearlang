@@ -60,6 +60,9 @@ written = ["Result", "Ok", "Err", "AppError", "Model", "BigInt", "BigDouble", "A
 ]
 # the optional parts of the runtime: only a project that enables their plugin imports them
 "synapsis.ai" = ["Tools", "Agent", "Graph", "Messages", "start", "next", "chat_model", "vector_store", "text_of"]
+"synapsis.mcp" = ["Mcp", "mcp_client", "McpClient", "McpContext",
+  "McpMiddlewareContext", "McpNext", "McpMessage", "McpTiming", "McpLogging", "McpRateLimit", "McpErrors", "McpCache",
+  "McpImage", "McpAudio", "McpFile", "McpToolResult"]
 "synapsis.events" = ["Listener", "consumer", "publish", "cache_get", "cache_set"]
 "synapsis.sockets" = ["WebSocketServer"]
 "synapsis.telemetry" = ["Telemetry", "Otlp", "Datadog", "NewRelic", "Grafana", "Metric", "traced"]
@@ -73,7 +76,9 @@ written = ["Result", "Ok", "Err", "AppError", "Model", "BigInt", "BigDouble", "A
 # read by the templates (decor), not written as Python decorators
 consumed = ["entity", "primary", "column", "created", "updated", "repository",
   "manyToOne", "oneToMany", "manyToMany", "oneToOne", "joinTable", "joinColumn", "state", "test",
-  "required", "email", "url", "minLength", "maxLength", "min", "max", "pattern", "key", "refuses", "retries"]
+  "required", "email", "url", "minLength", "maxLength", "min", "max", "pattern", "key", "refuses", "retries",
+  # an MCP server's annotations: written by templates/mcp_method.tpl and templates/mcp.tpl as synapsis.mcp's
+  "tool", "resource", "prompt", "middleware", "mount"]
 
 
 # --- configuration: the connections of the app and of each component ---
@@ -200,6 +205,16 @@ inherits = ["Graph"]
 imports = ["Graph"]
 template = { file = "templates/graph.tpl" }
 
+[kinds.mcp]
+description = "mcp Name(deps) + methods with @tool, @resource(\"uri\"), @prompt, @middleware → a FastMCP 2 server (synapsis.mcp): the doc comment is the description, the parameters the schema; served at /mcp and by python -m synapsis.mcp"
+inherits = ["Mcp"]
+imports = ["Mcp"]
+template = { file = "templates/mcp.tpl" }
+[kinds.mcp.syntax]
+# instructions, version...: FastMCP's settings, read by synapsis.mcp.Mcp
+field = "{{name}}{{#type}}: {{type}}{{/type}}{{#default}} = {{default}}{{/default}}"
+method = { file = "templates/mcp_method.tpl" }
+
 # --- tests (pytest) ---
 [kinds.tests]
 description = "tests Name + @test(\"what it checks\") methods → a pytest class; inject<X>() gives the app's instances"
@@ -321,6 +336,13 @@ kinds = ["tools", "agent", "state", "graph"]
 names = ["Tools", "Agent", "Graph", "Messages", "start", "next", "chat_model", "vector_store", "text_of", "Embeddings", "FakeModel"]
 defs = []
 
+[project.plugins.mcp]
+description = "MCP servers over FastMCP 2: the mcp kind with @tool, @resource, @prompt, @middleware, @mount; McpContext, the middleware McpTiming, McpLogging, McpRateLimit, McpErrors, McpCache; mcpClient for tests"
+packages = { fastmcp = ">=2.14.7,<3" }
+kinds = ["mcp"]
+names = ["Mcp", "McpClient", "mcpClient", "McpContext", "McpMiddlewareContext", "McpNext", "McpMessage", "McpTiming", "McpLogging", "McpRateLimit", "McpErrors", "McpCache", "McpImage", "McpAudio", "McpFile", "McpToolResult"]
+defs = []
+
 [project.plugins.openai]
 description = "OpenAI chat models and embeddings (langchain-openai): OpenAI(model = \"gpt-4o-mini\")"
 packages = { langchain-openai = ">=0.3" }
@@ -345,6 +367,7 @@ names = ["Chroma"]
 "components/*/domain/models" = "model"
 "shared/models" = "model"
 "components/*/ai/states" = "state"
+"components/*/mcp" = "mcp"
 "test" = "tests"
 
 # the platform's test/ folder is pytest's tests/

@@ -21,6 +21,9 @@ from {{import}} import {{name}}
 {{#kinds.entity}}
 from {{import}} import {{name}}
 {{/kinds.entity}}
+{{#kinds.mcp}}
+from {{import}} import {{name}}
+{{/kinds.mcp}}
 
 
 def create() -> FastAPI:
@@ -30,7 +33,8 @@ def create() -> FastAPI:
         controllers=[{{#kinds.controller}}{{name}}{{^@last}}, {{/@last}}{{/kinds.controller}}],
         listeners=[{{#kinds.listener}}{{name}}{{^@last}}, {{/@last}}{{/kinds.listener}}],
         title="{{project}}",
-        entities=[{{#kinds.entity}}{{name}}{{^@last}}, {{/@last}}{{/kinds.entity}}],
+        entities=[{{#kinds.entity}}{{name}}{{^@last}}, {{/@last}}{{/kinds.entity}}],{{#kinds.mcp}}{{#@first}}
+        mcp=[{{/@first}}{{name}}{{^@last}}, {{/@last}}{{#@last}}],{{/@last}}{{/kinds.mcp}}
     )
 
 

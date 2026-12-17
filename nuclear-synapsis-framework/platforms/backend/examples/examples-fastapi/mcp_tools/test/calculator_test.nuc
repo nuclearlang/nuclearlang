@@ -1,0 +1,36 @@
+tests Calculator
+  @test("lists the tools, the mounted ones with their prefix")
+  listsTools() void
+    client = mcpClient(inject<CalculatorServer>())
+    names = (~client.listTools()).map((t) => t.name)
+    expect("add_numbers" in names)
+    expect("multiply" in names)
+    expect("units_km_to_miles" in names)
+
+  @test("calls a tool and gets its structured result")
+  callsATool() void
+    client = mcpClient(inject<CalculatorServer>())
+    result = ~client.callTool("add_numbers", { "first": 2, "second": 3 })
+    expect(result.data == 5)
+
+  @test("a middleware hook runs around every call")
+  countsCalls() void
+    server = inject<CalculatorServer>()
+    client = mcpClient(server)
+    before = server.calls
+    ~client.callTool("multiply", { "first": 4, "second": 5 })
+    expect(server.calls == before + 1)
+
+  @test("reads a resource and a template linked to its parameter")
+  readsResources() void
+    client = mcpClient(inject<CalculatorServer>())
+    version = ~client.readResource("calc://version")
+    expect(version[0].text == "1.0.0")
+    hello = ~client.readResource("greeting://Ada")
+    expect(hello[0].text == "Hello, Ada!")
+
+  @test("gets a prompt")
+  getsAPrompt() void
+    client = mcpClient(inject<CalculatorServer>())
+    prompt = ~client.getPrompt("explain", { "operation": "2 + 2" })
+    expect(prompt.messages[0].content.text == "Explain step by step how to compute 2 + 2.")

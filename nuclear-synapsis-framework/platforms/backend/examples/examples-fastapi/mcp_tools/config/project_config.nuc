@@ -1,0 +1,3 @@
+// The connections of the whole app: none, an MCP server needs no database.
+appConfig ProjectConfig
+  connections: Connection[] = []

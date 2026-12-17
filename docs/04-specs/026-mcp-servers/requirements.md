@@ -20,7 +20,7 @@ written with it gives the same answers as its twin in Nuclear.
 
 | Question | Decision |
 |---|---|
-| Where it lives | The plugin `mcp` of the backend platform (`plugins(mcp = true)`), in `fastapi` and `nestjs` |
+| Where it lives | The plugin `mcp` of the backend platform (`plugins(mcp = true)`), in `fastapi` first (`nestjs` postponed by the user, 2026-12-17) |
 | How it is written | One kind, `mcp`; what each method is comes from an annotation valid only inside it: `@tool`, `@resource`, `@prompt`, `@middleware` |
 | AI kinds | Never shared nor confused with the plugin `ai` (`tools`, `agent`, `state`, `graph`) |
 | The proof | FastMCP 2's tests and examples ported to Nuclear and green; a FastMCP 2 reference server with the same outputs |
@@ -90,10 +90,10 @@ written with it gives the same answers as its twin in Nuclear.
 20. THE SYSTEM SHALL give one output in every dialect: tool names, schemas, contents, errors and notifications
     equal byte for byte after normalization (ADR-synapsis-0012, root rule 16).
 21. THE SYSTEM SHALL keep a reference server written with FastMCP 2.14.7 that uses every function the inventory
-    names, and a check that calls it and its Nuclear twin (both dialects) with one MCP client and compares the
+    names, and a check that calls it and its Nuclear twin (every dialect that brings the plugin) with one MCP client and compares the
     answers.
 22. THE SYSTEM SHALL port every test file and example of FastMCP 2.14.7 that [fastmcp-tests.md](fastmcp-tests.md)
-    marks `port` or `adapt` to Nuclear, run in both dialects; a file marked `n/a` says why. FastMCP's license
+    marks `port` or `adapt` to Nuclear, run in every dialect that brings the plugin; a file marked `n/a` says why. FastMCP's license
     notice goes with them.
 
 ## 6. Tools of the platform, documents, deploy

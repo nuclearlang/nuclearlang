@@ -28,7 +28,8 @@ tasks_api/
 │   ├── domain/usecases/*.nuc          usecase; also service and aggregate
 │   ├── api/*.nuc                      controller
 │   ├── events/*.nuc                   listener
-│   └── ai/*.nuc                       tools, agent, state, graph
+│   ├── ai/*.nuc                       tools, agent, state, graph
+│   └── mcp/*.nuc                      mcp (an MCP server)
 ├── shared/                            models, tools... used by several components
 └── test/*_test.nuc                    tests
 ```
@@ -62,10 +63,10 @@ or an aggregate; an `aggregate` from a use case; a `repository` from a use case,
 
 The optional parts of the platform ([projects.md](../../../../../nuclearlang/docs/07-reference/projects.md) §3.3), the same list in every dialect:
 `sqlite`, `postgres`, `mysql`, `mariadb`, `redis`, `kafka`, `events`, `websocket`, `ai`, `openai`, `ollama`, `chroma`,
-`telemetry`. Only the
+`telemetry`, `mcp`. Only the
 enabled ones reach the generated project's dependencies. A kind or a name of a plugin not enabled is N0304, with
 the line to add: `tools`, `agent`, `state`, `graph` need `ai`; `listener`, `publish` need `events` (or `kafka`
-for a broker); `WebSocketServer` needs `websocket` (which needs `events`); `cacheGet`, `cacheSet` need `redis`; `Datadog`, `NewRelic`, `Grafana`, `Otlp`, `Metric` need `telemetry`; a
+for a broker); `WebSocketServer` needs `websocket` (which needs `events`); `cacheGet`, `cacheSet` need `redis`; `Datadog`, `NewRelic`, `Grafana`, `Otlp`, `Metric` need `telemetry`; `mcp` and the `Mcp...` names need `mcp`; a
 database connection needs its plugin.
 
 #### A database is a plugin (ADR-backend-0004)
@@ -877,6 +878,62 @@ controller HealthController
   health() Result<Error, Health>
     Ok(Health(ok = true))
 ```
+
+### 2.16 MCP server
+
+With `plugins(mcp = true)`, an `mcp` is an MCP server, what an AI client (Claude Code, Cursor...) connects to
+(ADR-backend-0006). Its behaviour is FastMCP 2's. Each method is a tool, a resource, a prompt or a middleware hook by its
+annotation; a method without one is a helper. The doc comment is the description the client reads.
+
+```nuclear
+mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
+  instructions: string = "Adds and multiplies numbers."
+
+  // Adds two numbers.
+  @tool(tags = ["math"], annotations = { "readOnlyHint": true })
+  addNumbers(first: int, second: int) int
+    first + second
+
+  // A greeting for a user, by name.
+  @resource("greeting://{userName}")
+  greeting(userName: string) string
+    "Hello, ${userName}!"
+
+  // Asks to explain an operation step by step.
+  @prompt
+  explain(operation: string) string
+    "Explain step by step how to compute ${operation}."
+
+  @middleware
+  onCallTool(context: McpMiddlewareContext, next: McpNext) any
+    ~next(context)
+```
+
+| Annotation | What the method is | Arguments (FastMCP's, in camelCase) |
+|---|---|---|
+| `@tool` | a tool: the parameters are its input schema, the return its output (a model gives structured content) | the name (`@tool("multiply")`), `title`, `description`, `tags`, `annotations`, `outputSchema`, `excludeArgs`, `meta`, `enabled` |
+| `@resource("uri")` | a resource; with `{name}` or `{name*}` in the URI, a template whose parameters are the method's | `name`, `title`, `description`, `mimeType`, `tags`, `annotations`, `meta`, `enabled` |
+| `@prompt` | a prompt: its parameters are the arguments; it returns a `string` (a user message) or `McpMessage`s | the name, `title`, `description`, `tags`, `meta`, `enabled` |
+| `@middleware` | a hook run around an operation, named after it: `onMessage`, `onRequest`, `onNotification`, `onInitialize`, `onCallTool`, `onReadResource`, `onGetPrompt`, `onListTools`, `onListResources`, `onListResourceTemplates`, `onListPrompts`; it calls `~next(context)` to go on | none |
+| `@mount("prefix")` | on a constructor parameter that is another `mcp`: its tools, resources and prompts are served here under the prefix | the prefix |
+
+- The annotations are written only in an `mcp` (N0314). A `{name}` of a URI that names no parameter of the method,
+  as written or in another case (`{user_name}` is `userName`), is N0315.
+- Names follow the target's naming, as an ORM names a column: a tool without a name is called as the method is
+  written in the target, and so are its arguments and a URI's parameters; the runtime links them to the method.
+- The fields are FastMCP's settings: `instructions`, `version`, `websiteUrl`, `includeTags`, `excludeTags`,
+  `maskErrorDetails`, `strictInputValidation`; `name` (default: the declaration's in kebab-case).
+- The dependencies are injected. FastMCP's middleware are names of the platform received as dependencies, run in
+  the order of the constructor: `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache`.
+- A parameter `McpContext` is the call's context (`~ctx.info(text)`, `debug`, `warning`, `error`,
+  `reportProgress`, `readResource`, `sample`, `elicit`, `listRoots`, `getState`/`setState`), never in a schema.
+- A tool may answer `McpImage`, `McpAudio`, `McpFile` or `McpToolResult`.
+- The app serves every `mcp` over streamable HTTP at `/mcp` (`/mcp/<name>` when it has several), with the app's
+  limits and origins; `nuclear run` starts it. Over stdio, for a client that starts the server, the project's
+  runtime has a command of its own (the dialect's reference names it).
+- In a test, `mcpClient(inject<CalculatorServer>())` calls it in memory: `listTools`, `callTool(name, arguments)`
+  (its `data` is the structured result), `listResources`, `listResourceTemplates`, `readResource(uri)`,
+  `listPrompts`, `getPrompt(name, arguments)`.
 
 ## 3. What the dialect decides
 

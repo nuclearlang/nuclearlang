@@ -564,6 +564,12 @@ pub struct Dialect {
     /// on (`plugin`). Each list argument of it refuses those values of the argument of the same name in every
     /// decorator of a project that enables the declaration's plugin (N0313, ADR-backend-0004).
     pub decorator_refusals: BTreeMap<String, Vec<String>>,
+    /// `[decorators.kinds]` of the platform: a decorator → the kinds where it may be written (`tool` → `mcp`). On a
+    /// declaration, a member or a parameter of another kind it is N0314.
+    pub decorator_kinds: BTreeMap<String, Vec<String>>,
+    /// `routes` of the platform's `[decorators]`: the decorators whose first argument is a route whose `{name}` are
+    /// parameters of the method, matched as written or in another case (N0315).
+    pub route_decorators: BTreeSet<String>,
     /// The decorators of the dialect's platform (`decorators` of `platform.toml`): any other one in lower case is N0309.
     /// Empty for a dialect without a platform.
     pub platform_decorators: BTreeSet<String>,
@@ -1542,6 +1548,15 @@ fn check_platform(d: &mut Dialect, platform: &str, file: Option<&Path>, report: 
             let kinds = kinds.as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect();
             d.decorator_refusals.insert(dec.clone(), kinds);
         }
+        for (dec, kinds) in decorators.get("kinds").and_then(|v| v.as_table()).into_iter().flatten() {
+            let kinds = kinds.as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect();
+            d.decorator_kinds.insert(dec.clone(), kinds);
+        }
+        for dec in decorators.get("routes").and_then(|v| v.as_array()).into_iter().flatten() {
+            if let Some(dec) = dec.as_str() {
+                d.route_decorators.insert(dec.to_string());
+            }
+        }
     }
     let list = |key: &str| -> BTreeSet<String> {
         p.get(key)
@@ -1562,7 +1577,18 @@ fn check_platform(d: &mut Dialect, platform: &str, file: Option<&Path>, report: 
         }
         d.layout.insert(kind.clone(), path.as_str().unwrap_or_default().to_string());
     }
-    let missing = join(want.difference(&kinds).collect());
+    // the kinds that come with a plugin (`plugin_kinds` of [platform]): a dialect that does not bring the plugin yet
+    // does not bring them either, which N0305 already warns
+    let own_plugins: BTreeSet<String> = d.project.plugins.iter().map(|p| p.name.clone()).collect();
+    let later: BTreeSet<String> = p
+        .get("plugin_kinds")
+        .and_then(|v| v.as_table())
+        .into_iter()
+        .flatten()
+        .filter(|(plugin, _)| !own_plugins.contains(*plugin))
+        .flat_map(|(_, ks)| ks.as_array().into_iter().flatten().filter_map(|k| k.as_str().map(str::to_string)))
+        .collect();
+    let missing = join(want.difference(&kinds).filter(|k| !later.contains(*k)).collect());
     if !missing.is_empty() {
         err(report, format!("dialect '{}' misses kinds of platform '{platform}': {missing}", d.name));
     }

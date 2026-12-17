@@ -56,8 +56,8 @@ mcp TasksServer(tasks: TasksAppComponent, @mount("admin") admin: AdminServer, ti
 | `Context`: `debug/info/warning/error/log`, `report_progress`, `read_resource`, `list_resources`, `list_prompts`, `get_prompt`, `sample`, `sample_step`, `elicit`, `list_roots`, `client_id`, `request_id`, `session_id`, `get_state/set_state`, `send_*_list_changed` | `McpContext` with the same methods in camelCase |
 | `Middleware.on_*` (11 hooks) | `@middleware` on a method named after the hook in camelCase |
 | `LoggingMiddleware`, `TimingMiddleware`, `RateLimitingMiddleware`, `ErrorHandlingMiddleware`, `ResponseCachingMiddleware`, `ToolInjectionMiddleware` | `McpLogging`, `McpTiming`, `McpRateLimit`, `McpErrors`, `McpCache`, `McpToolInjection` |
-| `Image`, `Audio`, `File`, `ToolResult`, prompt `Message` | runtime types of the same names |
-| `mount(server, prefix)`, `import_server(server, prefix)` | `@mount("prefix")`, `@import("prefix")` on a constructor parameter |
+| `Image`, `Audio`, `File`, `ToolResult`, prompt `Message` | `McpImage`, `McpAudio`, `McpFile`, `McpToolResult`, `McpMessage` |
+| `mount(server, prefix)`, `import_server(server, prefix)` | `@mount("prefix")` on a constructor parameter; `@import` is not in the contract until it is built (N0309 until then) |
 | `FastMCP.as_proxy`, `Client(...)` | `McpRemote(url | command)`: proxied by an `mcp`, called by a use case |
 | `from_openapi`, `from_fastapi` | `@mount("prefix")` of a `controller`: its routes as tools |
 | `@mcp.custom_route`, `http_app` | the backend's `controller`s and app |
@@ -71,17 +71,22 @@ mcp TasksServer(tasks: TasksAppComponent, @mount("admin") admin: AdminServer, ti
 
 | Dialect | Runtime | Library |
 |---|---|---|
-| `fastapi` | `synapsis.mcp` (`synapsis-py`) | the official `mcp` Python SDK (low-level server), the HTTP transport mounted in the FastAPI app |
-| `nestjs` | `synapsis-nest/mcp` | `@modelcontextprotocol/sdk` (`McpServer`), mounted on the Nest app |
+| `fastapi` | `synapsis.mcp` (`synapsis-py`) | FastMCP 2 (`fastmcp>=2.14.7,<3`): each `mcp` is a `FastMCP` server, its HTTP app mounted in the FastAPI app (`/mcp`, `/mcp/<name>` for several); stdio by `python -m synapsis.mcp <Name>` |
+| `nestjs` | — | postponed by the user (2026-12-17: Python first); the dialect warns that it lacks the plugin (N0305) |
 
-FastMCP itself is not a dependency of a generated project: it is the reference the runtime is measured against
-(§6). The runtimes write one JSON of Nuclear's (ADR-synapsis-0012): the same tool names, schemas (key order, the
-`$defs`), contents, error texts and notifications in both dialects.
+FastMCP 2 is the Python runtime itself, so the behaviour of the ported tests is FastMCP's by construction; the
+parity oracle (§6) then holds a later dialect to the same JSON (ADR-synapsis-0012).
+
+**Names, as an ORM maps them.** A tool without a name is called as the method is written in the target
+(`addTask` is `add_task` in Python), and so are its arguments: nobody writes `@tool("add_task")`. A URI's
+`{taskId}` is linked to the parameter `taskId` in any case: the compiler checks it names a parameter (N0315,
+`[decorators] routes`), and the runtime rewrites it as the Python parameter (`{task_id}`) when the server is
+built.
 
 The templates never write the annotations as decorators of the target. The kind's method template reads
 `decor.tool`, `decor.resource`, `decor.prompt` and `decor.middleware` and writes the runtime's registration
-under prefixed names (`mcp_tool` in Python, `McpTool` in TypeScript), so a project with `ai` and `mcp` has no two
-`tool` (the `nestjs` plugin `ai` already gives a name `tool`).
+as static methods of the base class (`@Mcp.tool(...)` in Python, its arguments in snake_case), so a project with
+`ai` and `mcp` has no two `tool`. `@mount("units") units: UnitsServer` is written `_mount_units = "units"`.
 
 ## 4. Viability (read in the code, 2026-12-17)
 
@@ -114,9 +119,9 @@ the runtime names are prefixed, and the mobile platform's `tools` is another pla
 
 1. **stdout over stdio.** A generated server over stdio writes nothing but the protocol to stdout; the app's logs
    and telemetry go to stderr. A test holds it.
-2. **Tool names.** FastMCP names a tool after its function (`add_task`); Nuclear's method is `addTask`. The name on
-   the wire is the method's name as written (`addTask`) in both dialects, unless `@tool("name")`. The ported tests
-   write their names explicitly where FastMCP's snake case matters.
+2. **Tool names.** FastMCP names a tool after its function; the target's naming decides it (`add_task` in Python),
+   linked as an ORM links a column (§3). A later dialect with another naming answers its own names; the parity
+   check compares the servers with the names of each.
 3. **TypeScript gaps.** Some FastMCP functions (OAuth providers, Docket tasks, SSE) may lack a part in
    `@modelcontextprotocol/sdk`; the runtime writes it, never a dialect-only behaviour. Each is a row of
    [fastmcp-tests.md](fastmcp-tests.md).

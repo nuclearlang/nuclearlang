@@ -1,0 +1,38 @@
+// A calculator over MCP: tools, a resource, a template, a prompt, a middleware hook, the timing middleware and the
+// units server mounted under "units".
+mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
+  instructions: string = "Adds and multiplies numbers."
+  version: string = "1.0.0"
+  calls: int = 0
+
+  // Adds two numbers.
+  @tool(tags = ["math"], annotations = { "readOnlyHint": true, "idempotentHint": true })
+  addNumbers(first: int, second: int) int
+    first + second
+
+  // Multiplies two numbers and says so in the client's log.
+  @tool("multiply", title = "Multiply")
+  times(first: int, second: int, ctx: McpContext) int
+    ~ctx.info("multiplying ${first} by ${second}")
+    first * second
+
+  // The calculator's version.
+  @resource("calc://version", mimeType = "text/plain")
+  versionText() string
+    "1.0.0"
+
+  // A greeting for a user, by name.
+  @resource("greeting://{userName}")
+  greeting(userName: string) string
+    "Hello, ${userName}!"
+
+  // Asks to explain an operation step by step.
+  @prompt
+  explain(operation: string) string
+    "Explain step by step how to compute ${operation}."
+
+  // Counts the tools called.
+  @middleware
+  onCallTool(context: McpMiddlewareContext, next: McpNext) any
+    calls += 1
+    ~next(context)

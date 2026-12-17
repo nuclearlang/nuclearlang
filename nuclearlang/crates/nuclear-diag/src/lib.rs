@@ -277,6 +277,16 @@ pub mod codes {
         title: "a value the project's database cannot do",
         explanation: "A plugin of the project (a database, ADR-backend-0004) declares with @refuses what its database cannot do: `@refuses(onDelete = [\"cascade\", \"set null\"])`. A decorator of the project that gives one of those values (`@manyToOne(onDelete = \"cascade\")`) is refused at compile time instead of failing in the database, and the platform never emulates it. Give another value the plugin accepts (`onDelete = \"restrict\"`), or do it in a use case (remove the children before the parent).",
     };
+    pub const DECORATOR_KIND: Code = Code {
+        id: "N0314",
+        title: "a decorator written outside the kinds it belongs to",
+        explanation: "A platform's contract ties some decorators to the kinds where they mean something (`[decorators.kinds]` of its platform.toml: `tool = [\"mcp\"]`). Written on a declaration, a method, a field or a parameter of another kind, it would do nothing, so it is refused. Move it into a declaration of one of its kinds, or remove it.",
+    };
+    pub const ROUTE_PARAM: Code = Code {
+        id: "N0315",
+        title: "a parameter of a route that the method does not have",
+        explanation: "A decorator whose first argument is a route (`[decorators] routes` of the platform: `@resource(\"tasks://{taskId}\")`) passes each `{name}` of it to the method's parameter of that name. The name is matched as written or in another case (`{task_id}` is the parameter `taskId`), so the target's naming never needs to be repeated. Give the method the parameter, or correct the name in the route.",
+    };
     pub const KIND_PACKAGE: Code = Code {
         id: "N0306",
         title: "kind package without an implementation for the dialect",
@@ -438,6 +448,8 @@ pub mod codes {
         ENV_SECRET_CLIENT,
         ENV_MISSING,
         REFUSED_BY_PLUGIN,
+        DECORATOR_KIND,
+        ROUTE_PARAM,
         TAB_INDENT,
         BAD_DEDENT,
         ODD_INDENT,

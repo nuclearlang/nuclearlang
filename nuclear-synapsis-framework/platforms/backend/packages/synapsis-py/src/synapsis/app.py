@@ -52,10 +52,14 @@ def create_app(
     listeners: Sequence[type] = (),
     title: str = "app",
     entities: Sequence[type] = (),
+    mcp: Sequence[type] = (),
 ) -> FastAPI:
     """The FastAPI app of the project (main.py calls it with every declaration). `entities`: the project's tables,
-    listed so every one is imported before the relations between them are resolved."""
+    listed so every one is imported before the relations between them are resolved. `mcp`: its MCP servers (the
+    plugin `mcp`), served at `/mcp` once the app has started."""
     del entities
+    # the MCP servers' HTTP apps, filled when the app starts (synapsis.mcp)
+    mcp_apps: dict[str, Any] = {}
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -65,7 +69,13 @@ def create_app(
         # a listener receives the events of this process once it exists; `consume` adds Kafka when it is configured
         tasks = [asyncio.create_task(consume(inject(cast(type[Any], l)))) for l in listeners]
         try:
-            yield
+            if mcp:
+                from .mcp import serving
+
+                async with serving(mcp, mcp_apps):
+                    yield
+            else:
+                yield
         finally:
             for t in tasks:
                 t.cancel()
@@ -81,11 +91,18 @@ def create_app(
     # the limits of the configuration (the reference, §2.8), read by the Edge, the WebSocket and `paginate`
     LIMITS.body = int(getattr(config, "max_body_size", MAX_BODY_SIZE))
     LIMITS.page = int(getattr(config, "max_page_size", MAX_PAGE_SIZE))
+    if mcp:
+        from .mcp import McpRoutes
+
+        # inside the Edge: the MCP endpoint gets the same limits and origins as the routes
+        app.add_middleware(McpRoutes, apps=mcp_apps)
     app.add_middleware(Edge, max_body_size=LIMITS.body, origins=list(getattr(config, "origins", [])), development=development())
     _quiet_server()
     # what `python -m synapsis.migrate` reads to find the database
     app.state.synapsis_config = config
     app.state.synapsis_components = components
+    # what `python -m synapsis.mcp` serves over stdio
+    app.state.synapsis_mcp = list(mcp)
 
     # every error answers Nuclear's body, whatever the framework would write (ADR-synapsis-0013)
     @app.exception_handler(RequestValidationError)

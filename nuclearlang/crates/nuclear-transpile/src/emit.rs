@@ -2381,6 +2381,63 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    /// N0314: a decorator the platform ties to some kinds (`[decorators.kinds]`) is written only in a declaration of
+    /// one of them: on it, its header's parameters, its fields, methods, constructor and their parameters.
+    fn check_decorator_kinds(&mut self, d: &Decl, kind: &str) {
+        fn params(p: &Option<Params>) -> impl Iterator<Item = &Decorator> {
+            p.iter().flat_map(|p| p.list.iter()).flat_map(|p| p.decorators.iter())
+        }
+        if self.d.decorator_kinds.is_empty() {
+            return;
+        }
+        let mut all: Vec<&Decorator> = d.decorators.iter().collect();
+        all.extend(params(&d.params));
+        if let Body::Members(ms) = &d.body {
+            for m in ms {
+                match m {
+                    Member::Field(f) => all.extend(f.decorators.iter()),
+                    Member::Method(md) => {
+                        all.extend(md.decorators.iter());
+                        all.extend(params(&md.params));
+                    }
+                    Member::Ctor(c) => all.extend(c.params.list.iter().flat_map(|p| p.decorators.iter())),
+                    Member::EnumItem(_) => {}
+                }
+            }
+        }
+        for dec in all {
+            let Some(kinds) = self.d.decorator_kinds.get(&dec.name) else { continue };
+            if kinds.iter().any(|k| k == kind) {
+                continue;
+            }
+            let place = if kind.is_empty() { "here".to_string() } else { format!("in a {kind}") };
+            let msg = format!("@{} means nothing {place}: it is written only in a {} declaration", dec.name, kinds.join(" or "));
+            self.error(codes::DECORATOR_KIND, dec.span, msg);
+        }
+    }
+
+    /// N0315: each `{name}` of the route of a decorator of `[decorators] routes` is a parameter of the method, as written
+    /// or in another case (`{task_id}` is `taskId`): the runtime links them, the user never repeats the target's naming.
+    fn check_route_params(&mut self, md: &Decl) {
+        let params: Vec<String> =
+            md.params.as_ref().map(|p| p.list.iter().map(|p| p.name.name.clone()).collect()).unwrap_or_default();
+        for d in &md.decorators {
+            if !self.d.route_decorators.contains(&d.name) {
+                continue;
+            }
+            for name in route_params(std::slice::from_ref(d)) {
+                if !params.iter().any(|p| same_name(p, &name)) {
+                    let have = if params.is_empty() { "none".to_string() } else { params.join(", ") };
+                    let msg = format!(
+                        "{{{name}}} of @{} names no parameter of {}(): its parameters are {have}",
+                        d.name, md.name.name
+                    );
+                    self.error(codes::ROUTE_PARAM, d.span, msg);
+                }
+            }
+        }
+    }
+
     /// N0309: in a platform's dialect, a decorator in lower case is one the platform declares.
     fn check_platform_decorator(&mut self, d: &Decorator) {
         let known = &self.d.platform_decorators;
@@ -2657,6 +2714,8 @@ impl<'a> Emitter<'a> {
 
     fn top_decl(&mut self, d: &Decl) -> String {
         let kind = self.classify(d);
+        let kind_word = if let DeclKind::Kind(k) = &kind { k.clone() } else { String::new() };
+        self.check_decorator_kinds(d, &kind_word);
         // what the dialect's project files see of it
         let (decor, _) = self.decor(&d.decorators);
         let ctor_params: Vec<Param> = match &d.body {
@@ -3077,10 +3136,11 @@ impl<'a> Emitter<'a> {
             std::mem::replace(&mut self.type_params, d.generics.iter().map(|g| g.name.clone()).collect());
         let prev_owner = std::mem::replace(&mut self.owner, d.name.name.clone());
         let prev_provided = std::mem::take(&mut self.provided);
-        let (owner_decor, _) = self.decor(&d.decorators);
-        let prev_owner_decor = std::mem::replace(&mut self.owner_decor, owner_decor);
+        // the kind is known before the declaration's own decorators are read (N0314)
         let prev_kind_name =
             std::mem::replace(&mut self.kind_name, kind.as_ref().map(|(n, _)| n.clone()).unwrap_or_default());
+        let (owner_decor, _) = self.decor(&d.decorators);
+        let prev_owner_decor = std::mem::replace(&mut self.owner_decor, owner_decor);
         self.cur_kind = kind.as_ref().map(|(_, k)| *k);
         // the kind reads the program's declarations of some kinds with a template (tests: inject<X>())
         if let Some((_, k)) = &kind
@@ -3850,6 +3910,7 @@ impl<'a> Emitter<'a> {
         let mut params_list = self.params_data(&md.params.as_ref().map(|p| p.list.clone()).unwrap_or_default(), false);
         // `route`: the parameter is named in the route of a decorator (`@get(":id")`, `@get("/{id}")`)
         let in_route = route_params(&md.decorators);
+        self.check_route_params(md);
         if let Value::List(items) = &mut params_list {
             for item in items {
                 if let Value::Map(m) = item {
@@ -8899,7 +8960,8 @@ fn route_params(decorators: &[Decorator]) -> HashSet<String> {
             let StrPiece::Text(t) = p else { continue };
             for seg in t.split('/') {
                 let name = seg.strip_prefix(':').or_else(|| seg.strip_prefix('{').and_then(|x| x.strip_suffix('}')));
-                if let Some(n) = name.filter(|n| !n.is_empty()) {
+                // `{path*}`: a parameter that takes the rest of the route
+                if let Some(n) = name.map(|n| n.trim_end_matches('*')).filter(|n| !n.is_empty()) {
                     out.insert(n.to_string());
                 }
             }
