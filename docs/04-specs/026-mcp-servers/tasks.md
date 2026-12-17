@@ -38,6 +38,10 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
       `@middleware`, the built-in middleware, `@mount`, stdio and HTTP, the test client `mcpClient`; names linked
       to the target's case.
 - [ ] T2.2b agent: `@import`; SSE.
+- [ ] T2.4 agent: the deploy of phases 1–2 (root rule 15): `nuclear-graph knowledge build`, `check` (review
+      `limit:backend-not-yet`, `pitfall:a-call-without-its-await`, `playbook:fix-compiler-errors`), `ingest`, and
+      `installer/install.sh --ai`. Left on 2026-12-17: the build refused to version while the installed
+      `nuclear-mcp` gave `nuclear_doc` an empty description (the server's refactor in progress).
 - [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`.
 
 ## Phase 3 — `nestjs` (postponed by the user, 2026-12-17: Python first)
