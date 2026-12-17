@@ -1,0 +1,34 @@
+// The models of FastMCP's tests/tools/test_tool.py. A model's comment is its description in a schema: the original's
+// models have none, so neither do these.
+
+UserInput
+  name: string
+  age: int
+
+Person
+  name: string
+  age: int
+
+SampleModel
+  x: int
+  y: string
+
+UserData
+  username: string
+  score: int
+  verified: boolean
+
+Issue
+  id: string
+  title: string
+  dependencies: Issue[] = []
+  dependents: Issue[] = []
+
+Node
+  id: string
+  children: Node[] = []
+
+UserProfile
+  name: string
+  age: int
+  verified: boolean

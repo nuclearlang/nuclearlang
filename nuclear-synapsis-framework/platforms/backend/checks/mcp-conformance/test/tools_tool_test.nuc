@@ -1,0 +1,468 @@
+// FastMCP 2.14.7 tests/tools/test_tool.py, ported (spec 026, T2.3). A Tool of the original is a method of a server,
+// read as a client reads it: `inputSchema` is the original's `parameters`, `outputSchema` its `output_schema`.
+// The snapshots are FastMCP 2.14.7's answers with the runtime's pydantic (2.14): a wrapped result's schema has the
+// description of FastMCP's wrapper (`wrapped`), which the original's snapshots, taken with an older pydantic, lack.
+// n/a: test_callable_object, test_async_callable_object, test_non_callable_fn, test_lambda,
+// test_lambda_with_no_name, test_tool_with_varargs_not_allowed, test_tool_with_varkwargs_not_allowed,
+// test_instance_method_with_varargs_not_allowed, test_instance_method_with_varkwargs_not_allowed, test_classmethod
+// (Python forms), test_private_arguments (`_a`, a Python name).
+// gap: test_tool_serializer (`serializer`, a function that writes a tool's text: not offered by the kind).
+tests ToolsTool
+  wrapped(type: string) <string, any>
+    { "description": "Generic wrapper for non-object return types.", "properties": { "result": { "type": type } }, "required": ["result"], "type": "object", "x-fastmcp-wrap-result": true }
+
+  toolNamed(server: any, name: string) any
+    tools: any[] = ~mcpClient(server).listTools()
+    tools.filter((t) => t.name == name)[0]
+
+  @test("basic_function")
+  basicFunction() void
+    tool = ~toolNamed(inject<ToolFromFunctionServer>(), "add")
+    expect(tool.description == "Add two numbers.")
+    expect(tool.inputSchema == { "properties": { "a": { "type": "integer" }, "b": { "type": "integer" } }, "required": ["a", "b"], "type": "object" })
+    expect(tool.outputSchema == wrapped("integer"))
+
+  @test("meta_parameter")
+  metaParameter() void
+    tool = ~toolNamed(inject<ToolFromFunctionServer>(), "multiply")
+    expect(tool.meta["version"] == "1.0")
+    expect(tool.meta["author"] == "test")
+
+  @test("async_function: Nuclear has one kind of method")
+  asyncFunction() void
+    tool = ~toolNamed(inject<ToolFromFunctionServer>(), "fetch_data")
+    expect(tool.description == "Fetch data from URL.")
+    expect(tool.inputSchema == { "properties": { "url": { "type": "string" } }, "required": ["url"], "type": "object" })
+    expect(tool.outputSchema == wrapped("string"))
+
+  @test("pydantic_model_function")
+  pydanticModelFunction() void
+    tool = ~toolNamed(inject<ToolFromFunctionServer>(), "create_user")
+    expect(tool.description == "Create a new user.")
+    expect(tool.inputSchema == { "properties": { "user": { "properties": { "name": { "type": "string" }, "age": { "type": "integer" } }, "required": ["name", "age"], "type": "object" }, "flag": { "type": "boolean" } }, "required": ["user", "flag"], "type": "object" })
+    expect(tool.outputSchema == { "additionalProperties": true, "type": "object" })
+
+  @test("tool_with_image_return")
+  toolWithImageReturn() void
+    client = mcpClient(inject<ToolFromFunctionServer>())
+    tool = ~toolNamed(inject<ToolFromFunctionServer>(), "image_tool")
+    expect(tool.inputSchema["properties"]["data"]["type"] == "string")
+    expect(tool.outputSchema == null)
+    result = ~client.callTool("image_tool", { "data": "test.png" })
+    expect(result.content[0].type == "image")
+
+  @test("tool_with_audio_return")
+  toolWithAudioReturn() void
+    client = mcpClient(inject<ToolFromFunctionServer>())
+    tool = ~toolNamed(inject<ToolFromFunctionServer>(), "audio_tool")
+    expect(tool.inputSchema["properties"]["data"]["type"] == "string")
+    expect(tool.outputSchema == null)
+    result = ~client.callTool("audio_tool", { "data": "test.wav" })
+    expect(result.content[0].type == "audio")
+
+  @test("tool_with_file_return")
+  toolWithFileReturn() void
+    client = mcpClient(inject<ToolFromFunctionServer>())
+    tool = ~toolNamed(inject<ToolFromFunctionServer>(), "file_tool")
+    expect(tool.outputSchema == null)
+    result = ~client.callTool("file_tool", { "data": "test.bin" })
+    content = result.content[0]
+    expect(content.type == "resource")
+    expect("${content.resource.uri}" == "file:///resource.octet-stream")
+    expect(content.resource.mimeType == "application/octet-stream")
+    expect(content.resource.blob == "dGVzdC5iaW4=")
+
+  @test("instance_method: a server's method")
+  instanceMethod() void
+    tool = ~toolNamed(inject<ToolFromFunctionServer>(), "add")
+    expect(not ("self" in tool.inputSchema["properties"]))
+    expect(tool.inputSchema["required"] == ["a", "b"])
+
+  // TestToolFromFunctionOutputSchema. n/a: test_complex_return_annotation (`AnyUrl`, `Annotated[int, Field(ge=1)]`),
+  // test_dataclass_return_annotation and test_typeddict_return_annotation (a model is Nuclear's one form),
+  // test_unserializable_return_annotation, test_mixed_unserializable_return_annotation and
+  // test_provided_output_schema_takes_precedence_over_unserializable_annotation (a Python class with no schema),
+  // test_provided_output_schema_takes_precedence_over_union_annotation (`str | int | None`). Of the parametrized
+  // ones, the types Nuclear writes: no union, tuple or set.
+  schemaOf(name: string) any
+    tool = ~toolNamed(inject<OutputSchemaServer>(), name)
+    tool.outputSchema
+
+  call(name: string) any
+    ~mcpClient(inject<OutputSchemaServer>()).callTool(name, {})
+
+  @test("no_return_annotation, none_return_annotation: void")
+  noReturnAnnotation() void
+    expect(~schemaOf("no_return") == null)
+
+  @test("simple_return_annotation")
+  simpleReturnAnnotation() void
+    expect(~schemaOf("returns_int") == wrapped("integer"))
+    expect(~schemaOf("returns_double") == wrapped("number"))
+    expect(~schemaOf("returns_boolean") == wrapped("boolean"))
+    expect(~schemaOf("returns_string") == wrapped("string"))
+    list = wrapped("array")
+    list["properties"]["result"] = { "items": {}, "type": "array" }
+    expect(~schemaOf("returns_list") == list)
+    list["properties"]["result"] = { "items": { "type": "integer" }, "type": "array" }
+    expect(~schemaOf("returns_int_list") == list)
+    expect(~schemaOf("returns_map") == { "additionalProperties": true, "type": "object" })
+    expect(~schemaOf("returns_nullable_int_map") == { "additionalProperties": { "anyOf": [{ "type": "integer" }, { "type": "null" }] }, "type": "object" })
+
+  @test("any_return_annotation")
+  anyReturnAnnotation() void
+    expect(~schemaOf("returns_any") == null)
+
+  @test("converted_return_annotation")
+  convertedReturnAnnotation() void
+    expect(~schemaOf("returns_image") == null)
+    expect(~schemaOf("returns_audio") == null)
+    expect(~schemaOf("returns_file") == null)
+
+  @test("base_model_return_annotation")
+  baseModelReturnAnnotation() void
+    expect(~schemaOf("returns_person") == { "properties": { "name": { "type": "string" }, "age": { "type": "integer" } }, "required": ["name", "age"], "type": "object" })
+
+  @test("provided_output_schema_takes_precedence over a json compatible, a complex, no, a converted and a model annotation")
+  providedOutputSchemaTakesPrecedence() void
+    expect(~schemaOf("over_json_compatible") == { "type": "object", "description": "Custom schema" })
+    expect(~schemaOf("over_complex") == { "type": "object", "properties": { "custom": { "type": "string" } } })
+    expect(~schemaOf("over_no_annotation") == { "type": "object", "properties": { "value": { "type": "number", "minimum": 0 } } })
+    expect(~schemaOf("over_converted") == { "type": "object", "properties": { "custom_image": { "type": "string" } } })
+    expect(~schemaOf("over_pydantic") == { "type": "object", "properties": { "numbers": { "type": "array", "items": { "type": "number" } } } })
+
+  @test("output_schema_false_allows_automatic_structured_content")
+  outputSchemaFalseAllowsAutomaticStructuredContent() void
+    expect(~schemaOf("map_without_schema") == null)
+    result = ~call("map_without_schema")
+    content: any[] = result.content
+    expect(result.structuredContent == { "message": "Hello, world!" })
+    expect(content.length == 1)
+    expect(result.content[0].text == "{\"message\":\"Hello, world!\"}")
+
+  @test("output_schema_none_disables_structured_content")
+  outputSchemaNoneDisablesStructuredContent() void
+    expect(~schemaOf("int_without_schema") == null)
+    result = ~call("int_without_schema")
+    content: any[] = result.content
+    expect(result.structuredContent == null)
+    expect(content.length == 1)
+    expect(result.content[0].text == "42")
+
+  @test("output_schema_inferred_when_not_specified")
+  outputSchemaInferredWhenNotSpecified() void
+    expect(~schemaOf("inferred") == wrapped("integer"))
+    expect((~call("inferred")).structuredContent == { "result": 42 })
+
+  @test("explicit_object_schema_with_dict_return")
+  explicitObjectSchemaWithDictReturn() void
+    expect(~schemaOf("explicit_with_map") == { "type": "object", "properties": { "value": { "type": "integer", "minimum": 0 } } })
+    result = ~call("explicit_with_map")
+    expect(result.structuredContent == { "value": 42 })
+    expect(result.content[0].text == "{\"value\":42}")
+
+  @test("explicit_object_schema_with_non_dict_return_fails: a tool's failure, as a client receives it")
+  explicitObjectSchemaWithNonDictReturnFails() void
+    result = ~call("explicit_with_int")
+    expect(result.isError == true)
+    expect("structured_content must be a dict" in result.content[0].text)
+
+  @test("object_output_schema_not_wrapped")
+  objectOutputSchemaNotWrapped() void
+    expect(~schemaOf("object_not_wrapped") == { "additionalProperties": { "type": "integer" }, "type": "object" })
+    expect((~call("object_not_wrapped")).structuredContent == { "value": 42 })
+
+  @test("structured_content_interaction_with_wrapping")
+  structuredContentInteractionWithWrapping() void
+    expect(~schemaOf("hello") == wrapped("string"))
+    result = ~call("hello")
+    content: any[] = result.content
+    expect(content.length == 1)
+    expect(result.content[0].text == "hello")
+    expect(result.structuredContent == { "result": "hello" })
+
+  @test("structured_content_with_explicit_object_schema")
+  structuredContentWithExplicitObjectSchema() void
+    expect((~call("greeting")).structuredContent == { "greeting": "hello" })
+
+  @test("structured_content_with_custom_wrapper_schema")
+  structuredContentWithCustomWrapperSchema() void
+    expect(~schemaOf("custom_wrapper") == { "type": "object", "properties": { "message": { "type": "string" } }, "x-fastmcp-wrap-result": true })
+    expect((~call("custom_wrapper")).structuredContent == { "result": "world" })
+
+  @test("none_vs_false_output_schema_behavior")
+  noneVsFalseOutputSchemaBehavior() void
+    expect(~schemaOf("none_schema") == null)
+    expect(~schemaOf("default_schema") != null)
+    none = ~call("none_schema")
+    default = ~call("default_schema")
+    expect(none.structuredContent == null)
+    expect(default.structuredContent == { "result": 123 })
+    expect(none.content[0].text == "123")
+    expect(default.content[0].text == "123")
+
+  @test("non_object_output_schema_raises_error")
+  nonObjectOutputSchemaRaisesError() void
+    for server in [inject<StringSchemaServer>(), inject<IntegerSchemaServer>(), inject<NumberSchemaServer>(), inject<BooleanSchemaServer>(), inject<ArraySchemaServer>()]
+      message = ""
+      try
+        mcpClient(server)
+      catch error
+        message = "${error}"
+      expect("Output schemas must represent object types" in message)
+
+  // TestConvertResultToContent: a tool's answer as its content. gap: test_convert_content_block and the resource link
+  // and the embedded resource of test_convert_mixed_content (an MCP content block answered as it is: the kind offers
+  // McpImage, McpAudio and McpFile, P5 the rest), test_custom_serializer and test_custom_serializer_error_fallback
+  // (`serializer`).
+  textOf(name: string, arguments: <string, any>) string
+    result = ~mcpClient(inject<ContentServer>()).callTool(name, arguments)
+    content: any[] = result.content
+    expect(content.length == 1)
+    content[0].text
+
+  echoed(value: any) string
+    ~textOf("echo", { "value": value })
+
+  contentOf(name: string) any[]
+    result = ~mcpClient(inject<ContentServer>()).callTool(name, {})
+    result.content
+
+  @test("convert_singular")
+  convertSingular() void
+    expect(~echoed(true) == "true")
+    expect(~echoed("hello") == "hello")
+    expect(~echoed(123) == "123")
+    expect(~echoed(123.45) == "123.45")
+    expect(~echoed({ "key": "value" }) == "{\"key\":\"value\"}")
+    expect(~textOf("sample", {}) == "{\"x\":1,\"y\":\"hello\"}")
+
+  @test("convert_list")
+  convertList() void
+    expect(~echoed([null]) == "[null]")
+    expect(~echoed([null, null]) == "[null,null]")
+    expect(~echoed([true]) == "[true]")
+    expect(~echoed([true, false]) == "[true,false]")
+    expect(~echoed(["hello"]) == "[\"hello\"]")
+    expect(~echoed(["hello", "world"]) == "[\"hello\",\"world\"]")
+    expect(~echoed([123]) == "[123]")
+    expect(~echoed([123, 456]) == "[123,456]")
+    expect(~echoed([123.45]) == "[123.45]")
+    expect(~echoed([123.45, 456.78]) == "[123.45,456.78]")
+    expect(~echoed([{ "key": "value" }]) == "[{\"key\":\"value\"}]")
+    expect(~echoed([{ "key": "value" }, { "key2": "value2" }]) == "[{\"key\":\"value\"},{\"key2\":\"value2\"}]")
+    expect(~textOf("samples", {}) == "[{\"x\":1,\"y\":\"hello\"},{\"x\":2,\"y\":\"world\"}]")
+    expect(~echoed([1, "two", null, { "c": 3 }, false]) == "[1,\"two\",null,{\"c\":3},false]")
+
+  @test("convert_helpers")
+  convertHelpers() void
+    image = ~contentOf("image")
+    expect(image.length == 1)
+    expect(image[0].type == "image")
+    expect(image[0].data == "ZmFrZWltYWdlZGF0YQ==")
+    expect(image[0].mimeType == "image/png")
+    images = ~contentOf("images")
+    expect(images.length == 2)
+    expect(images[1].data == "ZmFrZWltYWdlZGF0YQ==")
+    audio = ~contentOf("audio")
+    expect(audio[0].type == "audio")
+    expect(audio[0].data == "ZmFrZWF1ZGlvZGF0YQ==")
+    expect(audio[0].mimeType == "audio/wav")
+    expect((~contentOf("audios")).length == 2)
+    file = ~contentOf("file")
+    expect(file[0].type == "resource")
+    expect("${file[0].resource.uri}" == "file:///resource.octet-stream")
+    expect(file[0].resource.blob == "ZmlsZWRhdGE=")
+    expect(file[0].resource.mimeType == "application/octet-stream")
+    expect((~contentOf("files")).length == 2)
+
+  @test("convert_mixed_content")
+  convertMixedContent() void
+    content = ~contentOf("mixed")
+    expect(content.length == 7)
+    expect(content[0].text == "hello")
+    expect(content[1].text == "123")
+    expect(content[2].text == "123.45")
+    expect(content[3].text == "{\"key\":\"value\"}")
+    expect(content[4].text == "{\"x\":1,\"y\":\"hello\"}")
+    expect(content[5].type == "image")
+    expect(content[5].data == "ZmFrZWltYWdlZGF0YQ==")
+    expect(content[6].type == "audio")
+
+  @test("empty_list")
+  emptyList() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("echo", { "value": [] })
+    content: any[] = result.content
+    expect(content.length == 0)
+
+  @test("empty_dict")
+  emptyDict() void
+    expect(~echoed({}) == "{}")
+
+  // TestAutomaticStructuredContent. n/a: test_dataclass_return_creates_structured_content_without_schema and
+  // test_self_referencing_dataclass_not_wrapped (a model is Nuclear's one form: the model tests are the same).
+  @test("dict_return_creates_structured_content_without_schema")
+  dictReturnCreatesStructuredContentWithoutSchema() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("get_user_data", { "user_id": "123" })
+    content: any[] = result.content
+    expect(content.length == 1)
+    expect(content[0].type == "text")
+    expect(result.structuredContent == { "name": "Alice", "age": 30, "active": true })
+
+  @test("pydantic_model_return_creates_structured_content_without_schema")
+  pydanticModelReturnCreatesStructuredContentWithoutSchema() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("get_user_stats", { "user_id": "789" })
+    content: any[] = result.content
+    expect(content.length == 1)
+    expect(result.structuredContent == { "username": "charlie", "score": 100, "verified": true })
+
+  @test("self_referencing_pydantic_model_has_type_object_at_root")
+  selfReferencingPydanticModelHasTypeObjectAtRoot() void
+    schema = (~toolNamed(inject<ContentServer>(), "get_issue")).outputSchema
+    expect(schema["type"] == "object")
+    expect("properties" in schema)
+    expect("$defs" in schema)
+    expect(not ("$ref" in schema))
+
+  @test("self_referencing_model_outputschema_mcp_compliant")
+  selfReferencingModelOutputschemaMcpCompliant() void
+    schema = (~toolNamed(inject<ContentServer>(), "get_node")).outputSchema
+    expect(schema["type"] == "object")
+    expect("id" in schema["properties"])
+    expect("children" in schema["properties"])
+    expect("id" in schema["required"])
+
+  @test("int_return_no_structured_content_without_schema")
+  intReturnNoStructuredContentWithoutSchema() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("echo", { "value": 8 })
+    expect(result.content[0].text == "8")
+    expect(result.structuredContent == null)
+
+  @test("str_return_no_structured_content_without_schema")
+  strReturnNoStructuredContentWithoutSchema() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("echo", { "value": "Hello, World!" })
+    expect(result.content[0].text == "Hello, World!")
+    expect(result.structuredContent == null)
+
+  @test("list_return_no_structured_content_without_schema")
+  listReturnNoStructuredContentWithoutSchema() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("echo", { "value": [1, 2, 3, 4, 5] })
+    expect(result.content[0].text == "[1,2,3,4,5]")
+    expect(result.structuredContent == null)
+
+  @test("audio_return_creates_no_structured_content")
+  audioReturnCreatesNoStructuredContent() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("audio", {})
+    expect(result.content[0].data == "ZmFrZWF1ZGlvZGF0YQ==")
+    expect(result.content[0].mimeType == "audio/wav")
+    expect(result.structuredContent == null)
+
+  @test("int_return_with_schema_creates_structured_content")
+  intReturnWithSchemaCreatesStructuredContent() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("calculate_sum", { "a": 5, "b": 3 })
+    expect(result.content[0].text == "8")
+    expect(result.structuredContent == { "result": 8 })
+
+  @test("client_automatic_deserialization_with_dict_result")
+  clientAutomaticDeserializationWithDictResult() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("get_user_data", { "user_id": "123" })
+    expect(result.data == { "name": "Alice", "age": 30, "active": true })
+    expect(result.structuredContent == { "name": "Alice", "age": 30, "active": true })
+
+  @test("client_automatic_deserialization_with_dataclass_result: a model")
+  clientAutomaticDeserializationWithModelResult() void
+    result = ~mcpClient(inject<ContentServer>()).callTool("get_profile", { "user_id": "456" })
+    expect(result.data.name == "Bob")
+    expect(result.data.age == 25)
+    expect(result.data.verified == true)
+
+  // TestToolResultCasting
+  castResult(arguments: <string, any>) any
+    ~mcpClient(inject<ToolResultServer>()).callTool("test_tool", arguments)
+
+  @test("only_unstructured_content")
+  onlyUnstructuredContent() void
+    result = ~castResult({ "unstructured": "test data" })
+    expect(result.content[0].type == "text")
+    expect(result.content[0].text == "test data")
+    expect(result.structuredContent == null)
+    expect(result.meta == null)
+
+  @test("neither_unstructured_or_structured_content: a tool's failure, as a client receives it")
+  neitherUnstructuredOrStructuredContent() void
+    result = ~castResult({})
+    expect(result.isError == true)
+
+  @test("structured_and_unstructured_content")
+  structuredAndUnstructuredContent() void
+    result = ~castResult({ "unstructured": "test data", "structured": { "data_type": "test" } })
+    expect(result.content[0].text == "test data")
+    expect(result.structuredContent == { "data_type": "test" })
+    expect(result.meta == null)
+
+  @test("structured_unstructured_and_meta_content")
+  structuredUnstructuredAndMetaContent() void
+    result = ~castResult({ "unstructured": "test data", "structured": { "data_type": "test" }, "meta": { "some": "metadata" } })
+    expect(result.content[0].text == "test data")
+    expect(result.structuredContent == { "data_type": "test" })
+    expect(result.meta == { "some": "metadata" })
+
+  // n/a: TestUnionReturnTypes (`Data | str`, a union Nuclear does not write) and TestSerializationAlias (pydantic's
+  // aliases of a field). gap: TestToolExecutionField (6: a tool's `execution`, the tasks of the protocol).
+
+  // TestToolTitle
+  @test("tool_with_title")
+  toolWithTitle() void
+    tool = ~toolNamed(inject<ToolTitleServer>(), "calc")
+    expect(tool.title == "Advanced Calculator Tool")
+    expect(tool.description == "Custom description")
+
+  @test("tool_without_title")
+  toolWithoutTitle() void
+    tool = ~toolNamed(inject<ToolTitleServer>(), "multiply")
+    expect(tool.title == null)
+
+  @test("tool_title_priority")
+  toolTitlePriority() void
+    tool = ~toolNamed(inject<ToolTitleServer>(), "div")
+    expect(tool.title == "Explicit Title")
+    expect(tool.annotations.title == "Annotation Title")
+
+  @test("tool_annotations_title_fallback")
+  toolAnnotationsTitleFallback() void
+    tool = ~toolNamed(inject<ToolTitleServer>(), "mod")
+    expect(tool.title == "Annotation Title")
+    expect(tool.annotations.title == "Annotation Title")
+
+  // TestToolNameValidation: a name the protocol advises against is a warning in the server's log; the tool is served
+  // all the same, which is what a client sees.
+  hasTool(name: string) boolean
+    tools: any[] = ~mcpClient(inject<ToolTitleServer>()).listTools()
+    tools.filter((t) => t.name == name).length == 1
+
+  @test("valid_tool_names_no_warnings")
+  validToolNamesNoWarnings() void
+    for name in ["valid_tool", "valid-tool", "valid.tool", "ValidTool", "tool123", "a", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+      expect(~hasTool(name))
+
+  @test("tool_name_with_spaces_warns")
+  toolNameWithSpacesWarns() void
+    expect(~hasTool("my tool"))
+
+  @test("tool_name_with_invalid_chars_warns")
+  toolNameWithInvalidCharsWarns() void
+    expect(~hasTool("tool@name!"))
+
+  @test("tool_name_too_long_warns")
+  toolNameTooLongWarns() void
+    expect(~hasTool("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))
+
+  @test("tool_name_with_leading_dash_warns")
+  toolNameWithLeadingDashWarns() void
+    expect(~hasTool("-tool"))
+
+  @test("tool_still_created_despite_warnings")
+  toolStillCreatedDespiteWarnings() void
+    tool = ~toolNamed(inject<ToolTitleServer>(), "invalid tool name!")
+    expect("a" in tool.inputSchema["properties"])
+    expect("b" in tool.inputSchema["properties"])

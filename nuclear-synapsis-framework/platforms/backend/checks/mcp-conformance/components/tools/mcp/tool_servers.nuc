@@ -1,0 +1,330 @@
+// The tools of FastMCP's tests/tools/test_tool.py, a server per test class.
+
+// TestToolFromFunction
+mcp ToolFromFunctionServer
+
+  // Add two numbers.
+  @tool
+  add(a: int, b: int) int
+    a + b
+
+  // Multiply two numbers.
+  @tool(meta = { "version": "1.0", "author": "test" })
+  multiply(a: int, b: int) int
+    a * b
+
+  // Fetch data from URL.
+  @tool
+  fetchData(url: string) string
+    "Data from ${url}"
+
+  // Create a new user.
+  @tool
+  createUser(user: UserInput, flag: boolean) <string, any>
+    { "id": 1, "name": user.name, "age": user.age }
+
+  // image_tool
+  @tool
+  imageTool(data: Bytes) McpImage
+    McpImage(data = data)
+
+  // audio_tool
+  @tool
+  audioTool(data: Bytes) McpAudio
+    McpAudio(data = data)
+
+  // file_tool
+  @tool
+  fileTool(data: Bytes) McpFile
+    McpFile(data = data, format = "octet-stream")
+
+// TestToolFromFunctionOutputSchema
+mcp OutputSchemaServer
+
+  @tool
+  noReturn() void
+    print("")
+
+  @tool
+  returnsInt() int
+    1
+
+  @tool
+  returnsDouble() double
+    1.0
+
+  @tool
+  returnsBoolean() boolean
+    true
+
+  @tool
+  returnsString() string
+    "1"
+
+  @tool
+  returnsList() any[]
+    [1]
+
+  @tool
+  returnsIntList() int[]
+    [1]
+
+  @tool
+  returnsMap() <string, any>
+    { "a": 1 }
+
+  @tool
+  returnsNullableIntMap() <string, int?>
+    { "a": 1 }
+
+  @tool
+  returnsAny() any
+    1
+
+  @tool
+  returnsImage() McpImage
+    McpImage(data = "test".toBytes())
+
+  @tool
+  returnsAudio() McpAudio
+    McpAudio(data = "test".toBytes())
+
+  @tool
+  returnsFile() McpFile
+    McpFile(data = "test".toBytes(), format = "octet-stream")
+
+  @tool
+  returnsPerson() Person
+    Person(name = "John", age = 30)
+
+  @tool(outputSchema = { "type": "object", "description": "Custom schema" })
+  overJsonCompatible() <string, int>
+    { "a": 1, "b": 2 }
+
+  @tool(outputSchema = { "type": "object", "properties": { "custom": { "type": "string" } } })
+  overComplex() <string, double>[]
+    [{ "a": 1.0, "b": 2.5 }]
+
+  @tool(outputSchema = { "type": "object", "properties": { "value": { "type": "number", "minimum": 0 } } })
+  overNoAnnotation() any
+    "hello"
+
+  @tool(outputSchema = { "type": "object", "properties": { "custom_image": { "type": "string" } } })
+  overConverted() McpImage
+    McpImage(data = "test".toBytes())
+
+  @tool(outputSchema = { "type": "object", "properties": { "numbers": { "type": "array", "items": { "type": "number" } } } })
+  overPydantic() Person
+    Person(name = "John", age = 30)
+
+  @tool(outputSchema = null)
+  mapWithoutSchema() <string, string>
+    { "message": "Hello, world!" }
+
+  @tool(outputSchema = null)
+  intWithoutSchema() int
+    42
+
+  @tool
+  inferred() int
+    42
+
+  @tool(outputSchema = { "type": "object", "properties": { "value": { "type": "integer", "minimum": 0 } } })
+  explicitWithMap() <string, int>
+    { "value": 42 }
+
+  @tool(outputSchema = { "type": "object", "properties": { "value": { "type": "integer" } } })
+  explicitWithInt() int
+    42
+
+  @tool
+  objectNotWrapped() <string, int>
+    { "value": 42 }
+
+  @tool
+  hello() string
+    "hello"
+
+  @tool(outputSchema = { "type": "object", "properties": { "greeting": { "type": "string" } }, "required": ["greeting"] })
+  greeting() <string, string>
+    { "greeting": "hello" }
+
+  @tool(outputSchema = { "type": "object", "properties": { "message": { "type": "string" } }, "x-fastmcp-wrap-result": true })
+  customWrapper() string
+    "world"
+
+  @tool(outputSchema = null)
+  noneSchema() int
+    123
+
+  @tool
+  defaultSchema() int
+    123
+
+// A schema that is not an object, refused: one server each.
+mcp StringSchemaServer
+  @tool(outputSchema = { "type": "string" })
+  func() int
+    42
+
+mcp IntegerSchemaServer
+  @tool(outputSchema = { "type": "integer", "minimum": 0 })
+  func() int
+    42
+
+mcp NumberSchemaServer
+  @tool(outputSchema = { "type": "number" })
+  func() int
+    42
+
+mcp BooleanSchemaServer
+  @tool(outputSchema = { "type": "boolean" })
+  func() int
+    42
+
+mcp ArraySchemaServer
+  @tool(outputSchema = { "type": "array", "items": { "type": "string" } })
+  func() int
+    42
+
+// TestConvertResultToContent and TestAutomaticStructuredContent: what a tool's answer becomes.
+mcp ContentServer
+
+  // The value it gets, with no schema.
+  @tool
+  echo(value: any) any
+    value
+
+  @tool
+  sample() any
+    SampleModel(x = 1, y = "hello")
+
+  @tool
+  samples() any
+    [SampleModel(x = 1, y = "hello"), SampleModel(x = 2, y = "world")]
+
+  @tool
+  image() any
+    McpImage(data = "fakeimagedata".toBytes())
+
+  @tool
+  images() any
+    [McpImage(data = "fakeimagedata".toBytes()), McpImage(data = "fakeimagedata".toBytes())]
+
+  @tool
+  audio() any
+    McpAudio(data = "fakeaudiodata".toBytes())
+
+  @tool
+  audios() any
+    [McpAudio(data = "fakeaudiodata".toBytes()), McpAudio(data = "fakeaudiodata".toBytes())]
+
+  @tool
+  file() any
+    McpFile(data = "filedata".toBytes(), format = "octet-stream")
+
+  @tool
+  files() any
+    [McpFile(data = "filedata".toBytes(), format = "octet-stream"), McpFile(data = "filedata".toBytes(), format = "octet-stream")]
+
+  @tool
+  mixed() any
+    ["hello", 123, 123.45, { "key": "value" }, SampleModel(x = 1, y = "hello"), McpImage(data = "fakeimagedata".toBytes()), McpAudio(data = "fakeaudiodata".toBytes())]
+
+  @tool
+  getUserData(userId: string) <string, any>
+    { "name": "Alice", "age": 30, "active": true }
+
+  @tool(outputSchema = null)
+  getUserStats(userId: string) UserData
+    UserData(username = "charlie", score = 100, verified = true)
+
+  @tool
+  getIssue(issueId: string) Issue
+    Issue(id = issueId, title = "Test")
+
+  @tool
+  getNode() Node
+    Node(id = "1")
+
+  @tool
+  calculateSum(a: int, b: int) int
+    a + b
+
+  @tool
+  getProfile(userId: string) UserProfile
+    UserProfile(name = "Bob", age = 25, verified = true)
+
+// TestToolResultCasting
+mcp ToolResultServer
+
+  @tool
+  testTool(unstructured?: string, structured?: <string, any>, meta?: <string, any>) McpToolResult
+    McpToolResult(content = unstructured, structuredContent = structured, meta = meta)
+
+// TestToolTitle and TestToolNameValidation
+mcp ToolTitleServer
+
+  @tool("calc", title = "Advanced Calculator Tool", description = "Custom description")
+  calculate(x: int, y: int) int
+    x + y
+
+  @tool
+  multiply(a: int, b: int) int
+    a * b
+
+  @tool("div", title = "Explicit Title", annotations = { "title": "Annotation Title" })
+  divide(x: int, y: int) double
+    x / y
+
+  @tool("mod", annotations = { "title": "Annotation Title" })
+  modulo(x: int, y: int) int
+    x % y
+
+  @tool("valid_tool")
+  validTool() string
+    "test"
+
+  @tool("valid-tool")
+  validDash() string
+    "test"
+
+  @tool("valid.tool")
+  validDot() string
+    "test"
+
+  @tool("ValidTool")
+  validPascal() string
+    "test"
+
+  @tool("tool123")
+  validDigits() string
+    "test"
+
+  @tool("a")
+  validOne() string
+    "test"
+
+  @tool("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+  validLong() string
+    "test"
+
+  @tool("my tool")
+  withSpaces() string
+    "test"
+
+  @tool("tool@name!")
+  withInvalidChars() string
+    "test"
+
+  @tool("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+  tooLong() string
+    "test"
+
+  @tool("-tool")
+  leadingDash() string
+    "test"
+
+  @tool("invalid tool name!")
+  add(a: int, b: int) int
+    a + b
