@@ -95,6 +95,12 @@ sessions, a guard kind for checks beyond headers), background jobs, file uploads
 
 ## To decide with the user
 
+- **A model's field given in another type to an `mcp` without strict validation** (found porting FastMCP's
+  `test_input_validation.py`, spec 026, 2026-12-17): FastMCP converts `"35"` to `35` in a model's field when
+  `strictInputValidation` is false (its default), as it does for a parameter; a Synapsis model refuses it, as a
+  body's field of another type is a 400 in every dialect. To decide: the `mcp` converts as FastMCP does, or the
+  platform's rule holds for a model also inside an `mcp`.
+
 Found by the app check (2026-11-23), left by the fixes of the same day (`checks/app-check/known.txt` holds the
 probes that show what still differs):
 
