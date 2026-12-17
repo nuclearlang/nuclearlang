@@ -60,6 +60,10 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## Pending
 
+- **`[decorators.kinds]` and N0314** ([spec 026](../../../docs/04-specs/026-mcp-servers/design.md) §4): a platform's contract ties a decorator to the
+  kinds where it may be written; elsewhere it is an error, never ignored. First used by the kind `mcp`; `@start`,
+  `@next` and `@state` can be tied to `graph` with it.
+
 ### Found regenerating the Dart definitions (2026-11-23)
 
 - `tools/defs/generate.sh` writes the versions installed on the machine: with Flutter 3.47.8 / Dart 3.13.7 it writes

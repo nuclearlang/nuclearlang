@@ -24,6 +24,9 @@ The pending work of `nuclear gen` and `nuclear make`. A done item is deleted.
 
 ## Pending
 
+- **`nuclear gen mcp <component> <Name>`** ([spec 026](../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 7): an `mcp` with a tool, a resource and
+  a prompt at its place in the layout; `gen inspect` lists a project's MCP servers.
+
 - **`nuclear make screen` on web (2026-11-26):** any `--route` is refused with the usage line, and without it
   only the view is written (route `/<screen>`), not the state model and the state manager mobile gets and
   `strategy:interface` describes.

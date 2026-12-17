@@ -23,4 +23,6 @@ The words of this project, where one of them can be read two ways. The rules of 
 | runtime | The package the generated code imports: `synapsis-py`, `synapsis-nest` | the dialect (templates and TOML) | `packages/` |
 | resource | What `nuclear gen resource` writes for one name: models or entity, repository, use cases, facade aliases, controller, tests | an entity | `[[generators.resource]]` |
 | conformance example | `tasks_api`: one project built with every dialect from the same `.nuc` files | a golden of one dialect | `examples/examples-backend/tasks_api/` |
+| MCP server | A declaration of the kind `mcp` (plugin `mcp`, [spec 026](../../../../../docs/04-specs/026-mcp-servers/design.md)): what an AI client connects to; its methods are tools, resources, prompts or middleware by their annotation | an agent's `tools` (plugin `ai`), which a model of the app calls | `components/<name>/mcp/` |
+| tool, resource, prompt (MCP) | A method of an `mcp` with `@tool`, `@resource("uri")` or `@prompt`, as FastMCP's decorators | the kind `tools`; `nuclear gen resource` | the annotations of the kind `mcp` |
 | golden | The expected generated output of an example, compared by `cargo test` | — | `examples/expected/` |
