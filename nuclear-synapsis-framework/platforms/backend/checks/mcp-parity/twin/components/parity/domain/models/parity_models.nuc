@@ -1,0 +1,4 @@
+// A person, the structured answer of a tool.
+Person
+  name: string
+  age: int

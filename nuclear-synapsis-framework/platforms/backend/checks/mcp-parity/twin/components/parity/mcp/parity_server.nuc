@@ -1,0 +1,158 @@
+// Every function of FastMCP 2 that Nuclear's `mcp` offers (spec 026, design.md §2), written as reference/server.py
+// writes it in Python: the parity check calls both and compares their answers.
+mcp ParityServer(@mount("extras") extras: ExtrasServer, errors: McpErrors)
+  instructions: string = "The parity server."
+  version: string = "1.2.3"
+  websiteUrl: string = "https://example.com"
+  excludeTags: string[] = ["hidden"]
+  maskErrorDetails: bool = true
+  calls: int = 0
+
+  // Adds two numbers.
+  @tool
+  add(first: int, second: int) int
+    first + second
+
+  // Divides, with a title, tags, annotations and meta.
+  @tool(title = "Divide", tags = ["math"], annotations = { "readOnlyHint": true, "idempotentHint": true }, meta = { "unit": "none" })
+  divide(dividend: double, divisor: double = 1.0) double
+    dividend / divisor
+
+  // A tool with another name.
+  @tool("shout")
+  loud(text: string) string
+    text.upper()
+
+  // A greeting with an optional title.
+  @tool
+  greet(name: string, title?: string) string
+    if title == null
+      return "Hi ${name}"
+    "Hi ${title} ${name}"
+
+  // A list of words.
+  @tool
+  words(text: string) string[]
+    text.split(" ")
+
+  // A person, as structured content.
+  @tool
+  person(name: string, age: int) Person
+    Person(name = name, age = age)
+
+  // A map.
+  @tool
+  counts(text: string) <string, int>
+    { "chars": text.length, "words": text.split(" ").length }
+
+  // Nothing back.
+  @tool
+  nothing() void
+    return
+
+  // A whole tool result.
+  @tool
+  card(title: string) McpToolResult
+    McpToolResult(content = "Card: ${title}", structuredContent = { "title": title })
+
+  // Fails with an Err: the client reads its message.
+  @tool
+  refuse(reason: string) Result<Error, string>
+    Err(Error(reason))
+
+  // Hidden by its tag.
+  @tool(tags = ["hidden"])
+  secret() string
+    "never listed"
+
+  // Writes to the client's log at every level.
+  @tool
+  chatty(ctx: McpContext) string
+    ~ctx.debug("a debug line")
+    ~ctx.info("an info line")
+    ~ctx.warning("a warning line")
+    ~ctx.error("an error line")
+    "logged"
+
+  // Reports its progress.
+  @tool
+  countTo(steps: int, ctx: McpContext) int
+    for step in 1..steps + 1
+      ~ctx.reportProgress(step, steps, "step ${step}")
+    steps
+
+  // Keeps a value in the call's state.
+  @tool
+  remember(text: string, ctx: McpContext) string
+    ctx.setState("note", text)
+    ctx.getState("note")
+
+  // Reads one of its own resources.
+  @tool
+  readOwn(ctx: McpContext) string
+    contents: any[] = ~ctx.readResource("parity://version")
+    contents[0].content
+
+  // Asks the client's model.
+  @tool
+  summarize(text: string, ctx: McpContext) string
+    reply = ~ctx.sample("Summarize: ${text}", maxTokens = 50)
+    reply.text ?? ""
+
+  // Asks the user to choose.
+  @tool
+  pick(ctx: McpContext) string
+    answer = ~ctx.elicit("Pick a color", responseType = ["red", "green"])
+    if answer.action == "accept"
+      return answer.data
+    answer.action
+
+  // How many roots the client shares.
+  @tool
+  countRoots(ctx: McpContext) int
+    roots: any[] = ~ctx.listRoots()
+    roots.length
+
+  // The server's version, as text.
+  @resource("parity://version", mimeType = "text/plain", tags = ["info"])
+  versionText() string
+    "1.2.3"
+
+  // A JSON resource.
+  @resource("parity://config", mimeType = "application/json")
+  config() <string, any>
+    { "debug": false, "level": 3 }
+
+  // A user by id: a template.
+  @resource("users://{userId}/profile")
+  profile(userId: int) <string, any>
+    { "id": userId, "name": "user ${userId}" }
+
+  // A path: a template with a wildcard.
+  @resource("files://{path*}")
+  file(path: string) string
+    "file at ${path}"
+
+  // Explains a topic.
+  @prompt
+  explain(topic: string) string
+    "Explain ${topic}."
+
+  // A conversation of two roles, with an optional argument.
+  @prompt(title = "Review", tags = ["review"])
+  review(code: string, language: string = "nuclear") McpMessage[]
+    [
+      McpMessage("Review this ${language} code: ${code}"),
+      McpMessage("I will review it.", role = "assistant"),
+    ]
+
+  // How many tools were called before this one (counted by the middleware).
+  @tool
+  callsMade() int
+    calls
+
+  // Counts every tool called.
+  @middleware
+  onCallTool(context: McpMiddlewareContext, next: McpNext) any
+    calls += 1
+    ~next(context)

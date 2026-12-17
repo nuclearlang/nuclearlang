@@ -188,7 +188,8 @@ class Mcp:
                 server.add_middleware(value)
         hooks = Middleware()
         has_hooks = False
-        for attr in dir(type(self)):
+        # in the order they are declared, as FastMCP lists the functions of a module
+        for attr in _declared(type(self)):
             fn = getattr(type(self), attr, None)
             mark = getattr(fn, _MARK, None)
             if mark is None:
@@ -197,12 +198,12 @@ class Mcp:
             options = dict(marked)
             bound = getattr(self, attr)
             if what == "tool":
-                server.tool(_unwrapped(bound), **options)
+                server.tool(_resolved(bound), **options)
             elif what == "resource":
                 uri = _linked_uri(options.pop("uri"), bound)
-                server.resource(uri, **options)(bound)
+                server.resource(uri, **options)(_resolved(bound))
             elif what == "prompt":
-                server.prompt(bound, **options)
+                server.prompt(_resolved(bound), **options)
             else:
                 setattr(hooks, attr, _hook(bound))
                 has_hooks = True
@@ -220,15 +221,30 @@ class Mcp:
         return server
 
 
-def _unwrapped(fn: Callable[..., Any]) -> Callable[..., Any]:
-    """A tool that answers a `Result`: its `Ok` value is the tool's result (and its output schema), its `Err` a tool
-    error whose message the client reads, as a controller answers an `Err` with its status."""
+def _declared(cls: type) -> list[str]:
+    """The names of a class and its bases, in the order they are written (a base's first)."""
+    names: list[str] = []
+    for klass in reversed(cls.__mro__):
+        for name in vars(klass):
+            if name not in names:
+                names.append(name)
+    return names
+
+
+def _resolved(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """The method as FastMCP reads a function of a module: its signature with the types resolved (the generated
+    code's annotations are texts, `from __future__ import annotations`, so `Person`, `None` or `str` would reach
+    FastMCP unresolved and change the schemas). A tool that answers a `Result` answers its `Ok` value (and its
+    schema), its `Err` a tool error whose message the client reads, as a controller answers an `Err`."""
     hints = typing.get_type_hints(fn)
-    answer = hints.get("return")
-    if typing.get_origin(answer) is not Result:
-        return fn
+    answer = hints.get("return", inspect.Signature.empty)
+    if answer is type(None):
+        answer = None  # get_type_hints gives NoneType; FastMCP knows a tool that answers nothing by `None`
+    result = typing.get_origin(answer) is Result
 
     def unwrap(value: Any) -> Any:
+        if not result:
+            return value
         r = cast(Result[Any, Any], value)
         if r.is_err:
             e = r.error
@@ -236,15 +252,22 @@ def _unwrapped(fn: Callable[..., Any]) -> Callable[..., Any]:
         return r.value
 
     @functools.wraps(fn)
-    async def tool(*args: Any, **kwargs: Any) -> Any:
-        value = fn(*args, **kwargs)
-        return unwrap(await value if inspect.isawaitable(value) else value)
+    async def awaited(*args: Any, **kwargs: Any) -> Any:
+        return unwrap(await fn(*args, **kwargs))
+
+    @functools.wraps(fn)
+    def called(*args: Any, **kwargs: Any) -> Any:
+        return unwrap(fn(*args, **kwargs))
+
+    method: Callable[..., Any] = awaited if inspect.iscoroutinefunction(fn) else called
 
     sig = inspect.signature(fn)
     params = [p.replace(annotation=hints.get(p.name, p.annotation)) for p in sig.parameters.values()]
-    tool.__signature__ = sig.replace(parameters=params, return_annotation=typing.get_args(answer)[1])  # type: ignore[attr-defined]
-    del tool.__wrapped__  # FastMCP reads the signature above, not the method's
-    return tool
+    method.__signature__ = sig.replace(  # type: ignore[attr-defined]
+        parameters=params, return_annotation=typing.get_args(answer)[1] if result else answer)
+    method.__annotations__ = {**{p.name: p.annotation for p in params}, "return": method.__signature__.return_annotation}  # type: ignore[attr-defined]
+    del method.__wrapped__  # FastMCP reads the signature above, not the method's
+    return method
 
 
 def _hook(fn: Callable[[Any, Any], Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:

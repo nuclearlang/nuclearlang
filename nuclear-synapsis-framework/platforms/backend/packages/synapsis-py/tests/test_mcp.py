@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from synapsis import AppError, Err, Ok, Result
+from synapsis import AppError, Err, Model, Ok, Result
 from synapsis.mcp import Mcp, McpMessage, mcp_client
 
 
@@ -103,3 +103,42 @@ async def test_a_prompt_returns_messages_with_their_roles() -> None:
     prompt = await mcp_client(Results()).get_prompt("chat")
     assert [m.role for m in prompt.messages] == ["user", "assistant"]
     assert prompt.messages[1].content.text == "hello"  # pyright: ignore[reportAttributeAccessIssue]
+
+
+class Person(Model):
+    name: str
+    age: int
+
+
+class Typed(Mcp):
+    """The answers as FastMCP reads them from a module's functions (the generated code's annotations are texts)."""
+
+    @Mcp.tool()
+    def person(self, name: str) -> Person:
+        """A model: its own schema, not a wrapped `{}`."""
+        return Person(name=name, age=1)
+
+    @Mcp.tool()
+    def nothing(self) -> None:
+        """No answer: no output schema."""
+
+    @Mcp.prompt()
+    def explain(self, topic: str) -> str:
+        """A text argument: no "Provide as a JSON string"."""
+        return topic
+
+    @Mcp.tool()
+    def zeta(self) -> int:
+        """Declared last: listed last."""
+        return 0
+
+
+async def test_types_are_resolved_and_the_order_is_the_declarations() -> None:
+    client = mcp_client(Typed())
+    tools = {t.name: t for t in await client.list_tools()}
+    assert list(tools) == ["person", "nothing", "zeta"]
+    assert tools["person"].outputSchema["properties"].keys() == {"name", "age"}
+    assert tools["nothing"].outputSchema is None
+    assert (await client.call_tool("person", {"name": "Ada"})).structured_content == {"name": "Ada", "age": 1}
+    prompt = (await client.list_prompts())[0]
+    assert prompt.arguments[0].description is None

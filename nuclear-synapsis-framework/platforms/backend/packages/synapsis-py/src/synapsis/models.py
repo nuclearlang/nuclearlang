@@ -93,6 +93,8 @@ class Model(BaseModel):
     def __get_pydantic_core_schema__(cls, source: type[BaseModel], handler: GetCoreSchemaHandler) -> core_schema.CoreSchema:
         return typed(handler(source))
 
+    # no return annotation: pydantic then keeps the model's own serialization schema (`-> Any` made it `{}`, so a
+    # model's JSON schema for an answer, an MCP tool's output schema among them, had no fields)
     @model_serializer(mode="wrap")
-    def _wire(self, handler: SerializerFunctionWrapHandler, info: SerializationInfo) -> Any:
+    def _wire(self, handler: SerializerFunctionWrapHandler, info: SerializationInfo):  # pyright: ignore[reportUnknownParameterType]
         return wire_dates(self, handler(self), info)

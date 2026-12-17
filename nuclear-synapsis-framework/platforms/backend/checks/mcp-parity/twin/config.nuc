@@ -1,0 +1,5 @@
+// The twin in Nuclear of reference/server.py (spec 026, §6): the same MCP server, compared answer by answer.
+synapsis(platform = "backend", dialect = "fastapi")
+app(name = "mcp_parity", description = "The twin of FastMCP's reference server, for the parity check.", version = "0.1.0")
+
+plugins(mcp = true)
