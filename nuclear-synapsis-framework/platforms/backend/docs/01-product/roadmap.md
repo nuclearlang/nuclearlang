@@ -117,6 +117,11 @@ probes that show what still differs):
 
 ## Pending
 
+- **MCP servers** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md), ADR-backend-0006 proposed, 2026-12-17): the plugin `mcp`, one kind
+  `mcp` with FastMCP's annotations (`@tool`, `@resource`, `@prompt`, `@middleware`, `@mount`, `@import`), the
+  runtimes `synapsis.mcp` and `synapsis-nest/mcp`, FastMCP 2's tests and examples ported, a parity check against a
+  FastMCP reference server. Only the context and the inventory are written; the contract is phase 1.
+
 - **A test cannot send a body that is not JSON** (found 2026-11-24 by spec 025's runs). `appClient()` encodes every
   `body` as JSON (`"{not json"` is sent as a JSON text and answers `type`), so the rule `json` (§2.3: a body that is
   not JSON) cannot be shown by a test in Nuclear, and an agent that plans that criterion stops at the Tests. Wanted:

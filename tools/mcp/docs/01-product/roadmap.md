@@ -19,6 +19,8 @@ The pending work of the server. A done item is deleted.
 
 ## Pending
 
+- **The tool of `nuclear gen mcp`** ([spec 026](../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 7), when the generator exists (rule 9).
+
 - **Found by the walkthrough of a backend, web and mobile over the Rick and Morty API (2026-11-26,
   [walkthrough-rick-and-morty.md](../08-guides/walkthrough-rick-and-morty.md)):** no tool runs `nuclear contracts
   update` (`PROJECT_COMMANDS` lacks `contracts`), so a client of a backend needs a terminal; `project_test` of a

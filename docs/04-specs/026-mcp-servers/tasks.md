@@ -1,0 +1,72 @@
+---
+status: draft
+priority: high
+owner: Julian Molina
+updated: 2026-12-17
+related: [requirements.md, design.md, fastmcp-tests.md]
+---
+# Spec 026: MCP servers in Synapsis — Tasks
+
+Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every test set of the tree
+(`nuclearlang/docs/05-standards/testing.md`), generated code with no warning of its target, both dialects equal
+(root rule 16), the documents of each project it touches and the deploy (root rule 15).
+
+## Phase 0 — Context and inventory
+
+- [x] T0.1 user: the plugin `mcp` of the backend; one kind `mcp` with annotations valid only inside it; never
+      mixed with the plugin `ai`; FastMCP 2's tests and examples ported; a FastMCP reference server (2026-12-17).
+- [x] T0.2 agent: the sdist of fastmcp 2.14.7 read; the inventory of its 169 test files and 95 example files
+      ([fastmcp-tests.md](fastmcp-tests.md)); the design and its viability ([design.md](design.md)); the ADR
+      (ADR-backend-0006, proposed).
+- [ ] T0.3 user: review this spec, the `n/a` rows and the ADR; approve or change them.
+
+## Phase 1 — The contract and the compiler's generic capability
+
+- [ ] T1.1 agent: `[decorators.kinds]` in a platform's contract, loaded by `nuclear-dialect`, and N0314 (a decorator
+      written outside the kinds of its list) with its tests and its row in `diagnostics.md`.
+- [ ] T1.2 agent: the backend's `platform.toml`: the kind `mcp`, the decorators `tool`, `resource`, `prompt`,
+      `middleware`, `mount`, `import` tied to it, the plugin `mcp`, the layout `components/{component}/mcp/`.
+- [ ] T1.3 agent: the loader's tests (`nuclear-dialect --test loader`) for both dialects; the conformance example
+      `tasks_api` gets a first `mcp` (one tool, one resource, one prompt).
+
+## Phase 2 — `fastapi` and the core (the `P2` rows)
+
+- [ ] T2.1 agent: `[project.plugins.mcp]`, `[kinds.mcp]` and its templates (`mcp.tpl`, `mcp_method.tpl`), the
+      consumed decorators, `docs.toml`.
+- [ ] T2.2 agent: `synapsis.mcp` over the `mcp` SDK: the server, tools, resources, templates, prompts,
+      `McpContext`, `@middleware`, the built-in middleware, `@mount`/`@import`, the transports (stdio, HTTP, SSE),
+      the test client `mcpClient`.
+- [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`.
+
+## Phase 3 — `nestjs`
+
+- [ ] T3.1 agent: the same kind, templates and `docs.toml` in `nestjs`; `synapsis-nest/mcp` over
+      `@modelcontextprotocol/sdk`.
+- [ ] T3.2 agent: `checks/mcp-conformance/` green with `nestjs`; `tasks_api`'s goldens of both dialects.
+
+## Phase 4 — The reference and the parity check
+
+- [ ] T4.1 agent: `checks/mcp-parity/reference/server.py`, FastMCP 2.14.7, every function of design.md §2.
+- [ ] T4.2 agent: its twin in Nuclear and the check that compares the three servers' answers (one MCP client,
+      normalized JSON). Every difference is fixed in the runtimes, never in the expected answers.
+
+## Phase 5 — The rest of the port (the `P5` rows and examples)
+
+- [ ] T5.1 agent: tool transformations (decide their Nuclear form from `test_tool_transform.py`, then ask the user).
+- [ ] T5.2 agent: files and images, sampling with tools, bulk calls, the component manager.
+- [ ] T5.3 agent: the `P5` examples in `examples/examples-backend/mcp/`, with goldens and their tests.
+
+## Phase 6 — Auth, proxy, OpenAPI, tasks (the `P6` rows)
+
+- [ ] T6.1 agent: `McpAuth` (JWT, static tokens, introspection, OAuth proxy, OIDC proxy, remote) and each provider
+      of the inventory, against local fakes.
+- [ ] T6.2 agent: `McpRemote` (client and proxy), the event store, `@mount` of a `controller`.
+- [ ] T6.3 agent: background tasks (`task = true`): status, results, TTL, notifications, mounts, proxies.
+
+## Phase 7 — The tools, the documents, the release
+
+- [ ] T7.1 agent: `nuclear gen mcp` and its MCP tool; `nuclear gen inspect` lists an `mcp`; an install per client
+      on the CLI's roadmap.
+- [ ] T7.2 agent: the backend's reference (`backend.md`, a section for the kind `mcp`), a guide, the website, the
+      knowledge base; the ADR accepted.
+- [ ] T7.3 agent: the release (`installer/release/delivery.sh`), MINOR.
