@@ -142,3 +142,25 @@ async def test_types_are_resolved_and_the_order_is_the_declarations() -> None:
     assert (await client.call_tool("person", {"name": "Ada"})).structured_content == {"name": "Ada", "age": 1}
     prompt = (await client.list_prompts())[0]
     assert prompt.arguments[0].description is None
+
+
+class Queries(Mcp):
+    @Mcp.resource("items://{categoryName}{?pageSize,sort}")
+    def items(self, category_name: str, page_size: int = 10, sort: str = "id") -> str:
+        """Items of a category."""
+        return f"{category_name}:{page_size}:{sort}"
+
+    @Mcp.resource("broken://resource")
+    def broken(self) -> Result[Exception, str]:
+        """Fails with an Err."""
+        return Err(Exception("no such resource"))
+
+
+async def test_a_query_is_linked_and_a_resources_err_is_a_resource_error() -> None:
+    client = mcp_client(Queries())
+    templates = await client.list_resource_templates()
+    assert templates[0].uriTemplate == "items://{category_name}{?page_size,sort}"
+    assert (await client.read_resource("items://books"))[0].text == "books:10:id"
+    assert (await client.read_resource("items://books?page_size=5&sort=name"))[0].text == "books:5:name"
+    with pytest.raises(Exception, match="no such resource"):
+        await client.read_resource("broken://resource")

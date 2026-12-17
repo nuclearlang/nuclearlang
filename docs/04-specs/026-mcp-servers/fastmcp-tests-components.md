@@ -27,9 +27,9 @@ related: [fastmcp-tests.md, design.md, tasks.md]
 | `resources/test_resource_template_meta.py` | 1 | a template's meta | `port` | `@resource(meta = ...)` | P2 |
 | `resources/test_resources.py` | 6 | a resource: uri, mime, contents | `port` | `@resource` | P2 |
 | `test_mcp_config.py` | 23 | the `mcpServers` JSON of clients (stdio, http, remote) | `adapt` | `McpRemote` and the clients' config `nuclear` writes | P6 |
-| `tools/test_tool.py` | 95 | a tool from a function: schema, output, contents, errors | `port` | `@tool` methods | P2 |
+| `tools/test_tool.py` | 94 | a tool from a function: schema, output, contents, errors | `port` | `@tool` methods | P2 |
 | `tools/test_tool_future_annotations.py` | 8 | Python's `from __future__ import annotations` | `n/a` | Python's type system; Nuclear writes types itself | — |
-| `tools/test_tool_manager.py` | 62 | the tool list: add, remove, duplicates, tags, calls | `port` | `mcp` + `@tool` | P2 |
+| `tools/test_tool_manager.py` | 60 | the tool list: add, remove, duplicates, tags, calls | `port` | `mcp` + `@tool` | P2 |
 | `tools/test_tool_transform.py` | 92 | Tool.from_tool, ArgTransform: renamed, hidden, default arguments | `port` | the Nuclear form is decided while porting | P5 |
 | `utilities/openapi/test_allof_requestbody.py` | 4 | FastMCP's OpenAPI parser: allof requestbody | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |
 | `utilities/openapi/test_direct_array_schemas.py` | 10 | FastMCP's OpenAPI parser: direct array schemas | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |
