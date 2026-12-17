@@ -1,0 +1,190 @@
+// The templates of FastMCP's tests/resources/test_resource_template.py. A template that answers its parameters
+// (`echo`) shows how a URI matched it: the parameters it got, or "Unknown resource" when it did not match. The
+// match tests share one server, so each of their templates has its own scheme (`single://` for `test://a/{x}/b`).
+mcp TemplateServer
+
+  // test
+  @resource("test://{key}/{value}", name = "test")
+  myFunc(key: string, value: int) <string, any>
+    { "key": key, "value": value }
+
+  // a scheme with a prefix
+  @resource("app+test://{key}/{value}", name = "prefixed")
+  prefixed(key: string, value: string) <string, any>
+    { "key": key, "value": value }
+
+  // greeter
+  @resource("greet://{name}", name = "greeter")
+  greet(name: string) string
+    "Hello, ${name}!"
+
+  // bytes
+  @resource("bytes://{value}", name = "bytes")
+  getBytes(value: string) Bytes
+    value.toBytes()
+
+  // a model
+  @resource("model://{key}/{value}", name = "model")
+  getData(key: string, value: int) KeyValue
+    KeyValue(key = key, value = value)
+
+  // a wildcard and a suffix
+  @resource("wildsuffix://{path*}.py", name = "wild_suffix")
+  identity(path: string) string
+    path
+
+  // a wildcard under src/
+  @resource("src://src/{path*}.py", name = "src")
+  identify(path: string) <string, any>
+    { "path": path }
+
+  // two wildcards
+  @resource("twowild://{path*}/xyz/{path2*}", name = "two_wild")
+  identityTwo(path: string, path2: string) <string, any>
+    { "path": path, "path2": path2 }
+
+  // a wildcard after a parameter
+  @resource("prefixwild://{prefix}/{path*}", name = "prefix_wild")
+  identityPrefix(prefix: string, path: string) <string, any>
+    { "prefix": prefix, "path": path }
+
+  // test://a/{x}/b
+  @resource("single://a/{x}/b", name = "single")
+  single(x: string) <string, any>
+    { "x": x }
+
+  // test://{x}/{y}
+  @resource("simple://{x}/{y}", name = "simple")
+  simple(x: string, y: string) <string, any>
+    { "x": x, "y": y }
+
+  // test://a/b/{x}/c/d/{y}
+  @resource("literal://a/b/{x}/c/d/{y}", name = "literal")
+  literal(x: string, y: string) <string, any>
+    { "x": x, "y": y }
+
+  // prefix+test://{x}/test/{y}
+  @resource("prefix+pre://{x}/test/{y}", name = "pre")
+  pre(x: string, y: string) <string, any>
+    { "x": x, "y": y }
+
+  // user://{name}/{email}
+  @resource("user://{name}/{email}", name = "user")
+  user(name: string, email: string) <string, any>
+    { "name": name, "email": email }
+
+  // test://a/{x*}/b
+  @resource("wild://a/{x*}/b", name = "wild")
+  wild(x: string) <string, any>
+    { "x": x }
+
+  // test://a/{x*}/b/{y*}
+  @resource("wildtwo://a/{x*}/b/{y*}", name = "wild_two")
+  wildTwo(x: string, y: string) <string, any>
+    { "x": x, "y": y }
+
+  // test://a/{x*}/{y}
+  @resource("wildlit://a/{x*}/{y}", name = "wild_literal")
+  wildLiteral(x: string, y: string) <string, any>
+    { "x": x, "y": y }
+
+  // test://a/{x}{y}
+  @resource("consec://a/{x}{y}", name = "consecutive")
+  consecutive(x: string, y: string) <string, any>
+    { "x": x, "y": y }
+
+  // file://abc/{path*}.py
+  @resource("file://abc/{path*}.py", name = "suffix")
+  suffix(path: string) <string, any>
+    { "path": path }
+
+  // resource://test_{x}
+  @resource("resource://test_{x}", name = "embedded")
+  embedded(x: string) <string, any>
+    { "x": x }
+
+  // resource://prefix_{x}_suffix
+  @resource("resource://prefix_{x}_suffix", name = "embedded_suffix")
+  embeddedSuffix(x: string) <string, any>
+    { "x": x }
+
+  // the context
+  @resource("context://{x}", name = "context")
+  resourceWithContext(x: int, ctx: McpContext) string
+    "${x}"
+
+  // an optional context
+  @resource("optional://{x}", name = "optional_context")
+  resourceWithOptionalContext(x: int, ctx?: McpContext) string
+    "${x}"
+
+  // the context first
+  @resource("decorated://{itemId}", name = "decorated")
+  decoratedTemplate(ctx: McpContext, itemId: int) string
+    "item: ${itemId}"
+
+  // data://{id}{?format}
+  @resource("data://{id}{?format}", name = "single_query")
+  getDataQuery(id: string, format: string = "") <string, any>
+    found: <string, any> = { "id": id }
+    if format != ""
+      found["format"] = format
+    found
+
+  // items://{category}{?page,limit}
+  @resource("items://{category}{?page,limit}", name = "multiple_query")
+  getItems(category: string, page: string = "", limit: string = "") <string, any>
+    found: <string, any> = { "category": category }
+    if page != ""
+      found["page"] = page
+    if limit != ""
+      found["limit"] = limit
+    found
+
+  // int coercion
+  @resource("pageres://{resource}{?page}", name = "int_coercion")
+  getPage(resource: string, page: int = 1) <string, any>
+    { "resource": resource, "page": page }
+
+  // bool coercion
+  @resource("config://{name}{?enabled}", name = "bool_coercion")
+  getConfig(name: string, enabled: boolean = false) <string, any>
+    { "name": name, "enabled": enabled }
+
+  // float coercion
+  @resource("metrics://{service}{?threshold}", name = "float_coercion")
+  getMetrics(service: string, threshold: double = 0.5) <string, any>
+    { "service": service, "threshold": threshold }
+
+  // defaults
+  @resource("defaults://{id}{?format,verbose}", name = "defaults")
+  getDefaults(id: string, format: string = "json", verbose: boolean = false) <string, any>
+    { "id": id, "format": format, "verbose": verbose }
+
+  // partial
+  @resource("partial://{id}{?format,limit,offset}", name = "partial")
+  getPartial(id: string, format: string = "json", limit: int = 10, offset: int = 0) <string, any>
+    { "id": id, "format": format, "limit": limit, "offset": offset }
+
+  // a wildcard and a query
+  @resource("files://{path*}{?encoding,lines}", name = "wildcard_query")
+  getFile(path: string, encoding: string = "utf-8", lines: int = 100) <string, any>
+    { "path": path, "encoding": encoding, "lines": lines }
+
+// A required parameter missing from the URI: refused.
+mcp RequiredNotInUriServer
+  @resource("test://{optionalParam}")
+  funcWithRequired(requiredParam: string, optionalParam: string = "default") string
+    requiredParam
+
+// Two required parameters, one in the URI: refused.
+mcp OneOfTwoRequiredServer
+  @resource("test://{param1}")
+  multiRequired(param1: string, param2: int, optional: string = "default") string
+    param1
+
+// A query parameter without a default: refused.
+mcp RequiredQueryServer
+  @resource("data://{id}{?format}")
+  invalidFunc(id: string, format: string) string
+    id

@@ -1,0 +1,263 @@
+// FastMCP 2.14.7 tests/resources/test_resource_template.py, ported (spec 026, T2.3). A template's `matches` is read
+// through the server: a URI that matches answers the parameters it gave, one that does not is "Unknown resource"
+// (`read` below). The match tests' templates have their own schemes in one server (`single://a/{x}/b` for
+// `test://a/{x}/b`), so their URIs change the scheme only.
+// Refused by the compiler, not at run time: test_template_uri_params_subset_of_function_params's `{unknown}` (N0315).
+// n/a: test_template_uri_validation (a template without parameters is a resource in Nuclear),
+// test_custom_type_conversion (a Python class's __str__), test_function_with_varargs_not_allowed,
+// test_function_with_varkwargs_ok, test_callable_object_as_template, test_parameterized_context_parameter_detection,
+// test_parameterized_union_context_parameter_detection (Python forms), test_async_text_resource (Nuclear has one kind
+// of method: the same read as test_create_resource).
+tests ResourcesResourceTemplate
+  // What a template answers for `uri`: its text, or "unknown" when no template matched.
+  read(uri: string) string
+    client = mcpClient(inject<TemplateServer>())
+    try
+      contents: any[] = ~client.readResource(uri)
+      return contents[0].text
+    catch error
+      if "Unknown resource" in "${error}"
+        return "unknown"
+      return "error: ${error}"
+
+  refused(server: any) string
+    try
+      mcpClient(server)
+    catch error
+      return "${error}"
+    ""
+
+  @test("template_creation")
+  templateCreation() void
+    client = mcpClient(inject<TemplateServer>())
+    templates: any[] = ~client.listResourceTemplates()
+    found = templates.filter((t) => t.name == "test")[0]
+    expect(found.uriTemplate == "test://{key}/{value}")
+    expect(found.mimeType == "text/plain")
+
+  @test("template_matches")
+  templateMatches() void
+    expect(~read("test://foo/123") == "{\"key\":\"foo\",\"value\":123}")
+    expect(~read("test://foo") == "unknown")
+    expect(~read("other://foo/123") == "unknown")
+
+  @test("template_matches_with_prefix")
+  templateMatchesWithPrefix() void
+    expect(~read("app+test://foo/123") == "{\"key\":\"foo\",\"value\":\"123\"}")
+    expect(~read("app+test://foo") == "unknown")
+
+  @test("template_uri_params_subset_of_function_params")
+  templateUriParamsSubsetOfFunctionParams() void
+    client = mcpClient(inject<TemplateServer>())
+    templates: any[] = ~client.listResourceTemplates()
+    expect(templates.filter((t) => t.uriTemplate == "test://{key}/{value}").length == 1)
+
+  @test("required_params_subset_of_uri_params")
+  requiredParamsSubsetOfUriParams() void
+    expect("must be a subset of the URI path parameters" in refused(inject<RequiredNotInUriServer>()))
+
+  @test("multiple_required_params")
+  multipleRequiredParams() void
+    expect("must be a subset of the URI path parameters" in refused(inject<OneOfTwoRequiredServer>()))
+
+  @test("create_resource")
+  createResource() void
+    expect(~read("test://foo/123") == "{\"key\":\"foo\",\"value\":123}")
+    expect(~read("greet://world") == "Hello, world!")
+
+  @test("async_binary_resource: the bytes of a template")
+  binaryResource() void
+    client = mcpClient(inject<TemplateServer>())
+    contents: any[] = ~client.readResource("bytes://test")
+    expect(Bytes.fromBase64(contents[0].blob).toText() == "test")
+
+  @test("basemodel_conversion")
+  basemodelConversion() void
+    expect(~read("model://foo/123") == "{\"key\":\"foo\",\"value\":123}")
+
+  @test("wildcard_param_can_create_resource")
+  wildcardParamCanCreateResource() void
+    expect(~read("wildsuffix://path/to/test.py") == "path/to/test")
+
+  @test("wildcard_param_matches")
+  wildcardParamMatches() void
+    expect(~read("src://src/path/to/test.py") == "{\"path\":\"path/to/test\"}")
+
+  @test("multiple_wildcard_params")
+  multipleWildcardParams() void
+    expect(~read("twowild://path/to/xyz/abc") == "{\"path\":\"path/to\",\"path2\":\"abc\"}")
+
+  @test("wildcard_param_with_regular_param")
+  wildcardParamWithRegularParam() void
+    expect(~read("prefixwild://src/path/to/test.py") == "{\"prefix\":\"src\",\"path\":\"path/to/test.py\"}")
+
+  @test("match_uri_template_single_param")
+  matchUriTemplateSingleParam() void
+    expect(~read("single://a/b") == "unknown")
+    expect(~read("single://a/b/c") == "unknown")
+    expect(~read("single://a/x/b") == "{\"x\":\"x\"}")
+    expect(~read("single://a/x/y/b") == "unknown")
+    expect(~read("single://a/1-2/b") == "{\"x\":\"1-2\"}")
+
+  @test("match_uri_template_simple_params")
+  matchUriTemplateSimpleParams() void
+    expect(~read("simple://foo/123") == "{\"x\":\"foo\",\"y\":\"123\"}")
+    expect(~read("simple://bar/456") == "{\"x\":\"bar\",\"y\":\"456\"}")
+    expect(~read("simple://foo/bar") == "{\"x\":\"foo\",\"y\":\"bar\"}")
+    expect(~read("simple://foo/bar/baz") == "unknown")
+    expect(~read("simple://foo/email@domain.com") == "{\"x\":\"foo\",\"y\":\"email@domain.com\"}")
+    // over MCP a URI is sent encoded: `test://two words/foo` is `two%20words`
+    expect(~read("simple://two%20words/foo") == "{\"x\":\"two words\",\"y\":\"foo\"}")
+    expect(~read("simple://two.words/foo+bar") == "{\"x\":\"two.words\",\"y\":\"foo+bar\"}")
+    expect(~read("simple://escaped%2Fword/bar") == "{\"x\":\"escaped/word\",\"y\":\"bar\"}")
+    expect(~read("simple://escaped%7Bx%7Dword/bar") == "{\"x\":\"escaped{x}word\",\"y\":\"bar\"}")
+    expect(~read("prefix+simple://foo/123") == "unknown")
+    expect(~read("simple://foo") == "unknown")
+    expect(~read("other://foo/123") == "unknown")
+    expect(~read("s.imple://foo/bar") == "unknown")
+
+  @test("match_uri_template_params_and_literal_segments")
+  matchUriTemplateParamsAndLiteralSegments() void
+    expect(~read("literal://a/b/foo/c/d/123") == "{\"x\":\"foo\",\"y\":\"123\"}")
+    expect(~read("literal://a/b/bar/c/d/456") == "{\"x\":\"bar\",\"y\":\"456\"}")
+    expect(~read("prefix+literal://a/b/foo/c/d/123") == "unknown")
+    expect(~read("literal://a/b/foo") == "unknown")
+
+  @test("match_uri_template_with_prefix")
+  matchUriTemplateWithPrefix() void
+    expect(~read("prefix+pre://foo/test/123") == "{\"x\":\"foo\",\"y\":\"123\"}")
+    expect(~read("prefix+pre://bar/test/456") == "{\"x\":\"bar\",\"y\":\"456\"}")
+    expect(~read("pre://foo/test/123") == "unknown")
+    expect(~read("other.prefix+pre://foo/test/123") == "unknown")
+    expect(~read("other+prefix+pre://foo/test/123") == "unknown")
+
+  @test("match_uri_template_quoted_params")
+  matchUriTemplateQuotedParams() void
+    expect(~read("user://John%20Doe/john%40example.com") == "{\"name\":\"John Doe\",\"email\":\"john@example.com\"}")
+
+  @test("match_uri_template_wildcard_param")
+  matchUriTemplateWildcardParam() void
+    expect(~read("wild://a/b") == "unknown")
+    expect(~read("wild://a/b/c") == "unknown")
+    expect(~read("wild://a/x/b") == "{\"x\":\"x\"}")
+    expect(~read("wild://a/x/y/b") == "{\"x\":\"x/y\"}")
+    expect(~read("bad-prefix://a/x/y/b") == "unknown")
+    expect(~read("wild://a/x/y/z") == "unknown")
+
+  @test("match_uri_template_multiple_wildcard_params")
+  matchUriTemplateMultipleWildcardParams() void
+    expect(~read("wildtwo://a/x/y/b/c/d") == "{\"x\":\"x/y\",\"y\":\"c/d\"}")
+    expect(~read("bad-prefix://a/x/y/b/c/d") == "unknown")
+    expect(~read("wildtwo://a/x/y/c/d") == "unknown")
+    expect(~read("wildtwo://a/x/b/y") == "{\"x\":\"x\",\"y\":\"y\"}")
+
+  @test("match_uri_template_wildcard_and_literal_param")
+  matchUriTemplateWildcardAndLiteralParam() void
+    expect(~read("wildlit://a/x/y/b") == "{\"x\":\"x/y\",\"y\":\"b\"}")
+
+  @test("match_consecutive_params")
+  matchConsecutiveParams() void
+    expect(~read("consec://a/x/y") == "unknown")
+
+  @test("match_uri_template_with_non_slash_suffix")
+  matchUriTemplateWithNonSlashSuffix() void
+    expect(~read("file://abc/xyz.py") == "{\"path\":\"xyz\"}")
+    expect(~read("file://abc/x/y/z.py") == "{\"path\":\"x/y/z\"}")
+    expect(~read("file://abc/x/y/z/.py") == "{\"path\":\"x/y/z/\"}")
+    expect(~read("file://abc/x/y/z.md") == "unknown")
+    expect(~read("file://x/y/z.txt") == "unknown")
+
+  @test("match_uri_template_embedded_param")
+  matchUriTemplateEmbeddedParam() void
+    expect(~read("resource://test_foo") == "{\"x\":\"foo\"}")
+    expect(~read("resource://test_bar") == "{\"x\":\"bar\"}")
+    expect(~read("resource://test_hello") == "{\"x\":\"hello\"}")
+    expect(~read("resource://test_with_underscores") == "{\"x\":\"with_underscores\"}")
+    expect(~read("resource://test_") == "unknown")
+    expect(~read("resource://test") == "unknown")
+    expect(~read("resource://other_foo") == "unknown")
+    expect(~read("other://test_foo") == "unknown")
+
+  @test("match_uri_template_embedded_param_with_prefix_and_suffix")
+  matchUriTemplateEmbeddedParamWithPrefixAndSuffix() void
+    expect(~read("resource://prefix_foo_suffix") == "{\"x\":\"foo\"}")
+    expect(~read("resource://prefix_bar_suffix") == "{\"x\":\"bar\"}")
+    expect(~read("resource://prefix_hello_world_suffix") == "{\"x\":\"hello_world\"}")
+    expect(~read("resource://prefix__suffix") == "unknown")
+    expect(~read("resource://prefix_suffix") == "unknown")
+    expect(~read("resource://other_foo_suffix") == "unknown")
+    expect(~read("resource://prefix_foo_other") == "unknown")
+
+  @test("context_parameter_detection")
+  contextParameterDetection() void
+    client = mcpClient(inject<TemplateServer>())
+    templates: any[] = ~client.listResourceTemplates()
+    expect(templates.filter((t) => t.uriTemplate == "context://{x}").length == 1)
+
+  @test("context_injection")
+  contextInjection() void
+    expect(~read("context://42") == "42")
+
+  @test("context_optional")
+  contextOptional() void
+    expect(~read("optional://42") == "42")
+
+  @test("context_with_functools_wraps_decorator: the context first")
+  contextWithFunctoolsWrapsDecorator() void
+    expect(~read("decorated://42") == "item: 42")
+
+  @test("single_query_param")
+  singleQueryParam() void
+    expect(~read("data://123") == "{\"id\":\"123\"}")
+    expect(~read("data://123?format=xml") == "{\"id\":\"123\",\"format\":\"xml\"}")
+
+  @test("multiple_query_params")
+  multipleQueryParams() void
+    expect(~read("items://books") == "{\"category\":\"books\"}")
+    expect(~read("items://books?page=2") == "{\"category\":\"books\",\"page\":\"2\"}")
+    expect(~read("items://books?page=2&limit=20") == "{\"category\":\"books\",\"page\":\"2\",\"limit\":\"20\"}")
+
+  @test("int_coercion")
+  intCoercion() void
+    expect("\"page\":5" in ~read("pageres://docs?page=5"))
+
+  @test("bool_coercion")
+  boolCoercion() void
+    expect("\"enabled\":true" in ~read("config://feature?enabled=true"))
+    expect("\"enabled\":false" in ~read("config://feature?enabled=false"))
+
+  @test("float_coercion")
+  floatCoercion() void
+    expect("\"threshold\":0.95" in ~read("metrics://api?threshold=0.95"))
+
+  @test("query_params_must_be_optional")
+  queryParamsMustBeOptional() void
+    expect("must be optional function parameters with default values" in refused(inject<RequiredQueryServer>()))
+
+  @test("required_params_in_path")
+  requiredParamsInPath() void
+    client = mcpClient(inject<TemplateServer>())
+    templates: any[] = ~client.listResourceTemplates()
+    expect(templates.filter((t) => t.uriTemplate == "data://{id}{?format}").length == 1)
+
+  @test("missing_query_param_uses_default")
+  missingQueryParamUsesDefault() void
+    text = ~read("defaults://123")
+    expect("\"format\":\"json\"" in text)
+    expect("\"verbose\":false" in text)
+
+  @test("partial_query_params")
+  partialQueryParams() void
+    text = ~read("partial://123?limit=20")
+    expect("\"format\":\"json\"" in text)
+    expect("\"limit\":20" in text)
+    expect("\"offset\":0" in text)
+
+  @test("wildcard_with_query_params")
+  wildcardWithQueryParams() void
+    all = ~read("files://src/test/data.txt?encoding=ascii&lines=50")
+    expect(all == "{\"path\":\"src/test/data.txt\",\"encoding\":\"ascii\",\"lines\":50}")
+    text = ~read("files://src/test/data.txt?lines=50")
+    expect("\"path\":\"src/test/data.txt\"" in text)
+    expect("\"encoding\":\"utf-8\"" in text)
+    expect("\"lines\":50" in text)

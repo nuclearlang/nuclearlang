@@ -1,0 +1,9 @@
+// FastMCP 2.14.7 tests/resources/test_resource_template_meta.py, ported (spec 026, T2.3).
+tests ResourcesResourceTemplateMeta
+  @test("template_meta_parameter")
+  templateMetaParameter() void
+    client = mcpClient(inject<FunctionResourceServer>())
+    templates: any[] = ~client.listResourceTemplates()
+    found = templates.filter((t) => t.name == "test_template")[0]
+    expect(found.meta["version"] == "2.0")
+    expect(found.meta["template"] == "test")

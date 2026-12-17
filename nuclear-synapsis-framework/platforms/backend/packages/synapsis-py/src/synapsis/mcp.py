@@ -23,7 +23,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from typing import Any, ClassVar, cast
 
 from fastmcp import Client, Context, FastMCP
-from fastmcp.exceptions import ToolError
+from fastmcp.exceptions import PromptError, ResourceError, ToolError
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.server.middleware.caching import ResponseCachingMiddleware
 from fastmcp.server.middleware.error_handling import ErrorHandlingMiddleware
@@ -129,15 +129,19 @@ def mcp_middleware[F: Callable[..., Any]](fn: F) -> F:
 
 
 def _linked_uri(uri: str, fn: Callable[..., Any]) -> str:
-    """The URI with each `{name}` written as the method's parameter it names in any case (`{taskId}` → `{task_id}`)."""
+    """The URI with each name of each expression written as the method's parameter it names in any case: `{taskId}`
+    → `{task_id}`, `{?pageSize,sort}` → `{?page_size,sort}` (RFC 6570's expressions: an operator, names, `*`)."""
     params = [p for p in inspect.signature(fn).parameters if p != "self"]
 
-    def link(m: re.Match[str]) -> str:
-        name, rest = m.group(1), m.group(2)
-        found = next((p for p in params if p == name or _fold(p) == _fold(name)), name)
-        return "{" + found + rest + "}"
+    def name(var: str) -> str:
+        bare = var.rstrip("*")
+        found = next((p for p in params if p == bare or _fold(p) == _fold(bare)), bare)
+        return found + var[len(bare):]
 
-    return re.sub(r"\{([A-Za-z_][A-Za-z0-9_]*)(\*?)\}", link, uri)
+    def link(m: re.Match[str]) -> str:
+        return "{" + m.group(1) + ",".join(name(v.strip()) for v in m.group(2).split(",")) + "}"
+
+    return re.sub(r"\{([+#./;?&]?)([^}]+)\}", link, uri)
 
 
 class Mcp:
@@ -195,12 +199,12 @@ class Mcp:
             options = dict(marked)
             bound = getattr(self, attr)
             if what == "tool":
-                server.tool(_resolved(bound), **options)
+                server.tool(_resolved(bound, ToolError), **options)
             elif what == "resource":
                 uri = _linked_uri(options.pop("uri"), bound)
-                server.resource(uri, **options)(_resolved(bound))
+                server.resource(uri, **options)(_resolved(bound, ResourceError))
             elif what == "prompt":
-                server.prompt(_resolved(bound), **options)
+                server.prompt(_resolved(bound, PromptError), **options)
             else:
                 setattr(hooks, attr, _hook(bound))
                 has_hooks = True
@@ -228,11 +232,12 @@ def _declared(cls: type) -> list[str]:
     return names
 
 
-def _resolved(fn: Callable[..., Any]) -> Callable[..., Any]:
+def _resolved(fn: Callable[..., Any], failure: type[Exception]) -> Callable[..., Any]:
     """The method as FastMCP reads a function of a module: its signature with the types resolved (the generated
     code's annotations are texts, `from __future__ import annotations`, so `Person`, `None` or `str` would reach
     FastMCP unresolved and change the schemas). A tool that answers a `Result` answers its `Ok` value (and its
-    schema), its `Err` a tool error whose message the client reads, as a controller answers an `Err`."""
+    schema), its `Err` the error of its kind (a tool's, a resource's, a prompt's) whose message the client reads, as a
+    controller answers an `Err`."""
     hints = typing.get_type_hints(fn)
     answer = hints.get("return", inspect.Signature.empty)
     if answer is type(None):
@@ -245,7 +250,7 @@ def _resolved(fn: Callable[..., Any]) -> Callable[..., Any]:
         r = cast(Result[Any, Any], value)
         if r.is_err:
             e = r.error
-            raise ToolError(e.message if isinstance(e, AppError) else str(e))
+            raise failure(e.message if isinstance(e, AppError) else str(e))
         return r.value
 
     @functools.wraps(fn)
@@ -275,8 +280,54 @@ def _hook(fn: Callable[[Any, Any], Awaitable[Any]]) -> Callable[..., Awaitable[A
     return hook
 
 
+class McpView:
+    """An answer of the MCP client read with the target's names, as Nuclear writes them (`mime_type` is MCP's
+    `mimeType`, `uri_template` its `uriTemplate`): a model's fields, a list's items and a map's values, at any depth.
+    Compared and printed as the answer itself."""
+
+    __slots__ = ("_value",)
+
+    def __init__(self, value: Any) -> None:
+        self._value = value
+
+    def __getattr__(self, name: str) -> Any:
+        value = self._value
+        if hasattr(value, name):
+            return mcp_view(getattr(value, name))
+        camel = re.sub(r"_([a-z0-9])", lambda m: m.group(1).upper(), name)
+        return mcp_view(getattr(value, camel))
+
+    def __getitem__(self, key: Any) -> Any:
+        return mcp_view(self._value[key])
+
+    def __eq__(self, other: object) -> bool:
+        return self._value == (other._value if isinstance(other, McpView) else other)
+
+    def __hash__(self) -> int:
+        return hash(self._value)
+
+    def __str__(self) -> str:
+        return str(self._value)
+
+    def __repr__(self) -> str:
+        return repr(self._value)
+
+
+def mcp_view(value: Any) -> Any:
+    """`value` as Nuclear reads it: a model or a result in an `McpView`, a list's items one by one, a map's values;
+    a text, a number, a boolean or `None` as they are."""
+    if isinstance(value, list):
+        return [mcp_view(v) for v in cast(list[Any], value)]
+    if isinstance(value, dict):
+        return {k: mcp_view(v) for k, v in cast(dict[Any, Any], value).items()}
+    if value is None or isinstance(value, (str, int, float, bool, bytes, McpView)):
+        return value
+    return McpView(value)
+
+
 class McpClient:
-    """A client of an `mcp` in the same process, for tests (`mcpClient(inject<Server>())`): each call opens a session."""
+    """A client of an `mcp` in the same process, for tests (`mcpClient(inject<Server>())`): each call opens a session.
+    Its answers are read with Nuclear's names (`McpView`)."""
 
     def __init__(self, server: Mcp) -> None:
         self._server = server.mcp_server()
@@ -288,31 +339,31 @@ class McpClient:
 
     async def list_tools(self) -> list[Any]:
         async with self._session() as c:
-            return list(await c.list_tools())
+            return mcp_view(list(await c.list_tools()))
 
     async def call_tool(self, name: str, arguments: dict[str, Any] | None = None) -> Any:
         async with self._session() as c:
-            return await c.call_tool(name, arguments or {}, raise_on_error=False)
+            return mcp_view(await c.call_tool(name, arguments or {}, raise_on_error=False))
 
     async def list_resources(self) -> list[Any]:
         async with self._session() as c:
-            return list(await c.list_resources())
+            return mcp_view(list(await c.list_resources()))
 
     async def list_resource_templates(self) -> list[Any]:
         async with self._session() as c:
-            return list(await c.list_resource_templates())
+            return mcp_view(list(await c.list_resource_templates()))
 
     async def read_resource(self, uri: str) -> list[Any]:
         async with self._session() as c:
-            return list(await c.read_resource(uri))
+            return mcp_view(list(await c.read_resource(uri)))
 
     async def list_prompts(self) -> list[Any]:
         async with self._session() as c:
-            return list(await c.list_prompts())
+            return mcp_view(list(await c.list_prompts()))
 
     async def get_prompt(self, name: str, arguments: dict[str, Any] | None = None) -> Any:
         async with self._session() as c:
-            return await c.get_prompt(name, arguments or {})
+            return mcp_view(await c.get_prompt(name, arguments or {}))
 
 
 def mcp_client(server: Mcp) -> McpClient:

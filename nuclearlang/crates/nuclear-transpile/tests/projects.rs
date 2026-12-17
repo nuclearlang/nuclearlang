@@ -1197,7 +1197,7 @@ fn an_mcp_server_takes_annotations_only_in_its_kind() {
         ("config/project_config.nuc", "appConfig ProjectConfig\n  connections: Connection[] = []\n"),
         (
             "components/notes/mcp/notes_server.nuc",
-            "mcp NotesServer\n  // A note by its id.\n  @resource(\"notes://{noteId}\")\n  note(noteId: int) string\n    \"note ${noteId}\"\n\n  // A wrong one.\n  @resource(\"notes://{owner}/{id}\")\n  byOwner(id: int) string\n    \"\"\n\n  // Adds a note.\n  @tool(title = \"Add\", annotations = { \"readOnlyHint\": false })\n  addNote(text: string) string\n    text\n",
+            "mcp NotesServer\n  // A note by its id.\n  @resource(\"notes://{noteId}\")\n  note(noteId: int) string\n    \"note ${noteId}\"\n\n  // A wrong one.\n  @resource(\"notes://{owner}/{id}\")\n  byOwner(id: int) string\n    \"\"\n\n  // Adds a note.\n  @tool(title = \"Add\", annotations = { \"readOnlyHint\": false })\n  addNote(text: string) string\n    text\n\n  // Its query and a name inside a segment.\n  @resource(\"notes://all{?pageSize,sort}\")\n  all(pageSize: int = 10, sort: string = \"id\") string\n    \"\"\n\n  // A wrong query.\n  @resource(\"notes://some{?limt}\")\n  some(limit: int = 1) string\n    \"\"\n\n  // Inside a segment.\n  @resource(\"files://{fileName}.json\")\n  json(fileName: string) string\n    \"\"\n",
         ),
         ("components/notes/domain/usecases/find_note.nuc", "usecase FindNote\n  @tool\n  exec(id: int) Result<Error, int>\n    Ok(id)\n"),
     ];
@@ -1210,10 +1210,12 @@ fn an_mcp_server_takes_annotations_only_in_its_kind() {
     let out = project::build(&root, &Manifest::read(&root).unwrap(), &d);
     let code = |name: &str| out.files.iter().find(|f| f.source_path.ends_with(name)).unwrap();
     let codes = |name: &str| code(name).diagnostics.iter().map(|x| (x.code.id, x.message.clone())).collect::<Vec<_>>();
+    // a URI template's every expression is checked: a segment's, a query's (`{?a,b}`), one inside a segment
     let server = codes("notes_server.nuc");
-    assert_eq!(server.len(), 1, "{server:?}");
-    assert_eq!(server[0].0, "N0315", "{server:?}");
+    assert_eq!(server.len(), 2, "{server:?}");
+    assert!(server.iter().all(|c| c.0 == "N0315"), "{server:?}");
     assert!(server[0].1.contains("{owner}"), "{server:?}");
+    assert!(server[1].1.contains("{limt}"), "{server:?}");
     let usecase = codes("find_note.nuc");
     assert_eq!(usecase.iter().map(|c| c.0).collect::<Vec<_>>(), ["N0314"], "{usecase:?}");
     let py = &code("notes_server.nuc").code;

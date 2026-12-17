@@ -28,8 +28,8 @@ PyPI (`fastmcp-2.14.7.tar.gz`, the last 2.x; the package on PyPI is at 4.x), not
 | `adapt` | The behaviour exists in Nuclear in its own form (a command of `nuclear`, `config.nuc`, the platform's injection): the tests are written against that form and check the same outcome |
 | `n/a` | Not a behaviour of an MCP server written in Nuclear (Python's type system, FastMCP's internal classes, deprecations of FastMCP 1 and 2, timing benchmarks of FastMCP's own code). The reason is in the row |
 
-- A ported file is `checks/mcp-conformance/test/<area>_<file>.nuc` (`tests/server/test_mount.py` →
-  `test/server_mount.nuc`); a test keeps its name in camelCase, so a failure points at FastMCP's original.
+- A ported file is `checks/mcp-conformance/test/<area>_<file>_test.nuc` (`tests/server/test_mount.py` →
+  `test/server_mount_test.nuc`); a test keeps its name in camelCase, so a failure points at FastMCP's original.
 - Phases (P2–P7) are those of [tasks.md](tasks.md). A row moves from `port` to `n/a` only with the user's yes.
 - Tests that need a real provider or the network (GitHub, OAuth providers) run against a local fake, as FastMCP's do.
 
