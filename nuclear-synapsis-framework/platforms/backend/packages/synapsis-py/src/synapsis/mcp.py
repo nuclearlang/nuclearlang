@@ -1,0 +1,327 @@
+"""MCP servers (the kind `mcp` of the plugin `mcp`, ADR-backend-0006) over FastMCP 2.
+
+A declaration `mcp Name(deps)` is a class of `Mcp`; each method is a tool, a resource, a prompt or a middleware hook by
+its annotation (`@tool`, `@resource("uri")`, `@prompt`, `@middleware`), which the template writes as `mcp_tool(...)`,
+`mcp_resource(...)`, `mcp_prompt(...)` and `mcp_middleware`. Their arguments are FastMCP's, written in Nuclear's
+camelCase (`outputSchema`, `mimeType`): they are linked to FastMCP's names here, as an ORM links a field to its column.
+A `{taskId}` of a resource's URI is the method's parameter `task_id` the same way.
+
+    python -m synapsis.mcp [Name]     # serves the project's MCP server over stdio (an MCP client starts it)
+
+Over HTTP the app serves every MCP server at `/mcp` (`/mcp/<name>` when it has several)."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import inspect
+import re
+import sys
+from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
+from typing import Any, ClassVar, cast
+
+from fastmcp import Client, Context, FastMCP
+from fastmcp.prompts.prompt import Message
+from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
+from fastmcp.server.middleware.caching import ResponseCachingMiddleware
+from fastmcp.server.middleware.error_handling import ErrorHandlingMiddleware
+from fastmcp.server.middleware.logging import LoggingMiddleware
+from fastmcp.server.middleware.rate_limiting import RateLimitingMiddleware
+from fastmcp.server.middleware.timing import TimingMiddleware
+from fastmcp.tools.tool import ToolResult
+from fastmcp.utilities.types import Audio, File, Image
+
+__all__ = [
+    "Mcp", "mcp_tool", "mcp_resource", "mcp_prompt", "mcp_middleware", "mcp_client", "McpClient",
+    "McpContext", "McpMiddlewareContext", "McpNext", "McpMessage", "McpTiming", "McpLogging", "McpRateLimit",
+    "McpErrors", "McpCache", "McpImage", "McpAudio", "McpFile", "McpToolResult", "serving", "McpRoutes",
+]
+
+McpContext = Context
+"""The context of a call (FastMCP's `Context`): logging, progress, resources, sampling, elicitation, state."""
+McpMiddlewareContext = MiddlewareContext
+"""What a middleware hook receives (FastMCP's `MiddlewareContext`): the message, its method, the call's context."""
+McpNext = CallNext
+"""The rest of the chain a middleware hook calls (`~next(ctx)`)."""
+McpMessage = Message
+"""A message of a prompt (role and content)."""
+McpTiming = TimingMiddleware
+McpLogging = LoggingMiddleware
+McpRateLimit = RateLimitingMiddleware
+McpErrors = ErrorHandlingMiddleware
+McpCache = ResponseCachingMiddleware
+McpImage = Image
+"""An image a tool returns (`McpImage(path = ...)` or `McpImage(data = ..., format = "png")`)."""
+McpAudio = Audio
+McpFile = File
+McpToolResult = ToolResult
+"""A tool's whole answer: its content, structured content and meta."""
+
+_MARK = "__synapsis_mcp__"
+_HOOKS = {
+    "on_message", "on_request", "on_notification", "on_initialize", "on_call_tool", "on_read_resource",
+    "on_get_prompt", "on_list_tools", "on_list_resources", "on_list_resource_templates", "on_list_prompts",
+}
+
+
+def _snake(name: str) -> str:
+    return re.sub(r"(?<=[a-z0-9])([A-Z])", r"_\1", name).lower()
+
+
+def _fold(name: str) -> str:
+    return name.replace("_", "").lower()
+
+
+def _options(kwargs: dict[str, Any]) -> dict[str, Any]:
+    """FastMCP's keyword arguments from Nuclear's (`outputSchema` → `output_schema`); `tags` is a set for FastMCP."""
+    out = {_snake(k): v for k, v in kwargs.items()}
+    if out.get("tags") is not None:
+        out["tags"] = set(cast(Sequence[str], out["tags"]))
+    return out
+
+
+def _mark[F: Callable[..., Any]](what: str, name: str | None, kwargs: dict[str, Any]) -> Callable[[F], F]:
+    def wrap(fn: F) -> F:
+        options = _options(kwargs)
+        if name is not None:
+            options["name"] = name
+        setattr(fn, _MARK, (what, options))
+        return fn
+
+    return wrap
+
+
+def mcp_tool[F: Callable[..., Any]](name: str | None = None, **kwargs: Any) -> Callable[[F], F]:
+    """`@tool(...)`: the method is a tool; the arguments are FastMCP's `tool` ones."""
+    return _mark("tool", name, kwargs)
+
+
+def mcp_resource[F: Callable[..., Any]](uri: str, **kwargs: Any) -> Callable[[F], F]:
+    """`@resource("uri", ...)`: the method is a resource, or a template when the URI has parameters."""
+    return _mark("resource", None, {**kwargs, "uri": uri})
+
+
+def mcp_prompt[F: Callable[..., Any]](name: str | None = None, **kwargs: Any) -> Callable[[F], F]:
+    """`@prompt(...)`: the method is a prompt; it returns a text (one user message) or messages."""
+    return _mark("prompt", name, kwargs)
+
+
+def mcp_middleware[F: Callable[..., Any]](fn: F) -> F:
+    """`@middleware`: the method is a FastMCP hook (`onCallTool` → `on_call_tool`) run around that operation."""
+    if fn.__name__ not in _HOOKS:
+        raise TypeError(f"@middleware {fn.__name__}: a hook is one of {', '.join(sorted(_HOOKS))}")
+    setattr(fn, _MARK, ("middleware", {}))
+    return fn
+
+
+def _linked_uri(uri: str, fn: Callable[..., Any]) -> str:
+    """The URI with each `{name}` written as the method's parameter it names in any case (`{taskId}` → `{task_id}`)."""
+    params = [p for p in inspect.signature(fn).parameters if p != "self"]
+
+    def link(m: re.Match[str]) -> str:
+        name, rest = m.group(1), m.group(2)
+        found = next((p for p in params if p == name or _fold(p) == _fold(name)), name)
+        return "{" + found + rest + "}"
+
+    return re.sub(r"\{([A-Za-z_][A-Za-z0-9_]*)(\*?)\}", link, uri)
+
+
+class Mcp:
+    """The kind `mcp`: an MCP server. Its fields are FastMCP's (`instructions`, `version`, `include_tags`...); the
+    name is the declaration's in kebab-case unless `name` says another. `mcp_server()` builds the FastMCP server once."""
+
+    # FastMCP's settings a declaration may give as fields (read by name, so a field keeps the type it is written with)
+    _SETTINGS: ClassVar[tuple[str, ...]] = (
+        "instructions", "version", "website_url", "include_tags", "exclude_tags", "mask_error_details",
+        "strict_input_validation",
+    )
+    # `@mount("prefix")` on a constructor parameter is written `_mount_<parameter> = "prefix"` by the template
+    _MOUNT: ClassVar[str] = "_mount_"
+    _server: FastMCP[Any] | None = None
+
+    # the annotations, as the template writes them inside the class (`@Mcp.tool(...)`): no import of their own
+    tool = staticmethod(mcp_tool)
+    resource = staticmethod(mcp_resource)
+    prompt = staticmethod(mcp_prompt)
+    middleware = staticmethod(mcp_middleware)
+
+    def mcp_name(self) -> str:
+        return getattr(self, "name", "") or re.sub(r"(?<=[a-z0-9])([A-Z])", r"-\1", type(self).__name__).lower()
+
+    def _dependency(self, name: str) -> Any:
+        for key, value in vars(self).items():
+            if key == name or _fold(key) == _fold(name):
+                return value
+        raise AttributeError(f"{type(self).__name__} has no dependency {name}")
+
+    def mcp_server(self) -> FastMCP[Any]:
+        if self._server is not None:
+            return self._server
+        settings: dict[str, Any] = {k: getattr(self, k) for k in self._SETTINGS if getattr(self, k, None) is not None}
+        for k in ("include_tags", "exclude_tags"):
+            if k in settings:
+                settings[k] = set(settings[k])
+        server: FastMCP[Any] = FastMCP(
+            self.mcp_name(),
+            **settings,
+            on_duplicate_tools="error",
+            on_duplicate_resources="error",
+            on_duplicate_prompts="error",
+        )
+        # the middleware the server receives (McpTiming...), in the order of the constructor
+        for value in vars(self).values():
+            if isinstance(value, Middleware):
+                server.add_middleware(value)
+        hooks = Middleware()
+        has_hooks = False
+        for attr in dir(type(self)):
+            fn = getattr(type(self), attr, None)
+            mark = getattr(fn, _MARK, None)
+            if mark is None:
+                continue
+            what, marked = cast(tuple[str, dict[str, Any]], mark)
+            options = dict(marked)
+            bound = getattr(self, attr)
+            if what == "tool":
+                server.tool(bound, **options)
+            elif what == "resource":
+                uri = _linked_uri(options.pop("uri"), bound)
+                server.resource(uri, **options)(bound)
+            elif what == "prompt":
+                server.prompt(bound, **options)
+            else:
+                setattr(hooks, attr, _hook(bound))
+                has_hooks = True
+        if has_hooks:
+            server.add_middleware(hooks)
+        for attr in dir(type(self)):
+            if not attr.startswith(self._MOUNT):
+                continue
+            name, prefix = attr.removeprefix(self._MOUNT), cast(str | None, getattr(self, attr))
+            other = self._dependency(name)
+            if not isinstance(other, Mcp):
+                raise TypeError(f"@mount {name}: {type(other).__name__} is not an mcp")
+            server.mount(other.mcp_server(), prefix=prefix)
+        self._server = server
+        return server
+
+
+def _hook(fn: Callable[[Any, Any], Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+    # FastMCP passes `call_next` by name; the method's parameter may have any name
+    async def hook(context: MiddlewareContext[Any], call_next: CallNext[Any, Any]) -> Any:
+        return await fn(context, call_next)
+
+    return hook
+
+
+class McpClient:
+    """A client of an `mcp` in the same process, for tests (`mcpClient(inject<Server>())`): each call opens a session."""
+
+    def __init__(self, server: Mcp) -> None:
+        self._server = server.mcp_server()
+
+    @contextlib.asynccontextmanager
+    async def _session(self) -> AsyncGenerator[Client[Any]]:
+        async with Client(self._server) as client:
+            yield client
+
+    async def list_tools(self) -> list[Any]:
+        async with self._session() as c:
+            return list(await c.list_tools())
+
+    async def call_tool(self, name: str, arguments: dict[str, Any] | None = None) -> Any:
+        async with self._session() as c:
+            return await c.call_tool(name, arguments or {}, raise_on_error=False)
+
+    async def list_resources(self) -> list[Any]:
+        async with self._session() as c:
+            return list(await c.list_resources())
+
+    async def list_resource_templates(self) -> list[Any]:
+        async with self._session() as c:
+            return list(await c.list_resource_templates())
+
+    async def read_resource(self, uri: str) -> list[Any]:
+        async with self._session() as c:
+            return list(await c.read_resource(uri))
+
+    async def list_prompts(self) -> list[Any]:
+        async with self._session() as c:
+            return list(await c.list_prompts())
+
+    async def get_prompt(self, name: str, arguments: dict[str, Any] | None = None) -> Any:
+        async with self._session() as c:
+            return await c.get_prompt(name, arguments or {})
+
+
+def mcp_client(server: Mcp) -> McpClient:
+    """A test client of an `mcp` (in memory, no transport)."""
+    return McpClient(server)
+
+
+def _path(count: int, server: Mcp) -> str:
+    return "/mcp" if count == 1 else f"/mcp/{server.mcp_name()}"
+
+
+@contextlib.asynccontextmanager
+async def serving(servers: Sequence[type], apps: dict[str, Any]) -> AsyncGenerator[None]:
+    """Builds the app's MCP servers when it starts (after its connections) and their HTTP apps into `apps`, which
+    `McpRoutes` serves: `/mcp`, or `/mcp/<name>` for several."""
+    from .inject import inject
+
+    async with contextlib.AsyncExitStack() as stack:
+        for cls in servers:
+            server = cast(Mcp, inject(cls))
+            path = _path(len(servers), server)
+            http = server.mcp_server().http_app(path=path)
+            await stack.enter_async_context(http.router.lifespan_context(http))
+            apps[path] = http
+        try:
+            yield
+        finally:
+            apps.clear()
+
+
+class McpRoutes:
+    """The ASGI middleware that sends `/mcp` (and `/mcp/<name>`) to the MCP servers' HTTP apps."""
+
+    def __init__(self, app: Any, apps: dict[str, Any]) -> None:
+        self.app = app
+        self.apps = apps
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] == "http":
+            path: str = scope["path"]
+            for prefix, http in self.apps.items():
+                if path == prefix or path == prefix + "/":
+                    await http(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
+async def _stdio(name: str | None) -> None:
+    import importlib
+
+    from fastapi import FastAPI
+
+    from .inject import inject
+
+    # the built project's app, imported from the folder the command runs in
+    app = cast(FastAPI, importlib.import_module("app.main").app)
+    every: list[type] = list(getattr(app.state, "synapsis_mcp", []))
+    servers = [s for s in every if name is None or s.__name__ == name]
+    if len(servers) != 1:
+        names = ", ".join(s.__name__ for s in every)
+        sys.exit(f"python -m synapsis.mcp <Name>: one of {names or 'no mcp in this project'}")
+    # the app's connections start as for HTTP; stdout carries only the protocol
+    async with app.router.lifespan_context(app):
+        await cast(Mcp, inject(servers[0])).mcp_server().run_stdio_async(show_banner=False)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = sys.argv[1:] if argv is None else argv
+    asyncio.run(_stdio(args[0] if args else None))
+
+
+if __name__ == "__main__":
+    main()

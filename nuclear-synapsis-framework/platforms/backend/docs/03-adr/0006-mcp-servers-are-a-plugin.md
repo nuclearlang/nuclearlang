@@ -19,17 +19,18 @@ an MCP server is not an agent's tools, and a project may use both.
 ## Decision
 
 1. **A plugin of the backend.** `plugins(mcp = true)` in `config.nuc` enables the kind `mcp`; every dialect of the
-   backend implements it in the same change (`fastapi`: `synapsis.mcp` over the `mcp` SDK; `nestjs`:
-   `synapsis-nest/mcp` over `@modelcontextprotocol/sdk`). An MCP server gets what a backend already has: injection,
+   backend implements it (`fastapi`: `synapsis.mcp` over FastMCP 2 itself; `nestjs` postponed by the user, warned
+   by N0305 until it brings the plugin: `[platform] plugin_kinds`). An MCP server gets what a backend already has: injection,
    guards, telemetry, environments, the HTTP app, `nuclear run` and `nuclear test`.
 2. **One kind, with annotations.** A server is one declaration, `mcp Name(deps)`; what each method is comes from an
-   annotation: `@tool`, `@resource("uri")`, `@prompt`, `@middleware`, and `@mount` / `@import` on a constructor
-   parameter. Their arguments are FastMCP's (`name`, `title`, `tags`, `annotations`, `meta`, `task`...) in
-   camelCase, so a FastMCP server is read and written again almost line for line. A method without an annotation is
+   annotation: `@tool`, `@resource("uri")`, `@prompt`, `@middleware`, and `@mount` on a constructor parameter. Their arguments are FastMCP's (`name`, `title`, `tags`, `annotations`, `meta`, `task`...) in
+   camelCase, so a FastMCP server is read and written again almost line for line. Names follow the target's
+   naming, as an ORM maps a column: `addTask` is the tool `add_task` in Python, and a URI's `{taskId}` is linked to
+   its parameter in any case (`[decorators] routes`, N0315). A method without an annotation is
    a helper.
 3. **Tied to the kind.** The annotations are valid only inside `mcp`: the platform's contract lists, for a decorator,
    the kinds where it may be written (`[decorators.kinds]`, a generic capability, N0314 elsewhere). The templates
-   consume them and write prefixed names of the runtime (`mcp_tool`, `McpTool`), never the target's own decorators,
+   consume them and write the runtime's registration (`@Mcp.tool(...)`), never a bare name of the target,
    so a project with `ai` and `mcp` has no name twice.
 4. **FastMCP 2 is the rule of behaviour.** Where the protocol leaves a choice, FastMCP 2.14.7 decides, as TypeORM
    decides for migrations (ADR-backend-0002). The proof: its tests and examples ported to Nuclear and green in every
@@ -48,7 +49,7 @@ an MCP server is not an agent's tools, and a project may use both.
 ## Consequences
 
 - Positive: a server is one short file; FastMCP's users and documentation read straight into Nuclear; the backend's
-  injection, guards and tests serve it; the same Nuclear builds a Python and a TypeScript server.
+  injection, guards and tests serve it; the same Nuclear will build a TypeScript server when `nestjs` brings the plugin.
 - Negative: the compiler gains `[decorators.kinds]`; the runtimes write what an SDK lacks (some of FastMCP's
   functions have no TypeScript counterpart); the port of 3 026 tests is large and goes in phases.
 

@@ -42,10 +42,12 @@ graphs. The generated code calls the platform's runtime package `synapsis-py` (i
 | `agent` | `agent.tpl` | a LangChain agent (`create_agent`) with `ask(text, thread)` |
 | `state` | `state.tpl`, `state_field.tpl` | a pydantic model (nodes read `state.field`); a field without a default gets its type's empty value (lists, texts, numbers, booleans, `Messages`; a nullable gets `None`) |
 | `graph` | `graph.tpl` | a LangGraph `StateGraph` from the node methods (`@start`, `@next("node")`) with `run(state, thread)` |
+| `mcp` | `mcp.tpl`, `mcp_method.tpl` | a `synapsis.mcp.Mcp` over FastMCP 2: `@tool`, `@resource`, `@prompt` and `@middleware` are written `@Mcp.tool(...)`... with FastMCP's arguments in snake_case; a tool is named as the Python method (`add_numbers`), a `{userName}` of a URI is linked to the parameter `user_name`; `@mount` parameters become `_mounts`. The app serves it at `/mcp` (`/mcp/<name>` for several); `python -m synapsis.mcp <Name>` over stdio |
 | `tests` | `tests.tpl`, `tests_method.tpl` | a pytest class; `@test("...")` methods; `inject<X>()` gives the app's instances; a `Result` is kept (`results = "keep"`) |
 
 Kind by folder (`[project.kinds]`): `components/*/data/entities` and `shared/entities` → `entity`;
-`components/*/domain/models` and `shared/models` → `model`; `components/*/ai/states` → `state`; `test` → `tests`.
+`components/*/domain/models` and `shared/models` → `model`; `components/*/ai/states` → `state`; `components/*/mcp` →
+`mcp`; `test` → `tests`.
 
 ## Data relations and transactions
 
@@ -90,6 +92,7 @@ imported (`synapsis.ai`, `synapsis.events`).
 | `openai` (needs `ai`) | `langchain-openai>=0.3` | `OpenAI(model = ...)` |
 | `ollama` (needs `ai`) | `langchain-ollama>=0.3` | `Ollama(model = ...)` |
 | `chroma` (needs `ai`) | `langchain-chroma>=0.2`, `chromadb>=0.6` | `Chroma(collection = ..., url = ...)` |
+| `mcp` | `fastmcp>=2.14.7,<3` | the `mcp` kind, `McpContext`, the middleware `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache`; `mcpClient` for tests |
 
 ## Toolchain
 

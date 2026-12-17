@@ -37,7 +37,8 @@ dart ───────► mobile/flutter ──► myapp
 
 A platform is a contract, `platforms/<platform>/platform.toml`: the kinds (name and header syntax), the consumed
 decorators, the plugins, the folders of a project and the editor docs that every dialect of the platform must
-implement, identically. The loader refuses a dialect that misses one of them, and a dialect may not add a kind,
+implement, identically. The loader refuses a dialect that misses one of them (a kind of `plugin_kinds` comes with
+its plugin: a dialect that does not bring the plugin yet may lack it, which N0305 warns), and a dialect may not add a kind,
 decorator or plugin the platform does not declare: the Nuclear of a project never changes with its dialect. Only
 type definitions (§5.6) and the kinds of a project dialect (§7) are a dialect's own: code that uses them is tied
 to that dialect (ADR-synapsis-0004).
@@ -63,6 +64,12 @@ oneToMany = ["inverse!"]
 [decorators.fields]
 manyToOne = { optional = true, list = false, target = "entity", sibling = "{name}Id", inverse = "inverse" }
 manyToMany = { optional = true, list = true, target = "entity", inverse = "inverse", with = "joinTable" }
+
+# N0314: the kinds where a decorator may be written; N0315: a route's `{name}` is a parameter of the method
+[decorators]
+routes = ["resource"]
+[decorators.kinds]
+tool = ["mcp"]
 
 # where each kind's file goes: {component}, {screen} (folders) and {file} (the name in snake_case)
 [layout]

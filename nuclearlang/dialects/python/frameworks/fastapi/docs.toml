@@ -185,6 +185,30 @@ tools CharacterTools(characters: CharacterRepository)
 Full rules: `nuclear help backend`.
 '''
 
+mcp = '''
+An **MCP server** (with `plugins(mcp = true)`): what an AI client (Claude Code, Cursor...) connects to.
+
+Each method is a tool, a resource, a prompt or a middleware hook by its annotation (`@tool`, `@resource("uri")`,
+`@prompt`, `@middleware`), with FastMCP's arguments; a method without one is a helper. The doc comment is the
+description the client reads. Its fields are FastMCP's settings (`instructions`, `version`, `includeTags`...); its
+dependencies are injected (a facade, `McpTiming` and the other middleware, another `mcp` with `@mount`). A parameter
+`McpContext` gives the call's context (`~ctx.info(...)`, progress, sampling, elicitation) and is never in a schema.
+The app serves it at `/mcp`; `python -m synapsis.mcp <Name>` serves it over stdio; `mcpClient(inject<Name>())`
+calls it in a test.
+
+```nuclear
+mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
+  instructions: string = "Adds and multiplies numbers."
+
+  // Adds two numbers.
+  @tool(tags = ["math"])
+  addNumbers(first: int, second: int) int
+    first + second
+```
+
+Full rules: `nuclear help backend`.
+'''
+
 agent = '''
 An **agent**: a model with tools and a system prompt, with memory per thread.
 
@@ -297,6 +321,72 @@ Business rules several use cases share (a cart with its totals). Only use cases 
 '''
 
 [decorators]
+
+tool = '''
+In an `mcp` (with `plugins(mcp = true)`): the method is a **tool** of the MCP server. The doc comment is its description,
+the parameters its input schema, the return its output (a model gives structured content). The arguments are
+FastMCP's, in camelCase: the name (`@tool("multiply")`), `title`, `description`, `tags`, `annotations`
+(`{ "readOnlyHint": true }`), `outputSchema`, `excludeArgs`, `meta`, `enabled`. Without a name the tool is called as
+the method in the target's case (`addNumbers` is `add_numbers` in Python). Only in an `mcp` (N0314).
+
+```nuclear
+mcp CalculatorServer
+  // Adds two numbers.
+  @tool(tags = ["math"], annotations = { "readOnlyHint": true })
+  addNumbers(first: int, second: int) int
+    first + second
+```
+'''
+
+resource = '''
+In an `mcp`: the method is a **resource** of the MCP server at the URI it is given, or a resource template when the
+URI has parameters (`{userName}`, `{path*}`). Each parameter of the URI is a parameter of the method, linked in any
+case (`{userName}` is the parameter `userName`, `user_name` in Python); one that names no parameter is N0315. The
+arguments are FastMCP's: `name`, `title`, `description`, `mimeType`, `tags`, `annotations`, `meta`, `enabled`.
+
+```nuclear
+  // A greeting for a user, by name.
+  @resource("greeting://{userName}")
+  greeting(userName: string) string
+    "Hello, ${userName}!"
+```
+'''
+
+prompt = '''
+In an `mcp`: the method is a **prompt** of the MCP server. It returns a text (one user message) or `McpMessage`s; its
+parameters are the prompt's arguments. The arguments are FastMCP's: the name, `title`, `description`, `tags`,
+`meta`, `enabled`.
+
+```nuclear
+  // Asks to explain an operation step by step.
+  @prompt
+  explain(operation: string) string
+    "Explain step by step how to compute ${operation}."
+```
+'''
+
+middleware = '''
+In an `mcp`: the method is a **middleware hook** of the MCP server, named after FastMCP's hooks in camelCase
+(`onMessage`, `onRequest`, `onNotification`, `onInitialize`, `onCallTool`, `onReadResource`, `onGetPrompt`,
+`onListTools`, `onListResources`, `onListResourceTemplates`, `onListPrompts`). It receives the call
+(`McpMiddlewareContext`) and the rest of the chain (`McpNext`), which it calls to go on.
+
+```nuclear
+  @middleware
+  onCallTool(context: McpMiddlewareContext, next: McpNext) any
+    ~next(context)
+```
+'''
+
+mount = '''
+On a constructor parameter of an `mcp` whose type is another `mcp`: its tools, resources and prompts are served by
+this one under the prefix (`@mount("units")`: the tool `km_to_miles` is `units_km_to_miles`), as FastMCP's `mount`.
+
+```nuclear
+mcp CalculatorServer(@mount("units") units: UnitsServer)
+```
+'''
+
 
 untraced = '''
 With `plugins(telemetry = true)`: no span for this use case, route or controller (every route of it). A route marked
@@ -515,9 +605,15 @@ tools = "LangChain tools: the doc comment is the tool's description."
 agent = 'a LangChain agent (`create_agent`).'
 state = 'a LangGraph state: a TypedDict.'
 graph = 'a LangGraph StateGraph; its state is a TypedDict.'
+mcp = 'a FastMCP 2 server (`synapsis.mcp.Mcp`): served at `/mcp` by the app and over stdio by `python -m synapsis.mcp <Name>`.'
 tests = 'a pytest class written to `tests/`; the databases in memory come from `tests/conftest.py`; `expect` is `assert`; `FakeModel` is `synapsis.testing.FakeModel`.'
 
 [underneath.decorators]
+tool = 'FastMCP `@mcp.tool(...)`, its arguments in snake_case.'
+resource = 'FastMCP `@mcp.resource(...)`; a `{name}` of the URI is written as the Python parameter it names.'
+prompt = 'FastMCP `@mcp.prompt(...)`.'
+middleware = 'a FastMCP `Middleware` hook (`on_call_tool`...).'
+mount = 'FastMCP `mount(server, prefix=...)`.'
 key = 'pydantic `Field(validation_alias=AliasChoices(...), serialization_alias=...)`.'
 test = 'a pytest test method.'
 email = 'pydantic runs `is_email`.'

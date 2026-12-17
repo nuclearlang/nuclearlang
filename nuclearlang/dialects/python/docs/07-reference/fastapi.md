@@ -27,6 +27,7 @@ rick_api/
 │   ├── domain/usecases/*.nuc          usecase
 │   ├── api/*.nuc                      controller
 │   ├── ai/*.nuc                       tools, agent, graph; ai/states/ = state by folder
+│   ├── mcp/*.nuc                      mcp (an MCP server) by folder
 │   └── events/*.nuc                   listener
 ├── shared/entities, shared/models     the same kinds, visible to every component
 └── test/*_test.nuc                    tests (pytest, written to tests/), by folder
@@ -48,10 +49,10 @@ definitions come with the dialect: `nuclear defs search <text> --dialect fastapi
 
 The optional parts are plugins ([projects.md](../../../../docs/07-reference/projects.md) §3.3): `plugins(sqlite = true, postgres = true, mysql =
 true, redis = true, kafka = true, events = true, websocket = true, ai = true, openai = true, ollama = true, chroma = true,
-telemetry = true)`. Only the enabled ones go to `pyproject.toml`, and the runtime imports them only then (`synapsis.ai`,
-`synapsis.events`, `synapsis.sockets`, `synapsis.telemetry`). A kind or a name of a
+telemetry = true, mcp = true)`. Only the enabled ones go to `pyproject.toml`, and the runtime imports them only then (`synapsis.ai`,
+`synapsis.events`, `synapsis.sockets`, `synapsis.telemetry`, `synapsis.mcp`). A kind or a name of a
 plugin not enabled is N0304: `tools`, `agent`, `state`, `graph` need `ai`; `listener` needs `kafka`; `Redis` needs
-`redis`.
+`redis`; `mcp` needs `mcp` (FastMCP 2: `fastmcp>=2.14.7,<3`).
 
 ## 2. Kinds
 
@@ -823,6 +824,48 @@ class FindOrder:
         Metric.count("orders.read", region="eu")
         return await self.orders.find(id)
 ```
+
+### 2.14 MCP server
+
+A FastMCP 2 server (`synapsis.mcp.Mcp`). The annotations are FastMCP's decorators (`@Mcp.tool(...)`, with their
+arguments in snake_case); the doc comment is the docstring FastMCP reads. A tool is named as the Python method
+(`add_numbers`), and its arguments as the Python parameters; a `{userName}` of a URI is linked to the parameter
+`user_name` when the server is built (`greeting://{user_name}` on the wire).
+
+```nuclear
+mcp CalculatorServer
+  // Adds two numbers.
+  @tool(tags = ["math"], annotations = { "readOnlyHint": true })
+  addNumbers(first: int, second: int) int
+    first + second
+
+  // A greeting for a user, by name.
+  @resource("greeting://{userName}")
+  greeting(userName: string) string
+    "Hello, ${userName}!"
+```
+
+```python
+from __future__ import annotations
+
+from synapsis.mcp import Mcp
+
+
+class CalculatorServer(Mcp):
+    @Mcp.tool(tags=["math"], annotations={"readOnlyHint": True})
+    def add_numbers(self, first: int, second: int) -> int:
+        """Adds two numbers."""
+        return first + second
+
+    @Mcp.resource("greeting://{userName}")
+    def greeting(self, user_name: str) -> str:
+        """A greeting for a user, by name."""
+        return f"Hello, {user_name}!"
+```
+
+The app serves it at `/mcp` (`/mcp/<name>` for several, the name in kebab-case: `/mcp/calculator-server`). For a
+client that starts the server over stdio, from the built project: `.venv/bin/python -m synapsis.mcp CalculatorServer`
+(the server's name may be left out when the project has one); stdout carries only the protocol.
 
 ### Migrations
 

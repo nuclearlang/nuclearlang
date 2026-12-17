@@ -12,6 +12,8 @@ kinds = [
   "controller", "listener", "tools", "agent", "state", "graph", "tests",
   # a database (ADR-backend-0004): written in a plugin package, built with every project that enables it
   "plugin",
+  # an MCP server (plugin mcp, ADR-backend-0006): its methods are tools, resources, prompts or middleware by annotation
+  "mcp",
 ]
 # the decorators a project may write (a dialect consumes them in its templates or writes them as the target's)
 decorators = [
@@ -26,10 +28,27 @@ decorators = [
   "untraced",
   # on a plugin (ADR-backend-0004): what its database cannot do, and how many times a transaction runs again
   "refuses", "retries",
+  # an MCP server's annotations (ADR-backend-0006): FastMCP's decorators, valid only in an `mcp` ([decorators.kinds])
+  "tool", "resource", "prompt", "middleware", "mount",
 ]
-plugins = ["sqlite", "postgres", "mysql", "mariadb", "redis", "kafka", "events", "websocket", "ai", "openai", "ollama", "chroma", "telemetry"]
+plugins = ["sqlite", "postgres", "mysql", "mariadb", "redis", "kafka", "events", "websocket", "ai", "openai", "ollama", "chroma", "telemetry", "mcp"]
+# the kinds that come with a plugin: a dialect that does not bring the plugin yet does not bring them (N0305 warns)
+plugin_kinds = { mcp = ["mcp"] }
 
 # The arguments and the rules of the data decorators (ADR-backend-0001), the same for every backend dialect.
+# the decorators whose first argument is a route: each `{name}` of it is a parameter of the method, as written or in
+# another case (`{task_id}` is `taskId`), N0315
+[decorators]
+routes = ["resource"]
+
+# N0314: the kinds where a decorator may be written; elsewhere it would mean nothing
+[decorators.kinds]
+tool = ["mcp"]
+resource = ["mcp"]
+prompt = ["mcp"]
+middleware = ["mcp"]
+mount = ["mcp"]
+
 [decorators.args]
 primary = ["generated", "length"]
 manyToOne = ["inverse", "onDelete"]
@@ -78,6 +97,7 @@ aggregate = "components/{component}/domain/aggregates/{file}.nuc"
 appcomponent = "components/{component}/{component}_appcomponent.nuc"
 controller = "components/{component}/api/{file}.nuc"
 listener = "components/{component}/events/{file}.nuc"
+mcp = "components/{component}/mcp/{file}.nuc"
 tools = "components/{component}/ai/{file}.nuc"
 agent = "components/{component}/ai/{file}.nuc"
 graph = "components/{component}/ai/{file}.nuc"

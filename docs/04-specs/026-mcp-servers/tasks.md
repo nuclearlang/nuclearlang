@@ -22,23 +22,25 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
 
 ## Phase 1 — The contract and the compiler's generic capability
 
-- [ ] T1.1 agent: `[decorators.kinds]` in a platform's contract, loaded by `nuclear-dialect`, and N0314 (a decorator
+- [x] T1.1 agent: `[decorators.kinds]` in a platform's contract, loaded by `nuclear-dialect`, and N0314 (a decorator
       written outside the kinds of its list) with its tests and its row in `diagnostics.md`.
-- [ ] T1.2 agent: the backend's `platform.toml`: the kind `mcp`, the decorators `tool`, `resource`, `prompt`,
-      `middleware`, `mount`, `import` tied to it, the plugin `mcp`, the layout `components/{component}/mcp/`.
-- [ ] T1.3 agent: the loader's tests (`nuclear-dialect --test loader`) for both dialects; the conformance example
-      `tasks_api` gets a first `mcp` (one tool, one resource, one prompt).
+- [x] T1.2 agent: the backend's `platform.toml`: the kind `mcp`, the decorators `tool`, `resource`, `prompt`,
+      `middleware`, `mount` tied to it (`import` when it is built), the plugin `mcp`, the layout `components/{component}/mcp/`.
+- [x] T1.3 agent: the loader's tests; `[decorators] routes` and N0315 (a URI's `{name}` names a parameter, in any
+      case); `[platform] plugin_kinds`; the example `examples-fastapi/mcp_tools` with its goldens and its check
+      (pyright, its tests, a client over stdio and HTTP: `checks/fastapi-check/smoke_mcp.py`).
 
 ## Phase 2 — `fastapi` and the core (the `P2` rows)
 
-- [ ] T2.1 agent: `[project.plugins.mcp]`, `[kinds.mcp]` and its templates (`mcp.tpl`, `mcp_method.tpl`), the
+- [x] T2.1 agent: `[project.plugins.mcp]`, `[kinds.mcp]` and its templates (`mcp.tpl`, `mcp_method.tpl`), the
       consumed decorators, `docs.toml`.
-- [ ] T2.2 agent: `synapsis.mcp` over the `mcp` SDK: the server, tools, resources, templates, prompts,
-      `McpContext`, `@middleware`, the built-in middleware, `@mount`/`@import`, the transports (stdio, HTTP, SSE),
-      the test client `mcpClient`.
+- [x] T2.2 agent: `synapsis.mcp` over FastMCP 2: the server, tools, resources, templates, prompts, `McpContext`,
+      `@middleware`, the built-in middleware, `@mount`, stdio and HTTP, the test client `mcpClient`; names linked
+      to the target's case.
+- [ ] T2.2b agent: `@import`; SSE.
 - [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`.
 
-## Phase 3 — `nestjs`
+## Phase 3 — `nestjs` (postponed by the user, 2026-12-17: Python first)
 
 - [ ] T3.1 agent: the same kind, templates and `docs.toml` in `nestjs`; `synapsis-nest/mcp` over
       `@modelcontextprotocol/sdk`.

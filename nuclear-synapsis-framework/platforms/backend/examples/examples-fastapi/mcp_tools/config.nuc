@@ -1,0 +1,6 @@
+// The platform this project is written for and the dialect it is built with (ADR-synapsis-0002).
+synapsis(platform = "backend", dialect = "fastapi")
+app(name = "mcp_tools", description = "An MCP server: tools, resources, prompts, middleware and a mounted server.", version = "0.1.0")
+
+// The optional parts this project uses: only these go to the generated project.
+plugins(mcp = true)

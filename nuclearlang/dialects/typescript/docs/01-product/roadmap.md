@@ -18,7 +18,7 @@ themselves (their kinds, their runtime packages, their commands) is in each plat
 
 ## Pending
 
-- **The plugin `mcp` in `nestjs`** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 3): the same kind and annotations as `fastapi`,
+- **The plugin `mcp` in `nestjs`** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 3, postponed by the user on 2026-12-17; the dialect warns N0305 until then): the same kind and annotations as `fastapi`,
   `synapsis-nest/mcp` over `@modelcontextprotocol/sdk`.
 
 - `tools/defs/typescript/generate.sh` regenerates every package of the dialect and changes ten third-party ones (a `defaults` key appears): `defs/synapsis-nest/0.1.0/` is regenerated alone, by running its `gen.js` line by hand (2026-11-23, which replaced the hand edit of the same day). Wanted: the script writes one package alone, or the `defaults` churn understood and accepted.

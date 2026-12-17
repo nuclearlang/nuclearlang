@@ -1,0 +1,8 @@
+// Conversions of units, mounted by the calculator under the prefix "units".
+mcp UnitsServer
+  instructions: string = "Converts units."
+
+  // Converts kilometres to miles.
+  @tool(annotations = { "readOnlyHint": true })
+  kmToMiles(km: double) double
+    km * 0.621371

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds the fastapi example (examples/examples-fastapi/rick_api) and checks the generated Python:
-# pyright --strict, its tests in Nuclear (pytest) and an end-to-end run (smoke.py: HTTP, agent, graph).
+# pyright --strict, its tests in Nuclear (pytest) and an end-to-end run (smoke.py: HTTP, agent, graph); then the MCP
+# example (smoke_mcp.py: stdio and HTTP).
 # Needs nuclearlang/tools/python/.venv (its requirements.txt + pip install -e packages/synapsis-py).
 set -e
 # `here` is this platform's folder, `root` the working tree (or NUCLEAR_ROOT)
@@ -17,6 +18,14 @@ last "$V/pyright" --pythonpath "$V/python"
 last "$V/python" -m pytest -q -p no:warnings
 PYTHONPATH=. "$V/python" "$here/checks/fastapi-check/smoke.py"
 last "$V/python" -m pytest -q -p no:warnings "$here/packages/synapsis-py/tests"
+# spec 026: an MCP server (examples/examples-fastapi/mcp_tools): pyright, its tests, and a client over stdio and HTTP
+p="$here/examples/examples-fastapi/mcp_tools"
+rm -rf "$p/build"
+(cd "$root" && cargo run -q -p nuclear-cli -- build "$p")
+cd "$p/build"
+last "$V/pyright" --pythonpath "$V/python"
+last "$V/python" -m pytest -q -p no:warnings
+"$V/python" -W ignore "$here/checks/fastapi-check/smoke_mcp.py" 2>/dev/null
 # ADR-synapsis-0002: the backend example (examples/examples-backend/tasks_api, written for nestjs) builds with fastapi too
 c=$(mktemp -d)
 cp -r "$here/examples/examples-backend/tasks_api/." "$c" && rm -rf "$c/build"

@@ -38,6 +38,7 @@ fn projects_match_expected_output() {
         "examples-flutter-dialect/clean-flutter-project",
         "examples-flutter-dialect/genkit-assistant",
         "examples-fastapi/rick_api",
+        "examples-fastapi/mcp_tools",
         "examples-backend/tasks_api",
         // one project on real databases, with every backend dialect (checks/database-check)
         "examples-backend/store_api",
@@ -1182,6 +1183,43 @@ fn telemetry_writes_a_span_on_each_use_case_but_the_untraced() {
             assert!(!find.code.contains("traced"), "{}", find.code);
         }
     }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// An MCP server (spec 026): its annotations are written only in an `mcp` (N0314), a `{name}` of a resource's URI is
+/// a parameter of the method in any case (N0315), and both are FastMCP's calls of the runtime.
+#[test]
+fn an_mcp_server_takes_annotations_only_in_its_kind() {
+    let root = std::env::temp_dir().join(format!("nuclear-mcp-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let files = [
+        ("config.nuc", "synapsis(platform = \"backend\", dialect = \"fastapi\")\napp(name = \"demo\")\nplugins(mcp = true)\n"),
+        ("config/project_config.nuc", "appConfig ProjectConfig\n  connections: Connection[] = []\n"),
+        (
+            "components/notes/mcp/notes_server.nuc",
+            "mcp NotesServer\n  // A note by its id.\n  @resource(\"notes://{noteId}\")\n  note(noteId: int) string\n    \"note ${noteId}\"\n\n  // A wrong one.\n  @resource(\"notes://{owner}/{id}\")\n  byOwner(id: int) string\n    \"\"\n\n  // Adds a note.\n  @tool(title = \"Add\", annotations = { \"readOnlyHint\": false })\n  addNote(text: string) string\n    text\n",
+        ),
+        ("components/notes/domain/usecases/find_note.nuc", "usecase FindNote\n  @tool\n  exec(id: int) Result<Error, int>\n    Ok(id)\n"),
+    ];
+    for (rel, text) in files {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let d = loader(None).load("fastapi").0.unwrap();
+    let out = project::build(&root, &Manifest::read(&root).unwrap(), &d);
+    let code = |name: &str| out.files.iter().find(|f| f.source_path.ends_with(name)).unwrap();
+    let codes = |name: &str| code(name).diagnostics.iter().map(|x| (x.code.id, x.message.clone())).collect::<Vec<_>>();
+    let server = codes("notes_server.nuc");
+    assert_eq!(server.len(), 1, "{server:?}");
+    assert_eq!(server[0].0, "N0315", "{server:?}");
+    assert!(server[0].1.contains("{owner}"), "{server:?}");
+    let usecase = codes("find_note.nuc");
+    assert_eq!(usecase.iter().map(|c| c.0).collect::<Vec<_>>(), ["N0314"], "{usecase:?}");
+    let py = &code("notes_server.nuc").code;
+    assert!(py.contains("class NotesServer(Mcp):"), "{py}");
+    assert!(py.contains("@Mcp.resource(\"notes://{noteId}\")\n    def note(self, note_id: int) -> str:"), "{py}");
+    assert!(py.contains("@Mcp.tool(title=\"Add\", annotations={\"readOnlyHint\": False})\n    def add_note(self, text: str) -> str:"), "{py}");
     let _ = std::fs::remove_dir_all(&root);
 }
 
