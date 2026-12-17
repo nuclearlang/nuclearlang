@@ -60,9 +60,15 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
 
 ## Phase 4 — The reference and the parity check
 
-- [ ] T4.1 agent: `checks/mcp-parity/reference/server.py`, FastMCP 2.14.7, every function of design.md §2.
-- [ ] T4.2 agent: its twin in Nuclear and the check that compares the three servers' answers (one MCP client,
-      normalized JSON). Every difference is fixed in the runtimes, never in the expected answers.
+- [x] T4.1 agent: `checks/mcp-parity/reference/server.py`, FastMCP 2.14.7, every function of design.md §2 the kind
+      offers today (2026-12-17); what it does not offer yet is listed in `checks/mcp-parity/README.md` and joins
+      the reference with the phase that builds it.
+- [x] T4.2 agent (fastapi): the twin in Nuclear (`checks/mcp-parity/twin/`) and `compare.py` (one MCP client over
+      stdio, 46 answers with their logs, progress, sampling, elicitation and roots), run by `fastapi-check`: 0
+      differences. It found 6, fixed in the runtime: the lists in alphabetical order (now the declarations'), a
+      model answered as `{"result": {...}}` with an empty schema (a `Model`'s serialization schema was `{}`: every
+      model's, not only MCP's), `None` answered as `{"result": null}`, every prompt argument described as "a JSON
+      string". The `nestjs` twin waits for phase 3.
 
 ## Phase 5 — The rest of the port (the `P5` rows and examples)
 

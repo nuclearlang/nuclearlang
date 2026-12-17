@@ -1,0 +1,18 @@
+// The server mounted under "extras".
+mcp ExtrasServer
+  instructions: string = "Extras."
+
+  // Says hello.
+  @tool
+  hello(name: string) string
+    "Hello, ${name}!"
+
+  // The extras' version.
+  @resource("extras://version")
+  extrasVersion() string
+    "2"
+
+  // A short prompt.
+  @prompt
+  short(topic: string) string
+    "Be short about ${topic}."
