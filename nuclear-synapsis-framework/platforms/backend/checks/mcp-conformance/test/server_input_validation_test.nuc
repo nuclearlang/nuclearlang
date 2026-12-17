@@ -1,0 +1,94 @@
+// FastMCP 2.14.7 tests/server/test_input_validation.py, ported (spec 026, T2.3). A failed call is the call's error,
+// as a client receives it (`isError` and its text).
+// To decide with the user: test_pydantic_model_with_coercion (a model's field `"35"` given to an `int` without strict
+// validation: FastMCP converts it, a Synapsis model refuses it, as a body's field is a 400 in every dialect).
+tests ServerInputValidation
+  lenient(name: string, arguments: <string, any>) any
+    ~mcpClient(inject<LenientServer>()).callTool(name, arguments)
+
+  strict(name: string, arguments: <string, any>) any
+    ~mcpClient(inject<StrictServer>()).callTool(name, arguments)
+
+  // The text of a refused call, in lower case; empty when it was not refused.
+  refusal(result: any) string
+    if result.isError == true
+      return "${result.content[0].text}".lower()
+    ""
+
+  @test("string_integer_with_strict_validation")
+  stringIntegerWithStrictValidation() void
+    message = refusal(~strict("add_numbers", { "a": "10", "b": "20" }))
+    expect("validation" in message or "invalid" in message or "type" in message)
+
+  @test("string_integer_without_strict_validation")
+  stringIntegerWithoutStrictValidation() void
+    expect((~lenient("add_numbers", { "a": "10", "b": "20" })).content[0].text == "30")
+
+  @test("default_is_not_strict")
+  defaultIsNotStrict() void
+    result = ~mcpClient(inject<DefaultValidationServer>()).callTool("multiply", { "x": "5", "y": "3" })
+    expect(result.content[0].text == "15")
+
+  @test("string_float_coercion")
+  stringFloatCoercion() void
+    expect((~lenient("calculate_area", { "length": "10.5", "width": "20.0" })).content[0].text == "210.0")
+
+  @test("invalid_coercion_still_fails")
+  invalidCoercionStillFails() void
+    expect(refusal(~lenient("square", { "n": "not-a-number" })) != "")
+
+  @test("pydantic_model_with_dict_no_strict")
+  pydanticModelWithDictNoStrict() void
+    text: string = (~lenient("create_user", { "profile": { "name": "Alice", "age": 30, "email": "alice@example.com" } })).content[0].text
+    expect("Alice" in text)
+    expect("30" in text)
+
+  @test("pydantic_model_with_stringified_json_no_strict: accepted, or refused as invalid")
+  pydanticModelWithStringifiedJsonNoStrict() void
+    profile = Json.encode({ "name": "Bob", "age": 25, "email": "bob@example.com" })
+    result = ~lenient("create_user", { "profile": profile })
+    message = refusal(result)
+    if message == ""
+      expect("Bob" in result.content[0].text)
+    else
+      expect("validation" in message or "invalid" in message)
+
+  @test("pydantic_model_strict_validation")
+  pydanticModelStrictValidation() void
+    expect(refusal(~strict("create_user", { "profile": { "name": "Dave", "age": "40", "email": "dave@example.com" } })) != "")
+
+  @test("error_message_quality_strict")
+  errorMessageQualityStrict() void
+    message = refusal(~strict("process_data", { "count": "not-a-number", "name": "test" }))
+    expect("validation" in message or "invalid" in message or "type" in message)
+
+  @test("error_message_quality_pydantic")
+  errorMessageQualityPydantic() void
+    message = refusal(~lenient("process_data", { "count": "not-a-number", "name": "test" }))
+    expect("validation" in message or "invalid" in message)
+
+  @test("missing_required_field_error")
+  missingRequiredFieldError() void
+    message = refusal(~lenient("greet", { "name": "Alice" }))
+    expect("age" in message or "required" in message)
+
+  @test("optional_parameters_with_coercion")
+  optionalParametersWithCoercion() void
+    expect((~lenient("format_message", { "text": "hi", "repeat": "3" })).content[0].text == "hihihi")
+
+  @test("none_values: null, as Nuclear writes it")
+  noneValues() void
+    expect((~lenient("process_optional", { "value": null })).content[0].text == "Value: null")
+
+  @test("empty_string_to_int")
+  emptyStringToInt() void
+    expect(refusal(~lenient("square", { "n": "" })) != "")
+
+  @test("boolean_coercion")
+  booleanCoercion() void
+    expect("enabled" in "${(~lenient("toggle", { "enabled": "true" })).content[0].text}".lower())
+    expect("disabled" in "${(~lenient("toggle", { "enabled": "false" })).content[0].text}".lower())
+
+  @test("list_of_integers_with_string_elements")
+  listOfIntegersWithStringElements() void
+    expect((~lenient("sum_numbers", { "numbers": ["1", "2", "3"] })).content[0].text == "6")

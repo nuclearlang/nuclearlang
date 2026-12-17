@@ -31,7 +31,8 @@ Node
 UserProfile
   name: string
   age: int
-  verified: boolean
+  verified: boolean = false
+  email: string = ""
 
 Shrimp
   name: string
