@@ -1,0 +1,156 @@
+// FastMCP 2.14.7 tests/prompts/test_prompt_manager.py, ported (spec 026, T2.3). A PromptManager is the prompts of a
+// server; a log a test reads (caplog) is the server's, so the outcome is checked instead.
+// n/a: test_render_prompt_callable_object, test_render_prompt_callable_object_async, test_prompt_with_varargs_not_allowed,
+// test_prompt_with_varkwargs_not_allowed, test_parameterized_context_parameter_detection,
+// test_parameterized_union_context_parameter_detection, test_annotated_context_parameter_detection (forms of a Python function: Nuclear has one kind of method and its
+// `McpContext` parameter); test_add_prompt_with_none_tags (no tags is test_add_prompt_with_empty_tags in Nuclear).
+tests PromptsPromptManager
+  @test("add_prompt")
+  addPrompt() void
+    client = mcpClient(inject<ManagerServer>())
+    result = ~client.getPrompt("fn")
+    expect(result.messages[0].content.text == "Hello, world!")
+
+  @test("add_duplicate_prompt")
+  addDuplicatePrompt() void
+    client = mcpClient(inject<DuplicateWarnServer>())
+    prompts: any[] = ~client.listPrompts()
+    expect(prompts.length == 1)
+
+  @test("disable_warn_on_duplicate_prompts")
+  disableWarnOnDuplicatePrompts() void
+    client = mcpClient(inject<DuplicateIgnoreServer>())
+    prompts: any[] = ~client.listPrompts()
+    expect(prompts.length == 1)
+
+  @test("warn_on_duplicate_prompts")
+  warnOnDuplicatePrompts() void
+    client = mcpClient(inject<DuplicateWarnServer>())
+    result = ~client.getPrompt("test_prompt")
+    expect(result.messages[0].content.text == "Replacement prompt")
+
+  @test("error_on_duplicate_prompts")
+  errorOnDuplicatePrompts() void
+    message = ""
+    try
+      mcpClient(inject<DuplicateErrorServer>())
+    catch error
+      message = "${error}"
+    expect("Prompt already exists: test_prompt" in message)
+
+  @test("replace_duplicate_prompts")
+  replaceDuplicatePrompts() void
+    client = mcpClient(inject<DuplicateReplaceServer>())
+    result = ~client.getPrompt("test_prompt")
+    expect(result.messages[0].content.text == "Replacement prompt")
+
+  @test("ignore_duplicate_prompts")
+  ignoreDuplicatePrompts() void
+    client = mcpClient(inject<DuplicateIgnoreServer>())
+    result = ~client.getPrompt("test_prompt")
+    expect(result.messages[0].content.text == "Original prompt")
+
+  @test("get_prompts")
+  getPrompts() void
+    client = mcpClient(inject<ManagerServer>())
+    prompts: any[] = ~client.listPrompts()
+    names = prompts.map((p) => p.name)
+    expect("fn" in names)
+    expect("fn2" in names)
+
+  @test("render_prompt")
+  renderPrompt() void
+    client = mcpClient(inject<ManagerServer>())
+    result = ~client.getPrompt("fn")
+    expect(result.description == "An example prompt.")
+    expect(result.messages[0].role == "user")
+    expect(result.messages[0].content.text == "Hello, world!")
+
+  @test("render_prompt_with_args")
+  renderPromptWithArgs() void
+    client = mcpClient(inject<ManagerServer>())
+    result = ~client.getPrompt("fn_with_name", { "name": "World" })
+    expect(result.description == "An example prompt.")
+    expect(result.messages[0].content.text == "Hello, World!")
+
+  @test("render_unknown_prompt")
+  renderUnknownPrompt() void
+    client = mcpClient(inject<ManagerServer>())
+    message = ""
+    try
+      ~client.getPrompt("unknown")
+    catch error
+      message = "${error}"
+    expect("Unknown prompt: unknown" in message)
+
+  @test("render_prompt_with_missing_args")
+  renderPromptWithMissingArgs() void
+    client = mcpClient(inject<ManagerServer>())
+    message = ""
+    try
+      ~client.getPrompt("fn_with_name")
+    catch error
+      message = "${error}"
+    expect("Error rendering prompt" in message)
+
+  @test("add_prompt_with_tags")
+  addPromptWithTags() void
+    client = mcpClient(inject<ManagerServer>())
+    prompts: any[] = ~client.listPrompts()
+    found = prompts.filter((p) => p.name == "greeting")[0]
+    tags: string[] = found.meta["_fastmcp"]["tags"]
+    expect(tags.length == 2)
+    expect("greeting" in tags)
+    expect("simple" in tags)
+
+  @test("add_prompt_with_empty_tags")
+  addPromptWithEmptyTags() void
+    client = mcpClient(inject<ManagerServer>())
+    prompts: any[] = ~client.listPrompts()
+    found = prompts.filter((p) => p.name == "fn")[0]
+    tags: string[] = found.meta["_fastmcp"]["tags"]
+    expect(tags.length == 0)
+
+  @test("list_prompts_with_tags")
+  listPromptsWithTags() void
+    client = mcpClient(inject<ManagerServer>())
+    prompts: any[] = ~client.listPrompts()
+    simple = prompts.filter((p) => "simple" in p.meta["_fastmcp"]["tags"]).map((p) => p.name)
+    nlp = prompts.filter((p) => "nlp" in p.meta["_fastmcp"]["tags"]).map((p) => p.name)
+    expect(simple.length == 2)
+    expect("greeting" in simple)
+    expect("summary" in simple)
+    expect(nlp.length == 1)
+    expect(nlp[0] == "summary")
+
+  @test("context_parameter_detection")
+  contextParameterDetection() void
+    client = mcpClient(inject<ManagerServer>())
+    prompts: any[] = ~client.listPrompts()
+    found = prompts.filter((p) => p.name == "prompt_with_context")[0]
+    names = found.arguments.map((a) => a.name)
+    expect(names.length == 1)
+    expect(names[0] == "x")
+
+  @test("context_injection")
+  contextInjection() void
+    client = mcpClient(inject<ManagerServer>())
+    result = ~client.getPrompt("prompt_with_context", { "x": 42 })
+    messages: any[] = result.messages
+    expect(messages.length == 1)
+    expect(messages[0].content.text == "42")
+
+  @test("context_optional")
+  contextOptional() void
+    client = mcpClient(inject<ManagerServer>())
+    result = ~client.getPrompt("prompt_with_optional_context", { "x": 42 })
+    expect(result.messages[0].content.text == "42")
+
+  @test("context_with_functools_wraps_decorator: the context first, left out of the arguments")
+  contextWithFunctoolsWrapsDecorator() void
+    client = mcpClient(inject<ManagerServer>())
+    prompts: any[] = ~client.listPrompts()
+    found = prompts.filter((p) => p.name == "decorated_prompt")[0]
+    expect(not ("ctx" in found.arguments.map((a) => a.name)))
+    result = ~client.getPrompt("decorated_prompt", { "topic": "cats" })
+    expect(result.messages[0].content.text == "Write about cats")

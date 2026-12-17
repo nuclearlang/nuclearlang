@@ -922,7 +922,9 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
 - Names follow the target's naming, as an ORM names a column: a tool without a name is called as the method is
   written in the target, and so are its arguments and a URI's parameters; the runtime links them to the method.
 - The fields are FastMCP's settings: `instructions`, `version`, `websiteUrl`, `includeTags`, `excludeTags`,
-  `maskErrorDetails`, `strictInputValidation`; `name` (default: the declaration's in kebab-case).
+  `maskErrorDetails`, `strictInputValidation`; `name` (default: the declaration's in kebab-case);
+  `onDuplicateTools`, `onDuplicateResources`, `onDuplicatePrompts` (`"error"` by default, `"warn"`, `"replace"`,
+  `"ignore"`): what two functions with one name do.
 - The dependencies are injected. FastMCP's middleware are names of the platform received as dependencies, run in
   the order of the constructor: `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache`.
 - A parameter `McpContext` is the call's context (`~ctx.info(text)`, `debug`, `warning`, `error`,

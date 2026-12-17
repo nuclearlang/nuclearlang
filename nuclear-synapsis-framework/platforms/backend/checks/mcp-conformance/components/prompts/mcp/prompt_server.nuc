@@ -1,0 +1,79 @@
+// The prompts of FastMCP's tests/prompts/test_prompt.py, one method per function a test defines.
+mcp PromptServer
+
+  // basic_fn
+  @prompt
+  basicFn() string
+    "Hello, world!"
+
+  // fn_with_args
+  @prompt
+  fnWithArgs(name: string, age: int = 30) string
+    "Hello, ${name}! You're ${age} years old."
+
+  // fn_returns_message
+  @prompt
+  fnReturnsMessage() McpMessage
+    McpMessage("Hello, world!")
+
+  // fn_returns_assistant_message
+  @prompt
+  fnReturnsAssistantMessage() McpMessage
+    McpMessage("Hello, world!", role = "assistant")
+
+  // fn_returns_multiple_messages
+  @prompt
+  fnReturnsMultipleMessages() McpMessage[]
+    [
+      McpMessage("Hello, world!"),
+      McpMessage("How can I help you today?", role = "assistant"),
+      McpMessage("I'm looking for a restaurant in the center of town."),
+    ]
+
+  // fn_returns_list_of_strings
+  @prompt
+  fnReturnsListOfStrings() string[]
+    ["Hello, world!", "I'm looking for a restaurant in the center of town."]
+
+  // sum_numbers: Calculate the sum of a list of numbers.
+  @prompt
+  sumNumbers(numbers: int[]) string
+    total = 0
+    for n in numbers
+      total += n
+    "The sum is: ${total}"
+
+  // process_data
+  @prompt
+  processData(name: string, age: int, scores: double[], metadata: <string, string>, active: boolean) string
+    "${name} (${age}): ${scores.length} scores, active=${active}, metadata keys=${metadata.keys.join(",")}"
+
+  // typed_prompt
+  @prompt
+  typedPrompt(numbers: int[]) string
+    "Got ${numbers.length} numbers"
+
+  // data_prompt
+  @prompt
+  dataPrompt(value: int) string
+    "Value: ${value}"
+
+  // mixed_prompt
+  @prompt
+  mixedPrompt(message: string, count: int) string
+    "${message} (repeated ${count} times)"
+
+  // Analyze numerical data.
+  @prompt
+  analyzeData(name: string, numbers: int[], metadata: <string, string>, threshold: double, active: boolean) string
+    "Analyzed ${name}"
+
+  // string_only_prompt
+  @prompt
+  stringOnlyPrompt(message: string, name: string) string
+    "${message}, ${name}"
+
+  // test_prompt, with meta
+  @prompt(meta = { "version": "3.0", "type": "prompt" })
+  metaPrompt(message: string) string
+    "Response: ${message}"

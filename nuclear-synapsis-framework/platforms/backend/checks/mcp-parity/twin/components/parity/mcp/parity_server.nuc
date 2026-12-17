@@ -5,7 +5,7 @@ mcp ParityServer(@mount("extras") extras: ExtrasServer, errors: McpErrors)
   version: string = "1.2.3"
   websiteUrl: string = "https://example.com"
   excludeTags: string[] = ["hidden"]
-  maskErrorDetails: bool = true
+  maskErrorDetails: boolean = true
   calls: int = 0
 
   // Adds two numbers.

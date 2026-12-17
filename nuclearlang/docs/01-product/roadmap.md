@@ -54,6 +54,13 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## To decide with the user
 
+- **A type that is not Nuclear's is accepted in silence** (found 2026-12-17 by spec 026's conformance port):
+  `active: bool` builds, written as the target's `bool`, though Nuclear's type is `boolean`; it is then not a boolean
+  to the compiler, so `"${active}"` gives Python's `True` instead of `true` (`show_bool` is never applied) and the
+  TypeScript build would not compile. Still written so: `nuclear-synapsis-framework/platforms/mobile/examples/
+  examples-flutter-dialect/flutter_app.nuc`, `widgets_tour.nuc`, `extensions/tools/nuclear-builder/spec_line.nuc`.
+  To decide: a diagnostic for an unknown type name (with the fix `boolean`), which changes what builds today.
+
 - A quick fix for N0217 (`data.fix` in the diagnostic; the language server would already apply it): offered, no
   answer.
 - Diagnostics of the closed files of a project in the editor: only if the user asks.

@@ -1,0 +1,129 @@
+// FastMCP 2.14.7 tests/prompts/test_prompt.py, ported (spec 026, T2.3). Each test keeps the original's name.
+// n/a: test_async_fn, test_callable_object, test_async_callable_object (a Python function's or callable object's
+// form: Nuclear has one kind of method); test_fn_returns_resource_content, test_fn_returns_mixed_content,
+// test_fn_returns_message_with_resource (an embedded resource in a message: no Nuclear name yet, spec 026 P5);
+// test_enhanced_descriptions_with_existing_descriptions (a parameter's own description: no Nuclear form yet).
+tests PromptsPrompt
+  @test("basic_fn")
+  basicFn() void
+    client = mcpClient(inject<PromptServer>())
+    result = ~client.getPrompt("basic_fn")
+    messages: any[] = result.messages
+    expect(messages.length == 1)
+    expect(result.messages[0].role == "user")
+    expect(result.messages[0].content.text == "Hello, world!")
+
+  @test("fn_with_args")
+  fnWithArgs() void
+    client = mcpClient(inject<PromptServer>())
+    result = ~client.getPrompt("fn_with_args", { "name": "World" })
+    expect(result.messages[0].content.text == "Hello, World! You're 30 years old.")
+
+  @test("fn_with_invalid_kwargs")
+  fnWithInvalidKwargs() void
+    client = mcpClient(inject<PromptServer>())
+    failed = false
+    try
+      ~client.getPrompt("fn_with_args", { "age": 40 })
+    catch error
+      failed = true
+    expect(failed)
+
+  @test("fn_returns_message")
+  fnReturnsMessage() void
+    client = mcpClient(inject<PromptServer>())
+    result = ~client.getPrompt("fn_returns_message")
+    expect(result.messages[0].role == "user")
+    expect(result.messages[0].content.text == "Hello, world!")
+
+  @test("fn_returns_assistant_message")
+  fnReturnsAssistantMessage() void
+    client = mcpClient(inject<PromptServer>())
+    result = ~client.getPrompt("fn_returns_assistant_message")
+    expect(result.messages[0].role == "assistant")
+    expect(result.messages[0].content.text == "Hello, world!")
+
+  @test("fn_returns_multiple_messages")
+  fnReturnsMultipleMessages() void
+    client = mcpClient(inject<PromptServer>())
+    result = ~client.getPrompt("fn_returns_multiple_messages")
+    messages: any[] = result.messages
+    expect(messages.length == 3)
+    expect(result.messages[1].role == "assistant")
+    expect(result.messages[1].content.text == "How can I help you today?")
+    expect(result.messages[2].content.text == "I'm looking for a restaurant in the center of town.")
+
+  @test("fn_returns_list_of_strings")
+  fnReturnsListOfStrings() void
+    client = mcpClient(inject<PromptServer>())
+    result = ~client.getPrompt("fn_returns_list_of_strings")
+    messages: any[] = result.messages
+    expect(messages.length == 2)
+    expect(result.messages[0].role == "user")
+    expect(result.messages[1].content.text == "I'm looking for a restaurant in the center of town.")
+
+  @test("list_of_integers_as_string_args")
+  listOfIntegersAsStringArgs() void
+    client = mcpClient(inject<PromptServer>())
+    result = ~client.getPrompt("sum_numbers", { "numbers": "[1, 2, 3, 4, 5]" })
+    expect(result.messages[0].content.text == "The sum is: 15")
+
+  @test("various_type_conversions")
+  variousTypeConversions() void
+    client = mcpClient(inject<PromptServer>())
+    arguments = { "name": "Alice", "age": "25", "scores": "[1.5, 2.0, 3.5]", "metadata": "{\"project\": \"test\", \"version\": \"1.0\"}", "active": "true" }
+    result = ~client.getPrompt("process_data", arguments)
+    expect(result.messages[0].content.text == "Alice (25): 3 scores, active=true, metadata keys=project,version")
+
+  @test("type_conversion_error_handling")
+  typeConversionErrorHandling() void
+    client = mcpClient(inject<PromptServer>())
+    message = ""
+    try
+      ~client.getPrompt("typed_prompt", { "numbers": "not valid json" })
+    catch error
+      message = error.message
+    expect("Error rendering prompt typed_prompt" in message)
+
+  @test("json_parsing_fallback")
+  jsonParsingFallback() void
+    client = mcpClient(inject<PromptServer>())
+    first = ~client.getPrompt("data_prompt", { "value": "42" })
+    second = ~client.getPrompt("data_prompt", { "value": "123" })
+    expect(first.messages[0].content.text == "Value: 42")
+    expect(second.messages[0].content.text == "Value: 123")
+
+  @test("mixed_string_and_typed_args")
+  mixedStringAndTypedArgs() void
+    client = mcpClient(inject<PromptServer>())
+    result = ~client.getPrompt("mixed_prompt", { "message": "Hello world", "count": "3" })
+    expect(result.messages[0].content.text == "Hello world (repeated 3 times)")
+
+  @test("enhanced_descriptions_for_non_string_types")
+  enhancedDescriptionsForNonStringTypes() void
+    client = mcpClient(inject<PromptServer>())
+    prompts: any[] = ~client.listPrompts()
+    found = prompts.filter((p) => p.name == "analyze_data")[0]
+    expect(found.arguments[0].name == "name")
+    expect(found.arguments[0].description == null)
+    expect("Provide as a JSON string matching the following schema:" in found.arguments[1].description)
+    expect("{\"items\":{\"type\":\"integer\"},\"type\":\"array\"}" in found.arguments[1].description)
+    expect("{\"additionalProperties\":{\"type\":\"string\"},\"type\":\"object\"}" in found.arguments[2].description)
+    expect("{\"type\":\"number\"}" in found.arguments[3].description)
+    expect("{\"type\":\"boolean\"}" in found.arguments[4].description)
+
+  @test("string_parameters_no_enhancement")
+  stringParametersNoEnhancement() void
+    client = mcpClient(inject<PromptServer>())
+    prompts: any[] = ~client.listPrompts()
+    found = prompts.filter((p) => p.name == "string_only_prompt")[0]
+    for argument in found.arguments
+      expect(argument.description == null)
+
+  @test("prompt_meta_parameter")
+  promptMetaParameter() void
+    client = mcpClient(inject<PromptServer>())
+    prompts: any[] = ~client.listPrompts()
+    found = prompts.filter((p) => p.name == "meta_prompt")[0]
+    expect(found.meta["version"] == "3.0")
+    expect(found.meta["type"] == "prompt")

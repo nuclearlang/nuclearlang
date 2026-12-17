@@ -3,7 +3,7 @@
 mcp NotebookServer(errors: McpErrors)
   instructions: string = "Keeps notes and asks the client's model and user."
   excludeTags: string[] = ["internal"]
-  maskErrorDetails: bool = true
+  maskErrorDetails: boolean = true
 
   // Counts to a number, reporting the progress of each step.
   @tool

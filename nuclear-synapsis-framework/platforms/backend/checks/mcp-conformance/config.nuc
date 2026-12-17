@@ -1,0 +1,7 @@
+// FastMCP 2.14.7's tests written again in Nuclear (spec 026, T2.3): each test/<area>_<file>.nuc is a test file of
+// FastMCP (tests/<area>/test_<file>.py), its servers in components/<area>/mcp/. FastMCP is Apache-2.0
+// (FASTMCP-LICENSE): the tests are ported, the code is Nuclear's.
+synapsis(platform = "backend", dialect = "fastapi")
+app(name = "mcp_conformance", description = "FastMCP 2's tests, ported to Nuclear.", version = "0.1.0")
+
+plugins(mcp = true)
