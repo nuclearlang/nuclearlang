@@ -4,6 +4,16 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **MCP servers written in Nuclear** (spec 026, `fastapi`; `nestjs` postponed by the user): the backend's plugin
+  `mcp` and the kind `mcp`, whose methods are tools, resources and prompts (`@tool`, `@resource("uri")`, `@prompt`,
+  `@middleware`, `@mount`), served at `/mcp` over FastMCP 2.14.7 and listed in the contract, so HTTP Connections
+  inspects them (VS Code and JetBrains). The same answers as FastMCP: a parity check compares a FastMCP server with its
+  twin in Nuclear (0 differences), and FastMCP's own tests are being ported to Nuclear (`checks/mcp-conformance/`).
+  Found by them and fixed: the order of declaration, the model's schema of a structured result, a resource's or a
+  prompt's `Err` (it was a tool's error), `onDuplicateTools`/`Resources`/`Prompts`, the test client's answers read
+  with Nuclear's names (`mimeType`). A URI template's query (`{?format,limit}`) is linked to the method's parameters,
+  and N0315 now checks every name of a URI template's expressions, not only `{name}` segments.
+
 - **The Synapsis device and ▷ Run of a mobile app work again with the Flutter extension 3.148** (Dart-Code skips every
   folder named `build`, where the app is generated, so it saw no Flutter app: "VS Code refused the launch",
   `command 'flutter.selectDevice' not found`). A workspace has `.workspace/<folder>.code-workspace` (its folder and each

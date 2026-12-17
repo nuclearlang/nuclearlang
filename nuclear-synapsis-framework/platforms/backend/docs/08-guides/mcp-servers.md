@@ -50,7 +50,9 @@ mcp CalculatorServer(timing: McpTiming)
   structured result.
 - A tool is called by its name in the target's naming (`addNumbers` is `add_numbers` where the target writes
   snake case), unless `@tool("name")` gives one.
-- A `{name}` of a resource's URI makes it a template; it must name a parameter (N0315).
+- A `{name}` of a resource's URI makes it a template; `{path*}` takes the rest of the path, and `{?format,limit}`
+  is its query, whose parameters have a default (`format: string = "json"`). Every name must be a parameter (N0315).
+- A resource or a prompt that returns a `Result` answers its `Ok`; an `Err` is the error the client receives.
 - `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache` are middleware: received in the constructor,
   run in its order. `@middleware` methods hook one operation (`onCallTool`, `onReadResource`...).
 - `@mount("units") units: UnitsServer` serves another `mcp` under a prefix.
