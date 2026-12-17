@@ -1,0 +1,218 @@
+// FastMCP 2.14.7 tests/tools/test_tool_manager.py, ported (spec 026, T2.3). A ToolManager is the tools of a server;
+// `get_tool` is the client's list, `call_tool` its call; a failure is the call's error, as a client receives it.
+// n/a: test_callable_object, test_async_callable_object, test_add_noncallable_tool, test_add_lambda,
+// test_add_lambda_with_no_name, test_call_tool_callable_object, test_call_tool_callable_object_async,
+// test_annotated_context_arg_excluded_from_schema, test_parameterized_context_parameter_detection,
+// test_annotated_context_parameter_detection, test_parameterized_union_context_parameter_detection (Python forms);
+// test_call_tool_with_list_str_or_str_input (`list[str] | str`, a union); test_disable_warn_on_duplicate_tools (one
+// object added twice: test_ignore_duplicate_tools); test_add_tool_object_with_custom_key (`model_copy(key=...)`);
+// test_context_injection_async, test_async_tool_error_passthrough,
+// test_async_exception_converted_to_tool_error_with_details, test_async_exception_converted_to_masked_tool_error
+// (Nuclear has one kind of method: the same as the tests before them); TestMountedComponentsRaiseOnLoadError (2:
+// a setting of FastMCP's process and a broken list of its internals).
+// gap: test_remove_tool_successfully and test_remove_tool_missing_key (a tool removed at run time: the kind declares
+// its tools), TestListTools (2) and test_call_transformed_tool (a tool's transformation), test_call_tool_with_custom_serializer,
+// test_call_tool_with_list_result_custom_serializer and test_custom_serializer_fallback_on_error (`serializer`).
+tests ToolsToolManager
+  toolNamed(server: any, name: string) any
+    tools: any[] = ~mcpClient(server).listTools()
+    found = tools.filter((t) => t.name == name)
+    if found.length == 0
+      return null
+    found[0]
+
+  call(name: string, arguments: <string, any>) any
+    ~mcpClient(inject<ToolManagerServer>()).callTool(name, arguments)
+
+  @test("basic_function")
+  basicFunction() void
+    tool = ~toolNamed(inject<ToolManagerServer>(), "add")
+    expect(tool.description == "Add two numbers.")
+    expect(tool.inputSchema["properties"]["a"]["type"] == "integer")
+    expect(tool.inputSchema["properties"]["b"]["type"] == "integer")
+
+  @test("async_function: Nuclear has one kind of method")
+  asyncFunction() void
+    tool = ~toolNamed(inject<ToolManagerServer>(), "fetch_data")
+    expect(tool.description == "Fetch data from URL.")
+    expect(tool.inputSchema["properties"]["url"]["type"] == "string")
+
+  @test("pydantic_model_function")
+  pydanticModelFunction() void
+    tool = ~toolNamed(inject<ToolManagerServer>(), "create_user")
+    expect(tool.description == "Create a new user.")
+    expect("name" in tool.inputSchema["properties"]["user"]["properties"])
+    expect("age" in tool.inputSchema["properties"]["user"]["properties"])
+    expect("flag" in tool.inputSchema["properties"])
+
+  @test("tool_with_image_return")
+  toolWithImageReturn() void
+    tool = ~toolNamed(inject<ToolManagerServer>(), "image_tool")
+    expect(tool.inputSchema["properties"]["data"]["type"] == "string")
+    result = ~call("image_tool", { "data": "test.png" })
+    expect(result.content[0].type == "image")
+    expect(result.structuredContent == null)
+
+  @test("warn_on_duplicate_tools")
+  warnOnDuplicateTools() void
+    expect(~toolNamed(inject<ToolDuplicateWarnServer>(), "test_tool") != null)
+
+  @test("error_on_duplicate_tools")
+  errorOnDuplicateTools() void
+    message = ""
+    try
+      mcpClient(inject<ToolDuplicateErrorServer>())
+    catch error
+      message = "${error}"
+    expect("Tool already exists: test_tool" in message)
+
+  @test("replace_duplicate_tools, replace_tool_keeps_original_name")
+  replaceDuplicateTools() void
+    client = mcpClient(inject<ToolDuplicateReplaceServer>())
+    tools: any[] = ~client.listTools()
+    expect(tools.length == 1)
+    expect(tools[0].name == "test_tool")
+    expect((~client.callTool("test_tool", { "x": 2 })).data == 4)
+
+  @test("ignore_duplicate_tools")
+  ignoreDuplicateTools() void
+    client = mcpClient(inject<ToolDuplicateIgnoreServer>())
+    expect((~client.callTool("test_tool", { "x": 2 })).data == 2)
+
+  @test("add_tool_with_tags")
+  addToolWithTags() void
+    tags: string[] = (~toolNamed(inject<ToolManagerServer>(), "example_tool")).meta["_fastmcp"]["tags"]
+    expect(tags.length == 2)
+    expect("math" in tags)
+    expect("utility" in tags)
+
+  @test("add_tool_with_empty_tags, add_tool_with_none_tags: a tool without tags")
+  addToolWithEmptyTags() void
+    tags: string[] = (~toolNamed(inject<ToolManagerServer>(), "untagged")).meta["_fastmcp"]["tags"]
+    expect(tags.length == 0)
+
+  @test("list_tools_with_tags")
+  listToolsWithTags() void
+    tools: any[] = ~mcpClient(inject<ToolManagerServer>()).listTools()
+    math = tools.filter((t) => "math" in t.meta["_fastmcp"]["tags"]).map((t) => t.name)
+    utility = tools.filter((t) => "utility" in t.meta["_fastmcp"]["tags"]).map((t) => t.name)
+    expect("math_tool" in math)
+    expect("mixed_tool" in math)
+    expect("string_tool" in utility)
+    expect("mixed_tool" in utility)
+    expect(not ("string_tool" in math))
+    expect(not ("math_tool" in utility))
+
+  @test("call_tool")
+  callTool() void
+    result = ~call("add", { "a": 1, "b": 2 })
+    expect(result.content[0].text == "3")
+    expect(result.structuredContent == { "result": 3 })
+
+  @test("call_async_tool")
+  callAsyncTool() void
+    result = ~call("double", { "n": 5 })
+    expect(result.content[0].text == "10")
+    expect(result.structuredContent == { "result": 10 })
+
+  @test("call_tool_with_default_args")
+  callToolWithDefaultArgs() void
+    result = ~call("add_default", { "a": 1 })
+    expect(result.content[0].text == "2")
+    expect(result.structuredContent == { "result": 2 })
+
+  @test("call_tool_with_missing_args")
+  callToolWithMissingArgs() void
+    result = ~call("add", { "a": 1 })
+    expect(result.isError == true)
+    expect("validation error" in result.content[0].text)
+
+  @test("call_unknown_tool")
+  callUnknownTool() void
+    result = ~call("unknown", { "a": 1 })
+    expect(result.isError == true)
+    expect("Unknown tool" in result.content[0].text)
+
+  @test("call_tool_with_list_int_input")
+  callToolWithListIntInput() void
+    result = ~call("sum_vals", { "vals": [1, 2, 3] })
+    expect(result.content[0].text == "6")
+    expect(result.structuredContent == { "result": 6 })
+
+  @test("call_tool_with_complex_model")
+  callToolWithComplexModel() void
+    result = ~call("name_shrimp", { "tank": { "x": null, "shrimp": [{ "name": "rex" }, { "name": "gertrude" }] } })
+    content: any[] = result.content
+    expect(content.length == 1)
+    expect(content[0].text == "[\"rex\",\"gertrude\"]")
+    expect(result.structuredContent == { "result": ["rex", "gertrude"] })
+
+  @test("context_arg_excluded_from_schema")
+  contextArgExcludedFromSchema() void
+    tool = ~toolNamed(inject<ToolManagerServer>(), "something")
+    expect(not ("ctx" in "${tool.inputSchema}"))
+    expect(not ("Context" in "${tool.inputSchema}"))
+
+  @test("optional_context_arg_excluded_from_schema")
+  optionalContextArgExcludedFromSchema() void
+    tool = ~toolNamed(inject<ToolManagerServer>(), "something_optional")
+    expect(not ("ctx" in "${tool.inputSchema}"))
+    expect(not ("Context" in "${tool.inputSchema}"))
+
+  @test("context_parameter_detection")
+  contextParameterDetection() void
+    expect(~toolNamed(inject<ToolManagerServer>(), "tool_with_context") != null)
+    expect(~toolNamed(inject<ToolManagerServer>(), "tool_without_context") != null)
+
+  @test("context_injection")
+  contextInjection() void
+    result = ~call("tool_with_context", { "x": 42 })
+    expect(result.content[0].text == "42")
+    expect(result.structuredContent == { "result": "42" })
+
+  @test("context_optional")
+  contextOptional() void
+    result = ~call("tool_with_optional_context", { "x": 42 })
+    expect(result.content[0].text == "42")
+    expect(result.structuredContent == { "result": 42 })
+
+  @test("context_error_handling")
+  contextErrorHandling() void
+    result = ~call("tool_with_failing_context", { "x": 42 })
+    expect(result.isError == true)
+    expect("Error calling tool 'tool_with_failing_context'" in result.content[0].text)
+
+  @test("context_with_functools_wraps_decorator: the context first")
+  contextWithFunctoolsWrapsDecorator() void
+    tool = ~toolNamed(inject<ToolManagerServer>(), "decorated_tool")
+    expect(not ("ctx" in "${tool.inputSchema}"))
+    expect((~call("decorated_tool", { "query": "test" })).structuredContent == { "result": "query: test" })
+
+  @test("add_tool_with_custom_name")
+  addToolWithCustomName() void
+    expect(~toolNamed(inject<ToolManagerServer>(), "custom_name") != null)
+    expect(~toolNamed(inject<ToolManagerServer>(), "original_fn") == null)
+
+  @test("call_tool_with_custom_name")
+  callToolWithCustomName() void
+    result = ~call("custom_multiply", { "a": 5, "b": 3 })
+    expect(result.content[0].text == "15")
+    expect(result.structuredContent == { "result": 15 })
+    missing = ~call("multiply", { "a": 5, "b": 3 })
+    expect(missing.isError == true)
+    expect("Unknown tool" in missing.content[0].text)
+
+  @test("tool_error_passthrough")
+  toolErrorPassthrough() void
+    result = ~call("error_tool", { "x": 42 })
+    expect(result.isError == true)
+    expect("Specific tool error" in result.content[0].text)
+
+  @test("exception_converted_to_tool_error_with_details, and masked: the details are the failure's own text (the target's), so the unmasked message is the masked one and more")
+  exceptionConvertedToToolError() void
+    shown: string = (~call("buggy_tool", { "x": 42 })).content[0].text
+    masked: string = (~mcpClient(inject<MaskedToolServer>()).callTool("buggy_tool", { "x": 42 })).content[0].text
+    expect("Error calling tool 'buggy_tool'" in shown)
+    expect("Error calling tool 'buggy_tool'" in masked)
+    expect(masked in shown)
+    expect(shown.length > masked.length + 2)

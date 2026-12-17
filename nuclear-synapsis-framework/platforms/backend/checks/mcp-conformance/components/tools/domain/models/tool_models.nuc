@@ -32,3 +32,9 @@ UserProfile
   name: string
   age: int
   verified: boolean
+
+Shrimp
+  name: string
+
+MyShrimpTank
+  shrimp: Shrimp[]

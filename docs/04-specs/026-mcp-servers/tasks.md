@@ -51,7 +51,7 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
       `installer/install.sh --ai`. Left on 2026-12-17: the build refused to version while the installed
       `nuclear-mcp` gave `nuclear_doc` an empty description (the server's refactor in progress).
 - [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`. In progress: the
-      prompts, the resources, the tool annotations and `excludeArgs`, `tools/test_tool.py` (10 of 50 files, 175 tests green); the tools, the server, the middleware, the client
+      prompts, the resources, the tool annotations and `excludeArgs`, the two files of `tools/` (11 of 50 files, 204 tests green); the tools, the server, the middleware, the client
       (it needs a test client with the handlers of logs, progress, sampling, elicitation and roots) and the
       utilities are left; the progress is the check's README.
 
