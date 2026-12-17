@@ -77,3 +77,14 @@ mcp PromptServer
   @prompt(meta = { "version": "3.0", "type": "prompt" })
   metaPrompt(message: string) string
     "Response: ${message}"
+
+  // async_fn: an asynchronous method
+  @prompt
+  ~asyncFn() string
+    "Hello, world!"
+
+  // Process numbers.
+   * @param numbers A list of integers to process
+  @prompt
+  documentedPrompt(numbers: int[]) string
+    "processed"

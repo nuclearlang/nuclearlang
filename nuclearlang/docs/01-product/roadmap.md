@@ -67,6 +67,11 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## Pending
 
+- **A union is not narrowed after an early return** (found porting FastMCP's tests, spec 026, 2026-12-17):
+  `if vals is string` + `return vals`, then `vals.join("")` is written as a method of the target (`vals.join("")` in
+  Python, a failure at run time), because the rest of the function still sees `string[] | string`. Inside
+  `if vals is string[]` it is narrowed. Narrow the variable after an `if x is T` whose block always leaves.
+
 - **`@start`, `@next` and `@state` tied to `graph`** with `[decorators.kinds]` (N0314, built for the kind `mcp` by
   [spec 026](../../../docs/04-specs/026-mcp-servers/design.md)): today they are ignored on another kind.
 

@@ -18,6 +18,11 @@ mcp TemplateServer
   greet(name: string) string
     "Hello, ${name}!"
 
+  // async_text_resource: an asynchronous method
+  @resource("agreet://{name}", name = "async_greeter")
+  ~asyncGreet(name: string) string
+    "Hello, ${name}!"
+
   // bytes
   @resource("bytes://{value}", name = "bytes")
   getBytes(value: string) Bytes

@@ -57,6 +57,11 @@ mcp FunctionResourceServer
   templateFunc(param: string) string
     "Result: ${param}"
 
+  // async_read_text: an asynchronous method
+  @resource("function://async-text", name = "test")
+  ~asyncText() string
+    "Hello, world!"
+
 // A resource with an invalid uri: the server is refused.
 mcp InvalidUriServer
   @resource("invalid")

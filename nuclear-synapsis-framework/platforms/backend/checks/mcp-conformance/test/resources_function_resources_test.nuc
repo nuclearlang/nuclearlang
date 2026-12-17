@@ -1,5 +1,5 @@
 // FastMCP 2.14.7 tests/resources/test_function_resources.py, ported (spec 026, T2.3).
-// n/a: test_custom_type_conversion (a Python class's __str__); test_async_read_text (Nuclear has one kind of method).
+// Not ported, a form of Python only: test_custom_type_conversion (a Python class's __str__).
 tests ResourcesFunctionResources
   @test("function_resource_creation")
   functionResourceCreation() void
@@ -44,3 +44,8 @@ tests ResourcesFunctionResources
     client = mcpClient(inject<FunctionResourceServer>())
     contents: any[] = ~client.readResource("function://model")
     expect(contents[0].text == "{\"name\":\"test\"}")
+
+  @test("async_read_text")
+  asyncReadText() void
+    contents: any[] = ~mcpClient(inject<FunctionResourceServer>()).readResource("function://async-text")
+    expect(contents[0].text == "Hello, world!")

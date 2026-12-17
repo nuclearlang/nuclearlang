@@ -585,6 +585,8 @@ pub struct Emitter<'a> {
     inner_doc: Option<String>,
     /// The summary of the last doc comment read (`doc_text` of the next method in `methods`).
     doc_summary: Option<String>,
+    /// `@param name text` of the doc comment of the method being written: its parameter's `doc_literal`
+    doc_params: Vec<(String, String)>,
     /// The words of the generated declarations, once written (imports only what the code writes).
     written_words: Option<HashSet<String>>,
     /// Name → the disabled plugin it belongs to (built on first use); names already reported.
@@ -811,6 +813,7 @@ impl<'a> Emitter<'a> {
             lambda_names: String::new(),
             inner_doc: None,
             doc_summary: None,
+            doc_params: Vec::new(),
             written_words: None,
             plugin_names: None,
             plugin_reported: HashSet::new(),
@@ -1019,6 +1022,7 @@ impl<'a> Emitter<'a> {
     /// (comments before the doc comment, the doc comment rendered with `doc_comment`).
     fn doc_parts(&mut self, pos: usize) -> (String, Option<String>) {
         self.doc_summary = None;
+        self.doc_params.clear();
         let Some(tpl) = self.find_template("doc_comment") else { return (self.comments_before(pos), None) };
         let mut end = self.next_comment;
         while end < self.comments.len() && self.comments[end].span.end <= pos {
@@ -1059,6 +1063,7 @@ impl<'a> Emitter<'a> {
         };
         let deprecated = if self.d.options.doc_in_text { DocComment::parse(&raw).deprecated } else { doc.deprecated.clone() };
         self.doc_summary = Some(doc.summary.join(" ").trim().to_string()).filter(|s| !s.is_empty());
+        self.doc_params = DocComment::parse(&raw).params.into_iter().map(|(n, t)| (n, t.replace('\n', " "))).collect();
         self.next_comment = end;
         let strs = |v: &[String]| Value::List(v.iter().map(|s| Value::str(s.as_str())).collect());
         let pairs = |v: &[(String, String)], a: &str, b: &str| {
@@ -2438,6 +2443,31 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    /// N0218: a decorator of a parameter that the dialect consumes (`@min(1) count: int`) is read by a template: the
+    /// parameter's (`decor`), or one of the kind's that reads the parameters as data (`params_list`, `param_groups`:
+    /// its method's, its signature's, the kind's own); where none reads it, it would be lost.
+    fn check_param_decorators(&mut self, md: &Decl) {
+        let reads = |t: &Template, names: &[&str]| t.used_vars().iter().any(|v| names.contains(&v.name.as_str()));
+        let data = ["params_list", "param_groups"];
+        if self.find_template("param").is_some_and(|t| reads(t, &["decor"]))
+            || self.kind_syntax.is_some_and(|m| m.values().any(|t| reads(t, &data)))
+            || self.cur_kind.is_some_and(|k| reads(&k.template, &data))
+        {
+            return;
+        }
+        for p in md.params.as_ref().map(|p| p.list.as_slice()).unwrap_or_default() {
+            for d in &p.decorators {
+                if self.d.consumed_decorators.contains(&d.name) {
+                    let msg = format!(
+                        "@{} of the parameter '{}' of {}() would be lost: here the dialect writes no decorator of a parameter",
+                        d.name, p.name.name, md.name.name
+                    );
+                    self.error(codes::KIND_IGNORES, d.span, msg);
+                }
+            }
+        }
+    }
+
     /// N0309: in a platform's dialect, a decorator in lower case is one the platform declares.
     fn check_platform_decorator(&mut self, d: &Decorator) {
         let known = &self.d.platform_decorators;
@@ -2762,6 +2792,7 @@ impl<'a> Emitter<'a> {
     fn function(&mut self, d: &Decl) -> String {
         let doc = self.inner_doc.take();
         self.doc_summary = None;
+        self.doc_params.clear();
         self.modifiers(&d.words, false);
         let decorators = self.decorators(&d.decorators, false);
         let generics = self.generics(&d.generics, &d.generic_bounds, d.span);
@@ -2815,6 +2846,7 @@ impl<'a> Emitter<'a> {
         let saved_globals = std::mem::take(&mut self.global_names);
         let saved_inits = std::mem::take(&mut self.default_inits);
         let rendered_params = self.params(&params, false, d.span);
+        self.doc_params.clear(); // the method's own: never a lambda's of its body
         let inits = std::mem::replace(&mut self.default_inits, saved_inits);
         let ret = if generator {
             d.ret.as_ref().and_then(|t| {
@@ -2953,6 +2985,11 @@ impl<'a> Emitter<'a> {
                 }
             });
             let decorators = self.decorators(&p.decorators, true);
+            // the decorators a template reads (`@min(1) count: int`): `decor.min.arg`, as a field's
+            let (decor, _) = self.decor(&p.decorators);
+            // its `@param` text of the method's doc comment, as a literal of the target (a schema's description)
+            let doc_text = self.doc_params.iter().find(|(n, _)| *n == p.name.name).map(|(_, t)| t.trim().to_string());
+            let doc_literal = doc_text.filter(|t| !t.is_empty()).map(|t| self.string(&[StrPiece::Text(t)]));
             let required = p.named && !p.optional && p.default.is_none();
             let key = if ctor && self.super_params.contains(&p.name.name) {
                 "super_param"
@@ -2970,6 +3007,9 @@ impl<'a> Emitter<'a> {
                     .flag("optional", optional_param)
                     .flag("named", p.named)
                     .flag("required", required)
+                    .flag("decorated", !p.decorators.is_empty() || doc_literal.is_some())
+                    .value("decor", decor)
+                    .opt("doc_literal", doc_literal)
                     .set("decorators", decorators),
                 p.span,
             );
@@ -3911,6 +3951,7 @@ impl<'a> Emitter<'a> {
         // `route`: the parameter is named in the route of a decorator (`@get(":id")`, `@get("/{id}")`)
         let in_route = route_params(&md.decorators);
         self.check_route_params(md);
+        self.check_param_decorators(md);
         if let Value::List(items) = &mut params_list {
             for item in items {
                 if let Value::Map(m) = item {
@@ -3953,6 +3994,7 @@ impl<'a> Emitter<'a> {
         if matches!(md.body, Body::None) {
             self.frames.push(Frame::default());
             let params = md.params.as_ref().map(|p| self.params(&p.list, false, md.span)).unwrap_or_default();
+            self.doc_params.clear();
             self.frames.pop();
             let ret = self.ret_type(md.ret.as_ref(), md.is_async || kind_async, md.span);
             let text = self.tpl(

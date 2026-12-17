@@ -3,11 +3,11 @@
 // (`read` below). The match tests' templates have their own schemes in one server (`single://a/{x}/b` for
 // `test://a/{x}/b`), so their URIs change the scheme only.
 // Refused by the compiler, not at run time: test_template_uri_params_subset_of_function_params's `{unknown}` (N0315).
-// n/a: test_template_uri_validation (a template without parameters is a resource in Nuclear),
-// test_custom_type_conversion (a Python class's __str__), test_function_with_varargs_not_allowed,
-// test_function_with_varkwargs_ok, test_callable_object_as_template, test_parameterized_context_parameter_detection,
-// test_parameterized_union_context_parameter_detection (Python forms), test_async_text_resource (Nuclear has one kind
-// of method: the same read as test_create_resource).
+// Not ported, a form of Python only: test_template_uri_validation (a URI without parameters is a resource in
+// Nuclear, test_resources), test_custom_type_conversion (a Python class's __str__), test_callable_object_as_template,
+// test_parameterized_context_parameter_detection, test_parameterized_union_context_parameter_detection (the forms of
+// a context parameter: Nuclear's is `McpContext`, test_context_parameter_detection), and the two of `*args` and
+// `**kwargs` (left out by the user, 2026-12-17).
 tests ResourcesResourceTemplate
   // What a template answers for `uri`: its text, or "unknown" when no template matched.
   read(uri: string) string
@@ -261,3 +261,7 @@ tests ResourcesResourceTemplate
     expect("\"path\":\"src/test/data.txt\"" in text)
     expect("\"encoding\":\"utf-8\"" in text)
     expect("\"lines\":50" in text)
+
+  @test("async_text_resource")
+  asyncTextResource() void
+    expect(~read("agreet://world") == "Hello, world!")

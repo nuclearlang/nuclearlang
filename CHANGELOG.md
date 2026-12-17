@@ -13,6 +13,11 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   prompt's `Err` (it was a tool's error), `onDuplicateTools`/`Resources`/`Prompts`, the test client's answers read
   with Nuclear's names (`mimeType`). A URI template's query (`{?format,limit}`) is linked to the method's parameters,
   and N0315 now checks every name of a URI template's expressions, not only `{name}` segments.
+  A parameter of an `mcp` method takes a model field's rules (`bounded(@min(1) count: int)`: `"minimum": 1` in its
+  schema, a call with `0` refused) and its doc comment's `@param` is its description; a rule on a parameter that no
+  template writes is N0218 instead of being lost in silence. A port uses Nuclear's equivalent: unions
+  (`Data | string`), asynchronous methods (`~name`), a field's wire name and the text a method writes
+  (`McpToolResult`) are FastMCP's tests of them.
 
 - **The Synapsis device and ▷ Run of a mobile app work again with the Flutter extension 3.148** (Dart-Code skips every
   folder named `build`, where the app is generated, so it saw no Flutter app: "VS Code refused the launch",

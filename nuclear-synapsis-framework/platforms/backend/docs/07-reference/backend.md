@@ -927,6 +927,10 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
   `"ignore"`): what two functions with one name do.
 - The dependencies are injected. FastMCP's middleware are names of the platform received as dependencies, run in
   the order of the constructor: `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache`.
+- A parameter's rules are a model field's (`@min(1) count: int`, `@minLength`, `@maxLength`, `@max`, `@pattern`,
+  `@email`, `@url`, `@required`): written in its schema and checked before the method runs. Elsewhere a parameter
+  keeps no rule (N0218). The doc comment's `@param name text` is the parameter's description in the schema (a
+  prompt's argument's).
 - A parameter `McpContext` is the call's context (`~ctx.info(text)`, `debug`, `warning`, `error`,
   `reportProgress`, `readResource`, `sample`, `elicit`, `listRoots`, `getState`/`setState`), never in a schema.
 - A tool may answer `McpImage`, `McpAudio`, `McpFile` or `McpToolResult` (its `content` and `structuredContent`).

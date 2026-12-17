@@ -19,6 +19,12 @@ The rules every project shares. A project's own conventions are in its `docs/05-
   Rust, an editor's extension host), and then the project's roadmap says what Nuclear lacks. What the language
   cannot express while doing so is a finding for `nuclearlang/docs/01-product/roadmap.md`, never a reason to write
   the piece in the target language.
+- **A port uses Nuclear's equivalent** (a test, a feature or a project of another technology written again in
+  Nuclear): always the equivalent Nuclear has. When Nuclear has the form but it does not work, it is fixed; when
+  Nuclear does not have it, the user is asked how to add it to the language or the framework, if it breaks none of
+  their rules and philosophy. A test that only checks a form of the other language is not ported; one with a goal
+  beyond that form is ported by its goal. `n/a` is only what Nuclear cannot express by design, with the user's yes;
+  never for convenience.
 - **Rust**: `rustfmt.toml` at the root (`max_width = 120`); `cargo clippy --all-targets` without warnings.
 - The parser does not change per dialect. Framework words, shortcuts and imports are data of the dialects.
 - `CodeBuilder/` is teaching material only: never in references, context or code.
