@@ -21,6 +21,10 @@ package, its commands) is in that platform's roadmap.
 - **The plugin `mcp` in `fastapi`** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md)): `@import`, SSE, and the
   ported FastMCP tests (phase 2 rows).
 
+- **`throw Error("...")` does not raise in `fastapi`.** `Error` is the runtime's `AppError`, a value for `Err`, not
+  a Python exception: a `throw` fails with "exceptions must derive from BaseException". The user decided on
+  2026-12-17 that code returns an `Err` (a tool, a hook, a use case); wanted: N-code for a `throw` of `Error` in
+  `fastapi`, or `AppError` raised with its status.
 - **`fastapi` has no `[toolchain] analyze`.** `nuclear analyze` in a fastapi project answers "the fastapi dialect
   has no toolchain.analyze" (found in `nuclear-agents/nuclear_developer/`). The `AGENTS.md` that
   `nuclear agent init` writes tells every agent to run it after `nuclear check`.

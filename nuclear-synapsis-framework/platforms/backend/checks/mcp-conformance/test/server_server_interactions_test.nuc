@@ -1,0 +1,759 @@
+// FastMCP 2.14.7 tests/server/test_server_interactions.py, ported (spec 026, T2.3), on the servers of
+// components/server/mcp/interaction_servers.nuc. A component's name is its method's in the target's case (`tool_1` of
+// the original is `tool1`); a tool's failure is the call's error (`isError`), a resource's or a prompt's the read's.
+// A file, an image or an audio is made from its data (`McpImage(data = ...)`), not from a path on the disk.
+// Not ported, a form of Python only: test_uuid, test_path, test_path_type, test_path_type_error, test_uuid_type,
+// test_uuid_type_error, test_date_type, test_date_type_parse_string (Python's `UUID`, `Path` and `date`: Nuclear has no
+// such type), test_parameter_descriptions_with_field_defaults, test_default_field_validation (`Field()` as a default:
+// their goal is the `@param` and `@min` tests), test_literal_type_validation_error, test_literal_type_validation_success
+// (a `Literal`: Nuclear's closed set is the enum of test_enum_type_validation_*), test_output_schema_serialization_edge_cases
+// (a tuple), test_callable_object_with_context, test_decorated_tool_with_functools_wraps,
+// test_resource_template_context_with_callable_object, test_prompt_context_with_callable_object (a callable object or
+// a `functools.wraps` as a component), test_file_resource_text, test_file_resource_binary (FastMCP's `FileResource`),
+// test_resource_with_params_not_in_uri (refused as the server starts: no test of a suite can hold it),
+// test_resource_with_uri_params_without_args, test_resource_mismatched_params (N0315 in Nuclear, the compiler's test).
+// gap (postponed by the user): the content blocks (test_tool_mixed_content, test_output_schema_mixed_content_types,
+// test_get_prompt_with_resource), `**kwargs` (test_template_with_varkwargs), `enable`/`disable` (TestToolEnabled,
+// TestResourceEnabled, TestResourceTemplateEnabled, TestPromptEnabled: 24), `include_fastmcp_meta`, a setting the
+// kind does not have (6 of TestMeta).
+tests ServerServerInteractions
+  call(name: string, arguments: <string, any> = {}) any
+    ~mcpClient(inject<InteractionToolServer>()).callTool(name, arguments)
+
+  parameter(name: string, arguments: <string, any>) any
+    ~mcpClient(inject<ToolParametersServer>()).callTool(name, arguments)
+
+  named(items: any[], name: string) any
+    found = items.filter((i) => i.name == name)
+    if found.length == 0
+      return null
+    found[0]
+
+  toolNames(server: any) string[]
+    tools: any[] = ~mcpClient(server).listTools()
+    tools.map((t) => t.name)
+
+  resourceNames(server: any) string[]
+    resources: any[] = ~mcpClient(server).listResources()
+    resources.map((r) => r.name)
+
+  templateNames(server: any) string[]
+    templates: any[] = ~mcpClient(server).listResourceTemplates()
+    templates.map((t) => t.name)
+
+  promptNames(server: any) string[]
+    prompts: any[] = ~mcpClient(server).listPrompts()
+    prompts.map((p) => p.name)
+
+  readText(server: any, uri: string) string
+    contents: any[] = ~mcpClient(server).readResource(uri)
+    contents[0].text
+
+  // The error of reading `uri`; empty when it was read.
+  readError(server: any, uri: string) string
+    message = ""
+    try
+      ~mcpClient(server).readResource(uri)
+    catch error
+      message = "${error}"
+    message
+
+  promptText(server: any, name: string, arguments: <string, any> = {}) string
+    result = ~mcpClient(server).getPrompt(name, arguments)
+    result.messages[0].content.text
+
+  // The error of getting the prompt `name`; empty when it was got.
+  promptError(server: any, name: string, arguments: <string, any> = {}) string
+    message = ""
+    try
+      ~mcpClient(server).getPrompt(name, arguments)
+    catch error
+      message = "${error}"
+    message
+
+  // The text of a refused call; empty when it was not refused.
+  refusal(result: any) string
+    if result.isError == true
+      return "${result.content[0].text}"
+    ""
+
+  tagsOf(item: any) string[]
+    item.meta["_fastmcp"]["tags"]
+
+  // An output schema that wraps a value that is no object in `result`.
+  wrapsAs(schema: any, type: string) boolean
+    schema["type"] == "object" and schema["properties"]["result"]["type"] == type and schema["required"] == ["result"] and schema["x-fastmcp-wrap-result"] == true
+
+  outputSchemaOf(name: string) any
+    tools: any[] = ~mcpClient(inject<OutputSchemaInteractionServer>()).listTools()
+    named(tools, name).outputSchema
+
+  output(name: string) any
+    ~mcpClient(inject<OutputSchemaInteractionServer>()).callTool(name, {})
+
+  context(name: string, arguments: <string, any> = {}) any
+    ~mcpClient(inject<ContextInjectionServer>()).callTool(name, arguments)
+
+  // TestTools
+  @test("add_tool_exists")
+  addToolExists() void
+    expect("add" in ~toolNames(inject<InteractionToolServer>()))
+
+  @test("list_tools: the fixture's 11 tools but mixed_content_tool, a content block (gap)")
+  listTools() void
+    expect((~toolNames(inject<InteractionToolServer>())).length == 10)
+
+  @test("call_tool_mcp")
+  callToolMcp() void
+    result = ~call("add", { "x": 1, "y": 2 })
+    expect(result.content[0].text == "3")
+    expect(result.structuredContent == { "result": 3 })
+
+  @test("call_tool")
+  callTool() void
+    result = ~call("add", { "x": 1, "y": 2 })
+    expect(result.content[0].text == "3")
+    expect(result.structuredContent == { "result": 3 })
+    expect(result.data == 3)
+
+  @test("call_tool_error")
+  callToolError() void
+    expect(refusal(~call("error_tool")) != "")
+
+  @test("call_tool_error_as_client_raw")
+  // the tool answers an `Err`: FastMCP's ToolError, whose message the client reads as it is
+  callToolErrorAsClientRaw() void
+    message = refusal(~call("error_tool"))
+    expect("Test error" in message)
+
+  @test("tool_returns_list")
+  toolReturnsList() void
+    result = ~call("list_tool")
+    content: any[] = result.content
+    expect(content.length == 1)
+    expect(result.content[0].text == "[\"x\",2]")
+    expect(result.data == ["x", 2])
+
+  @test("file_text_tool")
+  fileTextTool() void
+    result = ~call("file_text_tool")
+    content: any[] = result.content
+    expect(content.length == 1)
+    expect(result.content[0].type == "resource")
+    resource = result.content[0].resource
+    expect(resource.mimeType == "text/plain")
+    expect(resource.text == "hello world")
+
+  // TestToolTags
+  @test("include_tags_all_tools")
+  includeTagsAllTools() void
+    names = ~toolNames(inject<IncludeABServer>())
+    expect(names.length == 2)
+    expect("tool1" in names)
+    expect("tool2" in names)
+
+  @test("include_tags_some_tools")
+  includeTagsSomeTools() void
+    expect(~toolNames(inject<IncludeAZServer>()) == ["tool1"])
+
+  @test("exclude_tags_all_tools")
+  excludeTagsAllTools() void
+    expect((~toolNames(inject<ExcludeABServer>())).length == 0)
+
+  @test("exclude_tags_some_tools")
+  excludeTagsSomeTools() void
+    expect(~toolNames(inject<ExcludeAZServer>()) == ["tool2"])
+
+  @test("exclude_precedence")
+  excludePrecedence() void
+    expect(~toolNames(inject<ExcludeAIncludeBServer>()) == ["tool2"])
+
+  @test("call_included_tool")
+  callIncludedTool() void
+    client = mcpClient(inject<IncludeAServer>())
+    expect((~client.callTool("tool1", {})).data == 1)
+    expect("Unknown tool" in refusal(~client.callTool("tool2", {})))
+
+  @test("call_excluded_tool")
+  callExcludedTool() void
+    client = mcpClient(inject<ExcludeAServer>())
+    expect("Unknown tool" in refusal(~client.callTool("tool1", {})))
+    expect((~client.callTool("tool2", {})).data == 2)
+
+  // TestToolReturnTypes
+  @test("string")
+  stringReturn() void
+    result = ~mcpClient(inject<ReturnTypesServer>()).callTool("string_tool", {})
+    expect(result.data == "Hello, world!")
+
+  @test("bytes")
+  bytesReturn() void
+    result = ~mcpClient(inject<ReturnTypesServer>()).callTool("bytes_tool", {})
+    expect(result.data == "Hello, world!")
+
+  @test("datetime")
+  datetimeReturn() void
+    result = ~mcpClient(inject<ReturnTypesServer>()).callTool("datetime_tool", {})
+    expect(result.data == DateTime(2025, 4, 25, 1, 2, 3))
+
+  @test("image")
+  imageReturn() void
+    result = ~call("image_tool", { "text": "fake png data" })
+    expect(result.structuredContent == null)
+    content = result.content[0]
+    expect(content.type == "image")
+    expect(content.mimeType == "image/png")
+    expect(Bytes.fromBase64(content.data).toText() == "fake png data")
+
+  @test("audio")
+  audioReturn() void
+    content = (~call("audio_tool", { "text": "fake wav data" })).content[0]
+    expect(content.type == "audio")
+    expect(content.mimeType == "audio/wav")
+    expect(Bytes.fromBase64(content.data).toText() == "fake wav data")
+
+  @test("file")
+  fileReturn() void
+    content = (~call("file_tool", { "text": "test file data" })).content[0]
+    expect(content.type == "resource")
+    expect(content.resource.mimeType == "application/octet-stream")
+    expect(Bytes.fromBase64(content.resource.blob).toText() == "test file data")
+
+  // The four items of a mixed list: a text, the medium, an object as JSON and a text.
+  expectMixed(result: any, type: string) void
+    content: any[] = result.content
+    expect(content.length == 4)
+    expect(result.content[0].text == "text message")
+    expect(result.content[1].type == type)
+    expect(Json.decode(result.content[2].text)["key"] == "value")
+    expect(result.content[3].text == "direct content")
+
+  @test("tool_mixed_list_with_image")
+  toolMixedListWithImage() void
+    result = ~call("mixed_list_fn", { "image_text": "test image data" })
+    expectMixed(result, "image")
+    expect(result.content[1].mimeType == "image/png")
+    expect(Bytes.fromBase64(result.content[1].data).toText() == "test image data")
+
+  @test("tool_mixed_list_with_audio")
+  toolMixedListWithAudio() void
+    result = ~call("mixed_audio_list_fn", { "audio_text": "test audio data" })
+    expectMixed(result, "audio")
+    expect(result.content[1].mimeType == "audio/wav")
+    expect(Bytes.fromBase64(result.content[1].data).toText() == "test audio data")
+
+  @test("tool_mixed_list_with_file")
+  toolMixedListWithFile() void
+    result = ~call("mixed_file_list_fn", { "file_text": "test file data" })
+    expectMixed(result, "resource")
+    expect(result.content[1].resource.mimeType == "application/octet-stream")
+    expect(Bytes.fromBase64(result.content[1].resource.blob).toText() == "test file data")
+
+  // TestToolParameters
+  @test("parameter_descriptions_with_field_annotations")
+  parameterDescriptionsWithFieldAnnotations() void
+    tools: any[] = ~mcpClient(inject<ToolParametersServer>()).listTools()
+    schema = named(tools, "greet").inputSchema
+    expect(schema["properties"]["name"]["description"] == "The name to greet")
+    expect(schema["properties"]["title"]["description"] == "Optional title")
+    expect(schema["properties"]["title"]["default"] == "")
+    expect(schema["required"] == ["name"])
+
+  @test("tool_with_bytes_input")
+  toolWithBytesInput() void
+    result = ~parameter("process_image", { "image": "fake png data" })
+    expect(result.structuredContent == null)
+    expect(result.content[0].type == "image")
+    expect(result.content[0].mimeType == "image/png")
+    expect(Bytes.fromBase64(result.content[0].data).toText() == "fake png data")
+
+  @test("tool_with_invalid_input")
+  toolWithInvalidInput() void
+    expect("valid integer" in refusal(~parameter("my_tool", { "x": "not an int" })))
+
+  @test("tool_int_coercion")
+  toolIntCoercion() void
+    expect((~parameter("add_one", { "x": "42" })).data == 43)
+
+  @test("tool_bool_coercion")
+  toolBoolCoercion() void
+    expect((~parameter("toggle", { "flag": "true" })).data == false)
+    expect((~parameter("toggle", { "flag": "false" })).data == true)
+
+  @test("annotated_field_validation")
+  annotatedFieldValidation() void
+    expect("greater than or equal to 1" in refusal(~parameter("analyze", { "x": 0 })))
+
+  @test("default_field_is_still_required_if_no_default_specified")
+  defaultFieldIsStillRequiredIfNoDefaultSpecified() void
+    expect("Missing required argument" in refusal(~parameter("analyze_required", {})))
+
+  @test("enum_type_validation_error")
+  enumTypeValidationError() void
+    expect("'red', 'green' or 'blue'" in refusal(~parameter("analyze_color", { "x": "some-color" })))
+
+  @test("enum_type_validation_success")
+  enumTypeValidationSuccess() void
+    expect((~parameter("analyze_color", { "x": "red" })).data == "red")
+
+  @test("union_type_validation")
+  unionTypeValidation() void
+    expect((~parameter("analyze_number", { "x": 1 })).data == "1")
+    expect((~parameter("analyze_number", { "x": 1.0 })).data == "1.0")
+    expect("valid" in refusal(~parameter("analyze_number", { "x": "not a number" })))
+
+  @test("datetime_type")
+  datetimeType() void
+    moment = DateTime(2025, 4, 25, 1, 2, 3)
+    expect((~parameter("send_datetime", { "x": moment })).data == moment.toIso())
+
+  @test("datetime_type_parse_string")
+  datetimeTypeParseString() void
+    expect((~parameter("send_datetime", { "x": "2021-01-01T00:00:00" })).data == DateTime(2021, 1, 1).toIso())
+
+  @test("datetime_type_error")
+  datetimeTypeError() void
+    expect("valid datetime" in refusal(~parameter("send_datetime", { "x": "not a datetime" })))
+
+  @test("timedelta_type: a Duration")
+  timedeltaType() void
+    expect((~parameter("send_duration", { "x": Duration(days = 1) })).data == 86400)
+
+  @test("timedelta_type_parse_int: a Duration from its seconds")
+  timedeltaTypeParseInt() void
+    expect((~parameter("send_duration", { "x": 1000 })).data == 1000)
+
+  @test("annotated_string_description")
+  annotatedStringDescription() void
+    tools: any[] = ~mcpClient(inject<ToolParametersServer>()).listTools()
+    expect(named(tools, "f").inputSchema["properties"]["x"]["description"] == "A number")
+
+  // TestToolOutputSchema
+  @test("simple_output_schema: a text, a number, a boolean, a list")
+  simpleOutputSchema() void
+    expect(wrapsAs(~outputSchemaOf("string_result"), "string"))
+    expect(wrapsAs(~outputSchemaOf("int_result"), "integer"))
+    expect(wrapsAs(~outputSchemaOf("double_result"), "number"))
+    expect(wrapsAs(~outputSchemaOf("boolean_result"), "boolean"))
+    expect(wrapsAs(~outputSchemaOf("list_result"), "array"))
+
+  @test("structured_output_schema: a map and a model")
+  structuredOutputSchema() void
+    map = ~outputSchemaOf("map_result")
+    expect(map["type"] == "object")
+    expect(not ("x-fastmcp-wrap-result" in map))
+    person = ~outputSchemaOf("person_result")
+    expect(person["properties"]["name"]["type"] == "string")
+    expect(person["properties"]["age"]["type"] == "integer")
+    expect(not ("x-fastmcp-wrap-result" in person))
+
+  @test("disabled_output_schema_no_structured_content")
+  disabledOutputSchemaNoStructuredContent() void
+    result = ~output("no_schema")
+    expect(result.content[0].text == "42")
+    expect(result.structuredContent == null)
+    expect(result.data == null)
+
+  @test("manual_structured_content")
+  manualStructuredContent() void
+    expect(~outputSchemaOf("manual") == null)
+    result = ~output("manual")
+    expect(result.content[0].text == "Hello, world!")
+    expect(result.structuredContent == { "message": "Hello, world!" })
+    expect(result.data == { "message": "Hello, world!" })
+
+  @test("output_schema_none_full_handshake")
+  outputSchemaNoneFullHandshake() void
+    expect(~outputSchemaOf("no_schema") == null)
+    result = ~output("no_schema")
+    expect(result.structuredContent == null)
+    expect(result.data == null)
+    expect(result.content[0].text == "42")
+
+  @test("output_schema_explicit_object_full_handshake")
+  outputSchemaExplicitObjectFullHandshake() void
+    expect(~outputSchemaOf("explicit_tool") == { "type": "object", "properties": { "greeting": { "type": "string" }, "count": { "type": "integer" } }, "required": ["greeting"] })
+    result = ~output("explicit_tool")
+    expect(result.structuredContent == { "greeting": "Hello", "count": 42 })
+    expect(result.data.greeting == "Hello")
+    expect(result.data.count == 42)
+
+  @test("output_schema_wrapped_primitive_full_handshake")
+  outputSchemaWrappedPrimitiveFullHandshake() void
+    expect(wrapsAs(~outputSchemaOf("primitive_tool"), "string"))
+    result = ~output("primitive_tool")
+    expect(result.structuredContent == { "result": "Hello, primitives!" })
+    expect(result.data == "Hello, primitives!")
+
+  @test("output_schema_complex_type_full_handshake")
+  outputSchemaComplexTypeFullHandshake() void
+    schema = ~outputSchemaOf("complex_tool")
+    expect(wrapsAs(schema, "array"))
+    expect(schema["properties"]["result"]["items"]["additionalProperties"]["type"] == "integer")
+    result = ~output("complex_tool")
+    expect(result.structuredContent == { "result": [{ "a": 1, "b": 2 }, { "c": 3, "d": 4 }] })
+    expect(result.data != null)
+
+  @test("output_schema_dataclass_full_handshake: a model")
+  outputSchemaDataclassFullHandshake() void
+    expect(not ("x-fastmcp-wrap-result" in ~outputSchemaOf("person_result")))
+    result = ~output("person_result")
+    expect(result.structuredContent == { "name": "John", "age": 30 })
+    expect(result.data.name == "John")
+    expect(result.data.age == 30)
+
+  // TestToolContextInjection
+  @test("context_detection")
+  contextDetection() void
+    tools: any[] = ~mcpClient(inject<ContextInjectionServer>()).listTools()
+    tool = named(tools, "tool_with_context")
+    expect(tool != null)
+    expect(not ("ctx" in tool.inputSchema["properties"]))
+
+  @test("context_injection")
+  contextInjection() void
+    expect((~context("tool_with_context", { "x": 42 })).data == "1")
+
+  @test("async_context")
+  asyncContext() void
+    expect((~context("async_tool", { "x": 42 })).data == "Async request 1: 42")
+
+  @test("optional_context")
+  optionalContext() void
+    expect((~context("no_context", { "x": 21 })).data == 42)
+
+  @test("context_resource_access")
+  contextResourceAccess() void
+    expect((~context("tool_with_resource")).data == "Read resource: resource data with mime type text/plain")
+
+  @test("tool_decorator_with_tags")
+  toolDecoratorWithTags() void
+    expect("sample_tool" in ~toolNames(inject<ContextInjectionServer>()))
+
+  // TestResource
+  @test("text_resource")
+  textResource() void
+    expect(~readText(inject<InteractionResourceServer>(), "resource://test") == "Hello, world!")
+
+  @test("binary_resource")
+  binaryResource() void
+    contents: any[] = ~mcpClient(inject<InteractionResourceServer>()).readResource("resource://binary")
+    expect(Bytes.fromBase64(contents[0].blob).toText() == "Binary data")
+
+  @test("resource_with_annotations")
+  resourceWithAnnotations() void
+    resources: any[] = ~mcpClient(inject<InteractionResourceServer>()).listResources()
+    resource = named(resources, "test_annotated")
+    expect(resource.uri == "http://example.com/data")
+    expect(resource.annotations["httpMethod"] == "GET")
+    expect(resource.annotations["Cache-Control"] == "max-age=3600")
+
+  // TestResourceTags
+  @test("include_tags_all_resources")
+  includeTagsAllResources() void
+    names = ~resourceNames(inject<IncludeABServer>())
+    expect(names.length == 2)
+    expect("resource1" in names)
+    expect("resource2" in names)
+
+  @test("include_tags_some_resources")
+  includeTagsSomeResources() void
+    expect(~resourceNames(inject<IncludeAZServer>()) == ["resource1"])
+
+  @test("exclude_tags_all_resources")
+  excludeTagsAllResources() void
+    expect((~resourceNames(inject<ExcludeABServer>())).length == 0)
+
+  @test("exclude_tags_some_resources")
+  excludeTagsSomeResources() void
+    expect(~resourceNames(inject<ExcludeAServer>()) == ["resource2"])
+
+  @test("exclude_precedence (resources)")
+  excludePrecedenceResources() void
+    expect(~resourceNames(inject<ExcludeAIncludeBServer>()) == ["resource2"])
+
+  @test("read_included_resource")
+  readIncludedResource() void
+    expect(~readText(inject<IncludeAServer>(), "resource://1") == "1")
+    expect("Unknown resource" in ~readError(inject<IncludeAServer>(), "resource://2"))
+
+  @test("read_excluded_resource")
+  readExcludedResource() void
+    expect("Unknown resource" in ~readError(inject<ExcludeAServer>(), "resource://1"))
+
+  // TestResourceContext
+  @test("resource_with_context_annotation_gets_context")
+  resourceWithContextAnnotationGetsContext() void
+    expect(~readText(inject<ContextInjectionServer>(), "resource://test") == "1")
+
+  // TestResourceTemplates
+  @test("resource_with_untyped_params")
+  resourceWithUntypedParams() void
+    expect(~readText(inject<InteractionTemplateServer>(), "untyped://x") == "Data")
+
+  @test("resource_matching_params")
+  resourceMatchingParams() void
+    expect(~readText(inject<InteractionTemplateServer>(), "resource://test/data") == "Data for test")
+
+  @test("resource_multiple_params")
+  resourceMultipleParams() void
+    expect(~readText(inject<InteractionTemplateServer>(), "resource://cursor/fastmcp/data") == "Data for cursor/fastmcp")
+
+  @test("resource_multiple_mismatched_params: its static resource (the mismatch is N0315)")
+  resourceMultipleMismatchedParams() void
+    expect(~readText(inject<InteractionTemplateServer>(), "resource://static") == "Static data")
+
+  @test("template_with_default_params")
+  templateWithDefaultParams() void
+    templates: any[] = ~mcpClient(inject<InteractionTemplateServer>()).listResourceTemplates()
+    expect(named(templates, "add").uriTemplate == "math://add/{x}")
+    expect(~readText(inject<InteractionTemplateServer>(), "math://add/5") == "15")
+    expect(~readText(inject<InteractionTemplateServer>(), "math://add/7") == "17")
+
+  @test("template_to_resource_conversion")
+  templateToResourceConversion() void
+    templates: any[] = ~mcpClient(inject<InteractionTemplateServer>()).listResourceTemplates()
+    expect(named(templates, "get_data").uriTemplate == "resource://{name}/data")
+    expect(~readText(inject<InteractionTemplateServer>(), "resource://test/data") == "Data for test")
+
+  @test("template_decorator_with_tags (templates)")
+  templateDecoratorWithTagsTemplates() void
+    templates: any[] = ~mcpClient(inject<InteractionTemplateServer>()).listResourceTemplates()
+    tags = tagsOf(named(templates, "template_resource"))
+    expect(tags.length == 2)
+    expect("template" in tags)
+    expect("test-tag" in tags)
+
+  @test("template_decorator_wildcard_param")
+  templateDecoratorWildcardParam() void
+    expect(~readText(inject<InteractionTemplateServer>(), "wild://test/data") == "Template resource: test/data")
+
+  @test("template_with_query_params")
+  templateWithQueryParams() void
+    server = inject<InteractionTemplateServer>()
+    expect(~readText(server, "data://123") == "id=123, format=json, limit=10")
+    expect(~readText(server, "data://123?format=xml") == "id=123, format=xml, limit=10")
+    expect(~readText(server, "data://123?format=csv&limit=50") == "id=123, format=csv, limit=50")
+
+  @test("templates_match_in_order_of_definition")
+  templatesMatchInOrderOfDefinition() void
+    expect(~readText(inject<WildcardFirstServer>(), "resource://a/b/c") == "Template resource 1: a/b/c")
+    expect(~readText(inject<WildcardFirstServer>(), "resource://a/b") == "Template resource 1: a/b")
+
+  @test("templates_shadow_each_other_reorder")
+  templatesShadowEachOtherReorder() void
+    expect(~readText(inject<WildcardLastServer>(), "resource://a/b/c") == "Template resource 2: a/b/c")
+    expect(~readText(inject<WildcardLastServer>(), "resource://a/b") == "Template resource 1: a/b")
+
+  @test("resource_template_with_annotations")
+  resourceTemplateWithAnnotations() void
+    templates: any[] = ~mcpClient(inject<InteractionTemplateServer>()).listResourceTemplates()
+    template = named(templates, "get_user")
+    expect(template.uriTemplate == "api://users/{user_id}")
+    expect(template.annotations["httpMethod"] == "GET")
+    expect(template.annotations["Cache-Control"] == "no-cache")
+
+  // TestResourceTemplatesTags
+  @test("include_tags_all_resources (templates)")
+  includeTagsAllTemplates() void
+    names = ~templateNames(inject<IncludeABServer>())
+    expect(names.length == 2)
+    expect("template_resource1" in names)
+    expect("template_resource2" in names)
+
+  @test("include_tags_some_resources (templates)")
+  includeTagsSomeTemplates() void
+    expect(~templateNames(inject<IncludeAServer>()) == ["template_resource1"])
+
+  @test("exclude_tags_all_resources (templates)")
+  excludeTagsAllTemplates() void
+    expect((~templateNames(inject<ExcludeABServer>())).length == 0)
+
+  @test("exclude_tags_some_resources (templates)")
+  excludeTagsSomeTemplates() void
+    expect(~templateNames(inject<ExcludeAServer>()) == ["template_resource2"])
+
+  @test("exclude_takes_precedence_over_include (templates)")
+  excludeTakesPrecedenceOverIncludeTemplates() void
+    expect(~templateNames(inject<ExcludeAIncludeBServer>()) == ["template_resource2"])
+
+  @test("read_resource_template_includes_tags")
+  readResourceTemplateIncludesTags() void
+    expect(~readText(inject<IncludeAServer>(), "resource://1/x") == "Template resource 1: x")
+    expect("Unknown resource" in ~readError(inject<IncludeAServer>(), "resource://2/x"))
+
+  @test("read_resource_template_excludes_tags")
+  readResourceTemplateExcludesTags() void
+    expect("Unknown resource" in ~readError(inject<ExcludeAServer>(), "resource://1/x"))
+    expect(~readText(inject<ExcludeAServer>(), "resource://2/x") == "Template resource 2: x")
+
+  // TestResourceTemplateContext
+  @test("resource_template_context")
+  resourceTemplateContext() void
+    expect((~readText(inject<ContextInjectionServer>(), "resource://test2")).startsWith("Resource template: test2 1"))
+
+  // TestPrompts
+  @test("prompt_decorator")
+  promptDecorator() void
+    expect("hello" in ~promptNames(inject<InteractionPromptServer>()))
+    expect(~promptText(inject<InteractionPromptServer>(), "hello") == "Hello, world!")
+
+  @test("prompt_decorator_with_name")
+  promptDecoratorWithName() void
+    expect("custom_name" in ~promptNames(inject<InteractionPromptServer>()))
+    expect(~promptText(inject<InteractionPromptServer>(), "custom_name") == "Hello, world!")
+
+  @test("prompt_decorator_with_description")
+  promptDecoratorWithDescription() void
+    prompts: any[] = ~mcpClient(inject<InteractionPromptServer>()).listPrompts()
+    expect(named(prompts, "described").description == "A custom description")
+    expect(~promptText(inject<InteractionPromptServer>(), "described") == "Hello, world!")
+
+  @test("prompt_decorator_with_parens")
+  promptDecoratorWithParens() void
+    expect("hello" in ~promptNames(inject<InteractionPromptServer>()))
+
+  @test("list_prompts")
+  listPrompts() void
+    prompts: any[] = ~mcpClient(inject<InteractionPromptServer>()).listPrompts()
+    prompt = named(prompts, "fn")
+    expect(prompt.description == null)
+    arguments: any[] = prompt.arguments
+    expect(arguments.length == 2)
+    expect(arguments[0].name == "name")
+    expect(arguments[0].required == true)
+    expect(arguments[1].name == "optional")
+    expect(arguments[1].required == false)
+
+  @test("list_prompts_with_enhanced_descriptions")
+  listPromptsWithEnhancedDescriptions() void
+    prompts: any[] = ~mcpClient(inject<InteractionPromptServer>()).listPrompts()
+    prompt = named(prompts, "analyze_data")
+    expect(prompt.description == "Analyze some data.")
+    arguments: any[] = prompt.arguments
+    expect(named(arguments, "name").description == null)
+    asJson = "Provide as a JSON string matching the following schema:"
+    numbers: string = named(arguments, "numbers").description
+    expect(asJson in numbers)
+    expect("{\"items\":{\"type\":\"integer\"},\"type\":\"array\"}" in numbers)
+    metadata: string = named(arguments, "metadata").description
+    expect(asJson in metadata)
+    expect("{\"additionalProperties\":{\"type\":\"string\"},\"type\":\"object\"}" in metadata)
+    threshold: string = named(arguments, "threshold").description
+    expect(asJson in threshold)
+    expect("{\"type\":\"number\"}" in threshold)
+
+  @test("get_prompt")
+  getPrompt() void
+    result = ~mcpClient(inject<InteractionPromptServer>()).getPrompt("prompt_fn", { "name": "World" })
+    messages: any[] = result.messages
+    expect(messages.length == 1)
+    expect(result.messages[0].role == "user")
+    expect(result.messages[0].content.text == "Hello, World!")
+
+  @test("get_unknown_prompt")
+  getUnknownPrompt() void
+    expect("Unknown prompt" in ~promptError(inject<InteractionPromptServer>(), "unknown"))
+
+  @test("get_prompt_missing_args")
+  getPromptMissingArgs() void
+    expect("Missing required arguments" in ~promptError(inject<InteractionPromptServer>(), "prompt_fn"))
+
+  @test("resource_decorator_with_tags")
+  resourceDecoratorWithTags() void
+    resources: any[] = ~mcpClient(inject<InteractionPromptServer>()).listResources()
+    tags = tagsOf(named(resources, "get_data"))
+    expect(tags.length == 2)
+    expect("example" in tags)
+    expect("test-tag" in tags)
+
+  @test("template_decorator_with_tags")
+  templateDecoratorWithTags() void
+    templates: any[] = ~mcpClient(inject<InteractionPromptServer>()).listResourceTemplates()
+    tags = tagsOf(named(templates, "template_resource"))
+    expect(tags.length == 2)
+    expect("template" in tags)
+    expect("test-tag" in tags)
+
+  @test("prompt_decorator_with_tags")
+  promptDecoratorWithTags() void
+    prompts: any[] = ~mcpClient(inject<InteractionPromptServer>()).listPrompts()
+    tags = tagsOf(named(prompts, "sample_prompt"))
+    expect(tags.length == 2)
+    expect("example" in tags)
+    expect("test-tag" in tags)
+
+  // TestPromptContext
+  @test("prompt_context")
+  promptContext() void
+    result = ~mcpClient(inject<ContextInjectionServer>()).getPrompt("prompt_fn", { "name": "World" })
+    messages: any[] = result.messages
+    expect(messages.length == 1)
+    expect(result.messages[0].role == "user")
+
+  // TestPromptTags
+  @test("include_tags_all_prompts")
+  includeTagsAllPrompts() void
+    names = ~promptNames(inject<IncludeABServer>())
+    expect(names.length == 2)
+    expect("prompt1" in names)
+    expect("prompt2" in names)
+
+  @test("include_tags_some_prompts")
+  includeTagsSomePrompts() void
+    expect(~promptNames(inject<IncludeAServer>()) == ["prompt1"])
+
+  @test("exclude_tags_all_prompts")
+  excludeTagsAllPrompts() void
+    expect((~promptNames(inject<ExcludeABServer>())).length == 0)
+
+  @test("exclude_tags_some_prompts")
+  excludeTagsSomePrompts() void
+    expect(~promptNames(inject<ExcludeAServer>()) == ["prompt2"])
+
+  @test("exclude_takes_precedence_over_include (prompts)")
+  excludeTakesPrecedenceOverIncludePrompts() void
+    expect(~promptNames(inject<ExcludeAIncludeBServer>()) == ["prompt2"])
+
+  @test("read_prompt_includes_tags")
+  readPromptIncludesTags() void
+    expect(~promptText(inject<IncludeAServer>(), "prompt1") == "1")
+    expect("Unknown prompt" in ~promptError(inject<IncludeAServer>(), "prompt2"))
+
+  @test("read_prompt_excludes_tags")
+  readPromptExcludesTags() void
+    expect("Unknown prompt" in ~promptError(inject<ExcludeAServer>(), "prompt1"))
+    expect(~promptText(inject<ExcludeAServer>(), "prompt2") == "2")
+
+  // TestMeta
+  @test("tool_tags_in_meta_with_default_setting")
+  toolTagsInMetaWithDefaultSetting() void
+    tools: any[] = ~mcpClient(inject<MetaTagsServer>()).listTools()
+    tags = tagsOf(named(tools, "sample_tool"))
+    expect(tags.length == 2)
+    expect("tool-example" in tags)
+    expect("test-tool-tag" in tags)
+
+  @test("resource_tags_in_meta_with_default_setting")
+  resourceTagsInMetaWithDefaultSetting() void
+    resources: any[] = ~mcpClient(inject<MetaTagsServer>()).listResources()
+    tags = tagsOf(resources.filter((r) => r.uri == "test://resource")[0])
+    expect(tags.length == 2)
+    expect("resource-example" in tags)
+    expect("test-resource-tag" in tags)
+
+  @test("resource_template_tags_in_meta_with_default_setting")
+  resourceTemplateTagsInMetaWithDefaultSetting() void
+    templates: any[] = ~mcpClient(inject<MetaTagsServer>()).listResourceTemplates()
+    tags = tagsOf(templates.filter((t) => t.uriTemplate == "test://template/{id}")[0])
+    expect(tags.length == 2)
+    expect("template-example" in tags)
+    expect("test-template-tag" in tags)
+
+  @test("prompt_tags_in_meta_with_default_setting")
+  promptTagsInMetaWithDefaultSetting() void
+    prompts: any[] = ~mcpClient(inject<MetaTagsServer>()).listPrompts()
+    tags = tagsOf(named(prompts, "sample_prompt"))
+    expect(tags.length == 2)
+    expect("example" in tags)
+    expect("test-tag" in tags)

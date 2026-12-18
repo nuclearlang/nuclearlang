@@ -186,3 +186,17 @@ async def test_a_parameters_rules_are_its_schemas_and_checked() -> None:
     assert (await client.call_tool("bounded", {"count": 2})).data == 2
     refused = await client.call_tool("bounded", {"count": 0})
     assert refused.is_error  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_a_hook_reads_and_writes_mcp_with_nuclear_names() -> None:
+    from mcp.types import ToolAnnotations
+
+    from synapsis.mcp import _unview, hook_view
+
+    annotations = ToolAnnotations(readOnlyHint=False)
+    view = hook_view(annotations)
+    view.read_only_hint = True
+    assert annotations.readOnlyHint is True
+    arguments = {"a": 1}
+    assert hook_view(arguments) is arguments  # a map is changed in place
+    assert _unview([view]) == [annotations]

@@ -1,0 +1,243 @@
+// FastMCP 2.14.7 tests/server/middleware/test_middleware.py, ported (spec 026, T2.3), on
+// components/middleware/mcp/recording_servers.nuc. RecordingMiddleware's record is the `calls` its hooks add to
+// ("<server> <hook> <method>"); a test reads those its call added. `mcp_server` has `nested_mcp_server` mounted for
+// every test: the tests of TestMiddlewareHooks read only the parent's.
+// Not ported, a form of Python only: none. gap (postponed by the user): TestProxyServer (2: a proxy).
+tests MiddlewareMiddleware
+  // How many calls the hooks have recorded so far.
+  recordedCount() int
+    recorded: string[] = inject<RecordingServer>().calls
+    recorded.length
+
+  // The calls recorded since `start`.
+  since(start: int) string[]
+    recorded: string[] = inject<RecordingServer>().calls
+    recorded.skip(start)
+
+  // How many of `calls` are of `server`, with `hook` and `method` when given.
+  times(calls: string[], server: string, hook: string = "", method: string = "") int
+    calls.filter((c) => c.startsWith("${server} ") and (hook == "" or " ${hook} " in c) and (method == "" or c.endsWith(" ${method}"))).length
+
+  // What a hook records for one request: at least three calls of its method, a message, a request and its own hook.
+  expectRecorded(calls: string[], server: string, method: string, hook: string) void
+    expect(times(calls, server) >= 3)
+    expect(times(calls, server, method = method) >= 3)
+    expect(times(calls, server, "on_message") >= 1)
+    expect(times(calls, server, "on_request") >= 1)
+    expect(times(calls, server, hook) >= 1)
+
+  recording() any
+    mcpClient(inject<RecordingServer>())
+
+  // TestMiddlewareHooks
+  @test("call_tool")
+  callTool() void
+    start = recordedCount()
+    ~recording().callTool("add", { "a": 1, "b": 2 })
+    calls = since(start)
+    expect(times(calls, "parent") >= 9)
+    expectRecorded(calls, "parent", "tools/call", "on_call_tool")
+
+  @test("read_resource")
+  readResource() void
+    start = recordedCount()
+    ~recording().readResource("resource://test")
+    expectRecorded(since(start), "parent", "resources/read", "on_read_resource")
+
+  @test("read_resource_template")
+  readResourceTemplate() void
+    start = recordedCount()
+    ~recording().readResource("resource://test-template/1")
+    expectRecorded(since(start), "parent", "resources/read", "on_read_resource")
+
+  @test("get_prompt")
+  getPrompt() void
+    start = recordedCount()
+    ~recording().getPrompt("test_prompt", { "x": "test" })
+    expectRecorded(since(start), "parent", "prompts/get", "on_get_prompt")
+
+  @test("list_tools")
+  listTools() void
+    start = recordedCount()
+    ~recording().listTools()
+    calls = since(start)
+    expectRecorded(calls, "parent", "tools/list", "on_list_tools")
+    expect(times(calls, "parent", "on_list_tools", "list") >= 1)
+
+  @test("list_resources")
+  listResources() void
+    start = recordedCount()
+    ~recording().listResources()
+    calls = since(start)
+    expectRecorded(calls, "parent", "resources/list", "on_list_resources")
+    expect(times(calls, "parent", "on_list_resources", "list") >= 1)
+
+  @test("list_resource_templates")
+  listResourceTemplates() void
+    start = recordedCount()
+    ~recording().listResourceTemplates()
+    calls = since(start)
+    expectRecorded(calls, "parent", "resources/templates/list", "on_list_resource_templates")
+    expect(times(calls, "parent", "on_list_resource_templates", "list") >= 1)
+
+  @test("list_prompts")
+  listPrompts() void
+    start = recordedCount()
+    ~recording().listPrompts()
+    calls = since(start)
+    expectRecorded(calls, "parent", "prompts/list", "on_list_prompts")
+    expect(times(calls, "parent", "on_list_prompts", "list") >= 1)
+
+  @test("initialize")
+  initialize() void
+    start = recordedCount()
+    ~recording().initialize()
+    calls = since(start)
+    expect(times(calls, "parent", "on_message") >= 1)
+    expect(times(calls, "parent", "on_request") >= 1)
+    expect(times(calls, "parent", "on_initialize") >= 1)
+
+  @test("list_tools_filtering_middleware")
+  listToolsFilteringMiddleware() void
+    tools: any[] = ~mcpClient(inject<FilteringServer>()).listTools()
+    expect(tools.length == 1)
+    expect(tools[0].name == "public_tool")
+
+  @test("list_resources_filtering_middleware")
+  listResourcesFilteringMiddleware() void
+    resources: any[] = ~mcpClient(inject<FilteringServer>()).listResources()
+    expect(resources.length == 1)
+    expect(resources[0].uri == "resource://public")
+
+  @test("list_resource_templates_filtering_middleware")
+  listResourceTemplatesFilteringMiddleware() void
+    templates: any[] = ~mcpClient(inject<FilteringServer>()).listResourceTemplates()
+    expect(templates.length == 1)
+    expect(templates[0].uriTemplate == "resource://public/{x}")
+
+  @test("list_prompts_filtering_middleware")
+  listPromptsFilteringMiddleware() void
+    prompts: any[] = ~mcpClient(inject<FilteringServer>()).listPrompts()
+    expect(prompts.length == 1)
+    expect(prompts[0].name == "public_prompt")
+
+  @test("call_tool_middleware")
+  callToolMiddleware() void
+    result = ~mcpClient(inject<ChangingServer>()).callTool("add", { "a": 1, "b": 2 })
+    expect(result.structuredContent["result"] == 108)
+
+  // TestNestedMiddlewareHooks
+  @test("call_tool_on_parent_server")
+  callToolOnParentServer() void
+    start = recordedCount()
+    ~recording().callTool("add", { "a": 1, "b": 2 })
+    calls = since(start)
+    expectRecorded(calls, "parent", "tools/call", "on_call_tool")
+    expect(times(calls, "nested", method = "tools/call") == 0)
+
+  @test("call_tool_on_nested_server")
+  callToolOnNestedServer() void
+    start = recordedCount()
+    ~recording().callTool("nested_add", { "a": 1, "b": 2 })
+    calls = since(start)
+    expectRecorded(calls, "parent", "tools/call", "on_call_tool")
+    expectRecorded(calls, "nested", "tools/call", "on_call_tool")
+
+  @test("read_resource_on_parent_server")
+  readResourceOnParentServer() void
+    start = recordedCount()
+    ~recording().readResource("resource://test")
+    calls = since(start)
+    expectRecorded(calls, "parent", "resources/read", "on_read_resource")
+    expect(times(calls, "nested") == 0)
+
+  @test("read_resource_on_nested_server")
+  readResourceOnNestedServer() void
+    start = recordedCount()
+    ~recording().readResource("resource://nested/test")
+    calls = since(start)
+    expectRecorded(calls, "parent", "resources/read", "on_read_resource")
+    expectRecorded(calls, "nested", "resources/read", "on_read_resource")
+
+  @test("read_resource_template_on_parent_server")
+  readResourceTemplateOnParentServer() void
+    start = recordedCount()
+    ~recording().readResource("resource://test-template/1")
+    calls = since(start)
+    expectRecorded(calls, "parent", "resources/read", "on_read_resource")
+    expect(times(calls, "nested") == 0)
+
+  @test("read_resource_template_on_nested_server")
+  readResourceTemplateOnNestedServer() void
+    start = recordedCount()
+    ~recording().readResource("resource://nested/test-template/1")
+    calls = since(start)
+    expectRecorded(calls, "parent", "resources/read", "on_read_resource")
+    expectRecorded(calls, "nested", "resources/read", "on_read_resource")
+
+  @test("get_prompt_on_parent_server")
+  getPromptOnParentServer() void
+    start = recordedCount()
+    ~recording().getPrompt("test_prompt", { "x": "test" })
+    calls = since(start)
+    expectRecorded(calls, "parent", "prompts/get", "on_get_prompt")
+    expect(times(calls, "nested") == 0)
+
+  @test("get_prompt_on_nested_server")
+  getPromptOnNestedServer() void
+    start = recordedCount()
+    ~recording().getPrompt("nested_test_prompt", { "x": "test" })
+    calls = since(start)
+    expectRecorded(calls, "parent", "prompts/get", "on_get_prompt")
+    expectRecorded(calls, "nested", "prompts/get", "on_get_prompt")
+
+  @test("list_tools_on_nested_server")
+  listToolsOnNestedServer() void
+    start = recordedCount()
+    ~recording().listTools()
+    calls = since(start)
+    expectRecorded(calls, "parent", "tools/list", "on_list_tools")
+    expectRecorded(calls, "nested", "tools/list", "on_list_tools")
+
+  @test("list_resources_on_nested_server")
+  listResourcesOnNestedServer() void
+    start = recordedCount()
+    ~recording().listResources()
+    calls = since(start)
+    expectRecorded(calls, "parent", "resources/list", "on_list_resources")
+    expectRecorded(calls, "nested", "resources/list", "on_list_resources")
+
+  @test("list_resource_templates_on_nested_server")
+  listResourceTemplatesOnNestedServer() void
+    start = recordedCount()
+    ~recording().listResourceTemplates()
+    calls = since(start)
+    expectRecorded(calls, "parent", "resources/templates/list", "on_list_resource_templates")
+    expectRecorded(calls, "nested", "resources/templates/list", "on_list_resource_templates")
+
+  // TestToolCallDenial
+  @test("deny_tool_call_with_tool_error")
+  denyToolCallWithToolError() void
+    client = mcpClient(inject<DenyingServer>())
+    expect((~client.callTool("allowed_tool", { "x": 5 })).structuredContent["result"] == 10)
+    refused = ~client.callTool("restricted_tool", { "x": 5 })
+    expect(refused.isError)
+    text: string = refused.content[0].text
+    expect("Access denied: tool is disabled" in text)
+
+  @test("middleware_can_selectively_deny_tools")
+  middlewareCanSelectivelyDenyTools() void
+    server = inject<DenyingServer>()
+    client = mcpClient(server)
+    expect((~client.callTool("public_tool", { "x": 10 })).structuredContent["result"] == 11)
+    deleted = ~client.callTool("admin_delete", { "item_id": "test123" })
+    expect(deleted.isError)
+    deletedText: string = deleted.content[0].text
+    expect("requires admin privileges" in deletedText)
+    configured = ~client.callTool("admin_config", { "setting": "debug", "value": "true" })
+    expect(configured.isError)
+    configuredText: string = configured.content[0].text
+    expect("requires admin privileges" in configuredText)
+    denied: string[] = server.denied
+    expect("admin_delete" in denied)
+    expect("admin_config" in denied)

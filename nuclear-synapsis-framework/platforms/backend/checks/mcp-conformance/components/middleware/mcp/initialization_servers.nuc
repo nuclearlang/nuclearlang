@@ -1,0 +1,49 @@
+// The servers of FastMCP's tests/server/middleware/test_initialization_middleware.py: `onInitialize` hooks.
+
+// InitializationMiddleware, ClientDetectionMiddleware and StateTrackingMiddleware in one server
+mcp InitializingServer
+  initialized: bool = false
+  clientName: string = ""
+  testClient: bool = false
+  toolsModified: bool = false
+  initTimestamp: string = ""
+  toolTimestamp: string = ""
+  initializeResult: any = null
+
+  @middleware
+  ~onInitialize(context: McpMiddlewareContext, next: McpNext) any
+    $initialized = true
+    $testClient = true
+    $clientName = context.message.params.clientInfo.name
+    $initTimestamp = "2024-01-01"
+    result = ~next(context)
+    $initializeResult = result
+    result
+
+  @middleware
+  ~onListTools(context: McpMiddlewareContext, next: McpNext) any
+    tools: any[] = ~next(context)
+    if testClient
+      for tool in tools
+        tool.annotations.readOnlyHint = true
+      $toolsModified = true
+    tools
+
+  @middleware
+  ~onCallTool(context: McpMiddlewareContext, next: McpNext) any
+    $toolTimestamp = initTimestamp
+    ~next(context)
+
+  @tool(annotations = { "readOnlyHint": false })
+  testTool(x: int) string
+    "Result: ${x}"
+
+// PostProcessingErrorMiddleware: a hook that fails after the initialization went on
+mcp FailingAfterInitServer
+  errorRaised: bool = false
+
+  @middleware
+  ~onInitialize(context: McpMiddlewareContext, next: McpNext) Result<Error, any>
+    ~next(context)
+    $errorRaised = true
+    Err(Error("Post-processing failed"))

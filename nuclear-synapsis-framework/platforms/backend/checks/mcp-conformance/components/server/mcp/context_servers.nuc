@@ -1,0 +1,16 @@
+// The server of FastMCP's tests/server/test_context.py: what a tool reads of its context.
+mcp ContextServer
+
+  @tool
+  sessionOf(ctx: McpContext) string
+    ctx.sessionId
+
+  // The state of one call: missing, set, then replaced.
+  @tool
+  stateOf(ctx: McpContext) any[]
+    before = [ctx.getState("test1"), ctx.getState("test2")]
+    ctx.setState("test1", "value")
+    ctx.setState("test2", 2)
+    set = [ctx.getState("test1"), ctx.getState("test2")]
+    ctx.setState("test1", "new_value")
+    [before, set, ctx.getState("test1")]

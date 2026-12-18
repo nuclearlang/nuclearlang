@@ -1,0 +1,218 @@
+// The servers of FastMCP's tests/server/middleware/test_middleware.py. RecordingMiddleware is a set of `@middleware`
+// hooks that record "<server> <hook> <method>" after the call goes on; the servers that extend it record with their
+// label, in the list they share.
+mcp RecordingHooks
+  calls: string[] = []
+
+  label() string
+    "hooks"
+
+  record(hook: string, context: McpMiddlewareContext) void
+    $calls.add("${label()} ${hook} ${context.method}")
+
+  // A list hook records that it answered a list.
+  recordList(hook: string, context: McpMiddlewareContext, result: any) void
+    record(hook, context)
+    if result is any[]
+      $calls.add("${label()} ${hook} list")
+
+  @middleware
+  ~onMessage(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    record("on_message", context)
+    result
+
+  @middleware
+  ~onRequest(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    record("on_request", context)
+    result
+
+  @middleware
+  ~onNotification(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    record("on_notification", context)
+    result
+
+  @middleware
+  ~onInitialize(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    record("on_initialize", context)
+    result
+
+  @middleware
+  ~onCallTool(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    record("on_call_tool", context)
+    result
+
+  @middleware
+  ~onReadResource(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    record("on_read_resource", context)
+    result
+
+  @middleware
+  ~onGetPrompt(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    record("on_get_prompt", context)
+    result
+
+  @middleware
+  ~onListTools(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    recordList("on_list_tools", context, result)
+    result
+
+  @middleware
+  ~onListResources(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    recordList("on_list_resources", context, result)
+    result
+
+  @middleware
+  ~onListResourceTemplates(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    recordList("on_list_resource_templates", context, result)
+    result
+
+  @middleware
+  ~onListPrompts(context: McpMiddlewareContext, next: McpNext) any
+    result = ~next(context)
+    recordList("on_list_prompts", context, result)
+    result
+
+// The fixture's components (`nested_mcp_server` when mounted)
+mcp RecordedComponents: RecordingHooks
+
+  label() string
+    "nested"
+
+  @tool(tags = ["add-tool"])
+  add(a: int, b: int) int
+    a + b
+
+  @resource("resource://test")
+  testResource() string
+    "test resource"
+
+  @resource("resource://test-template/{x}")
+  testResourceWithPath(x: int) string
+    "test resource with ${x}"
+
+  @prompt
+  testPrompt(x: string) string
+    "test prompt with ${x}"
+
+// `mcp_server`, with `nested_mcp_server` mounted under "nested"
+mcp RecordingServer(@mount("nested") nested: RecordedComponents): RecordedComponents
+
+  label() string
+    "parent"
+
+// The filtering middleware of test_list_*_filtering_middleware: a list hook that drops what is tagged "private"
+mcp FilteringServer
+
+  @middleware
+  ~onListTools(context: McpMiddlewareContext, next: McpNext) any
+    tools: any[] = ~next(context)
+    tools.filter((t) => not ("private" in t.tags))
+
+  @middleware
+  ~onListResources(context: McpMiddlewareContext, next: McpNext) any
+    resources: any[] = ~next(context)
+    resources.filter((r) => not ("private" in r.tags))
+
+  @middleware
+  ~onListResourceTemplates(context: McpMiddlewareContext, next: McpNext) any
+    templates: any[] = ~next(context)
+    templates.filter((t) => not ("private" in t.tags))
+
+  @middleware
+  ~onListPrompts(context: McpMiddlewareContext, next: McpNext) any
+    prompts: any[] = ~next(context)
+    prompts.filter((p) => not ("private" in p.tags))
+
+  @tool
+  publicTool(name: string) string
+    "Hello ${name}"
+
+  @tool(tags = ["private"])
+  privateTool(secret: string) string
+    "Secret: ${secret}"
+
+  @resource("resource://public")
+  publicResource() string
+    "public data"
+
+  @resource("resource://private", tags = ["private"])
+  privateResource() string
+    "private data"
+
+  @resource("resource://public/{x}")
+  publicTemplate(x: string) string
+    "public ${x}"
+
+  @resource("resource://private/{x}", tags = ["private"])
+  privateTemplate(x: string) string
+    "private ${x}"
+
+  @prompt
+  publicPrompt(name: string) string
+    "Hello ${name}"
+
+  @prompt(tags = ["private"])
+  privatePrompt(secret: string) string
+    "Secret: ${secret}"
+
+// test_call_tool_middleware: a hook that changes the arguments and the result
+mcp ChangingServer
+
+  @middleware
+  ~onCallTool(context: McpMiddlewareContext, next: McpNext) any
+    if context.message.name == "add"
+      arguments = context.message.arguments
+      arguments["a"] = arguments["a"] + 100
+    result = ~next(context)
+    if context.message.name == "add"
+      structured = result.structuredContent
+      structured["result"] = structured["result"] + 5
+    result
+
+  @tool
+  add(a: int, b: int) int
+    a + b
+
+// TestToolCallDenial: a hook that refuses some tools
+mcp DenyingServer
+  denied: string[] = []
+
+  @middleware
+  ~onCallTool(context: McpMiddlewareContext, next: McpNext) Result<Error, any>
+    name: string = context.message.name
+    if name.lower() == "restricted_tool"
+      return Err(Error("Access denied: tool is disabled"))
+    if name.startsWith("admin_")
+      $denied.add(name)
+      return Err(Error("Access denied: ${name} requires admin privileges"))
+    Ok(~next(context))
+
+  @tool
+  allowedTool(x: int) int
+    x * 2
+
+  @tool
+  restrictedTool(x: int) int
+    x * 3
+
+  @tool
+  publicTool(x: int) int
+    x + 1
+
+  @tool
+  adminDelete(itemId: string) string
+    "Deleted ${itemId}"
+
+  @tool
+  adminConfig(setting: string, value: string) string
+    "Set ${setting} to ${value}"

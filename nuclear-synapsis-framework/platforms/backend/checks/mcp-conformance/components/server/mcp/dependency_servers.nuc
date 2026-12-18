@@ -1,0 +1,67 @@
+// The server of FastMCP's tests/server/test_dependencies.py: its dependency is its constructor's, never a parameter of
+// a tool, a resource or a prompt (so never in a schema, never given by a client).
+mcp DependencyServer(deps: DependencyAppComponent)
+
+  @tool
+  fetchData(query: string) Result<Error, string>
+    deps.fetchData(query)
+
+  @tool
+  ~callApi(endpoint: string) Result<Error, string>
+    deps.callApi(endpoint)
+
+  @tool
+  getRequestId(ctx: McpContext) string
+    ctx.requestId
+
+  @tool
+  ~multiplyTool(x: int) Result<Error, int>
+    ~deps.multiply(x)
+
+  @tool
+  ~toolWithContextAndDependency(value: int, ctx: McpContext) Result<Error, string>
+    deps.styled("${value} {style} ${ctx.requestId}")
+
+  @resource("data://styled")
+  styledData() Result<Error, string>
+    deps.styled("Style: {style}")
+
+  @resource("data://request")
+  requestData(ctx: McpContext) Result<Error, string>
+    deps.styled("Style: {style}, request ${ctx.requestId}")
+
+  @prompt
+  greetingPrompt(name: string) Result<Error, string>
+    deps.greet(name)
+
+  @prompt
+  styledPrompt(query: string, ctx: McpContext) Result<Error, string>
+    deps.styled("Answer '${query}' in a {style} style")
+
+  @resource("version://{endpoint}")
+  versioned(endpoint: string) Result<Error, string>
+    deps.versioned(endpoint)
+
+  @resource("api://{endpoint}")
+  callEndpoint(endpoint: string, ctx: McpContext) Result<Error, string>
+    deps.versioned(endpoint)
+
+  @tool
+  ~validatedTool(age: int) string
+    "age=${age}"
+
+  @tool
+  ~checkPermission(action: string) Result<Error, string>
+    deps.checkPermission(action)
+
+  @resource("data://config")
+  ~getConfig() Result<Error, string>
+    deps.apiKey()
+
+  @tool
+  ~myTool() Result<Error, string>
+    deps.clientId()
+
+  @tool
+  ~toolWithValidation() Result<Error, string>
+    deps.checkInput()

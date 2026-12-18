@@ -1,0 +1,251 @@
+// FastMCP 2.14.7 tests/server/test_mount.py, ported (spec 026, T2.3), on components/server/mcp/mount_servers.nuc.
+// Not ported, a form of Python only: test_adding_tool_after_mounting, test_removing_tool_after_mounting,
+// test_adding_resource_after_mounting, test_adding_prompt_after_mounting (a component added to a server after it is
+// made: an `mcp` is declared whole).
+// gap (postponed by the user): the transformed tool of test_mount_simple_server (transformations; the rest of the
+// test is ported), test_mount_with_unreachable_proxy_servers, TestProxyServer (4) and TestAsProxyKwarg (9) (a proxy),
+// TestCustomRouteForwarding (6: a server's own HTTP routes), TestToolNameOverrides (3: `tool_names` of a mount).
+tests ServerMount
+  namesOf(items: any[]) string[]
+    items.map((i) => i.name)
+
+  toolNames(server: any) string[]
+    tools: any[] = ~mcpClient(server).listTools()
+    namesOf(tools)
+
+  resourceUris(server: any) string[]
+    resources: any[] = ~mcpClient(server).listResources()
+    resources.map((r) => r.uri)
+
+  templateUris(server: any) string[]
+    templates: any[] = ~mcpClient(server).listResourceTemplates()
+    templates.map((t) => t.uriTemplate)
+
+  promptNames(server: any) string[]
+    prompts: any[] = ~mcpClient(server).listPrompts()
+    namesOf(prompts)
+
+  data(server: any, name: string, arguments: <string, any> = {}) any
+    (~mcpClient(server).callTool(name, arguments)).data
+
+  readText(server: any, uri: string) string
+    contents: any[] = ~mcpClient(server).readResource(uri)
+    contents[0].text
+
+  promptText(server: any, name: string, arguments: <string, any> = {}) string
+    result = ~mcpClient(server).getPrompt(name, arguments)
+    result.messages[0].content.text
+
+  // How many times `value` is in `values`.
+  count(values: string[], value: string) int
+    values.filter((v) => v == value).length
+
+  // TestBasicMount
+  @test("mount_simple_server")
+  mountSimpleServer() void
+    main = inject<MountMainApp>()
+    expect("sub_tool" in ~toolNames(main))
+    expect(~data(main, "sub_tool") == "This is from the sub app")
+
+  @test("mount_with_custom_separator")
+  mountWithCustomSeparator() void
+    main = inject<MountMainApp>()
+    expect("sub_greet" in ~toolNames(main))
+    expect(~data(main, "sub_greet", { "name": "World" }) == "Hello, World!")
+
+  @test("mount_with_no_prefix: none and empty")
+  mountWithNoPrefix() void
+    expect("sub_tool" in ~toolNames(inject<NoPrefixMainApp>()))
+    expect("sub_tool" in ~toolNames(inject<EmptyPrefixMainApp>()))
+
+  @test("mount_with_no_prefix_provided")
+  mountWithNoPrefixProvided() void
+    main = inject<NoPrefixMainApp>()
+    expect("sub_tool" in ~toolNames(main))
+    expect(~data(main, "sub_tool") == "This is from the sub app")
+
+  @test("mount_tools_no_prefix")
+  mountToolsNoPrefix() void
+    expect(~data(inject<NoPrefixMainApp>(), "sub_tool") == "This is from the sub app")
+
+  @test("mount_resources_no_prefix")
+  mountResourcesNoPrefix() void
+    main = inject<NoPrefixMainApp>()
+    expect("data://config" in ~resourceUris(main))
+    expect(~readText(main, "data://config") == "Sub resource data")
+
+  @test("mount_resource_templates_no_prefix")
+  mountResourceTemplatesNoPrefix() void
+    main = inject<NoPrefixMainApp>()
+    expect("users://{user_id}/info" in ~templateUris(main))
+    expect(~readText(main, "users://123/info") == "Sub template for user 123")
+
+  @test("mount_prompts_no_prefix")
+  mountPromptsNoPrefix() void
+    main = inject<NoPrefixMainApp>()
+    expect("sub_prompt" in ~promptNames(main))
+    expect(~promptText(main, "sub_prompt") == "Sub prompt content")
+
+  // TestMultipleServerMount
+  @test("mount_multiple_servers")
+  mountMultipleServers() void
+    main = inject<MultipleMainApp>()
+    names = ~toolNames(main)
+    expect("weather_get_forecast" in names)
+    expect("news_get_headlines" in names)
+    expect(~data(main, "weather_get_forecast") == "Weather forecast")
+    expect(~data(main, "news_get_headlines") == "News headlines")
+
+  @test("mount_same_prefix")
+  mountSamePrefix() void
+    names = ~toolNames(inject<SamePrefixMainApp>())
+    expect("api_first_tool" in names)
+    expect("api_second_tool" in names)
+
+  // TestPrefixConflictResolution
+  @test("later_server_wins_tools_no_prefix")
+  laterServerWinsToolsNoPrefix() void
+    main = inject<ConflictNoPrefixApp>()
+    expect(count(~toolNames(main), "shared_tool") == 1)
+    expect(~data(main, "shared_tool") == "Second app tool")
+
+  @test("later_server_wins_tools_same_prefix")
+  laterServerWinsToolsSamePrefix() void
+    main = inject<ConflictSamePrefixApp>()
+    expect(count(~toolNames(main), "api_shared_tool") == 1)
+    expect(~data(main, "api_shared_tool") == "Second app tool")
+
+  @test("later_server_wins_resources_no_prefix")
+  laterServerWinsResourcesNoPrefix() void
+    main = inject<ConflictNoPrefixApp>()
+    expect(count(~resourceUris(main), "shared://data") == 1)
+    expect(~readText(main, "shared://data") == "Second app data")
+
+  @test("later_server_wins_resources_same_prefix")
+  laterServerWinsResourcesSamePrefix() void
+    main = inject<ConflictSamePrefixApp>()
+    expect(count(~resourceUris(main), "shared://api/data") == 1)
+    expect(~readText(main, "shared://api/data") == "Second app data")
+
+  @test("later_server_wins_resource_templates_no_prefix")
+  laterServerWinsResourceTemplatesNoPrefix() void
+    main = inject<ConflictNoPrefixApp>()
+    expect(count(~templateUris(main), "users://{user_id}/profile") == 1)
+    expect(~readText(main, "users://123/profile") == "Second app user 123")
+
+  @test("later_server_wins_resource_templates_same_prefix")
+  laterServerWinsResourceTemplatesSamePrefix() void
+    main = inject<ConflictSamePrefixApp>()
+    expect(count(~templateUris(main), "users://api/{user_id}/profile") == 1)
+    expect(~readText(main, "users://api/123/profile") == "Second app user 123")
+
+  @test("later_server_wins_prompts_no_prefix")
+  laterServerWinsPromptsNoPrefix() void
+    main = inject<ConflictNoPrefixApp>()
+    expect(count(~promptNames(main), "shared_prompt") == 1)
+    expect(~promptText(main, "shared_prompt") == "Second app prompt")
+
+  @test("later_server_wins_prompts_same_prefix")
+  laterServerWinsPromptsSamePrefix() void
+    main = inject<ConflictSamePrefixApp>()
+    expect(count(~promptNames(main), "api_shared_prompt") == 1)
+    expect(~promptText(main, "api_shared_prompt") == "Second app prompt")
+
+  // TestResourcesAndTemplates
+  @test("mount_with_resources")
+  mountWithResources() void
+    main = inject<ComponentsMainApp>()
+    expect("data://data/users" in ~resourceUris(main))
+    expect(Json.decode(~readText(main, "data://data/users")) == ["user1", "user2"])
+
+  @test("mount_with_resource_templates")
+  mountWithResourceTemplates() void
+    main = inject<ComponentsMainApp>()
+    expect("users://api/{user_id}/profile" in ~templateUris(main))
+    profile = Json.decode(~readText(main, "users://api/123/profile"))
+    expect(profile["id"] == "123")
+    expect(profile["name"] == "User 123")
+
+  // TestPrompts
+  @test("mount_with_prompts")
+  mountWithPrompts() void
+    main = inject<ComponentsMainApp>()
+    expect("assistant_greeting" in ~promptNames(main))
+    expect(~promptText(main, "assistant_greeting", { "name": "World" }) == "Hello, World!")
+
+  // TestResourceNamePrefixing
+  @test("resource_name_prefixing")
+  resourceNamePrefixing() void
+    resources: any[] = ~mcpClient(inject<NamedMainApp>()).listResources()
+    found = resources.filter((r) => r.uri == "resource://prefix/my_resource")
+    expect(found.length == 1)
+    expect(found[0].name == "prefix_my_resource")
+
+  @test("resource_template_name_prefixing")
+  resourceTemplateNamePrefixing() void
+    templates: any[] = ~mcpClient(inject<NamedMainApp>()).listResourceTemplates()
+    found = templates.filter((t) => t.uriTemplate == "resource://prefix/user/{user_id}")
+    expect(found.length == 1)
+    expect(found[0].name == "prefix_user_template")
+
+  // TestParentTagFiltering
+  @test("parent_include_tags_filters_mounted_tools")
+  parentIncludeTagsFiltersMountedTools() void
+    parent = inject<IncludeParentApp>()
+    names = ~toolNames(parent)
+    expect("allowed_tool" in names)
+    expect(not ("blocked_tool" in names))
+    expect(~data(parent, "allowed_tool") == "allowed")
+    result = ~mcpClient(parent).callTool("blocked_tool", {})
+    expect(result.isError)
+    text: string = result.content[0].text
+    expect("Unknown tool" in text)
+
+  @test("parent_exclude_tags_filters_mounted_tools")
+  parentExcludeTagsFiltersMountedTools() void
+    names = ~toolNames(inject<ExcludeParentApp>())
+    expect("production_tool" in names)
+    expect(not ("blocked_tool" in names))
+
+  @test("parent_filters_apply_to_mounted_resources")
+  parentFiltersApplyToMountedResources() void
+    uris = ~resourceUris(inject<IncludeParentApp>())
+    expect("resource://allowed" in uris)
+    expect(not ("resource://blocked" in uris))
+
+  @test("parent_filters_apply_to_mounted_prompts")
+  parentFiltersApplyToMountedPrompts() void
+    names = ~promptNames(inject<ExcludeParentApp>())
+    expect("allowed_prompt" in names)
+    expect(not ("blocked_prompt" in names))
+
+  // TestDeeplyNestedMount
+  @test("three_level_nested_tool_invocation")
+  threeLevelNestedToolInvocation() void
+    root = inject<RootApp>()
+    expect(~data(root, "middle_multiply", { "a": 3, "b": 4 }) == 12)
+    expect(~data(root, "middle_leaf_add", { "a": 5, "b": 7 }) == 12)
+
+  @test("three_level_nested_resource_invocation")
+  threeLevelNestedResourceInvocation() void
+    root = inject<RootApp>()
+    expect(~readText(root, "middle://middle/data") == "middle data")
+    expect(~readText(root, "leaf://middle/leaf/data") == "leaf data")
+
+  @test("three_level_nested_resource_template_invocation")
+  threeLevelNestedResourceTemplateInvocation() void
+    root = inject<RootApp>()
+    expect(~readText(root, "middle://middle/item/42") == "middle item 42")
+    expect(~readText(root, "leaf://middle/leaf/item/99") == "leaf item 99")
+
+  @test("three_level_nested_prompt_invocation")
+  threeLevelNestedPromptInvocation() void
+    root = inject<RootApp>()
+    expect("Hello from middle: World" in ~promptText(root, "middle_middle_prompt", { "name": "World" }))
+    expect("Hello from leaf: Test" in ~promptText(root, "middle_leaf_leaf_prompt", { "name": "Test" }))
+
+  @test("four_level_nested_tool_invocation")
+  fourLevelNestedToolInvocation() void
+    root = inject<Level0App>()
+    expect("l1_l2_l3_deep_tool" in ~toolNames(root))
+    expect(~data(root, "l1_l2_l3_deep_tool") == "very deep")

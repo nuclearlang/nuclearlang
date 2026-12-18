@@ -1615,3 +1615,10 @@ fn a_declared_name_is_the_targets_case_unless_it_overrides_the_definitions() {
     has(&py, "def formatMessage(self, record: Any) -> str:");
     has(&py, "getLogger(\"app\")");
 }
+
+/// A doc comment written inside a text (Python's docstring) keeps a quote that ends a line: it would close the text.
+#[test]
+fn a_doc_comment_that_ends_with_a_quote_is_a_valid_docstring() {
+    let py = build("// Says \"hi\"\nhello() string\n  \"hi\"\n", "python");
+    has(&py, "\"\"\"Says \"hi\\\"\"\"\"");
+}

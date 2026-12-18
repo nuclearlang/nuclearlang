@@ -32,8 +32,9 @@ from fastmcp.server.middleware.rate_limiting import RateLimitingMiddleware
 from fastmcp.server.middleware.timing import TimingMiddleware
 from fastmcp.tools.tool import ToolResult
 from fastmcp.utilities.types import Audio, File, Image
-from mcp.types import ContentBlock, PromptMessage, Role, TextContent
-from pydantic import AnyUrl
+from mcp import McpError
+from mcp.types import INTERNAL_ERROR, ContentBlock, ErrorData, PromptMessage, Role, TextContent
+from pydantic import AnyUrl, BaseModel
 
 from .errors import AppError
 from .result import Result
@@ -207,11 +208,12 @@ class Mcp:
             elif what == "prompt":
                 server.prompt(_resolved(bound, PromptError), **options)
             else:
-                setattr(hooks, attr, _hook(bound))
+                setattr(hooks, attr, _hook(bound, _HOOK_FAILURES.get(attr, McpError)))
                 has_hooks = True
         if has_hooks:
             server.add_middleware(hooks)
-        for attr in dir(type(self)):
+        # in the order of the constructor: a server mounted later wins a name both have
+        for attr in _declared(type(self)):
             if not attr.startswith(self._MOUNT):
                 continue
             name, prefix = attr.removeprefix(self._MOUNT), cast(str | None, getattr(self, attr))
@@ -273,10 +275,29 @@ def _resolved(fn: Callable[..., Any], failure: type[Exception]) -> Callable[...,
     return method
 
 
-def _hook(fn: Callable[[Any, Any], Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
-    # FastMCP passes `call_next` by name; the method's parameter may have any name
+# the error a hook's `Err` is, by the operation it runs around; any other is MCP's own
+_HOOK_FAILURES: dict[str, type[Exception]] = {
+    "on_call_tool": ToolError, "on_read_resource": ResourceError, "on_get_prompt": PromptError,
+}
+
+
+def _hook(fn: Callable[[Any, Any], Awaitable[Any]], failure: type[Exception]) -> Callable[..., Awaitable[Any]]:
+    # FastMCP passes `call_next` by name; the method's parameter may have any name. The hook reads and writes MCP's
+    # messages and results with Nuclear's names (`McpHookView`); FastMCP gets them back as they are. A hook that
+    # answers an `Err` refuses the operation with its message, as a tool does.
     async def hook(context: MiddlewareContext[Any], call_next: CallNext[Any, Any]) -> Any:
-        return await fn(context, call_next)
+        async def next_(c: Any) -> Any:
+            return hook_view(await call_next(_unview(c)))
+
+        answer = await fn(hook_view(context), next_)
+        if isinstance(answer, Result):
+            r = cast(Result[Any, Any], answer)
+            if r.is_err:
+                e = r.error
+                message = e.message if isinstance(e, AppError) else str(e)
+                raise McpError(ErrorData(code=INTERNAL_ERROR, message=message)) if failure is McpError else failure(message)
+            answer = r.value
+        return _unview(answer)
 
     return hook
 
@@ -299,6 +320,9 @@ class McpView:
         return mcp_view(getattr(value, camel))
 
     def __getitem__(self, key: Any) -> Any:
+        # a model's field by its key too (`annotations["Cache-Control"]`): a name that is no identifier
+        if isinstance(self._value, BaseModel) and isinstance(key, str):
+            return mcp_view(getattr(self._value, key))
         return mcp_view(self._value[key])
 
     def __eq__(self, other: object) -> bool:
@@ -312,6 +336,55 @@ class McpView:
 
     def __repr__(self) -> str:
         return repr(self._value)
+
+
+class McpHookView(McpView):
+    """What a `@middleware` hook receives and gets from `next`: read and written with Nuclear's names
+    (`message.params.client_info`, `annotations.read_only_hint = True`). A map is the map itself, so a hook changes a
+    call's `arguments` in place."""
+
+    __slots__ = ()
+
+    def __getattr__(self, name: str) -> Any:
+        value = self._value
+        return hook_view(getattr(value, name if hasattr(value, name) else _camel(name)))
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name == "_value":
+            object.__setattr__(self, name, value)
+            return
+        target = self._value
+        setattr(target, name if hasattr(target, name) else _camel(name), _unview(value))
+
+    def __getitem__(self, key: Any) -> Any:
+        if isinstance(self._value, BaseModel) and isinstance(key, str):
+            return hook_view(getattr(self._value, key))
+        return hook_view(self._value[key])
+
+
+def _camel(name: str) -> str:
+    return re.sub(r"_([a-z0-9])", lambda m: m.group(1).upper(), name)
+
+
+def hook_view(value: Any) -> Any:
+    """`value` as a hook reads it: an object in an `McpHookView`, a list's items one by one; a map, a text, a number,
+    a boolean or `None` as they are."""
+    if isinstance(value, list):
+        return [hook_view(v) for v in cast(list[Any], value)]
+    if value is None or isinstance(value, (str, int, float, bool, bytes, dict, set, McpView)):
+        return value
+    return McpHookView(value)
+
+
+def _unview(value: Any) -> Any:
+    """What a hook answers, as FastMCP takes it: the objects out of their views, at any depth."""
+    if isinstance(value, McpView):
+        return value._value
+    if isinstance(value, list):
+        return [_unview(v) for v in cast(list[Any], value)]
+    if isinstance(value, dict):
+        return {k: _unview(v) for k, v in cast(dict[Any, Any], value).items()}
+    return value
 
 
 def mcp_view(value: Any) -> Any:

@@ -1,0 +1,243 @@
+// The servers of FastMCP's tests/server/test_mount.py: `main.mount(sub, "prefix")` is a constructor parameter
+// `@mount("prefix") sub: Sub`, mounted in the order of the constructor.
+
+// TestBasicMount
+mcp MountSubApp
+
+  @tool
+  tool() string
+    "This is from the sub app"
+
+  @tool
+  greet(name: string) string
+    "Hello, ${name}!"
+
+mcp MountMainApp(@mount("sub") sub: MountSubApp)
+  instructions: string = "Mounts the sub app."
+
+mcp NoPrefixSubApp
+
+  @tool
+  subTool() string
+    "This is from the sub app"
+
+  @resource("data://config")
+  subResource() string
+    "Sub resource data"
+
+  @resource("users://{userId}/info")
+  subTemplate(userId: string) string
+    "Sub template for user ${userId}"
+
+  @prompt
+  subPrompt() string
+    "Sub prompt content"
+
+mcp NoPrefixMainApp(@mount sub: NoPrefixSubApp)
+  instructions: string = "Mounts without a prefix."
+
+mcp EmptyPrefixMainApp(@mount("") sub: NoPrefixSubApp)
+  instructions: string = "Mounts with an empty prefix."
+
+// TestMultipleServerMount
+mcp WeatherApp
+
+  @tool
+  getForecast() string
+    "Weather forecast"
+
+mcp NewsApp
+
+  @tool
+  getHeadlines() string
+    "News headlines"
+
+mcp MultipleMainApp(@mount("weather") weather: WeatherApp, @mount("news") news: NewsApp)
+  instructions: string = "Mounts two servers."
+
+mcp FirstApp
+
+  @tool
+  firstTool() string
+    "First app tool"
+
+mcp SecondApp
+
+  @tool
+  secondTool() string
+    "Second app tool"
+
+mcp SamePrefixMainApp(@mount("api") first: FirstApp, @mount("api") second: SecondApp)
+  instructions: string = "Mounts two servers under one prefix."
+
+// TestPrefixConflictResolution: the second server mounted wins (its parameter's name sorts first, so the order is
+// the constructor's, not the names')
+mcp SharedFirstApp
+
+  @tool(name = "shared_tool")
+  firstSharedTool() string
+    "First app tool"
+
+  @resource("shared://data")
+  firstResource() string
+    "First app data"
+
+  @resource("users://{userId}/profile")
+  firstTemplate(userId: string) string
+    "First app user ${userId}"
+
+  @prompt(name = "shared_prompt")
+  firstSharedPrompt() string
+    "First app prompt"
+
+mcp SharedSecondApp
+
+  @tool(name = "shared_tool")
+  secondSharedTool() string
+    "Second app tool"
+
+  @resource("shared://data")
+  secondResource() string
+    "Second app data"
+
+  @resource("users://{userId}/profile")
+  secondTemplate(userId: string) string
+    "Second app user ${userId}"
+
+  @prompt(name = "shared_prompt")
+  secondSharedPrompt() string
+    "Second app prompt"
+
+mcp ConflictNoPrefixApp(@mount zFirst: SharedFirstApp, @mount aSecond: SharedSecondApp)
+  instructions: string = "The later server wins."
+
+mcp ConflictSamePrefixApp(@mount("api") zFirst: SharedFirstApp, @mount("api") aSecond: SharedSecondApp)
+  instructions: string = "The later server wins under one prefix."
+
+// TestResourcesAndTemplates, TestPrompts
+mcp DataApp
+
+  @resource("data://users")
+  ~getUsers() string[]
+    ["user1", "user2"]
+
+mcp UserApp
+
+  @resource("users://{userId}/profile")
+  getUserProfile(userId: string) <string, string>
+    { "id": userId, "name": "User ${userId}" }
+
+mcp AssistantApp
+
+  @prompt
+  greeting(name: string) string
+    "Hello, ${name}!"
+
+mcp ComponentsMainApp(@mount("data") data: DataApp, @mount("api") users: UserApp, @mount("assistant") assistant: AssistantApp)
+  instructions: string = "Mounts resources, templates and prompts."
+
+// TestResourceNamePrefixing
+mcp NamedSubApp
+
+  @resource("resource://my_resource")
+  myResource() string
+    "Resource content"
+
+  @resource("resource://user/{userId}")
+  userTemplate(userId: string) string
+    "User ${userId} data"
+
+mcp NamedMainApp(@mount("prefix") sub: NamedSubApp)
+  instructions: string = "Prefixes the names."
+
+// TestParentTagFiltering
+mcp TaggedMountedApp
+
+  @tool(tags = ["allowed"])
+  allowedTool() string
+    "allowed"
+
+  @tool(tags = ["blocked"])
+  blockedTool() string
+    "blocked"
+
+  @tool(tags = ["production"])
+  productionTool() string
+    "production"
+
+  @resource("resource://allowed", tags = ["allowed"])
+  allowedResource() string
+    "allowed"
+
+  @resource("resource://blocked", tags = ["blocked"])
+  blockedResource() string
+    "blocked"
+
+  @prompt(tags = ["allowed"])
+  allowedPrompt() string
+    "allowed"
+
+  @prompt(tags = ["blocked"])
+  blockedPrompt() string
+    "blocked"
+
+mcp IncludeParentApp(@mount mounted: TaggedMountedApp)
+  includeTags: string[] = ["allowed"]
+
+mcp ExcludeParentApp(@mount mounted: TaggedMountedApp)
+  excludeTags: string[] = ["blocked"]
+
+// TestDeeplyNestedMount
+mcp LeafApp
+
+  @tool
+  add(a: int, b: int) int
+    a + b
+
+  @resource("leaf://data")
+  leafData() string
+    "leaf data"
+
+  @resource("leaf://item/{id}")
+  leafItem(id: string) string
+    "leaf item ${id}"
+
+  @prompt
+  leafPrompt(name: string) string
+    "Hello from leaf: ${name}"
+
+mcp MiddleApp(@mount("leaf") leaf: LeafApp)
+
+  @tool
+  multiply(a: int, b: int) int
+    a * b
+
+  @resource("middle://data")
+  middleData() string
+    "middle data"
+
+  @resource("middle://item/{id}")
+  middleItem(id: string) string
+    "middle item ${id}"
+
+  @prompt
+  middlePrompt(name: string) string
+    "Hello from middle: ${name}"
+
+mcp RootApp(@mount("middle") middle: MiddleApp)
+  instructions: string = "Three levels."
+
+mcp Level3App
+
+  @tool
+  deepTool() string
+    "very deep"
+
+mcp Level2App(@mount("l3") level3: Level3App)
+  instructions: string = "Mounts level 3."
+
+mcp Level1App(@mount("l2") level2: Level2App)
+  instructions: string = "Mounts level 2."
+
+mcp Level0App(@mount("l1") level1: Level1App)
+  instructions: string = "Four levels."

@@ -1,0 +1,30 @@
+// The dependencies of FastMCP's tests/server/test_dependencies.py: a `Depends(fn)` of the original is what the
+// platform injects, reached as it always is: the `mcp` receives the component's facade (dependency_appcomponent.nuc),
+// whose use cases receive these services.
+
+service ApiConfig
+  values() <string, string>
+    { "api_key": "secret123", "endpoint": "https://api.example.com" }
+
+service BaseUrl
+  url() string
+    "https://api.example.com"
+
+service Settings
+  ~multiplier() int
+    2
+
+  style() string
+    "concise"
+
+  version() string
+    "v2"
+
+  greeting() string
+    "Hello"
+
+  adminStatus() string
+    "not_admin"
+
+  apiKey() string
+    "real_api_key"

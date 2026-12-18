@@ -1201,6 +1201,8 @@ fn an_mcp_server_takes_annotations_only_in_its_kind() {
         ),
         ("components/notes/domain/usecases/find_note.nuc", "usecase FindNote\n  @tool\n  exec(id: int) Result<Error, int>\n    Ok(id)\n"),
         ("components/notes/domain/usecases/count_notes.nuc", "usecase CountNotes\n  exec(@min(1) limit: int) Result<Error, int>\n    Ok(limit)\n"),
+        ("components/notes/mcp/more_notes_server.nuc", "mcp MoreNotesServer: NotesServer\n  instructions: string = \"More notes.\"\n"),
+        ("components/notes/domain/models/note_view.nuc", "NoteBase\n  id: int\n\nNoteView: NoteBase\n  title: string\n"),
     ];
     for (rel, text) in files {
         let path = root.join(rel);
@@ -1225,12 +1227,17 @@ fn an_mcp_server_takes_annotations_only_in_its_kind() {
     assert_eq!(lost.iter().map(|c| c.0).collect::<Vec<_>>(), ["N0218"], "{lost:?}");
     assert!(lost[0].1.contains("@min of the parameter 'limit'"), "{lost:?}");
     assert!(py.contains("class NotesServer(Mcp):"), "{py}");
+    // a server extends another (its tools, resources and prompts are its own too); a kind that writes no base refuses one
+    assert!(code("more_notes_server.nuc").code.contains("class MoreNotesServer(NotesServer):"), "{}", code("more_notes_server.nuc").code);
+    let base = codes("note_view.nuc");
+    assert_eq!(base.iter().map(|c| c.0).collect::<Vec<_>>(), ["N0218"], "{base:?}");
+    assert!(base[0].1.contains("does not write a base: ': NoteBase' would be lost"), "{base:?}");
     assert!(py.contains("def bounded(self, count: Annotated[int, Ge(1), Field(description=\"how many notes\")]) -> int:"), "{py}");
     assert!(py.contains("@Mcp.resource(\"notes://{noteId}\")\n    def note(self, note_id: int) -> str:"), "{py}");
     assert!(py.contains("@Mcp.tool(title=\"Add\", annotations={\"readOnlyHint\": False})\n    def add_note(self, text: str) -> str:"), "{py}");
-    // the contract lists the server for the editors' inspector: the only one is served at /mcp
+    // the contract lists the servers for the editors' inspector: with two, each at /mcp/<name>
     let contract = nuclear_transpile::contract::contract(&root, &Manifest::read(&root).unwrap(), &d);
-    assert_eq!(contract["mcp"]["NotesServer"], serde_json::json!({ "name": "notes-server", "component": "notes", "path": "/mcp" }));
+    assert_eq!(contract["mcp"]["NotesServer"], serde_json::json!({ "name": "notes-server", "component": "notes", "path": "/mcp/notes-server" }));
     let _ = std::fs::remove_dir_all(&root);
 }
 

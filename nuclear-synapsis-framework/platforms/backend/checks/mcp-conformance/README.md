@@ -10,8 +10,9 @@ input and the same expected answer, as an MCP client sees them (`mcpClient`). Fa
 - Not ported (in each file's head, with its reason): a test that only checks a form of Python Nuclear cannot write by
   design (a callable object, `*args`, `**kwargs`, a `classmethod`); a test with a goal beyond the form is ported by
   its goal.
-- `gap`: a behaviour of FastMCP whose Nuclear form is planned in spec 026 but not built (tasks, transformations,
-  `enable`/`disable`); postponed by the user (2026-12-17), written when it is built.
+- `gap`: a behaviour of FastMCP the kind does not have (tasks, transformations, `enable`/`disable`, content blocks,
+  variadics, settings such as `includeFastmcpMeta`); left out by the user (2026-12-17): only what the kind implements
+  is ported, the rest is written when it is built.
 - A difference with FastMCP is fixed in the runtime, never in the expected answer.
 
 `sh check.sh` builds the project with `fastapi` and runs it; `checks/fastapi-check/check.sh` runs it too.
@@ -33,7 +34,25 @@ input and the same expected answer, as an MCP client sees them (`mcpClient`). Fa
 | `tools/test_tool_manager.py` | 60 | 39 | 16 | 5 (`enable`/`disable`, transformations) |
 | `server/test_input_validation.py` | 17 | 16 | 0 | 0 (1 to decide with the user: a model's field converted without strict validation) |
 | `server/test_server.py` | 93 | 54 | 38 | 1 |
-| **13 of 50 files** | **421** | **303** | **99** | **18** |
+| `server/test_server_interactions.py` | 166 | 110 | 22 | 34 (24 `enable`/`disable`, 6 `includeFastmcpMeta`, 3 content blocks, 1 `**kwargs`) |
+| `server/test_mount.py` | 59 | 32 | 4 | 23 (proxies, a server's own routes, `tool_names`, a transformation) |
+| `server/test_context.py` | 10 | 2 | 8 (FastMCP's functions and contexts made by hand with mocks) | 0 |
+| `server/test_dependencies.py` | 34 | 20 | 14 (the forms of `Depends`: async factories, context managers, a cache per request) | 0 |
+| `server/test_icons.py` | 18 | 0 | 0 | 18 (icons) |
+| `server/test_import_server.py` | 26 | 0 | 0 | 26 (`import_server`, a copy of a server: Nuclear mounts) |
+| `server/test_server_lifespan.py` | 2 | 0 | 0 | 2 (a server's lifespan) |
+| `server/test_app_state.py`, `test_log_level.py`, `test_logging.py`, `test_streamable_http_no_redirect.py`, `test_run_server.py` | 14 | 0 | 14 (FastMCP's own HTTP and stdio apps: their routes, state and log options; Nuclear's app serves `/mcp` with `nuclear run`, checked by `fastapi-check`) | 0 |
+| `server/middleware/test_middleware.py` | 29 | 27 | 0 | 2 (a proxy) |
+| `server/middleware/test_initialization_middleware.py` | 9 | 7 | 0 | 2 (MCP's error codes) |
+| `server/middleware/test_caching.py` | 12 | 5 | 6 (FastMCP's classes; a component added at run time) | 1 (its statistics) |
+| `server/middleware/test_rate_limiting.py` | 29 | 2 | 21 (FastMCP's classes) | 6 (its options) |
+| `server/middleware/test_error_handling.py` | 35 | 2 | 27 (FastMCP's classes) | 6 (its options, `RetryMiddleware`, the logs) |
+| `server/middleware/test_timing.py` | 15 | 0 | 10 (FastMCP's classes) | 5 (the logs) |
+| `server/middleware/test_logging.py` | 25 | 0 | 18 (FastMCP's classes) | 7 (the logs, its options) |
+| `server/middleware/test_tool_injection.py` | 16 | 0 | 0 | 16 (tools a middleware adds) |
+| `server/http/test_custom_routes.py`, `test_http_middleware.py` | 9 | 0 | 9 (FastMCP's own HTTP app: Nuclear's controllers and `/mcp` are one app, checked by `fastapi-check`) | 0 |
+| `server/http/test_http_dependencies.py` | 6 | 0 | 0 | 6 (the HTTP request inside a tool) |
+| **36 of 50 files** | **935** | **510** | **252** | **172** |
 
 A test's count is FastMCP's tests of the file (a helper named `test_...` inside a test is not one); a ported test
 covers several originals where Nuclear has one form for them (its `@test` names them).

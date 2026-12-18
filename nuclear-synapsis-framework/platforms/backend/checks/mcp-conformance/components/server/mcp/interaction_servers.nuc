@@ -1,0 +1,399 @@
+// The servers of FastMCP's tests/server/test_server_interactions.py: its fixture `tool_server`, then a server per
+// test class (a test that needs its own, as the ones of the templates' order, has it).
+
+// tool_server
+mcp InteractionToolServer
+
+  @tool
+  add(x: int, y: int) int
+    x + y
+
+  @tool
+  listTool() any[]
+    ["x", 2]
+
+  @tool
+  errorTool() Result<Error, void>
+    Err(Error("Test error"))
+
+  @tool
+  imageTool(text: string) McpImage
+    McpImage(data = text.toBytes(), format = "png")
+
+  @tool
+  audioTool(text: string) McpAudio
+    McpAudio(data = text.toBytes(), format = "wav")
+
+  @tool
+  fileTool(text: string) McpFile
+    McpFile(data = text.toBytes(), format = "octet-stream")
+
+  @tool(outputSchema = null)
+  mixedListFn(imageText: string) any[]
+    ["text message", McpImage(data = imageText.toBytes(), format = "png"), { "key": "value" }, "direct content"]
+
+  @tool(outputSchema = null)
+  mixedAudioListFn(audioText: string) any[]
+    ["text message", McpAudio(data = audioText.toBytes(), format = "wav"), { "key": "value" }, "direct content"]
+
+  @tool(outputSchema = null)
+  mixedFileListFn(fileText: string) any[]
+    ["text message", McpFile(data = fileText.toBytes(), format = "octet-stream"), { "key": "value" }, "direct content"]
+
+  @tool
+  fileTextTool() McpFile
+    McpFile(data = "hello world".toBytes(), format = "plain")
+
+// TestToolTags, TestResourceTags, TestResourceTemplatesTags, TestPromptTags: the components of their `create_server`,
+// and a server per filter below
+mcp TaggedComponents
+
+  @tool(tags = ["a", "b"])
+  tool1() int
+    1
+
+  @tool(tags = ["b", "c"])
+  tool2() int
+    2
+
+  @resource("resource://1", tags = ["a", "b"])
+  resource1() string
+    "1"
+
+  @resource("resource://2", tags = ["b", "c"])
+  resource2() string
+    "2"
+
+  @resource("resource://1/{param}", tags = ["a", "b"])
+  templateResource1(param: string) string
+    "Template resource 1: ${param}"
+
+  @resource("resource://2/{param}", tags = ["b", "c"])
+  templateResource2(param: string) string
+    "Template resource 2: ${param}"
+
+  @prompt(tags = ["a", "b"])
+  prompt1() string
+    "1"
+
+  @prompt(tags = ["b", "c"])
+  prompt2() string
+    "2"
+
+mcp IncludeABServer: TaggedComponents
+  includeTags: string[] = ["a", "b"]
+
+mcp IncludeAServer: TaggedComponents
+  includeTags: string[] = ["a"]
+
+mcp IncludeAZServer: TaggedComponents
+  includeTags: string[] = ["a", "z"]
+
+mcp ExcludeABServer: TaggedComponents
+  excludeTags: string[] = ["a", "b"]
+
+mcp ExcludeAServer: TaggedComponents
+  excludeTags: string[] = ["a"]
+
+mcp ExcludeAZServer: TaggedComponents
+  excludeTags: string[] = ["a", "z"]
+
+mcp ExcludeAIncludeBServer: TaggedComponents
+  includeTags: string[] = ["b"]
+  excludeTags: string[] = ["a"]
+
+// TestToolReturnTypes
+mcp ReturnTypesServer
+
+  @tool
+  stringTool() string
+    "Hello, world!"
+
+  @tool
+  bytesTool() Bytes
+    "Hello, world!".toBytes()
+
+  @tool
+  datetimeTool() DateTime
+    DateTime(2025, 4, 25, 1, 2, 3)
+
+// TestToolParameters
+mcp ToolParametersServer
+
+  // @param name The name to greet
+  // @param title Optional title
+  @tool
+  greet(name: string, title: string = "") string
+    "Hello ${title} ${name}"
+
+  @tool
+  processImage(image: Bytes) McpImage
+    McpImage(data = image)
+
+  @tool
+  myTool(x: int) int
+    x + 1
+
+  @tool
+  addOne(x: int) int
+    x + 1
+
+  @tool
+  toggle(flag: boolean) boolean
+    not flag
+
+  @tool
+  analyze(@min(1) x: int) void
+    return
+
+  @tool
+  analyzeRequired(x: int) void
+    return
+
+  @tool
+  analyzeColor(x: Color) Color
+    x
+
+  @tool
+  analyzeNumber(x: int | double) string
+    "${x}"
+
+  @tool
+  sendDatetime(x: DateTime) string
+    x.toIso()
+
+  @tool
+  sendDuration(x: Duration) int
+    x.inSeconds
+
+  // @param x A number
+  @tool
+  f(x: int) int
+    x
+
+// TestToolOutputSchema
+mcp OutputSchemaInteractionServer
+
+  @tool
+  stringResult() string
+    "hello"
+
+  @tool
+  intResult() int
+    1
+
+  @tool
+  doubleResult() double
+    1.5
+
+  @tool
+  booleanResult() boolean
+    true
+
+  @tool
+  listResult() any[]
+    ["hello"]
+
+  @tool
+  mapResult() <string, any>
+    { "name": "John", "age": 30 }
+
+  @tool
+  personResult() Person
+    Person(name = "John", age = 30)
+
+  @tool(outputSchema = null)
+  noSchema() int
+    42
+
+  @tool
+  manual() McpToolResult
+    McpToolResult(content = "Hello, world!", structuredContent = { "message": "Hello, world!" })
+
+  @tool(outputSchema = { "type": "object", "properties": { "greeting": { "type": "string" }, "count": { "type": "integer" } }, "required": ["greeting"] })
+  explicitTool() <string, any>
+    { "greeting": "Hello", "count": 42 }
+
+  @tool
+  primitiveTool() string
+    "Hello, primitives!"
+
+  @tool
+  complexTool() <string, int>[]
+    [{ "a": 1, "b": 2 }, { "c": 3, "d": 4 }]
+
+// TestToolContextInjection, TestResourceContext, TestResourceTemplateContext, TestPromptContext
+mcp ContextInjectionServer
+
+  @tool
+  toolWithContext(x: int, ctx: McpContext) string
+    ctx.requestId
+
+  @tool
+  ~asyncTool(x: int, ctx: McpContext) string
+    "Async request ${ctx.requestId}: ${x}"
+
+  @tool
+  noContext(x: int) int
+    x * 2
+
+  @resource("test://data")
+  testResource() string
+    "resource data"
+
+  @tool
+  ~toolWithResource(ctx: McpContext) string
+    contents: any[] = ~ctx.readResource("test://data")
+    r = contents[0]
+    "Read resource: ${r.content} with mime type ${r.mimeType}"
+
+  @tool(tags = ["example", "test-tag"])
+  sampleTool(x: int) int
+    x * 2
+
+  @resource("resource://test")
+  resourceWithContext(ctx: McpContext) string
+    ctx.requestId
+
+  @resource("resource://{param}")
+  resourceTemplate(param: string, ctx: McpContext) string
+    "Resource template: ${param} ${ctx.requestId}"
+
+  @prompt
+  promptFn(name: string, ctx: McpContext) string
+    "Hello, ${name}! ${ctx.requestId}"
+
+// TestResource
+mcp InteractionResourceServer
+
+  @resource("resource://test", name = "test")
+  getText() string
+    "Hello, world!"
+
+  @resource("resource://binary", name = "binary", mimeType = "application/octet-stream")
+  getBinary() Bytes
+    "Binary data".toBytes()
+
+  @resource("http://example.com/data", name = "test_annotated", annotations = { "httpMethod": "GET", "Cache-Control": "max-age=3600" })
+  getData() string
+    "Hello, world!"
+
+// TestResourceTemplates
+mcp InteractionTemplateServer
+
+  @resource("untyped://{param}")
+  getUntyped(param) string
+    "Data"
+
+  @resource("resource://{name}/data")
+  getData(name: string) string
+    "Data for ${name}"
+
+  @resource("resource://{org}/{repo}/data")
+  getRepoData(org: string, repo: string) string
+    "Data for ${org}/${repo}"
+
+  @resource("resource://static")
+  getStaticData() string
+    "Static data"
+
+  @resource("math://add/{x}")
+  add(x: int, y: int = 10) int
+    x + y
+
+  @resource("tagged://{param}", tags = ["template", "test-tag"])
+  templateResource(param: string) string
+    "Template resource: ${param}"
+
+  @resource("wild://{param*}")
+  wildResource(param: string) string
+    "Template resource: ${param}"
+
+  @resource("data://{id}{?format,limit}")
+  getQueryData(id: string, format: string = "json", limit: int = 10) string
+    "id=${id}, format=${format}, limit=${limit}"
+
+  @resource("api://users/{userId}", annotations = { "httpMethod": "GET", "Cache-Control": "no-cache" })
+  getUser(userId: string) string
+    "User ${userId} data"
+
+// test_templates_match_in_order_of_definition
+mcp WildcardFirstServer
+
+  @resource("resource://{param*}")
+  templateResource(param: string) string
+    "Template resource 1: ${param}"
+
+  @resource("resource://{x}/{y}")
+  templateResourceWithParams(x: string, y: string) string
+    "Template resource 2: ${x}/${y}"
+
+// test_templates_shadow_each_other_reorder
+mcp WildcardLastServer
+
+  @resource("resource://{x}/{y}")
+  templateResourceWithParams(x: string, y: string) string
+    "Template resource 1: ${x}/${y}"
+
+  @resource("resource://{param*}")
+  templateResource(param: string) string
+    "Template resource 2: ${param}"
+
+// TestPrompts
+mcp InteractionPromptServer
+
+  @prompt
+  hello() string
+    "Hello, world!"
+
+  @prompt
+  fn(name: string, optional: string = "default") string
+    "Hello, ${name}! ${optional}"
+
+  // Analyze some data.
+  @prompt
+  analyzeData(name: string, numbers: int[], metadata: <string, string>, threshold: double) string
+    "Analyzed ${name}"
+
+  @prompt
+  promptFn(name: string) string
+    "Hello, ${name}!"
+
+  @prompt(name = "custom_name")
+  customNamed() string
+    "Hello, world!"
+
+  @prompt(description = "A custom description")
+  described() string
+    "Hello, world!"
+
+  @prompt(tags = ["example", "test-tag"])
+  samplePrompt() string
+    "Hello, world!"
+
+  @resource("resource://data", tags = ["example", "test-tag"])
+  getData() string
+    "Hello, world!"
+
+  @resource("resource://{param}", tags = ["template", "test-tag"])
+  templateResource(param: string) string
+    "Template resource: ${param}"
+
+// TestMeta
+mcp MetaTagsServer
+
+  @tool(tags = ["tool-example", "test-tool-tag"])
+  sampleTool(x: int) int
+    x * 2
+
+  @resource("test://resource", tags = ["resource-example", "test-resource-tag"])
+  sampleResource() string
+    "resource content"
+
+  @resource("test://template/{id}", tags = ["template-example", "test-template-tag"])
+  sampleTemplate(id: string) string
+    "template content for ${id}"
+
+  @prompt(tags = ["example", "test-tag"])
+  samplePrompt() string
+    "Hello, world!"

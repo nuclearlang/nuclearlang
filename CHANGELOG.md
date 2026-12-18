@@ -21,6 +21,18 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 - In Python, a name the project declares is written in snake case even where Python's type definitions have it (a
   method `formatMessage` was kept in camelCase, a member of `logging.Formatter`); a member that overrides one of a
   class of the definitions it extends keeps its name.
+- An `mcp` extends another (`mcp PublicNotes: NotesServer`), with the base's tools, resources and prompts; a kind
+  whose template writes no base refuses one with N0218 (a fastapi `model` with a base lost it in silence).
+- The MCP test client answers `initialize` (the server's name and instructions), gives a URL as its text and reads a
+  model's field by its key (`annotations["Cache-Control"]`).
+- The servers an `mcp` mounts are mounted in the order of its constructor (they were in the order of their names):
+  a later one wins a name both have, as in FastMCP.
+- In Python, a doc comment that ends with a quote (`// mounted under "nested"`) wrote a docstring that did not
+  compile.
+- A `@middleware` hook refuses an operation by returning an `Err` (`Result<Error, any>`), as a tool does.
+- A `@middleware` hook reads and changes MCP's messages and results with Nuclear's names
+  (`context.message.params.clientInfo`, `tool.annotations.readOnlyHint = true`): in Python they were looked up in snake
+  case and failed.
 
 - **The Synapsis device and ▷ Run of a mobile app work again with the Flutter extension 3.148** (Dart-Code skips every
   folder named `build`, where the app is generated, so it saw no Flutter app: "VS Code refused the launch",
