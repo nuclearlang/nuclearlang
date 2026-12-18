@@ -914,8 +914,8 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
 | `@tool` | a tool: the parameters are its input schema, the return its output (a model gives structured content) | the name (`@tool("multiply")`), `title`, `description`, `tags`, `annotations`, `outputSchema`, `excludeArgs`, `meta`, `enabled` |
 | `@resource("uri")` | a resource; with `{name}`, `{name*}` (the rest of the path) or a query `{?a,b}` in the URI, a template whose parameters are the method's (a query's have a default) | `name`, `title`, `description`, `mimeType`, `tags`, `annotations`, `meta`, `enabled` |
 | `@prompt` | a prompt: its parameters are the arguments; it returns a `string` (a user message) or `McpMessage`s (`McpMessage(text)` is the user's, `McpMessage(text, role = "assistant")` the assistant's) | the name, `title`, `description`, `tags`, `meta`, `enabled` |
-| `@middleware` | a hook run around an operation, named after it: `onMessage`, `onRequest`, `onNotification`, `onInitialize`, `onCallTool`, `onReadResource`, `onGetPrompt`, `onListTools`, `onListResources`, `onListResourceTemplates`, `onListPrompts`; it calls `~next(context)` to go on | none |
-| `@mount("prefix")` | on a constructor parameter that is another `mcp`: its tools, resources and prompts are served here under the prefix | the prefix |
+| `@middleware` | a hook run around an operation, named after it: `onMessage`, `onRequest`, `onNotification`, `onInitialize`, `onCallTool`, `onReadResource`, `onGetPrompt`, `onListTools`, `onListResources`, `onListResourceTemplates`, `onListPrompts`; it calls `~next(context)` to go on, and reads and changes the message (`context.message.params.clientInfo`) and the result (`tool.annotations.readOnlyHint = true`) with Nuclear's names | none |
+| `@mount("prefix")` | on a constructor parameter that is another `mcp`: its tools, resources and prompts are served here under the prefix (`@mount` alone: none), in the order of the constructor (a later one wins a name both have); the server's `includeTags` and `excludeTags` filter them too | the prefix |
 
 - The annotations are written only in an `mcp` (N0314). A name of a URI's expression (`{name}`, `{?a,b}`) that
   names no parameter of the method, as written or in another case (`{user_name}` is `userName`), is N0315.
@@ -936,7 +936,11 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
 - A tool may answer `McpImage`, `McpAudio`, `McpFile` or `McpToolResult` (its `content` and `structuredContent`).
 - A tool, a resource or a prompt that returns a `Result` answers its `Ok` value; an `Err` is its error (a tool's,
   a resource's, a prompt's) whose message is the error's (with `McpErrors`, prefixed `Internal error:`). An unexpected failure's detail is hidden when `maskErrorDetails` is true.
+  A `@middleware` hook that returns `Result<Error, any>` refuses the operation with its `Err` the same way
+  (`Ok(~next(context))` lets it go on).
 - `excludeTags` and `includeTags` hide or keep the tools, resources and prompts by their `tags`.
+- An `mcp` may extend another (`mcp PublicNotes: NotesServer`): the base's tools, resources and prompts are its own,
+  with its own fields (`includeTags`...).
 - The app serves every `mcp` over streamable HTTP at `/mcp` (`/mcp/<name>` when it has several), with the app's
   limits and origins; `nuclear run` starts it. The contract lists them (`mcp`), so HTTP Connections opens each in its
   MCP inspector. Over stdio, for a client that starts the server, the project's

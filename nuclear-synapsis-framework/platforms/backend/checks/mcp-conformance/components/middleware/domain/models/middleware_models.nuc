@@ -1,0 +1,8 @@
+// The models of FastMCP's tests/server/middleware/.
+
+// test_caching.py's CrazyModel: lists and maps inside a model
+model CrazyModel
+  a: int
+  b: string
+  c: double[]
+  d: <string, int[]>

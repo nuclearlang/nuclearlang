@@ -1,0 +1,45 @@
+// The use cases of test_dependencies.py's dependencies, one per thing a tool, a resource or a prompt asks for.
+
+usecase FetchData(config: ApiConfig)
+  exec(query: string) Result<Error, string>
+    values = config.values()
+    Ok("Fetching '${query}' from ${values["endpoint"]} with key ${values["api_key"]}")
+
+usecase CallApi(client: ApiClient)
+  exec(endpoint: string) Result<Error, string>
+    values = client.values()
+    Ok("Calling ${values["base_url"]}/${values["version"]}/${endpoint}")
+
+usecase MultiplyBySetting(settings: Settings)
+  ~exec(x: int) Result<Error, int>
+    Ok(x * ~settings.multiplier())
+
+usecase Styled(settings: Settings)
+  exec(text: string) Result<Error, string>
+    Ok(text.replace("{style}", settings.style()))
+
+usecase Greet(settings: Settings)
+  exec(name: string) Result<Error, string>
+    Ok("${settings.greeting()}, ${name}!")
+
+usecase CallVersioned(settings: Settings)
+  exec(endpoint: string) Result<Error, string>
+    Ok("Calling ${settings.version()}/${endpoint}")
+
+usecase CheckPermission(settings: Settings)
+  exec(action: string) Result<Error, string>
+    Ok("action=${action},admin=${settings.adminStatus()}")
+
+usecase ReadApiKey(settings: Settings)
+  exec() Result<Error, string>
+    Ok("API Key: ${settings.apiKey()}")
+
+// A dependency that refuses (test_toolerror_propagates_from_dependency).
+usecase RequireClientId
+  exec() Result<Error, string>
+    Err(Error("Client ID is required - select a client first"))
+
+// A dependency that refuses its input (test_validation_error_propagates_from_dependency).
+usecase CheckInput
+  exec() Result<Error, string>
+    Err(Error("Invalid input format"))

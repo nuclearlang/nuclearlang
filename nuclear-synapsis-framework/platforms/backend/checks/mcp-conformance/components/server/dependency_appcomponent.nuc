@@ -1,0 +1,12 @@
+// What the servers of test_dependencies.py see of their dependencies.
+appcomponent DependencyAppComponent
+  fetchData() = FetchData.exec
+  callApi() = CallApi.exec
+  multiply() = MultiplyBySetting.exec
+  styled() = Styled.exec
+  greet() = Greet.exec
+  versioned() = CallVersioned.exec
+  checkPermission() = CheckPermission.exec
+  apiKey() = ReadApiKey.exec
+  clientId() = RequireClientId.exec
+  checkInput() = CheckInput.exec

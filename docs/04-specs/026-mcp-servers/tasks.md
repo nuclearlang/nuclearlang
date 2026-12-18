@@ -51,8 +51,9 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
       `installer/install.sh --ai`. Left on 2026-12-17: the build refused to version while the installed
       `nuclear-mcp` gave `nuclear_doc` an empty description (the server's refactor in progress).
 - [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`. In progress: the
-      prompts, the resources, the tool annotations, `excludeArgs`, `tools/`, the input validation and the server's decorators
-      (13 of 50 files: 303 tests ported, 99 forms of Python only, 18 postponed by the user, 1 to decide); the server, the middleware, the client (it needs a test client
+      prompts, the resources, the tool annotations, `excludeArgs`, `tools/`, the input validation, `server/` with its middleware
+      (36 of 50 files: 510 tests ported, 252 forms of Python only, 172 postponed by the user, 1 to decide);
+      `server/test_file_server.py` (P5) waits for Nuclear's `Files`, in progress in another change; the server, the middleware, the client (it needs a test client
       with the handlers of logs, progress, sampling, elicitation and roots) and the utilities are left; the progress
       is the check's README. Every test uses Nuclear's equivalent (docs/05-standards/coding.md); `*args`/`**kwargs`
       and the gaps (`task`, transformations, `enable`/`disable`, content blocks) left out by the user (2026-12-17).

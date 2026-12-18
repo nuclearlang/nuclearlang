@@ -1055,9 +1055,9 @@ impl<'a> Emitter<'a> {
         let text: Vec<&str> = self.comments[first..end].iter().map(|c| c.text.as_str()).collect();
         let raw = text.join("\n");
         // a target that writes the comment inside a text (Python's docstring): its backslashes and its
-        // closing quotes are the comment's own
+        // closing quotes are the comment's own, and so is a quote that ends a line (`"""a "b""""` would close early)
         let doc = if self.d.options.doc_in_text {
-            DocComment::parse(&raw.replace('\\', "\\\\").replace("\"\"\"", "\\\"\\\"\\\""))
+            DocComment::parse(&quote_line_ends(&raw.replace('\\', "\\\\").replace("\"\"\"", "\\\"\\\"\\\"")))
         } else {
             DocComment::parse(&raw)
         };
@@ -2657,6 +2657,12 @@ impl<'a> Emitter<'a> {
         if has_interfaces && !used.contains("implements") && !used.contains("clauses") && !used.contains("clause") {
             let msg = format!("the kind '{kind_name}' does not write interfaces: '> ...' would be lost");
             self.error(codes::KIND_IGNORES, d.name.span, msg);
+        }
+        if let Some(b) = d.bases.iter().find(|b| !self.base_is_interface(b))
+            && !used.contains("extends")
+        {
+            let msg = format!("the kind '{kind_name}' does not write a base: ': {}' would be lost", self.ty(b));
+            self.error(codes::KIND_IGNORES, b.span, msg);
         }
     }
 
@@ -9236,6 +9242,19 @@ fn is_plain_path(e: &Expr) -> bool {
         ExprKind::Member { object, optional, .. } => !*optional && is_plain_path(object),
         _ => false,
     }
+}
+
+/// Each line that ends with a quote not escaped yet (an even number of backslashes before it) ends with `\"`: in a
+/// text closed by `"""` on the same line it would close it.
+fn quote_line_ends(text: &str) -> String {
+    text.split('\n')
+        .map(|l| {
+            let Some(body) = l.strip_suffix('"') else { return l.to_string() };
+            let slashes = body.chars().rev().take_while(|&c| c == '\\').count();
+            if slashes % 2 == 0 { format!("{body}\\\"") } else { l.to_string() }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[cfg(test)]

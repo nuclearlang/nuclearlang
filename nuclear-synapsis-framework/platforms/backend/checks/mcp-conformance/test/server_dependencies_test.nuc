@@ -1,0 +1,132 @@
+// FastMCP 2.14.7 tests/server/test_dependencies.py, ported (spec 026, T2.3). A `Depends(fn)` is the platform's
+// injection: the `mcp` receives its component's facade in its constructor, whose use cases receive the services
+// (components/server/), so a dependency is never in a schema and a client never gives it.
+// Not ported, a form of Python only: test_depends_with_async_function, test_depends_with_async_context_manager (a
+// dependency's factory as an async function or a context manager), the eight test_*_context_manager_stays_open (a
+// context manager's life during a call), test_dependency_caching (a dependency resolved once per request: an injected
+// service is one for the app), test_current_context_and_legacy_context_coexist,
+// test_backward_compat_context_still_works (FastMCP's two ways to ask for the context: Nuclear's is `McpContext`),
+// test_resource_template_uri_cannot_match_dependency_name (a URI's name that is no parameter is N0315 in Nuclear).
+tests ServerDependencies
+  call(name: string, arguments: <string, any> = {}) any
+    ~mcpClient(inject<DependencyServer>()).callTool(name, arguments)
+
+  text(result: any) string
+    "${result.content[0].text}"
+
+  readText(uri: string) string
+    contents: any[] = ~mcpClient(inject<DependencyServer>()).readResource(uri)
+    contents[0].text
+
+  promptText(name: string, arguments: <string, any>) string
+    result = ~mcpClient(inject<DependencyServer>()).getPrompt(name, arguments)
+    result.messages[0].content.text
+
+  propertiesOf(name: string) <string, any>
+    tools: any[] = ~mcpClient(inject<DependencyServer>()).listTools()
+    tools.filter((t) => t.name == name)[0].inputSchema["properties"]
+
+  @test("depends_with_sync_function")
+  dependsWithSyncFunction() void
+    result = ~call("fetch_data", { "query": "users" })
+    content: any[] = result.content
+    expect(content.length == 1)
+    expect("Fetching 'users' from https://api.example.com" in text(result))
+    expect("secret123" in text(result))
+
+  @test("nested_dependencies")
+  nestedDependencies() void
+    expect(text(~call("call_api", { "endpoint": "users" })) == "Calling https://api.example.com/v1/users")
+
+  @test("dependencies_excluded_from_schema")
+  dependenciesExcludedFromSchema() void
+    properties = ~propertiesOf("fetch_data")
+    expect("query" in properties)
+    expect(not ("deps" in properties))
+
+  @test("current_context_dependency")
+  currentContextDependency() void
+    expect(not ("ctx" in ~propertiesOf("get_request_id")))
+    expect(text(~call("get_request_id")) != "")
+
+  @test("sync_tool_with_async_dependency")
+  syncToolWithAsyncDependency() void
+    expect((~call("multiply_tool", { "x": 21 })).data == 42)
+
+  @test("context_and_depends_together")
+  contextAndDependsTogether() void
+    properties = ~propertiesOf("tool_with_context_and_dependency")
+    expect("value" in properties)
+    expect(not ("ctx" in properties))
+    expect(not ("deps" in properties))
+    expect(text(~call("tool_with_context_and_dependency", { "value": 7 })) == "7 concise 1")
+
+  @test("resource_with_dependency")
+  resourceWithDependency() void
+    expect(~readText("data://styled") == "Style: concise")
+
+  @test("resource_with_context_and_dependency")
+  resourceWithContextAndDependency() void
+    expect(~readText("data://request") == "Style: concise, request 1")
+
+  @test("prompt_with_dependency")
+  promptWithDependency() void
+    expect(~promptText("greeting_prompt", { "name": "World" }) == "Hello, World!")
+
+  @test("prompt_with_context_and_dependency")
+  promptWithContextAndDependency() void
+    expect(~promptText("styled_prompt", { "query": "What is MCP?" }) == "Answer 'What is MCP?' in a concise style")
+
+  @test("resource_template_with_dependency")
+  resourceTemplateWithDependency() void
+    expect(~readText("version://users") == "Calling v2/users")
+
+  @test("resource_template_with_context_and_dependency")
+  resourceTemplateWithContextAndDependency() void
+    expect(~readText("api://users") == "Calling v2/users")
+
+  @test("argument_validation_with_dependencies")
+  argumentValidationWithDependencies() void
+    expect(text(~call("validated_tool", { "age": 25 })) == "age=25")
+    expect((~call("validated_tool", { "age": "not a number" })).isError)
+
+  @test("connection_dependency_excluded_from_tool_schema")
+  connectionDependencyExcludedFromToolSchema() void
+    properties = ~propertiesOf("call_api")
+    expect("endpoint" in properties)
+    expect(not ("deps" in properties))
+
+  @test("external_user_cannot_override_dependency")
+  externalUserCannotOverrideDependency() void
+    expect(not ("admin" in ~propertiesOf("check_permission")))
+    expect("admin=not_admin" in text(~call("check_permission", { "action": "read" })))
+    expect((~call("check_permission", { "action": "read", "admin": "hacker" })).isError)
+
+  @test("prompt_dependency_cannot_be_overridden_externally")
+  promptDependencyCannotBeOverriddenExternally() void
+    prompts: any[] = ~mcpClient(inject<DependencyServer>()).listPrompts()
+    arguments: any[] = prompts.filter((p) => p.name == "greeting_prompt")[0].arguments
+    expect(arguments.map((a) => a.name) == ["name"])
+    expect(~promptText("greeting_prompt", { "name": "World" }) == "Hello, World!")
+
+  @test("resource_dependency_cannot_be_overridden_externally")
+  resourceDependencyCannotBeOverriddenExternally() void
+    expect("API Key: real_api_key" in ~readText("data://config"))
+
+  @test("resource_template_dependency_cannot_be_overridden_externally")
+  resourceTemplateDependencyCannotBeOverriddenExternally() void
+    templates: any[] = ~mcpClient(inject<DependencyServer>()).listResourceTemplates()
+    expect(templates.filter((t) => t.uriTemplate == "version://{endpoint}").length == 1)
+    expect(~readText("version://users") == "Calling v2/users")
+
+  @test("toolerror_propagates_from_dependency")
+  toolerrorPropagatesFromDependency() void
+    result = ~call("my_tool")
+    expect(result.isError)
+    expect(text(result) == "Client ID is required - select a client first")
+
+  @test("validation_error_propagates_from_dependency")
+  validationErrorPropagatesFromDependency() void
+    result = ~call("tool_with_validation")
+    expect(result.isError)
+    expect(text(result) == "Invalid input format")

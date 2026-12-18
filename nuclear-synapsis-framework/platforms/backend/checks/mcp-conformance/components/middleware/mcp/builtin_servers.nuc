@@ -1,0 +1,57 @@
+// The servers of FastMCP's tests/server/middleware/: test_caching.py, test_rate_limiting.py and
+// test_error_handling.py, each with the platform's middleware it tests, as it is injected (its defaults).
+
+// TrackingCalculator with ResponseCachingMiddleware
+mcp CachingServer(cache: McpCache)
+  addCalls: int = 0
+  largeCalls: int = 0
+  crazyCalls: int = 0
+
+  @tool
+  add(a: int, b: int) int
+    $addCalls = addCalls + 1
+    a + b
+
+  @tool
+  veryLargeResponse() string
+    $largeCalls = largeCalls + 1
+    "istenchars".repeat(100000)
+
+  @tool
+  crazy(a: CrazyModel) CrazyModel
+    $crazyCalls = crazyCalls + 1
+    a
+
+  @resource("resource://add_calls")
+  addCallsResource() string
+    "${addCalls}"
+
+  @prompt
+  howToCalculate(a: int, b: int) string
+    "To calculate ${a} + ${b}, you need to add ${a} and ${b} together."
+
+// rate_limit_server with RateLimitingMiddleware
+mcp RateLimitedServer(limit: McpRateLimit)
+
+  @tool
+  quickAction(message: string) string
+    "Processed: ${message}"
+
+// error_handling_server with ErrorHandlingMiddleware
+mcp ErrorHandlingServer(errors: McpErrors)
+
+  @tool
+  reliableOperation(data: string) string
+    "Success: ${data}"
+
+  @tool
+  failingOperation(errorType: string = "value") Result<Error, string>
+    if errorType == "value"
+      return Err(Error("Value error occurred"))
+    if errorType == "file"
+      return Err(Error("File not found"))
+    Ok("Operation completed")
+
+  // FastMCP's statistics of the errors it saw, by type and method
+  errorStats() <string, int>
+    errors.getErrorStats()

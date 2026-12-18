@@ -1,0 +1,4 @@
+// A dependency of a dependency (test_nested_dependencies): it receives the base URL.
+aggregate ApiClient(baseUrl: BaseUrl)
+  values() <string, string>
+    { "base_url": baseUrl.url(), "version": "v1" }

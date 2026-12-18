@@ -1,0 +1,15 @@
+// FastMCP 2.14.7 tests/server/test_context.py, ported (spec 026, T2.3): what a tool reads of its `McpContext`.
+// Not ported, a form of Python only: TestParseModelPreferences (4: a function inside FastMCP),
+// test_session_id_with_http_headers, TestContextMeta (2) (a request's context made by hand with mocks),
+// test_context_state_inheritance (contexts nested by hand: one call has one).
+tests ServerContext
+  @test("session_id_without_http_headers")
+  sessionIdWithoutHttpHeaders() void
+    result = ~mcpClient(inject<ContextServer>()).callTool("session_of", {})
+    session: string = result.data
+    expect(session.length == 36)
+
+  @test("context_state")
+  contextState() void
+    result = ~mcpClient(inject<ContextServer>()).callTool("state_of", {})
+    expect(result.data == [[null, null], ["value", 2], "new_value"])

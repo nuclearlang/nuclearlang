@@ -1,0 +1,7 @@
+// The models of FastMCP's tests/server/: a `Literal` or an `Enum` of the original is Nuclear's enum.
+
+// test_enum_type_validation_error, test_enum_type_validation_success
+Color
+  red("red")
+  green("green")
+  blue("blue")

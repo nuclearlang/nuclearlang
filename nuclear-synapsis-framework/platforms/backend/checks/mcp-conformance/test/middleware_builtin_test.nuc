@@ -1,0 +1,103 @@
+// FastMCP 2.14.7 tests/server/middleware/test_caching.py, test_rate_limiting.py and test_error_handling.py, ported
+// (spec 026, T2.3), on components/middleware/mcp/builtin_servers.nuc: the platform's middleware as it is injected.
+// A count is read before and after a call: the servers are one instance for every test.
+// Not ported, a form of Python only: the unit tests of FastMCP's own classes (caching 3, rate limiting 21: the
+// token bucket, the sliding window, their errors; error handling 27: logging, transforming, retrying by hand);
+// caching's lists (3) add a component at run time.
+// gap (postponed by the user): a middleware's options (caching's statistics 1, rate limiting 6, error handling's
+// callback 1, RetryMiddleware 3) and what a test reads in the logs (error handling 2).
+tests MiddlewareBuiltin
+  // test_caching.py
+  @test("call_tool")
+  callTool() void
+    server = inject<CachingServer>()
+    client = mcpClient(server)
+    before = server.addCalls
+    first = ~client.callTool("add", { "a": 5, "b": 3 })
+    expect(server.addCalls == before + 1)
+    second = ~client.callTool("add", { "a": 5, "b": 3 })
+    expect(first.structuredContent == second.structuredContent)
+    expect(server.addCalls == before + 1)
+
+  @test("call_tool_very_large_value")
+  callToolVeryLargeValue() void
+    server = inject<CachingServer>()
+    client = mcpClient(server)
+    before = server.largeCalls
+    first = ~client.callTool("very_large_response", {})
+    expect(server.largeCalls == before + 1)
+    second = ~client.callTool("very_large_response", {})
+    expect(first.structuredContent == second.structuredContent)
+    expect(server.largeCalls == before + 2)
+
+  @test("call_tool_crazy_value")
+  callToolCrazyValue() void
+    server = inject<CachingServer>()
+    client = mcpClient(server)
+    crazy = { "a": 5, "b": "hello", "c": [1.5, 2.5], "d": { "a": [1, 2] } }
+    before = server.crazyCalls
+    first = ~client.callTool("crazy", { "a": crazy })
+    expect(server.crazyCalls == before + 1)
+    second = ~client.callTool("crazy", { "a": crazy })
+    expect(first.structuredContent == second.structuredContent)
+    expect(server.crazyCalls == before + 1)
+
+  @test("read_resource")
+  readResource() void
+    server = inject<CachingServer>()
+    client = mcpClient(server)
+    first: any[] = ~client.readResource("resource://add_calls")
+    ~client.callTool("add", { "a": 40, "b": 2 })
+    second: any[] = ~client.readResource("resource://add_calls")
+    expect(first[0].text == second[0].text)
+
+  @test("get_prompts")
+  getPrompts() void
+    client = mcpClient(inject<CachingServer>())
+    first = ~client.getPrompt("how_to_calculate", { "a": 5, "b": 3 })
+    expect(first.messages[0].content.text == "To calculate 5 + 3, you need to add 5 and 3 together.")
+    second = ~client.getPrompt("how_to_calculate", { "a": 5, "b": 3 })
+    expect(first.messages[0].content.text == second.messages[0].content.text)
+
+  // test_rate_limiting.py
+  @test("rate_limiting_allows_normal_usage")
+  rateLimitingAllowsNormalUsage() void
+    client = mcpClient(inject<RateLimitedServer>())
+    for i in 0..3
+      result = ~client.callTool("quick_action", { "message": "task_${i}" })
+      text: string = result.content[0].text
+      expect(text == "Processed: task_${i}")
+
+  @test("rate_limiting_blocks_rapid_requests")
+  rateLimitingBlocksRapidRequests() void
+    client = mcpClient(inject<RateLimitedServer>())
+    refused = ""
+    for i in 0..40
+      if refused == ""
+        try
+          ~client.callTool("quick_action", { "message": "${i}" })
+        catch error
+          refused = "${error}"
+    expect("Rate limit exceeded" in refused)
+
+  // test_error_handling.py
+  @test("error_handling_middleware_tracks_error_statistics")
+  errorHandlingMiddlewareTracksErrorStatistics() void
+    server = inject<ErrorHandlingServer>()
+    client = mcpClient(server)
+    for i in 0..3
+      expect((~client.callTool("failing_operation", { "error_type": "value" })).isError)
+    for i in 0..2
+      expect((~client.callTool("failing_operation", { "error_type": "file" })).isError)
+    stats = server.errorStats()
+    expect("ToolError:tools/call" in stats)
+    expect(stats["ToolError:tools/call"] >= 5)
+
+  @test("error_handling_middleware_transform_errors")
+  errorHandlingMiddlewareTransformErrors() void
+    client = mcpClient(inject<ErrorHandlingServer>())
+    result = ~client.callTool("failing_operation", { "error_type": "value" })
+    expect(result.isError)
+    text: string = result.content[0].text
+    expect("Value error occurred" in text)
+    expect((~client.callTool("reliable_operation", { "data": "test" })).content[0].text == "Success: test")

@@ -1,0 +1,65 @@
+// FastMCP 2.14.7 tests/server/middleware/test_initialization_middleware.py, ported (spec 026, T2.3), on
+// components/middleware/mcp/initialization_servers.nuc. FastMCP's middleware classes are one server's hooks; its
+// fields are what they record.
+// gap (postponed by the user): the MCP error codes a hook refuses the initialization with (2:
+// test_middleware_mcp_error_during_initialization, _before_call_next).
+tests MiddlewareInitialization
+  @test("simple_initialization_hook")
+  simpleInitializationHook() void
+    server = inject<InitializingServer>()
+    ~mcpClient(server).initialize()
+    expect(server.initialized)
+
+  @test("middleware_receives_initialization")
+  middlewareReceivesInitialization() void
+    server = inject<InitializingServer>()
+    client = mcpClient(server)
+    ~client.initialize()
+    expect(server.initialized)
+    expect(server.clientName != "")
+    result = ~client.callTool("test_tool", { "x": 42 })
+    expect(result.content[0].text == "Result: 42")
+
+  @test("client_detection_middleware")
+  clientDetectionMiddleware() void
+    server = inject<InitializingServer>()
+    client = mcpClient(server)
+    ~client.initialize()
+    expect(server.testClient)
+    tools: any[] = ~client.listTools()
+    expect(tools.length == 1)
+    expect(server.toolsModified)
+    expect(tools[0].annotations.readOnlyHint == true)
+
+  @test("multiple_middleware_initialization")
+  multipleMiddlewareInitialization() void
+    server = inject<InitializingServer>()
+    client = mcpClient(server)
+    ~client.initialize()
+    expect(server.initialized)
+    expect(server.testClient)
+    ~client.listTools()
+    expect(server.toolsModified)
+
+  @test("initialization_middleware_with_state_sharing")
+  initializationMiddlewareWithStateSharing() void
+    server = inject<InitializingServer>()
+    result = ~mcpClient(server).callTool("test_tool", { "x": 1 })
+    expect(server.initTimestamp == "2024-01-01")
+    expect(server.toolTimestamp == "2024-01-01")
+    expect(result.content[0].text == "Result: 1")
+
+  @test("middleware_can_access_initialize_result")
+  middlewareCanAccessInitializeResult() void
+    server = inject<InitializingServer>()
+    ~mcpClient(server).initialize()
+    expect(server.initializeResult != null)
+    expect(server.initializeResult.serverInfo.name == "initializing-server")
+    expect(server.initializeResult.protocolVersion != null)
+    expect(server.initializeResult.capabilities != null)
+
+  @test("middleware_mcp_error_after_call_next")
+  middlewareMcpErrorAfterCallNext() void
+    server = inject<FailingAfterInitServer>()
+    ~mcpClient(server).listTools()
+    expect(server.errorRaised)
