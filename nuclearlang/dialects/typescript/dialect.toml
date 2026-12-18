@@ -157,6 +157,9 @@ member = "{{object}}.{{name}}"
 show_double = { template = "_double({{expr}})", helper = "function _double(n: number): string {\n  return Number.isInteger(n) && Math.abs(n) < 1e16 ? n.toFixed(1) : String(n);\n}" }
 show_double_nullable = { template = "_doubleOrNull({{expr}})", helper = "function _doubleOrNull(n: number | null | undefined): string | null {\n  return n == null ? null : Number.isInteger(n) && Math.abs(n) < 1e16 ? n.toFixed(1) : String(n);\n}" }
 show_nullable = "({{expr}} ?? null)"
+# an enum's text: its value (a string enum is its value), or its name (library.md §12)
+show_enum_name = "{{type}}[{{expr}}]"
+show_enum_name_nullable = "({{type}}[{{expr}}!] ?? null)"
 # the exact numbers (ADR-lang-0015): bigint is the native one; bigdouble is the decimal of templates/bigdouble.tpl
 bigint_literal = "{{value}}n"
 bigdouble_literal = { template = "BigDouble.of('{{value}}')", helper = { file = "templates/bigdouble.tpl" } }

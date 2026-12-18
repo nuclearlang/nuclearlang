@@ -192,6 +192,11 @@ renamed_params = { template = "@_public_names({{#renamed}}{{local}}=\"{{name}}\"
 # does it through `_print`)
 show_nullable = { template = "_text({{expr}})", helper = "def _text(v: object) -> str:\n    if v is True:\n        return \"true\"\n    if v is False:\n        return \"false\"\n    if v is None:\n        return \"null\"\n    return str(v)" }
 show_bool = { template = "_text({{expr}})", helper = "def _text(v: object) -> str:\n    if v is True:\n        return \"true\"\n    if v is False:\n        return \"false\"\n    if v is None:\n        return \"null\"\n    return str(v)" }
+# an enum's text: its value, or its name when its items have none (library.md §12)
+show_enum_name = "{{expr}}.name"
+show_enum_value = "{{expr}}.value"
+show_enum_name_nullable = { template = "_enum_name({{expr}})", helper = "def _enum_name(v: Any) -> str:\n    return \"null\" if v is None else v.name" }
+show_enum_value_nullable = { template = "_enum_value({{expr}})", helper = "def _enum_value(v: Any) -> str:\n    return \"null\" if v is None else str(v.value)" }
 show_any = { template = "_text({{expr}})", helper = "def _text(v: object) -> str:\n    if v is True:\n        return \"true\"\n    if v is False:\n        return \"false\"\n    if v is None:\n        return \"null\"\n    return str(v)" }
 # the exact numbers (ADR-lang-0015): bigint is int; bigdouble is Decimal, computed with templates/bigdouble.tpl
 bigint_literal = "{{value}}"

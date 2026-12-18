@@ -96,6 +96,10 @@ fn number_literal(e: &Expr) -> Option<&nuclear_syntax::token::Number> {
     }
 }
 
+/// The types of the language a name can be (`x: string`).
+const PRIMITIVES: &[&str] =
+    &["string", "int", "double", "number", "boolean", "bool", "dynamic", "any", "void", "bigint", "bigdouble"];
+
 /// What other code needs to know about a top-level declaration.
 #[derive(Debug, Clone)]
 pub(crate) struct DeclInfo {
@@ -121,6 +125,8 @@ pub(crate) struct DeclInfo {
     decor: Value,
     /// Alias methods (`list() = ListTasks.exec`) → (module, method): their signature is the target's.
     aliases: HashMap<String, (String, String)>,
+    /// An enum whose items have values (`low("Low")`): its text is the value, else the item's name.
+    valued: bool,
 }
 
 impl DeclInfo {
@@ -139,6 +145,7 @@ impl DeclInfo {
             field_decor: HashMap::new(),
             decor: Value::Map(BTreeMap::new()),
             aliases: HashMap::new(),
+            valued: false,
         }
     }
 }
@@ -1594,6 +1601,7 @@ impl<'a> Emitter<'a> {
                                     field_decor: HashMap::new(),
                                     decor: Value::Map(BTreeMap::new()),
                                     aliases: HashMap::new(),
+                                    valued: false,
                                 },
                             );
                         }
@@ -1616,6 +1624,8 @@ impl<'a> Emitter<'a> {
                             field_decor,
                             decor: decl_decor,
                             aliases,
+                            valued: matches!(&d.body, Body::Members(ms)
+                                if ms.iter().any(|m| matches!(m, Member::EnumItem(e) if !e.args.is_empty()))),
                         },
                     );
                 }
@@ -2604,8 +2614,6 @@ impl<'a> Emitter<'a> {
                 let args = args.iter().map(|a| self.type_info(Some(a))).collect();
                 m.insert("args".into(), Value::List(args));
             }
-            const PRIMITIVES: &[&str] =
-                &["string", "int", "double", "number", "boolean", "bool", "dynamic", "any", "void", "bigint", "bigdouble"];
             let primitive = PRIMITIVES.contains(&name.as_str());
             m.insert("primitive".into(), Value::Bool(primitive));
             // a declaration of the project, or a class of the runtime that reads itself from JSON (`Page`)
@@ -6403,6 +6411,24 @@ impl<'a> Emitter<'a> {
         if maybe_double && self.has("show_double_nullable") {
             return self.tpl("show_double_nullable", Ctx::new().set("expr", text.0), e.span);
         }
+        // an enum: its value (`show_enum_value`), or its name when its items have none (`show_enum_name`); not the
+        // target's own text of it (`Color.green` in Dart and Python, `1` in TypeScript)
+        if let Some(t) = self.static_type(e)
+            && let nullable = matches!(t.kind, TypeKind::Nullable(_))
+            && let inner = strip_nullable(t)
+            && let TypeKind::Named { name, args } = &inner.kind
+            && args.is_empty()
+            && let Some(valued) = self.enum_valued(name)
+        {
+            let base = if valued { "show_enum_value" } else { "show_enum_name" };
+            let optional = format!("{base}_nullable");
+            let key = if nullable && self.has(&optional) { optional.as_str() } else { base };
+            if self.has(key) {
+                let ty = self.ty(&inner);
+                let v = self.wrap(text, P_POSTFIX);
+                return self.tpl(key, Ctx::new().set("expr", v).set("type", ty), e.span);
+            }
+        }
         let nullable = is_optional_member(e)
             || has_inner_optional(e)
             || self.static_type(e).is_some_and(|t| matches!(t.kind, TypeKind::Nullable(_)));
@@ -6416,12 +6442,37 @@ impl<'a> Emitter<'a> {
         if boolean && self.has("show_bool") {
             return self.tpl("show_bool", Ctx::new().set("expr", text.0), e.span);
         }
-        // a value declared `any` may be a boolean or missing: written as Nuclear writes them (Python's `None`)
-        let any = self.static_type(e).is_some_and(|t| is_any(&t));
+        // a value declared `any` may be a boolean or missing: written as Nuclear writes them (Python's `None`); so may
+        // a member or an element of an `any` (`data.active`)
+        let any = self.of_any(e);
         if any && self.has("show_any") {
             return self.tpl("show_any", Ctx::new().set("expr", text.0), e.span);
         }
         text.0
+    }
+
+    /// Whether a type name is an enum of the file or the project, and whether its items have values.
+    fn enum_valued(&self, name: &str) -> Option<bool> {
+        let info = self.decl_info(name).or_else(|| self.project.and_then(|p| p.decls.get(name)).map(|x| &x.info))?;
+        matches!(info.kind, DeclKind::Enum).then_some(info.valued)
+    }
+
+    /// Whether a value is declared `any`, or is a member or an element of one (`data["flags"][0]`).
+    fn of_any(&self, e: &Expr) -> bool {
+        match self.static_type(e) {
+            Some(t) => is_any(&strip_nullable(t)),
+            None => match &e.kind {
+                ExprKind::Member { object, .. } | ExprKind::Index { object, .. } => self.of_any(object),
+                _ => false,
+            },
+        }
+    }
+
+    /// Whether a value is known to be an item of an enum (also one that may be missing).
+    fn is_enum_value(&self, e: &Expr) -> bool {
+        self.static_type(e).is_some_and(|t| {
+            matches!(&strip_nullable(t).kind, TypeKind::Named { name, args } if args.is_empty() && self.enum_valued(name).is_some())
+        })
     }
 
     /// Whether a value is known to be a list, a map or a set.
@@ -6940,6 +6991,13 @@ impl<'a> Emitter<'a> {
                 {
                     let m = library::member_of(obj, &self.src_name(name)).filter(|m| m.property)?;
                     return self.lib_ret(m.returns, None, sp);
+                }
+                // `Color.green`: an item of an enum is of the enum
+                if let ExprKind::Name(obj) = &object.kind
+                    && self.lookup_local(obj).is_none()
+                    && self.enum_valued(obj).is_some()
+                {
+                    return Some(named_type(obj, Vec::new(), sp));
                 }
                 let t = self.static_type(object)?;
                 // `r.value` / `r.error` of a Result<E, T>
@@ -7524,10 +7582,15 @@ impl<'a> Emitter<'a> {
     /// defines. Not reported when the file or module brings names this file cannot see (a whole-module
     /// `use`, a base declared elsewhere).
     fn check_defined(&mut self, n: &str, span: Span) {
-        if self.known_symbol(n)
-            || self.d.types.contains_key(n)
-            || !n.starts_with(|c: char| c.is_lowercase() || c == '_')
-        {
+        if self.known_symbol(n) || !n.starts_with(|c: char| c.is_lowercase() || c == '_') {
+            return;
+        }
+        // `string`, `int`, `any`...: a type of the language is not a value (the target has no such name)
+        if PRIMITIVES.contains(&n) {
+            self.error(codes::UNDEFINED_NAME, span, format!("'{n}' is a type, not a value"));
+            return;
+        }
+        if self.d.types.contains_key(n) {
             return;
         }
         if self.frames.iter().any(|f| f.gone.contains(n)) {
@@ -7854,13 +7917,15 @@ impl<'a> Emitter<'a> {
                     let wants_shown = t.used_vars().iter().any(|v| v.name == "shown");
                     for a in args {
                         let mut full = self.expr(&a.value);
-                        // an exact number is given as its text (`print(x)`: Dart and Python write a decimal another way)
-                        if a.name.is_none() && self.big_kind(&a.value).is_some() {
+                        // an exact number and an enum are given as their text (`print(x)`: Dart and Python write a
+                        // decimal and an enum another way)
+                        let as_text = self.big_kind(&a.value).is_some() || self.is_enum_value(&a.value);
+                        if a.name.is_none() && as_text {
                             full = (self.shown(&a.value, full), P_POSTFIX);
                         }
                         let (text, prec) = (full.0.clone(), full.1);
                         if a.name.is_none() && wants_shown {
-                            shown.push(if self.big_kind(&a.value).is_some() { text.clone() } else { self.shown(&a.value, full) });
+                            shown.push(if as_text { text.clone() } else { self.shown(&a.value, full) });
                         }
                         match &a.name {
                             Some(n) => {

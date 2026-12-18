@@ -47,7 +47,7 @@ Ranges: `N00xx` lexing and syntax · `N01xx` resolver (semantics) · `N02xx` dia
 | N0103 | `if`/`match` with multi-line branches inside an expression | `f(if a` + a two-line block `)` |
 | N0104 | Invalid enum item | an enum that mixes `user` with `name: string` |
 | N0105 | Name used outside the block that created it | `text` created inside an `if` and read after it |
-| N0106 | Undefined name | `page` not declared, not a parameter nor an import |
+| N0106 | Undefined name; a type of the language written as a value | `page` not declared, not a parameter nor an import; `take(string)` (a type is not a value: give a value, or a model's or an enum's name) |
 | N0107 | Pattern mixing new and existing names | `[a, b] = xs` with `a` already declared and `b` new |
 | N0108 | Unhandled `Result` outside a function that returns `Result`: a `Result` is always handled, there is no way to discard it | `user = findUser(id)` in a function that returns `string`; `~load(id)` as a statement of a `void` method (fix: `(~load(id)).error((e) => print(e.message))`, a `match`, or return `Result<E, ...>` to propagate it) |
 | N0109 | The propagated error has another type | `findUser` fails with `string` and the function returns `Result<AppError, Order>` (fix: `findUser(id).error(e => Err(AppError(e)))`) |

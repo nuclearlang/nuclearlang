@@ -42,8 +42,9 @@ options a dialect sets and what the targets without braces needed are in [emitte
   builder `CharactersStateBuilder`) has no signature: a lambda named for one of the declaration's fields takes that
   field's type (`callee_field_lambdas`, `declared_by_kind`), so `full = (items) => ...` knows `items`.
 - A literal given for `any`, or inside a map or a list of `any`, is written with the dialect's `object_any` /
-  `list_any` (`any_level`, `any_literal`); a value declared `any` is shown with `show_any`, a nullable decimal with
-  `show_double_nullable`.
+  `list_any` (`any_level`, `any_literal`); a value declared `any` (or a member of a value whose type is not known) is shown with `show_any`, a nullable
+  decimal with `show_double_nullable`, an item of an enum with `show_enum_value` (its items have values) or
+  `show_enum_name` (and their `_nullable` forms).
 - What a method of a module of the program gives and nothing declares (`orders.where(...)`, a query of its base
   class) is not taken for a base type by the name of the next member (`count()`); a class of the type definitions
   keeps the rule of the name (`file.readText().trim()`).

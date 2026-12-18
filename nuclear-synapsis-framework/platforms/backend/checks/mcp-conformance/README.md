@@ -76,6 +76,6 @@ answers of the test client read with Nuclear's names (`mimeType`, not `mime_type
 is FastMCP's `ResourceError` / `PromptError` (it was a tool's); a URI template's query (`{?format,limit}`) linked to
 the method's parameters in any case, and checked by the compiler (N0315 read only `{name}` segments). Added for
 `client/`, the user's decision: the test client's handlers (`onLog`, `onProgress`, `onSampling`, `onElicitation`,
-`roots`). Reported to the language (`nuclearlang/docs/01-product/roadmap.md`): `bool` accepted as a type in silence; a
-type used as a value accepted in silence (`responseType = string`); the text of an enum and of an `any` in an
-interpolation depends on the target.
+`roots`). Reported to the language (`nuclearlang/docs/01-product/roadmap.md`): `bool` accepted as a type in silence. Fixed
+in the language: a type used as a value (`responseType = string`) is N0106, and an enum and a member of an `any`
+print the same text in every dialect.
