@@ -2984,21 +2984,6 @@
    }
   },
   {
-   "id": "doc:extensions/tools/nuclear-builder/docs/02-architecture/overview.md#the-commands-line-nuc-cli-nuc.e3a158",
-   "type": "context",
-   "title": "Architecture of Nuclear Builder — The commands (`line.nuc`, `cli.nuc`)",
-   "summary": "The commands (`line.nuc`, `cli.nuc`)",
-   "body": "| `nuclear-builder setup …` | the AI services of this machine (`setup.nuc`; [the set-up](../../../../vscode/docs/02-architecture/ai-services.md)); its step `clients` gives the MCP server to Claude Code, Codex and Grok Build (their `mcp add`) and to Cursor, OpenCode and Gemini CLI (their JSON files), and `--remove` takes it back; each service it starts (`startService`) is waited for 90 s, started again once, then moved to a free port when another program holds its own without answering, and the other copies of it (an older version's, a source install's) are stopped (`strays`), its error carrying the service's last lines; a port written for our service that is loaded but still starting is kept (`servicePorts`, `loaded`); its step `graph-model` fetches the release's vectors of the knowledge base (`fetchVectors`) only when their SHA-256 differs from the vectors already here |",
-   "sources": [
-    "extensions/tools/nuclear-builder/docs/02-architecture/overview.md"
-   ],
-   "meta": {
-    "section": "10-ai",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
    "id": "doc:extensions/tools/nuclear-builder/docs/02-architecture/overview.md#the-commands-line-nuc-cli-nuc.e3b59b",
    "type": "context",
    "title": "Architecture of Nuclear Builder — The commands (`line.nuc`, `cli.nuc`)",
@@ -3014,6 +2999,21 @@
     "| `nuclear-builder mcp [--root <dir>]` | the Builder's MCP server: every command above as a tool ([actions.md](actions.md)) |",
     "| `nuclear-builder team …`, `vault …` | the teams and the keys ([teams-and-vault.md](teams-and-vault.md)) |"
    ],
+   "sources": [
+    "extensions/tools/nuclear-builder/docs/02-architecture/overview.md"
+   ],
+   "meta": {
+    "section": "10-ai",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-builder/docs/02-architecture/overview.md#the-commands-line-nuc-cli-nuc.f11920",
+   "type": "context",
+   "title": "Architecture of Nuclear Builder — The commands (`line.nuc`, `cli.nuc`)",
+   "summary": "The commands (`line.nuc`, `cli.nuc`)",
+   "body": "| `nuclear-builder setup …` | the AI services of this machine (`setup.nuc`; [the set-up](../../../../vscode/docs/02-architecture/ai-services.md)); its step `clients` gives the MCP server to Claude Code, Codex and Grok Build (their `mcp add`) and to Cursor, OpenCode and Gemini CLI (their JSON files), and `--remove` takes it back; its step `graph-model` runs `nuclear-graph model`, which takes the Smart Graph's model from this version's release by SHA-256 (ADR-platform-0018), then fetches the release's vectors; each service it starts (`startService`) is waited for 90 s, started again once, then moved to a free port when another program holds its own without answering, and the other copies of it (an older version's, a source install's) are stopped (`strays`), its error carrying the service's last lines; a port written for our service that is loaded but still starting is kept (`servicePorts`, `loaded`); its step `graph-model` fetches the release's vectors of the knowledge base (`fetchVectors`) only when their SHA-256 differs from the vectors already here |",
    "sources": [
     "extensions/tools/nuclear-builder/docs/02-architecture/overview.md"
    ],
@@ -18535,7 +18535,7 @@
    "body": [
     "| Service | Use | Setting |",
     "|---|---|---|",
-    "| Hugging Face | EmbeddingGemma's ONNX files, downloaded once (`nuclear-graph model`, else the first search) into the data folder's `models/` | `NUCLEAR_GRAPH_EMBED_FILE` (another export of the same model, `onnx/<file>.onnx`) |",
+    "| The release of this version | EmbeddingGemma's ONNX files (`nuclearlang-model-*`, ADR-platform-0018; the same revision at Hugging Face when the release does not have them), each checked by SHA-256, downloaded once (`nuclear-graph model`, else the first search) into the data folder's `models/` | `NUCLEAR_GRAPH_EMBED_FILE` (another export of the same model, `onnx/<file>.onnx`) |",
     "| The desktop keyring | the documents' key, the tokens | — |",
     "| `nuclear`, `nuclear-builder`, `nuclear-mcp` | their help and `nuclear-mcp tools` (rows); `Toolchain` runs `nuclear` (`Toolchain.project(root, args)` runs `nuclear <args>` in a project) | on the `PATH` |",
     "| The internet (`web.nuc`) | `web_search`, `web_read` for the agents: your own SearXNG, Brave, else Wikipedia; the User-Agent names `github.com/nuclearlang/nuclearlang` | `NUCLEAR_SEARXNG_URL`, `nuclear-graph web-key brave` |",
@@ -20622,7 +20622,7 @@
    }
   },
   {
-   "id": "doc:tools/cli/agent-files/start.md#the-work-cycle.ab248b",
+   "id": "doc:tools/cli/agent-files/start.md#the-work-cycle.bdb00b",
    "type": "doc",
    "title": "Start here: NuclearLang for an agent with no context — The work cycle",
    "summary": "0. Size the request before any work (`nuclear help task-size`): count the files and the lines it would change and whether it adds a feature (a new screen, endpoint, entity, component, or a changed contract or schema).",
@@ -20634,8 +20634,8 @@
     "   one run) with your count as the reason, and let the user decide.",
     "1. A new project: `nuclear new <name> -p mobile|backend|web [-d <dialect>]` (mobile: `flutter`; backend: `fastapi`,",
     "   `nestjs`; web: `react`). Inside it, `nuclear help` lists every command of its platform. `nuclear doctor` says",
-    "   what this machine lacks for it: a mobile app needs Flutter (`nuclear setup flutter`), a `nestjs` or `react` project",
-    "   Node.js (`nuclear setup node`); Python for `fastapi` comes with NuclearLang.",
+    "   what this machine lacks for it: a mobile app needs Flutter (`nuclear setup flutter`, the version NuclearLang supports, after the user's yes), a `nestjs` or `react` project",
+    "   nothing for `nestjs`, `react` and `fastapi`: Node.js and Python come with NuclearLang.",
     "2. Read: the brief of the dialect, the platform's topic (`mobile`, `backend`, `web`), its first-project guide",
     "   (`onboarding-mobile`, `onboarding-backend`, `onboarding-web`) and `nuclear help layout --dialect <dialect>` (where",
     "   each kind's file goes).",
@@ -22731,6 +22731,114 @@
    ],
    "sources": [
     "tools/mcp/docs/08-guides/walkthrough-rick-and-morty.md"
+   ],
+   "meta": {
+    "section": "10-ai",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:tools/mcp/example/README.md#architecture",
+   "type": "readme",
+   "title": "FastMCP + NuclearLang Example (`notes-mcp`) — Architecture",
+   "summary": "tools/mcp/example/ ├── nuclear.toml # Python dialect manifest (package = \"notes_mcp\") ├── pyproject.toml # Python packaging + notes-mcp entrypoint ├── defs/python/fastmcp/ # Generated FastMCP type definitions for `nuclear check` ├── domain/ │ ├── models.nuc # NoteStatus enum + Note domain model…",
+   "body": [
+    "```",
+    "tools/mcp/example/",
+    "├── nuclear.toml                 # Python dialect manifest (package = \"notes_mcp\")",
+    "├── pyproject.toml               # Python packaging + notes-mcp entrypoint",
+    "├── defs/python/fastmcp/         # Generated FastMCP type definitions for `nuclear check`",
+    "├── domain/",
+    "│   ├── models.nuc               # NoteStatus enum + Note domain model (no MCP coupling)",
+    "│   └── store.nuc                # NoteStore repository returning Result<string, Note>",
+    "├── modules/",
+    "│   ├── notes.nuc                # Notes FastMCP sub-server (tools, resources, templates, prompts)",
+    "│   └── system.nuc               # System FastMCP sub-server (mounted under namespace \"system\")",
+    "├── server.nuc                   # Composition root: wires NoteStore & mounts FastMCP sub-servers",
+    "├── cli.nuc                      # CLI entrypoint: stdio, --http, or `tools` JSON inspection",
+    "└── tests/",
+    "    ├── support.nuc              # Test assertion helper",
+    "    ├── test_store.nuc           # Pure unit tests for domain/store.nuc",
+    "    └── test_server.nuc          # End-to-end MCP tests using FastMCP in-memory Client(server)",
+    "```"
+   ],
+   "sources": [
+    "tools/mcp/example/README.md"
+   ],
+   "meta": {
+    "section": "10-ai",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:tools/mcp/example/README.md#architecture-design-choices",
+   "type": "readme",
+   "title": "FastMCP + NuclearLang Example (`notes-mcp`) — Design choices",
+   "summary": "1. Domain isolated from MCP (`domain/`): `NoteStore` has zero imports from `fastmcp` and returns `Result<string, Note>` instead of throwing transport errors.",
+   "body": [
+    "1. **Domain isolated from MCP (`domain/`)**: `NoteStore` has zero imports from `fastmcp` and returns `Result<string, Note>` instead of throwing transport errors.",
+    "2. **Modular FastMCP sub-servers (`modules/`)**: Each capability slice (`notes`, `system`) builds its own `FastMCP` instance and registers:",
+    "   - **Tools** via `Tool.fromFunction(method)` (Nuclear doc comments become MCP tool and `@param` descriptions)",
+    "   - **Async Context** via `Context` (`~ctx!.reportProgress(...)`), automatically injected by FastMCP and hidden from the JSON schema",
+    "   - **Resources & Resource Templates** via `Resource.fromFunction` and `ResourceTemplate.fromFunction`",
+    "   - **Prompts** via `Prompt.fromFunction`",
+    "3. **Composition root (`server.nuc`)**: `createServer(store)` instantiates the root `FastMCP` server, injects dependencies, and composes modules using `server.mount(...)` (with `namespace = \"system\"` for operational tools/resources).",
+    "4. **In-memory protocol tests (`tests/test_server.nuc`)**: Uses `fastmcp.Client(createServer(...))` to test real MCP tool calls, resource reads, and prompt rendering without spawning subprocesses."
+   ],
+   "sources": [
+    "tools/mcp/example/README.md"
+   ],
+   "meta": {
+    "section": "10-ai",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:tools/mcp/example/README.md#commands",
+   "type": "readme",
+   "title": "FastMCP + NuclearLang Example (`notes-mcp`) — Commands",
+   "summary": "cd tools/mcp/example nuclear fmt . nuclear check . --json nuclear build . uv sync --extra test .venv/bin/python -m pytest -q .venv/bin/notes-mcp tools .venv/bin/notes-mcp .venv/bin/notes-mcp --http --port 8080",
+   "body": [
+    "```sh",
+    "cd tools/mcp/example",
+    "",
+    "# 1. Format, type-check, and transpile `.nuc` → `build/notes_mcp`",
+    "nuclear fmt .",
+    "nuclear check . --json",
+    "nuclear build .",
+    "",
+    "# 2. Install dependencies + editable package and run tests",
+    "uv sync --extra test",
+    ".venv/bin/python -m pytest -q",
+    "",
+    "# 3. Inspect registered tools, resources, templates, and prompts",
+    ".venv/bin/notes-mcp tools",
+    "",
+    "# 4. Run the MCP server (stdio by default, or Streamable HTTP)",
+    ".venv/bin/notes-mcp",
+    ".venv/bin/notes-mcp --http --port 8080",
+    "```"
+   ],
+   "sources": [
+    "tools/mcp/example/README.md"
+   ],
+   "meta": {
+    "section": "10-ai",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:tools/mcp/example/README.md#fastmcp-nuclearlang-example-notes-mcp",
+   "type": "readme",
+   "title": "FastMCP + NuclearLang Example (`notes-mcp`)",
+   "summary": "A modular MCP server written in NuclearLang (`python` dialect) using FastMCP (`fastmcp>=2.10`), demonstrating clean separation between domain logic and MCP adapters.",
+   "body": "A modular MCP server written in NuclearLang (`python` dialect) using **FastMCP** (`fastmcp>=2.10`), demonstrating clean separation between domain logic and MCP adapters.",
+   "sources": [
+    "tools/mcp/example/README.md"
    ],
    "meta": {
     "section": "10-ai",

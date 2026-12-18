@@ -1,0 +1,2 @@
+// Package metadata for the FastMCP NuclearLang example.
+PACKAGE = "notes-mcp-example"

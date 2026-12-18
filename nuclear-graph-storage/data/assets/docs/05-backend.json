@@ -1145,13 +1145,14 @@
    }
   },
   {
-   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/00-context/glossary.md#glossary.87646a",
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/00-context/glossary.md#glossary.04ccf0",
    "type": "context",
    "title": "Glossary",
-   "summary": "The words of this project, where one of them can be read two ways.",
+   "summary": "Glossary",
    "body": [
-    "The words of this project, where one of them can be read two ways. The rules of each kind are in",
-    "[the reference](../07-reference/backend.md)."
+    "| MCP server | A declaration of the kind `mcp` (plugin `mcp`, [spec 026](../../../../../docs/04-specs/026-mcp-servers/design.md)): what an AI client connects to; its methods are tools, resources, prompts or middleware by their annotation | an agent's `tools` (plugin `ai`), which a model of the app calls | `components/<name>/mcp/` |",
+    "| tool, resource, prompt (MCP) | A method of an `mcp` with `@tool`, `@resource(\"uri\")` or `@prompt`, as FastMCP's decorators | the kind `tools`; `nuclear gen resource` | the annotations of the kind `mcp` |",
+    "| golden | The expected generated output of an example, compared by `cargo test` | — | `examples/expected/` |"
    ],
    "platforms": [
     "backend"
@@ -1166,7 +1167,7 @@
    }
   },
   {
-   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/00-context/glossary.md#glossary.c2cec2",
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/00-context/glossary.md#glossary.1135c5",
    "type": "context",
    "title": "Glossary",
    "summary": "Glossary",
@@ -1176,8 +1177,28 @@
     "| plugin | An optional part of the platform a project turns on (`plugins(sqlite = true)`): only the enabled ones reach the generated project's dependencies | a connection (a database connection needs its plugin) | `[platform] plugins` |",
     "| runtime | The package the generated code imports: `synapsis-py`, `synapsis-nest` | the dialect (templates and TOML) | `packages/` |",
     "| resource | What `nuclear gen resource` writes for one name: models or entity, repository, use cases, facade aliases, controller, tests | an entity | `[[generators.resource]]` |",
-    "| conformance example | `tasks_api`: one project built with every dialect from the same `.nuc` files | a golden of one dialect | `examples/examples-backend/tasks_api/` |",
-    "| golden | The expected generated output of an example, compared by `cargo test` | — | `examples/expected/` |"
+    "| conformance example | `tasks_api`: one project built with every dialect from the same `.nuc` files | a golden of one dialect | `examples/examples-backend/tasks_api/` |"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/00-context/glossary.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/00-context/glossary.md#glossary.87646a",
+   "type": "context",
+   "title": "Glossary",
+   "summary": "The words of this project, where one of them can be read two ways.",
+   "body": [
+    "The words of this project, where one of them can be read two ways. The rules of each kind are in",
+    "[the reference](../07-reference/backend.md)."
    ],
    "platforms": [
     "backend"
@@ -3460,6 +3481,248 @@
    }
   },
   {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md#1-turn-it-on-and-choose-the-model",
+   "type": "guide",
+   "title": "Agents and graphs: AI in a backend — 1. Turn it on and choose the model",
+   "summary": "// config.nuc plugins(sqlite = true, ollama = true) // config/project_config.nuc appConfig ProjectConfig connections: Connection[] = [ SQLite(file = env(\"DATABASE\", \"tasks.sqlite\"), createTables = true), Ollama(model = env(\"CHAT_MODEL\", \"qwen3.5:4b\"), baseUrl = env(\"OLLAMA_URL\",…",
+   "body": [
+    "```nuclear",
+    "// config.nuc",
+    "plugins(sqlite = true, ollama = true)",
+    "",
+    "// config/project_config.nuc",
+    "appConfig ProjectConfig",
+    "  connections: Connection[] = [",
+    "    SQLite(file = env(\"DATABASE\", \"tasks.sqlite\"), createTables = true),",
+    "    Ollama(model = env(\"CHAT_MODEL\", \"qwen3.5:4b\"), baseUrl = env(\"OLLAMA_URL\", \"http://localhost:11434\")),",
+    "  ]",
+    "```",
+    "",
+    "`ollama` or `openai` brings `ai`; `OpenAI(model, apiKey)` is the other chat connection, `Embeddings(model)` and",
+    "`Chroma(...)` the vectors. A connection is named `\"default\"` unless `name` says otherwise; an agent's `model`",
+    "picks one.",
+    "",
+    "`nuclear make tools <component> <Name>`, `make agent`, `make state` write each file in its place."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md#2-tools-what-the-model-may-do",
+   "type": "guide",
+   "title": "Agents and graphs: AI in a backend — 2. Tools: what the model may do",
+   "summary": "// The tools the assistant uses to read and change the tasks (through the tasks component).",
+   "body": [
+    "```nuclear",
+    "// The tools the assistant uses to read and change the tasks (through the tasks component).",
+    "tools TaskTools(tasks: TasksAppComponent)",
+    "  // Creates a task with a title and a priority (1 high, 2 normal, 3 low).",
+    "  addTask(title: string, priority: int = 2) string",
+    "    match ~tasks.create(NewTask(title = title, priority = priority))",
+    "      Ok(task) -> \"created task ${task.id}: ${task.title}\"",
+    "      Err(e) -> e.message",
+    "```",
+    "",
+    "- A method with a doc comment is a tool: the comment is what the model reads to decide, the parameters its",
+    "  schema. A method without one is a helper.",
+    "- A tool goes through the component (`TasksAppComponent`), never around it: the model gets the same rules as an",
+    "  HTTP client.",
+    "- A tool answers text the model can use, the error's message too: a model reads `Err` as words, not as an",
+    "  exception."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md#3-an-agent-a-conversation",
+   "type": "guide",
+   "title": "Agents and graphs: AI in a backend — 3. An agent: a conversation",
+   "summary": "// A task assistant: it reads, adds and completes tasks with its tools.",
+   "body": [
+    "```nuclear",
+    "// A task assistant: it reads, adds and completes tasks with its tools.",
+    "agent AssistantAgent(tools: TaskTools)",
+    "  prompt: string = \"You are a task assistant. Use the tools to read, add and complete tasks; never invent ids.\"",
+    "```",
+    "",
+    "`~agent.ask(text, thread)` answers; each `thread` keeps its own memory. A controller exposes it:",
+    "",
+    "```nuclear",
+    "@post(\"chat\")",
+    "@status(200)",
+    "chat(input: ChatRequest) ChatReply",
+    "  ChatReply(answer = ~agent.ask(input.message, input.thread))",
+    "```"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md#4-a-graph-steps-you-decide",
+   "type": "guide",
+   "title": "Agents and graphs: AI in a backend — 4. A graph: steps you decide",
+   "summary": "state PlanState goal: string titles: string[] created: int // Turns a goal into tasks: the model splits it, then each step becomes a task.",
+   "body": [
+    "```nuclear",
+    "state PlanState",
+    "  goal: string",
+    "  titles: string[]",
+    "  created: int",
+    "",
+    "// Turns a goal into tasks: the model splits it, then each step becomes a task.",
+    "@state(PlanState)",
+    "graph Planner(tasks: TasksAppComponent)",
+    "  @start",
+    "  @next(\"save\")",
+    "  split(state: PlanState) <string, any>",
+    "    reply = ~chatModel().invoke(\"Split this goal into at most 5 short tasks, one per line: ${state.goal}\")",
+    "    { \"titles\": textOf(reply).split(\"\\n\").map((line) => line.trim()).filter((line) => not line.isEmpty).take(5) }",
+    "",
+    "  @next(\"end\")",
+    "  save(state: PlanState) <string, any>",
+    "    created = 0",
+    "    for title in state.titles",
+    "      made = ~tasks.create(NewTask(title = title))",
+    "      if made.isOk",
+    "        created += 1",
+    "    { \"created\": created }",
+    "```",
+    "",
+    "Each method is a node: it reads the state and returns only what changes. `@start` is the first, `@next(\"node\")`",
+    "the one after (`\"end\"` ends); a node that returns `Command(goto = \"node\", update = {...})` chooses at run time.",
+    "`~planner.run({ \"goal\": input.goal }, thread)` runs it and gives the final state."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md#5-which-one",
+   "type": "guide",
+   "title": "Agents and graphs: AI in a backend — 5. Which one",
+   "summary": "Design rules that hold with small local models: part that needs language.",
+   "body": [
+    "| You need | Write |",
+    "|---|---|",
+    "| The model to act on your data when the user asks | `tools` + `agent` |",
+    "| The same steps every time, a model inside one of them | `state` + `graph` |",
+    "| A decision between steps | a `graph` whose node returns `Command(goto = ...)` |",
+    "| Other AI clients (Claude Code, Cursor) to use your backend | an `mcp` ([MCP servers](mcp-servers.md)) |",
+    "",
+    "Design rules that hold with small local models:",
+    "",
+    "- Few tools, each doing one thing, with a comment that says when to use it; ids come from a tool, never invented.",
+    "- Code decides what code can decide: a graph keeps the order, the checks and the writes; the model only does the",
+    "  part that needs language.",
+    "- Every write goes through the component and answers a `Result`, so a model's mistake is a 400 or a 409, not a",
+    "  broken database.",
+    "- A prompt says what the agent may do and what it must never do, briefly."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md#6-test-it-without-a-model",
+   "type": "guide",
+   "title": "Agents and graphs: AI in a backend — 6. Test it without a model",
+   "summary": "The tools are plain methods, so their test needs no model: tests Assistant @test(\"a tool creates a task\") addsATask() void tools = inject<TaskTools>() answer = ~tools.addTask(\"call mom\") expect(answer.startsWith(\"created task\")) The tests run with the project's connections and the databases in…",
+   "body": [
+    "The tools are plain methods, so their test needs no model:",
+    "",
+    "```nuclear",
+    "tests Assistant",
+    "  @test(\"a tool creates a task\")",
+    "  addsATask() void",
+    "    tools = inject<TaskTools>()",
+    "    answer = ~tools.addTask(\"call mom\")",
+    "    expect(answer.startsWith(\"created task\"))",
+    "```",
+    "",
+    "The tests run with the project's connections and the databases in memory; `FakeModel([\"answer\"])` is a chat model",
+    "with fixed answers, for a test of an agent or a graph with no model running",
+    "([the reference §2.14](../07-reference/backend.md#214-tests))."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md#agents-and-graphs-ai-in-a-backend",
+   "type": "guide",
+   "title": "Agents and graphs: AI in a backend",
+   "summary": "A backend's AI is written with four kinds, the same in every dialect: `tools` (what a model may call), `agent` (a model with tools, a prompt and a memory per conversation), `state` and `graph` (steps that run in order over a state, with a model where a step needs one).",
+   "body": [
+    "A backend's AI is written with four kinds, the same in every dialect: `tools` (what a model may call), `agent` (a",
+    "model with tools, a prompt and a memory per conversation), `state` and `graph` (steps that run in order over a",
+    "state, with a model where a step needs one). Each dialect builds them on LangChain and LangGraph (Python's, or",
+    "their JavaScript versions). The rules are in [the reference §2.10–2.12](../07-reference/backend.md#210-tools); this",
+    "guide shows how to design with them, from the example `tasks_api`."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/contracts.md#1-the-backend-publishes-its-contract",
    "type": "guide",
    "title": "Contracts: one backend, its apps generated — 1. The backend publishes its contract",
@@ -3687,6 +3950,271 @@
    ],
    "sources": [
     "nuclear-synapsis-framework/platforms/backend/docs/08-guides/contracts.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md#1-turn-it-on",
+   "type": "guide",
+   "title": "MCP servers: a backend that AI clients call — 1. Turn it on",
+   "summary": "// config.nuc synapsis(platform = \"backend\", dialect = \"fastapi\") app(name = \"mcp_tools\", description = \"An MCP server.\", version = \"0.1.0\") plugins(mcp = true) Without `plugins(mcp = true)` the kind `mcp` and every `Mcp...` name are N0304. A server lives in a component,…",
+   "body": [
+    "```nuclear",
+    "// config.nuc",
+    "synapsis(platform = \"backend\", dialect = \"fastapi\")",
+    "app(name = \"mcp_tools\", description = \"An MCP server.\", version = \"0.1.0\")",
+    "plugins(mcp = true)",
+    "```",
+    "",
+    "Without `plugins(mcp = true)` the kind `mcp` and every `Mcp...` name are N0304. A server lives in a component,",
+    "`components/<component>/mcp/<name>.nuc`."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md#2-tools-resources-prompts.41a394",
+   "type": "guide",
+   "title": "MCP servers: a backend that AI clients call — 2. Tools, resources, prompts",
+   "summary": "structured result.",
+   "body": [
+    "- The doc comment of a method is what the client reads; its parameters are the input schema, its return the",
+    "  structured result.",
+    "- A tool is called by its name in the target's naming (`addNumbers` is `add_numbers` where the target writes",
+    "  snake case), unless `@tool(\"name\")` gives one.",
+    "- A `{name}` of a resource's URI makes it a template; `{path*}` takes the rest of the path, and `{?format,limit}`",
+    "  is its query, whose parameters have a default (`format: string = \"json\"`). Every name must be a parameter (N0315).",
+    "- A parameter takes the rules of a model's field: `bounded(@min(1) count: int)` gives `\"minimum\": 1` in the schema,",
+    "  and a call with `0` is refused before the method runs.",
+    "- `@param name text` in the method's doc comment is that parameter's description for the client.",
+    "- A resource or a prompt that returns a `Result` answers its `Ok`; an `Err` is the error the client receives.",
+    "- `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache` are middleware: received in the constructor,",
+    "  run in its order. `@middleware` methods hook one operation (`onCallTool`, `onReadResource`...).",
+    "- `@mount(\"units\") units: UnitsServer` serves another `mcp` under a prefix."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md#2-tools-resources-prompts.ddfbbc",
+   "type": "guide",
+   "title": "MCP servers: a backend that AI clients call — 2. Tools, resources, prompts",
+   "summary": "// A calculator over MCP.",
+   "body": [
+    "```nuclear",
+    "// A calculator over MCP.",
+    "mcp CalculatorServer(timing: McpTiming)",
+    "  instructions: string = \"Adds and multiplies numbers.\"",
+    "",
+    "  // Adds two numbers.",
+    "  @tool(tags = [\"math\"], annotations = { \"readOnlyHint\": true })",
+    "  addNumbers(first: int, second: int) int",
+    "    first + second",
+    "",
+    "  // Multiplies two numbers and says so in the client's log.",
+    "  @tool(\"multiply\", title = \"Multiply\")",
+    "  times(first: int, second: int, ctx: McpContext) int",
+    "    ~ctx.info(\"multiplying ${first} by ${second}\")",
+    "    first * second",
+    "",
+    "  // A greeting for a user, by name.",
+    "  @resource(\"greeting://{userName}\")",
+    "  greeting(userName: string) string",
+    "    \"Hello, ${userName}!\"",
+    "",
+    "  // Asks to explain an operation step by step.",
+    "  @prompt",
+    "  explain(operation: string) string",
+    "    \"Explain step by step how to compute ${operation}.\"",
+    "```"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md#3-talk-back-to-the-client.0933ba",
+   "type": "guide",
+   "title": "MCP servers: a backend that AI clients call — 3. Talk back to the client",
+   "summary": "A parameter `ctx: McpContext` is the call's context: mcp NotebookServer(errors: McpErrors) excludeTags: string[] = [\"internal\"] maskErrorDetails: bool = true // Counts to a number, reporting the progress of each step.",
+   "body": [
+    "A parameter `ctx: McpContext` is the call's context:",
+    "",
+    "```nuclear",
+    "mcp NotebookServer(errors: McpErrors)",
+    "  excludeTags: string[] = [\"internal\"]",
+    "  maskErrorDetails: bool = true",
+    "",
+    "  // Counts to a number, reporting the progress of each step.",
+    "  @tool",
+    "  countTo(steps: int, ctx: McpContext) int",
+    "    for step in 1..steps + 1",
+    "      ~ctx.reportProgress(step, steps, \"step ${step}\")",
+    "    steps",
+    "",
+    "  // Asks the client's model for a short summary.",
+    "  @tool",
+    "  summarize(text: string, ctx: McpContext) string",
+    "    reply = ~ctx.sample(\"Summarize: ${text}\", maxTokens = 50)",
+    "    reply.text ?? \"\"",
+    "",
+    "  // Asks the user to choose a color.",
+    "  @tool",
+    "  pickColor(ctx: McpContext) string",
+    "    answer = ~ctx.elicit(\"Pick a color\", responseType = [\"red\", \"green\"])",
+    "    if answer.action == \"accept\"",
+    "      return answer.data",
+    "    answer.action",
+    "",
+    "  // Fails on purpose: the client gets a tool error with the message.",
+    "  @tool",
+    "  broken() Result<Error, string>",
+    "    Err(Error(\"a secret detail\"))",
+    "```"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md#3-talk-back-to-the-client.615208",
+   "type": "guide",
+   "title": "MCP servers: a backend that AI clients call — 3. Talk back to the client",
+   "summary": "`getState`/`setState` keep a value for the session, `info`/`debug`/`warning`/`error` write to the client's log.",
+   "body": [
+    "- `sample` asks the client's model, `elicit` asks the user, `listRoots` the folders the client shares,",
+    "  `getState`/`setState` keep a value for the session, `info`/`debug`/`warning`/`error` write to the client's log.",
+    "- A `Result` answers its `Ok` value; an `Err` is a tool error with its message.",
+    "- `excludeTags` hides what carries those tags; `maskErrorDetails` hides an unexpected failure's detail.",
+    "- A tool may answer `McpToolResult(content = ..., structuredContent = {...})`, `McpImage`, `McpAudio`, `McpFile`; a",
+    "  prompt `McpMessage`s (`McpMessage(text, role = \"assistant\")`)."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md#4-test-it",
+   "type": "guide",
+   "title": "MCP servers: a backend that AI clients call — 4. Test it",
+   "summary": "tests Calculator @test(\"adds two numbers\") adds() void client = mcpClient(inject<CalculatorServer>()) result = ~client.callTool(\"add_numbers\", { \"first\": 2, \"second\": 3 }) expect(result.data == 5) `mcpClient` calls the server in memory: `initialize` (its name and instructions), `listTools`,…",
+   "body": [
+    "```nuclear",
+    "tests Calculator",
+    "  @test(\"adds two numbers\")",
+    "  adds() void",
+    "    client = mcpClient(inject<CalculatorServer>())",
+    "    result = ~client.callTool(\"add_numbers\", { \"first\": 2, \"second\": 3 })",
+    "    expect(result.data == 5)",
+    "```",
+    "",
+    "`mcpClient` calls the server in memory: `initialize` (its name and instructions), `listTools`, `callTool`,",
+    "`listResources`, `listResourceTemplates`, `readResource`, `listPrompts`, `getPrompt`. `nuclear test` runs them."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md#5-run-it-and-connect",
+   "type": "guide",
+   "title": "MCP servers: a backend that AI clients call — 5. Run it and connect",
+   "summary": "`nuclear run` serves every `mcp` over Streamable HTTP at `/mcp` (at `/mcp/<name>` when the backend has several, `name` being the `name` field or the declaration's in kebab-case: `/mcp/notebook-server`).",
+   "body": [
+    "`nuclear run` serves every `mcp` over Streamable HTTP at `/mcp` (at `/mcp/<name>` when the backend has several,",
+    "`name` being the `name` field or the declaration's in kebab-case: `/mcp/notebook-server`). A client is told where:",
+    "",
+    "```json",
+    "{ \"mcpServers\": { \"calculator\": { \"type\": \"http\", \"url\": \"http://localhost:8000/mcp\" } } }",
+    "```",
+    "",
+    "The build writes them in the contract (`.nuclear/contract.json`, `mcp`), so **HTTP Connections** shows each server",
+    "under its component as `MCP /mcp`: open it to connect, list and run its tools (a form from their schema), read its",
+    "resources and templates, get its prompts, answer its sampling and elicitation, change the roots, ping it and read",
+    "every JSON-RPC message ([the guide](../../../../../extensions/tools/nuclear-http-connections/docs/08-guides/README.md#inspect-an-mcp-server))."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md"
+   ],
+   "meta": {
+    "section": "05-backend",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md#mcp-servers-a-backend-that-ai-clients-call",
+   "type": "guide",
+   "title": "MCP servers: a backend that AI clients call",
+   "summary": "An `mcp` is a Model Context Protocol server written in Nuclear: the tools, resources and prompts an AI client (Claude Code, Cursor, Codex...) uses.",
+   "body": [
+    "An `mcp` is a Model Context Protocol server written in Nuclear: the tools, resources and prompts an AI client",
+    "(Claude Code, Cursor, Codex...) uses. The backend serves it next to its API, its contract lists it, and the",
+    "editor's HTTP Connections opens it in an MCP inspector. The rules are in [the reference §2.16](../07-reference/backend.md#216-mcp-server);",
+    "this guide goes through one server from start to end."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers.md"
    ],
    "meta": {
     "section": "05-backend",

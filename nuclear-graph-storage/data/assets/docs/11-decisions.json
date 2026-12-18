@@ -2143,17 +2143,154 @@
    }
   },
   {
-   "id": "doc:docs/03-adr/README.md#decisions-of-the-platform.214d6b",
+   "id": "doc:docs/03-adr/0018-nuclear-is-standalone.md#consequences",
+   "type": "adr",
+   "title": "ADR-platform-0018: NuclearLang is 100% standalone: every version carries its own runtimes and assets — Consequences",
+   "summary": "`react` projects; Windows and an Intel Mac too, which had no Node.js of ours.",
+   "body": [
+    "- Positive: the same version runs the same everywhere; a machine with nothing installed runs `fastapi`, `nestjs` and",
+    "  `react` projects; Windows and an Intel Mac too, which had no Node.js of ours.",
+    "- Negative: the archive grows from about 9 MB to about 100 MB, and the installation by about 290 MB.",
+    "- A new Python or Node.js, a security fix included, needs a release.",
+    "- What is still outside: [spec 027](../04-specs/027-standalone/tasks.md)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/03-adr/0018-nuclear-is-standalone.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/03-adr/0018-nuclear-is-standalone.md#context-and-problem",
+   "type": "adr",
+   "title": "ADR-platform-0018: NuclearLang is 100% standalone: every version carries its own runtimes and assets — Context and problem",
+   "summary": "A version of NuclearLang was not one thing.",
+   "body": [
+    "A version of NuclearLang was not one thing. Its archive carried the compiler, but a project ran on whatever the",
+    "machine had: the Node.js of the PATH, else the newest LTS of that day from nodejs.org; a Python \"3.13\" of whatever",
+    "patch existed when the archive was built; an embeddings model downloaded from Hugging Face with no revision. The same",
+    "version behaved differently on two machines, and stopped working when somebody else moved a file. The user's rule:",
+    "the installer always has, or downloads from the official repository, its own interpreters and assets, in a closed",
+    "environment tied strictly to each version."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/03-adr/0018-nuclear-is-standalone.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/03-adr/0018-nuclear-is-standalone.md#decision.a69e2e",
+   "type": "adr",
+   "title": "ADR-platform-0018: NuclearLang is 100% standalone: every version carries its own runtimes and assets — Decision",
+   "summary": "1. A version names the exact build of everything it runs.",
+   "body": [
+    "1. **A version names the exact build of everything it runs.** `installer/release/runtimes.lock` has the version, the",
+    "   address and the SHA-256 of Python and Node.js for each system. Changing one is a change of the release. \"The",
+    "   latest\" of anything is never resolved on the user's machine.",
+    "2. **They come from the official release.** Python and Node.js are inside the version's archive",
+    "   (`<installation>/toolchains/`), on every system; the embeddings model and the vectors are files of the same",
+    "   release, checked by SHA-256.",
+    "3. **Closed.** An installed `nuclear` never uses the Python or the Node.js of the PATH: without its own it stops and",
+    "   says how to repair the installation. The variables that would bring the machine's packages in (`PYTHONPATH`,",
+    "   `NODE_PATH`...) are taken away, the services run isolated (`python -I`), and the runtimes are sealed",
+    "   (ADR-platform-0016). On Linux Node.js finds the C++ libraries it loads beside it.",
+    "4. **The user's explicit word still counts**: `NUCLEAR_PYTHON` and `NUCLEAR_NODE` name another executable. Nothing",
+    "   is found by chance. The source tree, which is not an installation, uses the machine's.",
+    "5. **Flutter is suggested, never imposed** (the user, 2026-12-17). It is about 2 GB and only mobile needs it, so it is",
+    "   not in the archive. When no supported version is on the machine the installer suggests it, and installs it only"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/03-adr/0018-nuclear-is-standalone.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/03-adr/0018-nuclear-is-standalone.md#decision.c13410",
+   "type": "adr",
+   "title": "ADR-platform-0018: NuclearLang is 100% standalone: every version carries its own runtimes and assets — Decision",
+   "summary": "after a yes.",
+   "body": [
+    "after a yes. Each version of Flutter that NuclearLang supports has its own tag in `runtimes.lock`, and only those:",
+    "   the first is the one installed, in `<installation>-flutter/<version>`, and the list is compiled into `nuclear`. The",
+    "   user's own Flutter and PATH are never touched. An unsupported Flutter still runs, with a warning, so that an update",
+    "   stops nobody's work."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/03-adr/0018-nuclear-is-standalone.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/03-adr/0018-nuclear-is-standalone.md#options-considered",
+   "type": "adr",
+   "title": "ADR-platform-0018: NuclearLang is 100% standalone: every version carries its own runtimes and assets — Options considered",
+   "summary": "1. Download each runtime in a step of the installer: one more download, check and resume in two installers, and an installation that can be left without it.",
+   "body": [
+    "1. Download each runtime in a step of the installer: one more download, check and resume in two installers, and an",
+    "   installation that can be left without it.",
+    "2. Inside the version's archive (chosen): one file, one checksum, the same on the six systems.",
+    "3. One Python for the services and the projects: smaller, but a project would see the services' packages."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/03-adr/0018-nuclear-is-standalone.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/03-adr/0018-nuclear-is-standalone.md#references",
+   "type": "adr",
+   "title": "ADR-platform-0018: NuclearLang is 100% standalone: every version carries its own runtimes and assets — References",
+   "summary": "replaces ADR-cli-0004 for Python and Node.js.",
+   "body": [
+    "- Amends ADR-installer-0003 (the services' Python is the lock's) and ADR-graph-0003 (where the model comes from);",
+    "  replaces ADR-cli-0004 for Python and Node.js."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/03-adr/0018-nuclear-is-standalone.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/03-adr/README.md#decisions-of-the-platform.037d2e",
    "type": "adr",
    "title": "Decisions of the platform",
-   "summary": "Decisions of the platform",
+   "summary": "old-numbers.md: the platform-wide numbers used before 2026-11-16 and the decision that stands for each now.",
    "body": [
-    "| [ADR-platform-0009](0009-the-ui-is-only-a-ui.md) | The UI is only a UI: every action is a command of the engine, and a tool of its MCP server for the agents | accepted |",
-    "| [ADR-platform-0010](0010-a-team-is-its-members.md) | A team is the members the user hires, as many per role as they want; a new team is a wizard (amends 0005) | accepted |",
-    "| [ADR-platform-0011](0011-one-version-one-release.md) | One version for the whole platform; a release and an installation are one snapshot | accepted |",
-    "| [ADR-platform-0012](0012-environments.md) | Environments are declared by `env()`, valued by dotenv files and the keyring; web and mobile resolve them at build | accepted |",
-    "| [ADR-platform-0013](0013-local-models-on-standby.md) | The local models (Ollama, the Nuclear Developer, the `local` kind) are on standby behind one switch; the AI work is done by external providers and agents; the Smart Graph stays | accepted |",
-    "| [ADR-platform-0014](0014-stability-and-parity.md) | The same Nuclear means the same in every dialect: the language's rules stay, every change runs every test set, a converter and one reference tool settle what dialects answer differently, the MCP server and the knowledge base serve every new thing | accepted |"
+    "| [ADR-platform-0015](0015-migrating-a-project-into-nuclear.md) | A project of another technology is migrated into Nuclear by an agent that reads it and rewrites it with the tools; the transpiler still reads only `.nuc` (amends 0004) | accepted |",
+    "| [ADR-platform-0016](0016-the-installation-is-sealed.md) | No agent changes Nuclear; the installation is sealed and a changed one builds nothing (N0225, N0226) | accepted |",
+    "| [ADR-platform-0017](0017-nuclear-libraries-reach-a-project-as-source.md) | A Nuclear library or plugin reaches a project as source, built with it; a runtime's own Nuclear is built into the runtime | accepted |",
+    "| [ADR-platform-0018](0018-nuclear-is-standalone.md) | NuclearLang is 100% standalone: every version carries its own exact Python, Node.js and model, from the official release, and never uses the machine's | accepted |",
+    "",
+    "[old-numbers.md](old-numbers.md): the platform-wide numbers used before 2026-11-16 and the decision that stands for each now."
    ],
    "agents": false,
    "sources": [
@@ -2166,16 +2303,17 @@
    }
   },
   {
-   "id": "doc:docs/03-adr/README.md#decisions-of-the-platform.76cd61",
+   "id": "doc:docs/03-adr/README.md#decisions-of-the-platform.214d6b",
    "type": "adr",
    "title": "Decisions of the platform",
-   "summary": "old-numbers.md: the platform-wide numbers used before 2026-11-16 and the decision that stands for each now.",
+   "summary": "Decisions of the platform",
    "body": [
-    "| [ADR-platform-0015](0015-migrating-a-project-into-nuclear.md) | A project of another technology is migrated into Nuclear by an agent that reads it and rewrites it with the tools; the transpiler still reads only `.nuc` (amends 0004) | accepted |",
-    "| [ADR-platform-0016](0016-the-installation-is-sealed.md) | No agent changes Nuclear; the installation is sealed and a changed one builds nothing (N0225, N0226) | accepted |",
-    "| [ADR-platform-0017](0017-nuclear-libraries-reach-a-project-as-source.md) | A Nuclear library or plugin reaches a project as source, built with it; a runtime's own Nuclear is built into the runtime | accepted |",
-    "",
-    "[old-numbers.md](old-numbers.md): the platform-wide numbers used before 2026-11-16 and the decision that stands for each now."
+    "| [ADR-platform-0009](0009-the-ui-is-only-a-ui.md) | The UI is only a UI: every action is a command of the engine, and a tool of its MCP server for the agents | accepted |",
+    "| [ADR-platform-0010](0010-a-team-is-its-members.md) | A team is the members the user hires, as many per role as they want; a new team is a wizard (amends 0005) | accepted |",
+    "| [ADR-platform-0011](0011-one-version-one-release.md) | One version for the whole platform; a release and an installation are one snapshot | accepted |",
+    "| [ADR-platform-0012](0012-environments.md) | Environments are declared by `env()`, valued by dotenv files and the keyring; web and mobile resolve them at build | accepted |",
+    "| [ADR-platform-0013](0013-local-models-on-standby.md) | The local models (Ollama, the Nuclear Developer, the `local` kind) are on standby behind one switch; the AI work is done by external providers and agents; the Smart Graph stays | accepted |",
+    "| [ADR-platform-0014](0014-stability-and-parity.md) | The same Nuclear means the same in every dialect: the language's rules stay, every change runs every test set, a converter and one reference tool settle what dialects answer differently, the MCP server and the knowledge base serve every new thing | accepted |"
    ],
    "agents": false,
    "sources": [
@@ -11903,6 +12041,1619 @@
    }
   },
   {
+   "id": "doc:docs/04-specs/026-mcp-servers/design.md#1-how-it-is-written",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Design — 1. How it is written",
+   "summary": "// components/tasks/mcp/tasks_server.nuc config.nuc: plugins(mcp = true) mcp TasksServer(tasks: TasksAppComponent, @mount(\"admin\") admin: AdminServer, timing: McpTiming) instructions: string = \"Manage tasks.\" version: string = \"1.0.0\" // Creates a task.",
+   "body": [
+    "```nuclear",
+    "// components/tasks/mcp/tasks_server.nuc                 config.nuc: plugins(mcp = true)",
+    "mcp TasksServer(tasks: TasksAppComponent, @mount(\"admin\") admin: AdminServer, timing: McpTiming)",
+    "  instructions: string = \"Manage tasks.\"",
+    "  version: string = \"1.0.0\"",
+    "",
+    "  // Creates a task.",
+    "  @tool(tags = [\"write\"], annotations = { \"destructiveHint\": false })",
+    "  add(title: string, ctx: McpContext) Task",
+    "    ~ctx.info(\"adding ${title}\")",
+    "    ~tasks.create(NewTask(title = title))",
+    "",
+    "  // One task as JSON.",
+    "  @resource(\"tasks://{id}\", mimeType = \"application/json\")",
+    "  task(id: int) Task",
+    "    ~tasks.get(id)",
+    "",
+    "  // Plans a goal.",
+    "  @prompt",
+    "  plan(goal: string) string",
+    "    \"Split into tasks: ${goal}\"",
+    "",
+    "  @middleware",
+    "  onCallTool(ctx: McpContext, next: McpNext) any",
+    "    ~next(ctx)",
+    "",
+    "  helper(x: int) int",
+    "    x * 2",
+    "```",
+    "",
+    "- The doc comment is the description (FastMCP's docstring); a method without an annotation is a helper.",
+    "- A tool's input schema comes from its parameters, the output schema from its return (a `model` gives",
+    "  structured content). `McpContext` and `McpNext` never appear in a schema.",
+    "- Layout: `mcp = \"components/{component}/mcp/{file}.nuc\"`. A large server is several `mcp` joined with `@mount`.",
+    "- Served by the connection `McpServer(transport = \"stdio\" | \"http\" | \"sse\", path = \"mcp\")` of the project config."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/design.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/design.md#2-fastmcp-2-nuclear-one-to-one.068350",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Design — 2. FastMCP 2 → Nuclear, one to one",
+   "summary": "2. FastMCP 2 → Nuclear, one to one",
+   "body": [
+    "| `LoggingMiddleware`, `TimingMiddleware`, `RateLimitingMiddleware`, `ErrorHandlingMiddleware`, `ResponseCachingMiddleware`, `ToolInjectionMiddleware` | `McpLogging`, `McpTiming`, `McpRateLimit`, `McpErrors`, `McpCache`, `McpToolInjection` |",
+    "| `Image`, `Audio`, `File`, `ToolResult`, prompt `Message` | `McpImage`, `McpAudio`, `McpFile`, `McpToolResult`, `McpMessage` |",
+    "| `mount(server, prefix)`, `import_server(server, prefix)` | `@mount(\"prefix\")` on a constructor parameter; `@import` is not in the contract until it is built (N0309 until then) |",
+    "| `FastMCP.as_proxy`, `Client(...)` | `McpRemote(url | command)`: proxied by an `mcp`, called by a use case |",
+    "| `from_openapi`, `from_fastapi` | `@mount(\"prefix\")` of a `controller`: its routes as tools |",
+    "| `@mcp.custom_route`, `http_app` | the backend's `controller`s and app |",
+    "| `Depends(...)`, `CurrentContext` | the platform's injection |",
+    "| `task=True`, Docket workers, task TTL | `task = true`: a background task of the MCP protocol |",
+    "| `enable()`/`disable()`, `add_tool_transformation`, `Tool.from_tool` | `~ctx.enable/disable`; transformations decided while porting `test_tool_transform` |",
+    "| `fastmcp run/dev/inspect/install`, `fastmcp.json` | `nuclear run`, `nuclear gen inspect`; `install` per client on the CLI's roadmap; `config.nuc` and the config |",
+    "| `Settings` (`FASTMCP_*`) | environments (`env(\"NAME\")`, spec 021) |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/design.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/design.md#2-fastmcp-2-nuclear-one-to-one.cfc2d5",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Design — 2. FastMCP 2 → Nuclear, one to one",
+   "summary": "2. FastMCP 2 → Nuclear, one to one",
+   "body": [
+    "| FastMCP 2.14.7 | Nuclear |",
+    "|---|---|",
+    "| `FastMCP(name, instructions, version, website_url, icons, include_tags, exclude_tags, mask_error_details, strict_input_validation, on_duplicate_*)` | fields of the `mcp` in camelCase; the name defaults to the declaration's in kebab-case |",
+    "| `FastMCP(auth=, middleware=, lifespan=, tools=)` | `McpAuth` connection; `@middleware` methods and middleware dependencies; the platform's injection; `@tool` methods |",
+    "| `@mcp.tool(name, title, description, icons, tags, output_schema, annotations, exclude_args, meta, enabled, task)` | `@tool(...)`, same arguments in camelCase; bare `@tool` and `@tool(\"name\")` too |",
+    "| `@mcp.resource(uri, name, title, description, icons, mime_type, tags, enabled, annotations, meta, task)` | `@resource(\"uri\", ...)`; a URI parameter is a method parameter |",
+    "| `@mcp.prompt(name, title, description, icons, tags, enabled, meta, task)` | `@prompt(...)`, returns `string` or `Messages` |",
+    "| `Context`: `debug/info/warning/error/log`, `report_progress`, `read_resource`, `list_resources`, `list_prompts`, `get_prompt`, `sample`, `sample_step`, `elicit`, `list_roots`, `client_id`, `request_id`, `session_id`, `get_state/set_state`, `send_*_list_changed` | `McpContext` with the same methods in camelCase |",
+    "| `Middleware.on_*` (11 hooks) | `@middleware` on a method named after the hook in camelCase |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/design.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/design.md#3-the-runtime-of-each-dialect.2bf106",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Design — 3. The runtime of each dialect",
+   "summary": "The templates never write the annotations as decorators of the target.",
+   "body": [
+    "The templates never write the annotations as decorators of the target. The kind's method template reads",
+    "`decor.tool`, `decor.resource`, `decor.prompt` and `decor.middleware` and writes the runtime's registration",
+    "as static methods of the base class (`@Mcp.tool(...)` in Python, its arguments in snake_case), so a project with",
+    "`ai` and `mcp` has no two `tool`. `@mount(\"units\") units: UnitsServer` is written `_mount_units = \"units\"`."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/design.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/design.md#3-the-runtime-of-each-dialect.95894b",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Design — 3. The runtime of each dialect",
+   "summary": "FastMCP 2 is the Python runtime itself, so the behaviour of the ported tests is FastMCP's by construction; the parity oracle (§6) then holds a later dialect to the same JSON (ADR-synapsis-0012).",
+   "body": [
+    "| Dialect | Runtime | Library |",
+    "|---|---|---|",
+    "| `fastapi` | `synapsis.mcp` (`synapsis-py`) | FastMCP 2 (`fastmcp>=2.14.7,<3`): each `mcp` is a `FastMCP` server, its HTTP app mounted in the FastAPI app (`/mcp`, `/mcp/<name>` for several); stdio by `python -m synapsis.mcp <Name>` |",
+    "| `nestjs` | — | postponed by the user (2026-12-17: Python first); the dialect warns that it lacks the plugin (N0305) |",
+    "",
+    "FastMCP 2 is the Python runtime itself, so the behaviour of the ported tests is FastMCP's by construction; the",
+    "parity oracle (§6) then holds a later dialect to the same JSON (ADR-synapsis-0012).",
+    "",
+    "**Names, as an ORM maps them.** A tool without a name is called as the method is written in the target",
+    "(`addTask` is `add_task` in Python), and so are its arguments: nobody writes `@tool(\"add_task\")`. A URI's",
+    "`{taskId}` is linked to the parameter `taskId` in any case: the compiler checks it names a parameter (N0315,",
+    "`[decorators] routes`), and the runtime rewrites it as the Python parameter (`{task_id}`) when the server is",
+    "built."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/design.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/design.md#4-viability-read-in-the-code-2026-12-17.10dd56",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Design — 4. Viability (read in the code, 2026-12-17)",
+   "summary": "What exists and is enough: 1. Consumed decorators.",
+   "body": [
+    "What exists and is enough:",
+    "",
+    "1. **Consumed decorators.** `[decorators] consumed` of `fastapi/dialect.toml` and `nestjs/dialect.toml`: read by the",
+    "   templates, never written to the target. The new annotations join them and the `decorators` of the backend's",
+    "   `platform.toml`.",
+    "2. **Arguments already in the target's syntax.** `decor_value` (`nuclear-transpile/src/emit.rs`) gives a template",
+    "   each argument as target code with its parts: `{{decor.tool.arg}}`, `{{decor.tool.title}}`,",
+    "   `{{#decor.tool.tags.items}}`, `{{decor.tool.annotations.destructiveHint}}` (`true` is `True` in Python). FastMCP's",
+    "   maps and lists arrive without anything new.",
+    "3. **A method template with its decorators.** `[kinds.<kind>.syntax] method`, as `tests_method.tpl` reads",
+    "   `decor.test`; the `methods` list carries each `decor` (`nuclearlang/docs/07-reference/dialects.md` §5.4).",
+    "4. **Decorators of constructor parameters.** `params_list` carries `decor`: `@mount` and `@import` are readable.",
+    "5. **The plugin gates the kind.** `[project.plugins.mcp] kinds = [\"mcp\"]`: N0304 without it.",
+    "",
+    "What is missing, a **generic** capability (ADR-synapsis-0004 §7: asked for every kind, never for one):"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/design.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/design.md#4-viability-read-in-the-code-2026-12-17.deaae9",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Design — 4. Viability (read in the code, 2026-12-17)",
+   "summary": "a `@tool` written on a `usecase` would be ignored in silence.",
+   "body": [
+    "- A consumed decorator is not tied to a kind today (only `[decorators.refusals]`, `nuclear-dialect/src/model.rs`):",
+    "  a `@tool` written on a `usecase` would be ignored in silence.",
+    "- **`[decorators.kinds]`** in a platform's contract: the kinds where a decorator may be written (`tool = [\"mcp\"]`).",
+    "  Elsewhere it is **N0314**, naming those kinds. Checked by the loader for every dialect and documented in",
+    "  `diagnostics.md`. It also lets the existing `@start`, `@next` and `@state` be tied to `graph` later.",
+    "",
+    "No collision with the plugin `ai`: the kind `mcp` is new, the six annotations are free in the backend's contract,",
+    "the runtime names are prefixed, and the mobile platform's `tools` is another platform."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/design.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/design.md#5-risks",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Design — 5. Risks",
+   "summary": "1. stdout over stdio.",
+   "body": [
+    "1. **stdout over stdio.** A generated server over stdio writes nothing but the protocol to stdout; the app's logs",
+    "   and telemetry go to stderr. A test holds it.",
+    "2. **Tool names.** FastMCP names a tool after its function; the target's naming decides it (`add_task` in Python),",
+    "   linked as an ORM links a column (§3). A later dialect with another naming answers its own names; the parity",
+    "   check compares the servers with the names of each.",
+    "3. **TypeScript gaps.** Some FastMCP functions (OAuth providers, Docket tasks, SSE) may lack a part in",
+    "   `@modelcontextprotocol/sdk`; the runtime writes it, never a dialect-only behaviour. Each is a row of",
+    "   [fastmcp-tests.md](fastmcp-tests.md).",
+    "4. **Size.** 169 test files with 3 031 tests: the port is in phases ([tasks.md](tasks.md)), the core first.",
+    "5. **Python-only behaviour.** Some tests check Python's types (pydantic, `from __future__`, `TypeAdapter`); they are",
+    "   `n/a` with the reason, never dropped in silence."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/design.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/design.md#6-the-proof",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Design — 6. The proof",
+   "summary": "that uses every function of §2 (a test oracle, not a product: root rule 13 is about products), and its twin in Nuclear, built with `fastapi` and `nestjs`.",
+   "body": [
+    "- `nuclear-synapsis-framework/platforms/backend/checks/mcp-parity/`: `reference/server.py`, a FastMCP 2.14.7 server",
+    "  that uses every function of §2 (a test oracle, not a product: root rule 13 is about products), and its twin in",
+    "  Nuclear, built with `fastapi` and `nestjs`. One MCP client calls the three the same way (initialize, the lists,",
+    "  each tool, resource and prompt, the errors, the middleware, the context's notifications) and compares the JSON",
+    "  after normalizing ids and times.",
+    "- `checks/mcp-conformance/`: a backend project with `plugins(mcp = true)`; each ported test file is",
+    "  `test/<area>_<file>_test.nuc` (`tests/server/test_mount.py` → `test/server_mount_test.nuc`), with FastMCP's `NOTICE`.",
+    "  It runs with `nuclear test` in both dialects.",
+    "- `examples/examples-backend/mcp/<name>/`: each example of FastMCP 2, with its goldens in `examples/expected/`."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/design.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-client.md#1-tests.aaa532",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the client, the command line, the examples — 1. Tests",
+   "summary": "1. Tests",
+   "body": [
+    "| `client/tasks/test_prompt_task_mcp_message.py` | 2 | client side of tasks: prompt task mcp message | `port` | the test client with `task = true` | P6 |",
+    "| `client/tasks/test_task_context_validation.py` | 12 | client side of tasks: task context validation | `port` | the test client with `task = true` | P6 |",
+    "| `client/tasks/test_task_result_caching.py` | 13 | client side of tasks: task result caching | `port` | the test client with `task = true` | P6 |",
+    "| `client/test_client.py` | 78 | the client: connect, list, call, read, get, errors, timeouts | `port` | `mcpClient<Server>()` and `McpRemote` | P2 |",
+    "| `client/test_elicitation.py` | 47 | elicitation: schemas, accept, decline, cancel | `port` | `ctx.ask` and the test client's handler | P2 |",
+    "| `client/test_logs.py` | 7 | log messages received | `port` | the test client's handler | P2 |",
+    "| `client/test_notifications.py` | 10 | list-changed and other notifications | `port` | the test client | P2 |",
+    "| `client/test_oauth_callback_xss.py` | 13 | the OAuth callback page escapes what it shows | `port` | `McpRemote` with OAuth | P6 |",
+    "| `client/test_openapi.py` | 13 | a client of a server built from OpenAPI | `adapt` | a mounted `controller` | P6 |",
+    "| `client/test_progress.py` | 3 | progress received | `port` | the test client's handler | P2 |",
+    "| `client/test_roots.py` | 3 | the client's roots | `port` | `ctx.roots` | P2 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-client.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-client.md#1-tests.b3d2ad",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the client, the command line, the examples — 1. Tests",
+   "summary": "1. Tests",
+   "body": [
+    "| `cli/test_tasks.py` | 5 | the CLI of the task workers | `adapt` | `nuclear run` with tasks | P7 |",
+    "| `cli/test_with_argv.py` | 6 | argv handling of FastMCP's CLI | `n/a` | internal | — |",
+    "| `client/auth/test_oauth_client.py` | 13 | the client's OAuth flow | `port` | `McpRemote` with OAuth | P6 |",
+    "| `client/sampling/handlers/test_anthropic_handler.py` | 12 | a sampling handler over Anthropic | `adapt` | a sampling fallback over a chat connection | P6 |",
+    "| `client/sampling/handlers/test_openai_handler.py` | 4 | a sampling handler over OpenAI | `adapt` | a sampling fallback over a chat connection | P6 |",
+    "| `client/tasks/test_client_prompt_tasks.py` | 5 | client side of tasks: client prompt tasks | `port` | the test client with `task = true` | P6 |",
+    "| `client/tasks/test_client_resource_tasks.py` | 6 | client side of tasks: client resource tasks | `port` | the test client with `task = true` | P6 |",
+    "| `client/tasks/test_client_task_notifications.py` | 8 | client side of tasks: client task notifications | `port` | the test client with `task = true` | P6 |",
+    "| `client/tasks/test_client_task_protocol.py` | 3 | client side of tasks: client task protocol | `port` | the test client with `task = true` | P6 |",
+    "| `client/tasks/test_client_tool_tasks.py` | 5 | client side of tasks: client tool tasks | `port` | the test client with `task = true` | P6 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-client.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-client.md#1-tests.b7d1f9",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the client, the command line, the examples — 1. Tests",
+   "summary": "1. Tests",
+   "body": [
+    "| `client/test_sampling.py` | 29 | sampling requests and results | `port` | `ctx.sample` | P2 |",
+    "| `client/test_sse.py` | 8 | the SSE transport | `port` | `McpServer(transport = \"sse\")` | P2 |",
+    "| `client/test_stdio.py` | 21 | the stdio transport: start, stop, env, errors | `port` | `McpServer(transport = \"stdio\")`, `McpRemote(command)` | P2 |",
+    "| `client/test_streamable_http.py` | 10 | the streamable HTTP transport | `port` | `McpServer(transport = \"http\")` | P2 |",
+    "| `client/transports/test_transports.py` | 2 | choosing a transport from a target | `port` | `McpRemote(url | command)` | P6 |",
+    "| `client/transports/test_uv_transport.py` | 2 | starting a server with `uv` | `n/a` | Python's `uv`; `McpRemote(command)` covers it | — |",
+    "| `integration_tests/auth/test_github_provider_integration.py` | 6 | the GitHub provider end to end (needs a token) | `port` | `McpAuth` (skipped without a token) | P6 |",
+    "| `integration_tests/test_github_mcp_remote.py` | 7 | GitHub's remote MCP server (needs a token) | `port` | `McpRemote` (skipped without a token, as FastMCP's) | P6 |",
+    "| `integration_tests/test_timeout_fix.py` | 1 | a slow tool does not hang the client | `port` | the test client | P2 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-client.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-client.md#1-tests.e4cc09",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the client, the command line, the examples — 1. Tests",
+   "summary": "1. Tests",
+   "body": [
+    "| FastMCP file | Tests | What it checks | State | Nuclear (or why not) | Phase |",
+    "|---|---|---|---|---|---|",
+    "| `cli/test_cli.py` | 35 | the commands and their options | `adapt` | `nuclear` commands | P7 |",
+    "| `cli/test_config.py` | 20 | `fastmcp.json` | `adapt` | `config.nuc` and the config | P7 |",
+    "| `cli/test_cursor.py` | 22 | install into Cursor (deeplink) | `adapt` | an install command per client (CLI roadmap) | P7 |",
+    "| `cli/test_install.py` | 20 | install into Claude Desktop, Claude Code, Gemini... | `adapt` | an install command per client (CLI roadmap) | P7 |",
+    "| `cli/test_mcp_server_config_integration.py` | 17 | `fastmcp.json` end to end | `adapt` | `config.nuc` and the config | P7 |",
+    "| `cli/test_mcp_server_config_schema.py` | 6 | the JSON schema of `fastmcp.json` | `n/a` | Nuclear's config is Nuclear, checked by the compiler | — |",
+    "| `cli/test_project_prepare.py` | 14 | preparing a `uv` project | `n/a` | `nuclear install` prepares a project | — |",
+    "| `cli/test_run.py` | 26 | `fastmcp run` | `adapt` | `nuclear run` | P7 |",
+    "| `cli/test_run_config.py` | 11 | run from a config file | `adapt` | `nuclear run` and `config.nuc` | P7 |",
+    "| `cli/test_server_args.py` | 4 | arguments passed to the server | `adapt` | `nuclear run -- args` | P7 |",
+    "| `cli/test_shared.py` | 4 | helpers of FastMCP's CLI | `n/a` | internal | — |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-client.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-client.md#2-examples.0a2c98",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the client, the command line, the examples — 2. Examples",
+   "summary": "Each becomes `nuclear-synapsis-framework/platforms/backend/examples/examples-backend/mcp/<name>/`, built by both dialects with its goldens; a client script of an example becomes a `tests` file of it.",
+   "body": [
+    "Each becomes `nuclear-synapsis-framework/platforms/backend/examples/examples-backend/mcp/<name>/`, built by both",
+    "dialects with its goldens; a client script of an example becomes a `tests` file of it."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-client.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-client.md#2-examples.28a0ed",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the client, the command line, the examples — 2. Examples",
+   "summary": "2. Examples",
+   "body": "| `auth/` (`authkit_dcr`, `aws_oauth`, `azure_oauth`, `discord_oauth`, `github_oauth`, `google_oauth`, `mounted`, `scalekit_oauth`, `workos_oauth`) | a server behind each OAuth provider, and one mounted | `port` | `mcp/auth_<provider>`: `McpAuth`, checked against a local fake | P6 |",
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-client.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-client.md#2-examples.4d7ca8",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the client, the command line, the examples — 2. Examples",
+   "summary": "2. Examples",
+   "body": [
+    "| `memory.py` + `.fastmcp.json` | a memory with embeddings in PostgreSQL | `adapt` | `mcp/memory`: plugins `postgres`, `ai`, `mcp` together (the proof that they do not collide) | P5 |",
+    "| `tags_example.py` | tags of routes turned into tools | `adapt` | `mcp/tags_example`: a mounted `controller` with `tags` | P6 |",
+    "| `atproto_mcp/` | a Bluesky client: tools and resources over an HTTP API | `port` | `mcp/atproto`: an HTTP repository | P5 |",
+    "| `smart_home/` | a hub that mounts a lights server (Philips Hue) | `adapt` | `mcp/smart_home`: a fake bridge stands for the lights | P5 |",
+    "| `sampling/` (`text`, `structured_output`, `tool_use`, `server_fallback`) | sampling from a tool, structured, with tools, a fallback | `port` | `mcp/sampling` | P5 |",
+    "| `tasks/` (+ `docker-compose.yml`) | background tasks with progress and a worker | `port` | `mcp/tasks`: `task = true` | P6 |",
+    "| `testing_demo/` | testing a server with pytest | `port` | `mcp/testing_demo`: the kind `tests` with `mcpClient` | P5 |",
+    "| `fastmcp_config/`, `fastmcp_config_demo/` | `fastmcp.json`, its environment interpolation | `adapt` | `config.nuc` and `env(...)` (spec 021) | P7 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-client.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-client.md#2-examples.9ce3a4",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the client, the command line, the examples — 2. Examples",
+   "summary": "2. Examples",
+   "body": [
+    "| FastMCP example | What it shows | State | Nuclear (or why not) | Phase |",
+    "|---|---|---|---|---|",
+    "| `echo.py`, `simple_echo.py` | a tool, a resource, a template and a prompt that echo | `port` | `mcp/echo` | P5 |",
+    "| `tool_result_echo.py` | `ToolResult` with content, structured content and meta | `port` | `mcp/tool_result_echo` | P5 |",
+    "| `complex_inputs.py` | model and list arguments | `port` | `mcp/complex_inputs` | P5 |",
+    "| `config_server.py` | a server that takes command line arguments | `adapt` | `mcp/config_server`: `env(...)` and `nuclear run -- args` | P5 |",
+    "| `serializer.py` | a custom serializer of tool results (YAML) | `adapt` | `mcp/serializer`: the method writes the text it returns | P5 |",
+    "| `mount_example.py` + `.fastmcp.json` | two servers mounted with prefixes | `port` | `mcp/mount_example`: `@mount` | P5 |",
+    "| `in_memory_proxy_example.py` | an in-memory proxy | `port` | `mcp/in_memory_proxy`: `McpRemote` | P6 |",
+    "| `get_file.py` | a tool that downloads a file and returns it | `port` | `mcp/get_file`: `Http` + `File` | P5 |",
+    "| `text_me.py` | a tool that sends an SMS over an HTTP API | `port` | `mcp/text_me`: `Http`, the key in `env` | P5 |",
+    "| `desktop.py`, `screenshot.py` + `.fastmcp.json` | the desktop's files and a screenshot as `Image` | `adapt` | `mcp/desktop`, `mcp/screenshot`: the `Image` of a file (no desktop library in a backend) | P5 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-client.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-client.md#spec-026-fastmcp-2-s-tests-the-client-the-command-line-the-examples",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the client, the command line, the examples",
+   "summary": "`tests/client`, `cli` and `integration_tests` of fastmcp 2.14.7: 41 files, 533 tests; then its 95 example files.",
+   "body": [
+    "`tests/client`, `cli` and `integration_tests` of fastmcp 2.14.7: 41 files, 533 tests; then its 95 example files.",
+    "How a row is read: [fastmcp-tests.md](fastmcp-tests.md)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-client.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-components.md#spec-026-fastmcp-2-s-tests-tools-resources-prompts-and-the-rest.0743c9",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "summary": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "body": [
+    "| FastMCP file | Tests | What it checks | State | Nuclear (or why not) | Phase |",
+    "|---|---|---|---|---|---|",
+    "| `contrib/test_bulk_tool_caller.py` | 8 | calling several tools in one call | `port` | `McpBulkCaller` (contrib) | P5 |",
+    "| `contrib/test_component_manager.py` | 62 | routes that enable and disable components | `adapt` | a `controller` calling `~ctx.enable/disable` | P5 |",
+    "| `contrib/test_mcp_mixin.py` | 10 | a class whose methods register as tools | `adapt` | the kind `mcp` itself | P2 |",
+    "| `deprecated/test_deprecated.py` | 3 | warnings of deprecated FastMCP APIs | `n/a` | FastMCP's own deprecations | — |",
+    "| `deprecated/test_exclude_args.py` | 5 | `exclude_args` (deprecated in 2.14, still served) | `port` | `@tool(excludeArgs = ...)` | P2 |",
+    "| `deprecated/test_openapi_deprecations.py` | 5 | warnings of the old OpenAPI module | `n/a` | FastMCP's own deprecations | — |",
+    "| `deprecated/test_settings.py` | 15 | the old settings names | `n/a` | FastMCP's own deprecations | — |",
+    "| `prompts/test_prompt.py` | 23 | a prompt from a function: arguments, messages, errors | `port` | `@prompt` | P2 |",
+    "| `prompts/test_prompt_manager.py` | 29 | the prompt list: add, duplicates, render | `port` | `mcp` + `@prompt` | P2 |",
+    "| `resources/test_file_resources.py` | 7 | FileResource: a file read as a resource | `adapt` | `File` returned by a `@resource` | P5 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-components.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-components.md#spec-026-fastmcp-2-s-tests-tools-resources-prompts-and-the-rest.649b1a",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "summary": "`tests/tools`, `resources`, `prompts`, `utilities`, `contrib`, `deprecated` and `test_mcp_config.py` of fastmcp 2.14.7: 39 files, 1 052 tests.",
+   "body": [
+    "`tests/tools`, `resources`, `prompts`, `utilities`, `contrib`, `deprecated` and `test_mcp_config.py` of fastmcp 2.14.7:",
+    "39 files, 1 052 tests. How a row is read: [fastmcp-tests.md](fastmcp-tests.md)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-components.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-components.md#spec-026-fastmcp-2-s-tests-tools-resources-prompts-and-the-rest.671cbb",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "summary": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "body": [
+    "| `utilities/openapi/test_allof_requestbody.py` | 4 | FastMCP's OpenAPI parser: allof requestbody | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |",
+    "| `utilities/openapi/test_direct_array_schemas.py` | 10 | FastMCP's OpenAPI parser: direct array schemas | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |",
+    "| `utilities/openapi/test_director.py` | 13 | FastMCP's OpenAPI parser: director | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |",
+    "| `utilities/openapi/test_legacy_compatibility.py` | 5 | FastMCP's OpenAPI parser: legacy compatibility | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |",
+    "| `utilities/openapi/test_models.py` | 24 | FastMCP's OpenAPI parser: models | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |",
+    "| `utilities/openapi/test_nullable_fields.py` | 28 | FastMCP's OpenAPI parser: nullable fields | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |",
+    "| `utilities/openapi/test_parser.py` | 14 | FastMCP's OpenAPI parser: parser | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |",
+    "| `utilities/openapi/test_schemas.py` | 20 | FastMCP's OpenAPI parser: schemas | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-components.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-components.md#spec-026-fastmcp-2-s-tests-tools-resources-prompts-and-the-rest.969163",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "summary": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "body": "| `utilities/test_version_check.py` | 21 | FastMCP's check for a newer release | `n/a` | `nuclear update` does it | — |",
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-components.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-components.md#spec-026-fastmcp-2-s-tests-tools-resources-prompts-and-the-rest.d7642f",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "summary": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "body": [
+    "| `utilities/openapi/test_transitive_references.py` | 15 | FastMCP's OpenAPI parser: transitive references | `n/a` | Nuclear reads its own controllers, never an OpenAPI document | — |",
+    "| `utilities/test_cli.py` | 15 | building `uv run` commands | `n/a` | the `uv` environment of FastMCP's CLI | — |",
+    "| `utilities/test_components.py` | 43 | FastMCP's component base classes | `n/a` | internal classes; the behaviour is in the server tests | — |",
+    "| `utilities/test_inspect.py` | 45 | inspecting a server: its tools, resources, prompts, icons | `adapt` | `nuclear gen inspect` of an `mcp` | P7 |",
+    "| `utilities/test_json_schema.py` | 39 | the JSON schemas written: pruned, compressed, `$defs` | `port` | the schemas of the runtime | P2 |",
+    "| `utilities/test_json_schema_type.py` | 141 | Python types built from a JSON schema | `n/a` | Python's type system (Nuclear's types come from Nuclear) | — |",
+    "| `utilities/test_logging.py` | 3 | FastMCP's own logger set-up | `n/a` | internal | — |",
+    "| `utilities/test_tests.py` | 1 | FastMCP's test helpers | `n/a` | internal | — |",
+    "| `utilities/test_typeadapter.py` | 8 | pydantic's TypeAdapter | `n/a` | Python's type system | — |",
+    "| `utilities/test_types.py` | 63 | Image, Audio, File and type helpers | `adapt` | the runtime types; the Python helpers are n/a | P2 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-components.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-components.md#spec-026-fastmcp-2-s-tests-tools-resources-prompts-and-the-rest.ee7feb",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "summary": "Spec 026: FastMCP 2's tests — tools, resources, prompts and the rest",
+   "body": [
+    "| `resources/test_function_resources.py` | 8 | resources from functions: text, binary, models | `port` | `@resource` methods | P2 |",
+    "| `resources/test_resource_manager.py` | 31 | the resource list: add, templates, duplicates, reads | `port` | `mcp` + `@resource` | P2 |",
+    "| `resources/test_resource_template.py` | 47 | templates: `{id}`, `{path*}`, matching, conversion of parameters | `port` | `@resource(\"x://{id}\")` | P2 |",
+    "| `resources/test_resource_template_meta.py` | 1 | a template's meta | `port` | `@resource(meta = ...)` | P2 |",
+    "| `resources/test_resources.py` | 6 | a resource: uri, mime, contents | `port` | `@resource` | P2 |",
+    "| `test_mcp_config.py` | 23 | the `mcpServers` JSON of clients (stdio, http, remote) | `adapt` | `McpRemote` and the clients' config `nuclear` writes | P6 |",
+    "| `tools/test_tool.py` | 94 | a tool from a function: schema, output, contents, errors | `port` | `@tool` methods | P2 |",
+    "| `tools/test_tool_future_annotations.py` | 8 | Python's `from __future__ import annotations` | `n/a` | Python's type system; Nuclear writes types itself | — |",
+    "| `tools/test_tool_manager.py` | 60 | the tool list: add, remove, duplicates, tags, calls | `port` | `mcp` + `@tool` | P2 |",
+    "| `tools/test_tool_transform.py` | 92 | Tool.from_tool, ArgTransform: renamed, hidden, default arguments | `port` | the Nuclear form is decided while porting | P5 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-components.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.2d799b",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| `server/auth/test_redirect_validation.py` | 13 | auth: redirect validation | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_remote_auth_provider.py` | 18 | auth: remote auth provider | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_static_token_verifier.py` | 5 | auth: static token verifier | `port` | `McpAuth` | P6 |",
+    "| `server/http/test_bearer_auth_backend.py` | 7 | the bearer token backend | `port` | `McpAuth` | P6 |",
+    "| `server/http/test_custom_routes.py` | 4 | custom routes beside the MCP endpoint | `adapt` | a `controller` in the same app | P2 |",
+    "| `server/http/test_http_auth_middleware.py` | 4 | auth middleware on the HTTP app | `port` | guards | P6 |",
+    "| `server/http/test_http_dependencies.py` | 6 | the HTTP request and headers inside a tool | `port` | `ctx.request` | P2 |",
+    "| `server/http/test_http_middleware.py` | 5 | ASGI middleware of the HTTP app | `adapt` | the backend's own middleware and telemetry | P2 |",
+    "| `server/http/test_stale_access_token.py` | 4 | a token read in a later request is the new one | `port` | `McpAuth` | P6 |",
+    "| `server/middleware/test_caching.py` | 12 | built-in middleware: response caching | `port` | `McpCache`, `McpErrors`, `McpLogging`, `McpRateLimit`, `McpTiming`, `McpToolInjection` | P2 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.420893",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| `server/openapi/test_server.py` | 8 | a server from an OpenAPI document | `adapt` | `@mount` of a `controller` (routes as tools); the document is the backend's own | P6 |",
+    "| `server/proxy/test_proxy_client.py` | 16 | a proxy of another server (stateless and stateful) | `port` | `McpRemote` proxied by an `mcp` | P6 |",
+    "| `server/proxy/test_proxy_server.py` | 59 | a proxy of another server (stateless and stateful) | `port` | `McpRemote` proxied by an `mcp` | P6 |",
+    "| `server/proxy/test_stateful_proxy_client.py` | 4 | a proxy of another server (stateless and stateful) | `port` | `McpRemote` proxied by an `mcp` | P6 |",
+    "| `server/sampling/test_sampling_tool.py` | 11 | sampling with tools and a fallback handler | `port` | `ctx.sample` with tools | P5 |",
+    "| `server/tasks/test_progress_dependency.py` | 8 | background tasks: progress dependency | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_server_tasks_parameter.py` | 10 | background tasks: server tasks parameter | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_sync_function_task_disabled.py` | 15 | background tasks: sync function task disabled | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_capabilities.py` | 4 | background tasks: task capabilities | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_config_modes.py` | 23 | background tasks: task config modes | `port` | `task = true` | P6 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.512e64",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| `server/tasks/test_task_dependencies.py` | 9 | background tasks: task dependencies | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_metadata.py` | 4 | background tasks: task metadata | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_methods.py` | 10 | background tasks: task methods | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_mount.py` | 28 | background tasks: task mount | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_prompts.py` | 4 | background tasks: task prompts | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_protocol.py` | 3 | background tasks: task protocol | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_proxy.py` | 10 | background tasks: task proxy | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_resources.py` | 5 | background tasks: task resources | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_return_types.py` | 16 | background tasks: task return types | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_security.py` | 1 | background tasks: task security | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_status_notifications.py` | 9 | background tasks: task status notifications | `port` | `task = true` | P6 |",
+    "| `server/tasks/test_task_tools.py` | 4 | background tasks: task tools | `port` | `task = true` | P6 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.530561",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| `server/tasks/test_task_ttl.py` | 3 | background tasks: task ttl | `port` | `task = true` | P6 |",
+    "| `server/test_app_state.py` | 4 | the HTTP app keeps the server in its state | `adapt` | the `mcp` mounted in the backend app | P2 |",
+    "| `server/test_auth_integration.py` | 30 | auth over HTTP: tokens, scopes, the well-known routes | `port` | `McpAuth` + guards | P6 |",
+    "| `server/test_context.py` | 10 | the Context outside and inside a request | `port` | `McpContext` | P2 |",
+    "| `server/test_dependencies.py` | 34 | Docket-style `Depends` injection (sync, async, context managers, nested) | `adapt` | the platform's injection: constructor dependencies of the `mcp` | P2 |",
+    "| `server/test_event_store.py` | 14 | the event store of streamable HTTP (resumability) | `port` | the runtime's event store | P6 |",
+    "| `server/test_file_server.py` | 6 | a server that serves files and folders as resources | `port` | an example `mcp` with `@resource` templates | P5 |",
+    "| `server/test_icons.py` | 18 | icons of the server, tools, resources, templates, prompts | `port` | `icons` field and argument | P2 |",
+    "| `server/test_import_server.py` | 26 | import_server: copied tools, resources, prompts with prefixes | `port` | `@import(\"prefix\")` | P2 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.5348dc",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| FastMCP file | Tests | What it checks | State | Nuclear (or why not) | Phase |",
+    "|---|---|---|---|---|---|",
+    "| `server/auth/providers/test_auth0.py` | 11 | the OAuth provider auth0 | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/providers/test_aws.py` | 10 | the OAuth provider aws | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/providers/test_azure.py` | 38 | the OAuth provider azure | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/providers/test_descope.py` | 14 | the OAuth provider descope | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/providers/test_discord.py` | 7 | the OAuth provider discord | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/providers/test_github.py` | 12 | the OAuth provider github | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/providers/test_google.py` | 10 | the OAuth provider google | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/providers/test_introspection.py` | 28 | the OAuth provider introspection | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/providers/test_scalekit.py` | 13 | the OAuth provider scalekit | `port` | an `McpAuth` provider, against a local fake | P6 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.5dda8a",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "`tests/server/` of fastmcp 2.14.7: 89 files, 1 441 tests.",
+   "body": "`tests/server/` of fastmcp 2.14.7: 89 files, 1 441 tests. How a row is read: [fastmcp-tests.md](fastmcp-tests.md).",
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.8b3ca3",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| `server/auth/providers/test_supabase.py` | 13 | the OAuth provider supabase | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/providers/test_workos.py` | 9 | the OAuth provider workos | `port` | an `McpAuth` provider, against a local fake | P6 |",
+    "| `server/auth/test_auth_provider.py` | 3 | auth: auth provider | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_debug_verifier.py` | 12 | auth: debug verifier | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_enhanced_error_responses.py` | 12 | auth: enhanced error responses | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_jwt_issuer.py` | 12 | the JWT issuer and token encryption | `port` | `McpAuth` (OAuth proxy tokens) | P6 |",
+    "| `server/auth/test_jwt_provider.py` | 54 | auth: jwt provider | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_oauth_consent_flow.py` | 20 | auth: oauth consent flow | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_oauth_mounting.py` | 9 | auth: oauth mounting | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_oauth_proxy.py` | 40 | auth: oauth proxy | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_oauth_proxy_redirect_validation.py` | 9 | auth: oauth proxy redirect validation | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_oauth_proxy_storage.py` | 6 | auth: oauth proxy storage | `port` | `McpAuth` | P6 |",
+    "| `server/auth/test_oidc_proxy.py` | 33 | auth: oidc proxy | `port` | `McpAuth` | P6 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.92a009",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| `server/openapi/test_comprehensive.py` | 12 | a server from an OpenAPI document | `adapt` | `@mount` of a `controller` (routes as tools); the document is the backend's own | P6 |",
+    "| `server/openapi/test_deepobject_style.py` | 5 | a server from an OpenAPI document | `adapt` | `@mount` of a `controller` (routes as tools); the document is the backend's own | P6 |",
+    "| `server/openapi/test_end_to_end_compatibility.py` | 4 | a server from an OpenAPI document | `adapt` | `@mount` of a `controller` (routes as tools); the document is the backend's own | P6 |",
+    "| `server/openapi/test_openapi_features.py` | 4 | a server from an OpenAPI document | `adapt` | `@mount` of a `controller` (routes as tools); the document is the backend's own | P6 |",
+    "| `server/openapi/test_openapi_performance.py` | 2 | timings of FastMCP's OpenAPI parser | `n/a` | a benchmark of FastMCP's own code, not a behaviour | — |",
+    "| `server/openapi/test_parameter_collisions.py` | 3 | a server from an OpenAPI document | `adapt` | `@mount` of a `controller` (routes as tools); the document is the backend's own | P6 |",
+    "| `server/openapi/test_performance_comparison.py` | 3 | timings of FastMCP's OpenAPI parser | `n/a` | a benchmark of FastMCP's own code, not a behaviour | — |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.991d2f",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| `server/test_tool_annotations.py` | 10 | tool annotations on the wire | `port` | `@tool(annotations = ...)` | P2 |",
+    "| `server/test_tool_transformation.py` | 3 | transformations added to a server | `port` | decided with `tools/test_tool_transform.py` | P5 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.9ce300",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| `server/test_input_validation.py` | 17 | argument coercion, model arguments, validation error messages, strict mode | `port` | schemas from parameters, `strictInputValidation` | P2 |",
+    "| `server/test_log_level.py` | 4 | the log level the client sets | `port` | `logging/setLevel` | P2 |",
+    "| `server/test_logging.py` | 3 | the server's log messages to the client | `port` | `McpContext` logging | P2 |",
+    "| `server/test_mount.py` | 60 | mount: prefixes, live updates, nested, proxies mounted | `port` | `@mount(\"prefix\")` | P2 |",
+    "| `server/test_run_server.py` | 0 | run over each transport | `adapt` | `nuclear run` with `McpServer(transport)` | P2 |",
+    "| `server/test_server.py` | 101 | the server: add/remove/list tools, resources, templates, prompts; names, duplicates, tags | `port` | `mcp` fields and annotations | P2 |",
+    "| `server/test_server_docket.py` | 8 | the Docket worker of background tasks | `adapt` | `task = true` in the runtime | P6 |",
+    "| `server/test_server_interactions.py` | 167 | calls over a client: tool results, structured output, errors, resources and templates, prompts, contents | `port` | the core of the port | P2 |",
+    "| `server/test_server_lifespan.py` | 2 | lifespan start and stop | `adapt` | the app's start and stop of the platform | P2 |",
+    "| `server/test_streamable_http_no_redirect.py` | 3 | `/mcp` and `/mcp/` answer without a redirect | `port` | the HTTP transport | P2 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests-server.md#spec-026-fastmcp-2-s-tests-the-server.ae7a53",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests — the server",
+   "summary": "Spec 026: FastMCP 2's tests — the server",
+   "body": [
+    "| `server/middleware/test_error_handling.py` | 35 | built-in middleware: error handling and retries | `port` | `McpCache`, `McpErrors`, `McpLogging`, `McpRateLimit`, `McpTiming`, `McpToolInjection` | P2 |",
+    "| `server/middleware/test_initialization_middleware.py` | 12 | the `on_initialize` hook | `port` | `@middleware onInitialize` | P2 |",
+    "| `server/middleware/test_logging.py` | 27 | built-in middleware: request logging | `port` | `McpCache`, `McpErrors`, `McpLogging`, `McpRateLimit`, `McpTiming`, `McpToolInjection` | P2 |",
+    "| `server/middleware/test_middleware.py` | 35 | every hook, order, chains, a hook's changes | `port` | `@middleware` methods | P2 |",
+    "| `server/middleware/test_rate_limiting.py` | 29 | built-in middleware: rate limiting (token bucket, sliding window) | `port` | `McpCache`, `McpErrors`, `McpLogging`, `McpRateLimit`, `McpTiming`, `McpToolInjection` | P2 |",
+    "| `server/middleware/test_timing.py` | 17 | built-in middleware: timing | `port` | `McpCache`, `McpErrors`, `McpLogging`, `McpRateLimit`, `McpTiming`, `McpToolInjection` | P2 |",
+    "| `server/middleware/test_tool_injection.py` | 16 | built-in middleware: tools injected by middleware | `port` | `McpCache`, `McpErrors`, `McpLogging`, `McpRateLimit`, `McpTiming`, `McpToolInjection` | P2 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests-server.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests.md#counts-read-from-the-sdist-2026-12-17",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests and examples — the inventory — Counts (read from the sdist, 2026-12-17)",
+   "summary": "Counts (read from the sdist, 2026-12-17)",
+   "body": [
+    "| Part | Files | Tests | Inventory |",
+    "|---|---|---|---|",
+    "| `tests/server/` (core, auth, http, middleware, openapi, proxy, sampling, tasks) | 89 | 1 441 | [fastmcp-tests-server.md](fastmcp-tests-server.md) |",
+    "| `tests/tools`, `resources`, `prompts`, `utilities`, `contrib`, `deprecated`, `test_mcp_config.py` | 39 | 1 052 | [fastmcp-tests-components.md](fastmcp-tests-components.md) |",
+    "| `tests/client`, `cli`, `integration_tests` | 41 | 533 | [fastmcp-tests-client.md](fastmcp-tests-client.md) |",
+    "| **Total tests** | **169** | **3 026** | |",
+    "| `examples/` (17 files at the root, 9 folders, 95 files in all) | 95 | — | [fastmcp-tests-client.md](fastmcp-tests-client.md) §2 |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests.md#how-each-row-is-read",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests and examples — the inventory — How each row is read",
+   "summary": "`test/server_mount_test.nuc`); a test keeps its name in camelCase, so a failure points at FastMCP's original.",
+   "body": [
+    "| State | Meaning |",
+    "|---|---|",
+    "| `port` | Behaviour a client sees over MCP: every test is written again in Nuclear, the same input and the same expected answer |",
+    "| `adapt` | The behaviour exists in Nuclear in its own form (a command of `nuclear`, `config.nuc`, the platform's injection): the tests are written against that form and check the same outcome |",
+    "| `n/a` | Not a behaviour of an MCP server written in Nuclear (Python's type system, FastMCP's internal classes, deprecations of FastMCP 1 and 2, timing benchmarks of FastMCP's own code). The reason is in the row |",
+    "",
+    "- A ported file is `checks/mcp-conformance/test/<area>_<file>_test.nuc` (`tests/server/test_mount.py` →",
+    "  `test/server_mount_test.nuc`); a test keeps its name in camelCase, so a failure points at FastMCP's original.",
+    "- Phases (P2–P7) are those of [tasks.md](tasks.md). A row moves from `port` to `n/a` only with the user's yes.",
+    "- Tests that need a real provider or the network (GitHub, OAuth providers) run against a local fake, as FastMCP's do."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests.md#spec-026-fastmcp-2-s-tests-and-examples-the-inventory",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests and examples — the inventory",
+   "summary": "What is ported to Nuclear to prove the framework (requirement 22).",
+   "body": [
+    "What is ported to Nuclear to prove the framework (requirement 22). The source is the sdist of **fastmcp 2.14.7** on",
+    "PyPI (`fastmcp-2.14.7.tar.gz`, the last 2.x; the package on PyPI is at 4.x), not GitHub: it holds `tests/` and",
+    "`examples/`. FastMCP is Apache-2.0: the ported files keep its `NOTICE` and say where each came from."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/fastmcp-tests.md#totals-by-state",
+   "type": "spec",
+   "title": "Spec 026: FastMCP 2's tests and examples — the inventory — Totals by state",
+   "summary": "A test is a function `def test_` / `async def test_` at the start of a line.",
+   "body": [
+    "| State | Files | Tests |",
+    "|---|---|---|",
+    "| `port` | 111 | 2 101 |",
+    "| `adapt` | 31 | 492 |",
+    "| `n/a` | 27 | 433 |",
+    "",
+    "A test is a function `def test_` / `async def test_` at the start of a line. The totals are counted from the",
+    "three inventories; `n/a` is 14 % of the tests (27 files: Python's type system, FastMCP's internals and",
+    "deprecations, the benchmarks of its OpenAPI parser), and every one has its reason."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/fastmcp-tests.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/requirements.md#1-the-server",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Requirements — 1. The server",
+   "summary": "1. WHEN a project enables `plugins(mcp = true)` THE SYSTEM SHALL accept the kind `mcp`; without the plugin the kind is N0304 with the line to add.",
+   "body": [
+    "1. WHEN a project enables `plugins(mcp = true)` THE SYSTEM SHALL accept the kind `mcp`; without the plugin the kind",
+    "   is N0304 with the line to add.",
+    "2. THE SYSTEM SHALL build an `mcp` declaration into one MCP server named after the declaration (kebab-case) or its",
+    "   field `name`, with the fields `instructions`, `version`, `websiteUrl`, `icons`, `includeTags`, `excludeTags`,",
+    "   `maskErrorDetails`, `strictInputValidation` and `onDuplicate` as FastMCP's constructor.",
+    "3. THE SYSTEM SHALL give the `mcp` its dependencies by the platform's injection (appcomponents, repositories,",
+    "   services, connections), as every kind of the backend.",
+    "4. WHEN an `mcp` names another `mcp` as a constructor parameter with `@mount(\"prefix\")` or `@import(\"prefix\")`",
+    "   THE SYSTEM SHALL serve the other server's tools, resources and prompts under that prefix, live or copied, as",
+    "   FastMCP's `mount` and `import_server`."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/requirements.md#2-tools-resources-prompts.0f64c6",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Requirements — 2. Tools, resources, prompts",
+   "summary": "SYSTEM SHALL refuse it with a diagnostic that names the kind where it belongs (a generic capability: design.md §4).",
+   "body": [
+    "SYSTEM SHALL refuse it with a diagnostic that names the kind where it belongs (a generic capability:",
+    "    [design.md](design.md) §4)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/requirements.md#2-tools-resources-prompts.c2c587",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Requirements — 2. Tools, resources, prompts",
+   "summary": "5. WHEN a method of an `mcp` has `@tool` THE SYSTEM SHALL serve it as a tool: its doc comment is the description, its parameters the input schema (types, defaults, `@required` and the rule decorators), its return the output (a `model` gives an output schema and structured content; `string` text;…",
+   "body": [
+    "5. WHEN a method of an `mcp` has `@tool` THE SYSTEM SHALL serve it as a tool: its doc comment is the description,",
+    "   its parameters the input schema (types, defaults, `@required` and the rule decorators), its return the output",
+    "   (a `model` gives an output schema and structured content; `string` text; `Image`, `Audio`, `File`, `ToolResult`",
+    "   their content).",
+    "6. THE SYSTEM SHALL accept on `@tool` the arguments of FastMCP's `tool` in camelCase: the name (positional or",
+    "   `name`), `title`, `description`, `icons`, `tags`, `outputSchema`, `annotations`, `excludeArgs`, `meta`,",
+    "   `enabled`, `task`.",
+    "7. WHEN a method has `@resource(\"uri\")` THE SYSTEM SHALL serve a resource, or a resource template when the URI has",
+    "   parameters (`{id}`, `{path*}`), each a parameter of the method; `@resource` takes `name`, `title`,",
+    "   `description`, `icons`, `mimeType`, `tags`, `enabled`, `annotations`, `meta`, `task`.",
+    "8. WHEN a method has `@prompt` THE SYSTEM SHALL serve a prompt returning a `string` (one user message) or",
+    "   `Messages`; `@prompt` takes `name`, `title`, `description`, `icons`, `tags`, `enabled`, `meta`, `task`.",
+    "9. A method of an `mcp` without an annotation SHALL be a helper, never served.",
+    "10. WHEN `@tool`, `@resource`, `@prompt`, `@middleware`, `@mount` or `@import` is written outside an `mcp` THE"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/requirements.md#3-context-middleware-tasks",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Requirements — 3. Context, middleware, tasks",
+   "summary": "11. WHEN a method has a parameter of type `McpContext` THE SYSTEM SHALL inject it and leave it out of the schema; it gives logging (`debug`, `info`, `warning`, `error`), progress, reading a resource, listing and getting prompts, sampling, elicitation, the client's roots, the request and session…",
+   "body": [
+    "11. WHEN a method has a parameter of type `McpContext` THE SYSTEM SHALL inject it and leave it out of the schema;",
+    "    it gives logging (`debug`, `info`, `warning`, `error`), progress, reading a resource, listing and getting",
+    "    prompts, sampling, elicitation, the client's roots, the request and session ids, per-request state and the",
+    "    list-changed notifications.",
+    "12. WHEN a method has `@middleware` and the name of a FastMCP hook in camelCase (`onMessage`, `onRequest`,",
+    "    `onNotification`, `onInitialize`, `onCallTool`, `onReadResource`, `onGetPrompt`, `onListTools`,",
+    "    `onListResources`, `onListResourceTemplates`, `onListPrompts`) THE SYSTEM SHALL run it around that operation",
+    "    with `(ctx, next)`, in the order the methods are written.",
+    "13. THE SYSTEM SHALL give FastMCP's middleware as runtime names an `mcp` receives as dependencies: `McpLogging`,",
+    "    `McpTiming`, `McpRateLimit`, `McpErrors`, `McpCache`, `McpToolInjection`.",
+    "14. WHEN an annotation has `task = true` THE SYSTEM SHALL run it as an MCP background task (status, result, TTL,",
+    "    notifications), as FastMCP does."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/requirements.md#4-transports-auth-other-servers",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Requirements — 4. Transports, auth, other servers",
+   "summary": "15. THE SYSTEM SHALL serve an `mcp` over stdio, streamable HTTP or SSE, chosen by the connection `McpServer` of the project config; over HTTP it is mounted in the backend app beside the controllers; over stdio nothing but the protocol is written to stdout.",
+   "body": [
+    "15. THE SYSTEM SHALL serve an `mcp` over stdio, streamable HTTP or SSE, chosen by the connection `McpServer` of the",
+    "    project config; over HTTP it is mounted in the backend app beside the controllers; over stdio nothing but",
+    "    the protocol is written to stdout.",
+    "16. THE SYSTEM SHALL protect the HTTP transport with the backend's guards (ADR-synapsis-0007) and the connection",
+    "    `McpAuth` (JWT verifier, static tokens, introspection, OAuth proxy, OIDC proxy, remote provider).",
+    "17. THE SYSTEM SHALL give `McpRemote(url | command)`: a client of another MCP server, servable as a proxy by an",
+    "    `mcp` and callable by a use case.",
+    "18. WHEN an `mcp` mounts a `controller` THE SYSTEM SHALL serve its routes as tools (FastMCP's `from_openapi`)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/requirements.md#5-tests-parity-the-proof",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Requirements — 5. Tests, parity, the proof",
+   "summary": "19. THE SYSTEM SHALL give the kind `tests` an in-memory client of an `mcp` (`mcpClient<Server>()`): list and call tools, read resources, get prompts, with the context's handlers (sampling, elicitation, logs, progress, roots).",
+   "body": [
+    "19. THE SYSTEM SHALL give the kind `tests` an in-memory client of an `mcp` (`mcpClient<Server>()`): list and call",
+    "    tools, read resources, get prompts, with the context's handlers (sampling, elicitation, logs, progress, roots).",
+    "20. THE SYSTEM SHALL give one output in every dialect: tool names, schemas, contents, errors and notifications",
+    "    equal byte for byte after normalization (ADR-synapsis-0012, root rule 16).",
+    "21. THE SYSTEM SHALL keep a reference server written with FastMCP 2.14.7 that uses every function the inventory",
+    "    names, and a check that calls it and its Nuclear twin (every dialect that brings the plugin) with one MCP client and compares the",
+    "    answers.",
+    "22. THE SYSTEM SHALL port every test file and example of FastMCP 2.14.7 that [fastmcp-tests.md](fastmcp-tests.md)",
+    "    marks `port` or `adapt` to Nuclear, run in every dialect that brings the plugin; a file marked `n/a` says why. FastMCP's license",
+    "    notice goes with them."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/requirements.md#6-tools-of-the-platform-documents-deploy",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Requirements — 6. Tools of the platform, documents, deploy",
+   "summary": "23. `nuclear make` SHALL write an `mcp` at its place in the layout; `nuclear gen mcp` and its MCP tool come with the generators (rule 9 of the MCP server).",
+   "body": [
+    "23. `nuclear make` SHALL write an `mcp` at its place in the layout; `nuclear gen mcp` and its MCP tool come with the",
+    "    generators (rule 9 of the MCP server).",
+    "24. THE SYSTEM SHALL document every word in each dialect's `docs.toml`, every new diagnostic in",
+    "    `nuclearlang/docs/07-reference/diagnostics.md`, the kind in the backend's reference, a guide, the website and",
+    "    the knowledge base, and deploy it (root rule 15)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/requirements.md#decisions-of-the-user-2026-12-17",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Requirements — Decisions of the user (2026-12-17)",
+   "summary": "Decisions of the user (2026-12-17)",
+   "body": [
+    "| Question | Decision |",
+    "|---|---|",
+    "| Where it lives | The plugin `mcp` of the backend platform (`plugins(mcp = true)`), in `fastapi` first (`nestjs` postponed by the user, 2026-12-17) |",
+    "| How it is written | One kind, `mcp`; what each method is comes from an annotation valid only inside it: `@tool`, `@resource`, `@prompt`, `@middleware` |",
+    "| AI kinds | Never shared nor confused with the plugin `ai` (`tools`, `agent`, `state`, `graph`) |",
+    "| The proof | FastMCP 2's tests and examples ported to Nuclear and green; a FastMCP 2 reference server with the same outputs |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/requirements.md#spec-026-mcp-servers-in-synapsis-requirements",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Requirements",
+   "summary": "FastMCP 2 (Python): one declaration, a method per tool, resource or prompt, and the same behaviour FastMCP gives, for every dialect of the backend platform.",
+   "body": [
+    "**Priority: high** (the user, 2026-12-17). A person or an agent writes an MCP server in Nuclear as fast as with",
+    "FastMCP 2 (Python): one declaration, a method per tool, resource or prompt, and the same behaviour FastMCP gives,",
+    "for every dialect of the backend platform. It comes the way LangChain and LangGraph came: kinds of the backend",
+    "behind a plugin, never a change of the parser (root rule 2).",
+    "",
+    "**The reference is FastMCP 2.14.7** (PyPI, Apache-2.0): its decorators are the model of the annotations, its tests",
+    "and examples are ported to Nuclear and must pass ([fastmcp-tests.md](fastmcp-tests.md)), and a reference server",
+    "written with it gives the same answers as its twin in Nuclear."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#phase-0-context-and-inventory",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks — Phase 0 — Context and inventory",
+   "summary": "mixed with the plugin `ai`; FastMCP 2's tests and examples ported; a FastMCP reference server (2026-12-17).",
+   "body": [
+    "- [x] T0.1 user: the plugin `mcp` of the backend; one kind `mcp` with annotations valid only inside it; never",
+    "      mixed with the plugin `ai`; FastMCP 2's tests and examples ported; a FastMCP reference server (2026-12-17).",
+    "- [x] T0.2 agent: the sdist of fastmcp 2.14.7 read; the inventory of its 169 test files and 95 example files",
+    "      ([fastmcp-tests.md](fastmcp-tests.md)); the design and its viability ([design.md](design.md)); the ADR",
+    "      (ADR-backend-0006, proposed).",
+    "- [ ] T0.3 user: review this spec, the `n/a` rows and the ADR; approve or change them."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#phase-1-the-contract-and-the-compiler-s-generic-capability",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks — Phase 1 — The contract and the compiler's generic capability",
+   "summary": "written outside the kinds of its list) with its tests and its row in `diagnostics.md`.",
+   "body": [
+    "- [x] T1.1 agent: `[decorators.kinds]` in a platform's contract, loaded by `nuclear-dialect`, and N0314 (a decorator",
+    "      written outside the kinds of its list) with its tests and its row in `diagnostics.md`.",
+    "- [x] T1.2 agent: the backend's `platform.toml`: the kind `mcp`, the decorators `tool`, `resource`, `prompt`,",
+    "      `middleware`, `mount` tied to it (`import` when it is built), the plugin `mcp`, the layout `components/{component}/mcp/`.",
+    "- [x] T1.3 agent: the loader's tests; `[decorators] routes` and N0315 (a URI's `{name}` names a parameter, in any",
+    "      case); `[platform] plugin_kinds`; the example `examples-fastapi/mcp_tools` with its goldens and its check",
+    "      (pyright, its tests, a client over stdio and HTTP: `checks/fastapi-check/smoke_mcp.py`)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#phase-2-fastapi-and-the-core-the-p2-rows.2ef88b",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks — Phase 2 — `fastapi` and the core (the `P2` rows)",
+   "summary": "consumed decorators, `docs.toml`.",
+   "body": [
+    "- [x] T2.1 agent: `[project.plugins.mcp]`, `[kinds.mcp]` and its templates (`mcp.tpl`, `mcp_method.tpl`), the",
+    "      consumed decorators, `docs.toml`.",
+    "- [x] T2.2 agent: `synapsis.mcp` over FastMCP 2: the server, tools, resources, templates, prompts, `McpContext`,",
+    "      `@middleware`, the built-in middleware, `@mount`, stdio and HTTP, the test client `mcpClient`; names linked",
+    "      to the target's case.",
+    "- [ ] T2.2b agent: `@import`; SSE.",
+    "- [x] T2.5 agent: the validation of phases 1–2 (2026-12-17): the example `mcp_tools` covers the context (progress,",
+    "      state, sampling, elicitation, roots), `excludeTags`, `maskErrorDetails`, `McpErrors`, a `Result`'s `Err` as a",
+    "      tool error, `McpToolResult` and a prompt of several roles (10 tests; `smoke_mcp.py` over stdio and HTTP); two",
+    "      runtime bugs fixed (`McpMessage` unusable as a type, a `Result` answered as an object).",
+    "- [x] T2.6 agent: the contract lists every `mcp` (`mcp.<Server>`: name, component, path), and HTTP Connections",
+    "      inspects it in VS Code and JetBrains (what the MCP Inspector does: stdio, Streamable HTTP, SSE, tools,",
+    "      resources, prompts, sampling, elicitation, roots, history); the guides `mcp-servers.md` and",
+    "      `agents-and-graphs.md` on the website.",
+    "- [ ] T2.4 agent: the deploy of phases 1–2 (root rule 15): `nuclear-graph knowledge build`, `check` (review"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#phase-2-fastapi-and-the-core-the-p2-rows.a59555",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks — Phase 2 — `fastapi` and the core (the `P2` rows)",
+   "summary": "`limit:backend-not-yet`, `pitfall:a-call-without-its-await`, `playbook:fix-compiler-errors`), `ingest`, and `installer/install.sh --ai`.",
+   "body": [
+    "`limit:backend-not-yet`, `pitfall:a-call-without-its-await`, `playbook:fix-compiler-errors`), `ingest`, and",
+    "      `installer/install.sh --ai`. Left on 2026-12-17: the build refused to version while the installed",
+    "      `nuclear-mcp` gave `nuclear_doc` an empty description (the server's refactor in progress).",
+    "- [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`. In progress: the",
+    "      prompts, the resources, the tool annotations, `excludeArgs`, `tools/`, the input validation, `server/` with its middleware",
+    "      (36 of 50 files: 510 tests ported, 252 forms of Python only, 172 postponed by the user, 1 to decide);",
+    "      `server/test_file_server.py` (P5) waits for Nuclear's `Files`, in progress in another change; the server, the middleware, the client (it needs a test client",
+    "      with the handlers of logs, progress, sampling, elicitation and roots) and the utilities are left; the progress",
+    "      is the check's README. Every test uses Nuclear's equivalent (docs/05-standards/coding.md); `*args`/`**kwargs`",
+    "      and the gaps (`task`, transformations, `enable`/`disable`, content blocks) left out by the user (2026-12-17)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#phase-3-nestjs-postponed-by-the-user-2026-12-17-python-first",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks — Phase 3 — `nestjs` (postponed by the user, 2026-12-17: Python first)",
+   "summary": "`@modelcontextprotocol/sdk`.",
+   "body": [
+    "- [ ] T3.1 agent: the same kind, templates and `docs.toml` in `nestjs`; `synapsis-nest/mcp` over",
+    "      `@modelcontextprotocol/sdk`.",
+    "- [ ] T3.2 agent: `checks/mcp-conformance/` green with `nestjs`; `tasks_api`'s goldens of both dialects."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#phase-4-the-reference-and-the-parity-check",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks — Phase 4 — The reference and the parity check",
+   "summary": "offers today (2026-12-17); what it does not offer yet is listed in `checks/mcp-parity/README.md` and joins the reference with the phase that builds it.",
+   "body": [
+    "- [x] T4.1 agent: `checks/mcp-parity/reference/server.py`, FastMCP 2.14.7, every function of design.md §2 the kind",
+    "      offers today (2026-12-17); what it does not offer yet is listed in `checks/mcp-parity/README.md` and joins",
+    "      the reference with the phase that builds it.",
+    "- [x] T4.2 agent (fastapi): the twin in Nuclear (`checks/mcp-parity/twin/`) and `compare.py` (one MCP client over",
+    "      stdio, 46 answers with their logs, progress, sampling, elicitation and roots), run by `fastapi-check`: 0",
+    "      differences. It found 6, fixed in the runtime: the lists in alphabetical order (now the declarations'), a",
+    "      model answered as `{\"result\": {...}}` with an empty schema (a `Model`'s serialization schema was `{}`: every",
+    "      model's, not only MCP's), `None` answered as `{\"result\": null}`, every prompt argument described as \"a JSON",
+    "      string\". The `nestjs` twin waits for phase 3."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#phase-5-the-rest-of-the-port-the-p5-rows-and-examples",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks — Phase 5 — The rest of the port (the `P5` rows and examples)",
+   "summary": "Phase 5 — The rest of the port (the `P5` rows and examples)",
+   "body": [
+    "- [ ] T5.1 agent: tool transformations (decide their Nuclear form from `test_tool_transform.py`, then ask the user).",
+    "- [ ] T5.2 agent: files and images, sampling with tools, bulk calls, the component manager.",
+    "- [ ] T5.3 agent: the `P5` examples in `examples/examples-backend/mcp/`, with goldens and their tests."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#phase-6-auth-proxy-openapi-tasks-the-p6-rows",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks — Phase 6 — Auth, proxy, OpenAPI, tasks (the `P6` rows)",
+   "summary": "of the inventory, against local fakes.",
+   "body": [
+    "- [ ] T6.1 agent: `McpAuth` (JWT, static tokens, introspection, OAuth proxy, OIDC proxy, remote) and each provider",
+    "      of the inventory, against local fakes.",
+    "- [ ] T6.2 agent: `McpRemote` (client and proxy), the event store, `@mount` of a `controller`.",
+    "- [ ] T6.3 agent: background tasks (`task = true`): status, results, TTL, notifications, mounts, proxies."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#phase-7-the-tools-the-documents-the-release",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks — Phase 7 — The tools, the documents, the release",
+   "summary": "on the CLI's roadmap.",
+   "body": [
+    "- [ ] T7.1 agent: `nuclear gen mcp` and its MCP tool; `nuclear gen inspect` lists an `mcp`; an install per client",
+    "      on the CLI's roadmap.",
+    "- [ ] T7.2 agent: the backend's reference (`backend.md`, a section for the kind `mcp`), a guide, the website, the",
+    "      knowledge base; the ADR accepted.",
+    "- [ ] T7.3 agent: the release (`installer/release/delivery.sh`), MINOR."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/026-mcp-servers/tasks.md#spec-026-mcp-servers-in-synapsis-tasks",
+   "type": "spec",
+   "title": "Spec 026: MCP servers in Synapsis — Tasks",
+   "summary": "Who: agent (in the tree), user (decisions).",
+   "body": [
+    "Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every test set of the tree",
+    "(`nuclearlang/docs/05-standards/testing.md`), generated code with no warning of its target, both dialects equal",
+    "(root rule 16), the documents of each project it touches and the deploy (root rule 15)."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/026-mcp-servers/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/027-standalone/requirements.md#spec-027-nuclearlang-100-standalone",
+   "type": "spec",
+   "title": "Spec 027: NuclearLang, 100% standalone",
+   "summary": "The rule is ADR-platform-0018. What it must give: 1. On a machine with no Python, no Node.js, no compiler and no library beyond the system's C library, the one-line installer leaves a NuclearLang that makes, builds, tests and runs a project of each platform.",
+   "body": [
+    "The rule is [ADR-platform-0018](../../03-adr/0018-nuclear-is-standalone.md). What it must give:",
+    "",
+    "1. On a machine with no Python, no Node.js, no compiler and no library beyond the system's C library, the one-line",
+    "   installer leaves a NuclearLang that makes, builds, tests and runs a project of each platform.",
+    "2. Two installations of one version run the same bytes: the compiler, the runtimes, the model.",
+    "3. Everything the installer and the set-up download comes from the release of that version.",
+    "4. A Python or a Node.js of the machine, older, newer or broken, changes nothing.",
+    "5. An update replaces everything together; the projects made before keep working."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/027-standalone/requirements.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/027-standalone/tasks.md#not-ours-to-carry",
+   "type": "spec",
+   "title": "Spec 027: tasks — Not ours to carry",
+   "summary": "Not ours to carry",
+   "body": [
+    "- `git`, a browser, Docker, Xcode, the Android SDK: the system's or under licences that do not allow it.",
+    "- Alpine (musl): the runtimes are built for glibc 2.28 or newer; `nuclear` itself runs there."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/027-standalone/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/027-standalone/tasks.md#phase-1-the-runtimes-done-2026-12-17-not-released",
+   "type": "spec",
+   "title": "Spec 027: tasks — Phase 1: the runtimes (done 2026-12-17, not released)",
+   "summary": "same Python.",
+   "body": [
+    "- [x] T1.1 `runtimes.lock` and `runtimes.sh`; `stage.sh` puts both in every installation, `ai-runtime.sh` takes the",
+    "      same Python.",
+    "- [x] T1.2 `nuclear` uses only its own; `nuclear setup node|python` says which, and installs nothing.",
+    "- [x] T1.3 The seal covers `toolchains/` (compared by `nuclear doctor`, not by every build).",
+    "- [x] T1.4 The editor and the installers' summaries say that they come with the version."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/027-standalone/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/027-standalone/tasks.md#phase-2-the-embeddings-model",
+   "type": "spec",
+   "title": "Spec 027: tasks — Phase 2: the embeddings model",
+   "summary": "does not have it yet.",
+   "body": [
+    "- [x] T2.1 The graph takes its model from the release, by SHA-256; the same revision at its source when the release",
+    "      does not have it yet.",
+    "- [ ] T2.2 The first release that publishes it (`nuclearlang-model-*`, with Gemma's notice). The user accepts first",
+    "      that the project redistributes the model under Gemma's terms."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/027-standalone/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/027-standalone/tasks.md#phase-3-flutter-done-2026-12-17-not-released",
+   "type": "spec",
+   "title": "Spec 027: tasks — Phase 3: Flutter (done 2026-12-17, not released)",
+   "summary": "an app made, built, tested and analyzed, and the mobile runtime's tests, with each).",
+   "body": [
+    "- [x] T3.1 The supported versions, each with its tag and the SHA-256 of every system, in `runtimes.lock` (3.47.8, 3.47.9:",
+    "      an app made, built, tested and analyzed, and the mobile runtime's tests, with each).",
+    "- [x] T3.2 `nuclear setup flutter` installs the first one, in a folder of its own; a cut download goes on.",
+    "- [x] T3.3 Both installers suggest it when no supported version is there, and install it only after a yes.",
+    "- [x] T3.4 `nuclear doctor` and the editor say an unsupported version; the CI Nuclear Builder writes installs the",
+    "      supported one.",
+    "- [ ] T3.5 Try it on macOS and Windows. Linux aarch64 has no build of Flutter's."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/027-standalone/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/027-standalone/tasks.md#phase-4-the-packages-of-a-project",
+   "type": "spec",
+   "title": "Spec 027: tasks — Phase 4: the packages of a project",
+   "summary": "To decide: the packages a new project needs, carried by the version as a local store, so it installs offline.",
+   "body": [
+    "- [ ] T4.1 `nuclear install` still asks PyPI, npm and pub.dev for the libraries of a project (FastAPI, NestJS, React).",
+    "      To decide: the packages a new project needs, carried by the version as a local store, so it installs offline."
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/027-standalone/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/027-standalone/tasks.md#untested",
+   "type": "spec",
+   "title": "Spec 027: tasks — Untested",
+   "summary": "Untested",
+   "body": "- macOS, Windows and Linux aarch64: the archives of those systems have not been built yet with the runtimes.",
+   "agents": false,
+   "sources": [
+    "docs/04-specs/027-standalone/tasks.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:docs/04-specs/README.md#specs-of-the-platform.096416",
    "type": "readme",
    "title": "Specs of the platform",
@@ -11967,6 +13718,42 @@
    }
   },
   {
+   "id": "doc:docs/04-specs/README.md#specs-of-the-platform.62b694",
+   "type": "readme",
+   "title": "Specs of the platform",
+   "summary": "Specs of the platform",
+   "body": [
+    "| [023-teams-like-human-teams](023-teams-like-human-teams/requirements.md) | **High priority.** Atlas informs and routes tasks to the tech leads; the chat lists only tech leads, who plan, explain and assign; each team has its method (Scrum by default) and instructions; spending asked only for API work; a team's model for all; every asset local, the release as contingency | in progress |",
+    "| [025-mcp-the-oracle](025-mcp-the-oracle/requirements.md) | **High priority.** The MCP server is the oracle: an agent asks it before opening a file; a small catalog per station, the project's map and compact results in one call, no reads of generated code, the prompt cache, a context preflight; a project's documents keep only its architecture and what is its own, and point to the oracle for the rest | in progress (phase 0) |",
+    "| [026-mcp-servers](026-mcp-servers/requirements.md) | **High priority.** MCP servers in Synapsis as fast as FastMCP 2: the plugin `mcp` of the backend, one kind `mcp` with FastMCP's annotations (`@tool`, `@resource`, `@prompt`, `@middleware`), both dialects; FastMCP 2's 169 test files and its examples ported to Nuclear, a parity check against a FastMCP reference server | draft (phase 0 done: context and inventory) |"
+   ],
+   "agents": false,
+   "sources": [
+    "docs/04-specs/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/04-specs/README.md#specs-of-the-platform.82b6e4",
+   "type": "readme",
+   "title": "Specs of the platform",
+   "summary": "Specs of the platform",
+   "body": "| [027-standalone](027-standalone/requirements.md) | NuclearLang, 100% standalone: every version with its own runtimes and assets | in progress (the packages of a project are to be decided) |",
+   "agents": false,
+   "sources": [
+    "docs/04-specs/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:docs/04-specs/README.md#specs-of-the-platform.992d45",
    "type": "readme",
    "title": "Specs of the platform",
@@ -11996,25 +13783,6 @@
     "| [016-agent-onboarding](016-agent-onboarding/requirements.md) | An agent with no context learns Nuclear from the MCP server alone: `nuclear_start`, the atlas of topics embedded in the binary, the context documents `nuclear new` writes, every client integrated by the set-up, measured by a sandboxed run | in progress (phases 1-5 done; the other clients and the extension left) |",
     "| [017-productivity-reports](017-productivity-reports/requirements.md) | Productivity and consumption: tokens, money, time, lines of code and results by agent, model, member, team and project, with charts; a command and an MCP tool | done (left: JetBrains window, CSV export, budgets and alerts: the Builder's roadmap) |",
     "| [018-failure-matrix](018-failure-matrix/requirements.md) | Every machine, every state, fail-safe: the cases where NuclearLang can fail (systems, architectures, toolchains, editors, versions and upgrades, the user's choices, ports, our services, the LSP, permissions), each with its expected behaviour, its state and its test | draft (phase 1 half done: the update, the installers' choices and lock, sudo, the extension without NuclearLang) |"
-   ],
-   "agents": false,
-   "sources": [
-    "docs/04-specs/README.md"
-   ],
-   "meta": {
-    "section": "11-decisions",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:docs/04-specs/README.md#specs-of-the-platform.ac775f",
-   "type": "readme",
-   "title": "Specs of the platform",
-   "summary": "Specs of the platform",
-   "body": [
-    "| [023-teams-like-human-teams](023-teams-like-human-teams/requirements.md) | **High priority.** Atlas informs and routes tasks to the tech leads; the chat lists only tech leads, who plan, explain and assign; each team has its method (Scrum by default) and instructions; spending asked only for API work; a team's model for all; every asset local, the release as contingency | in progress |",
-    "| [025-mcp-the-oracle](025-mcp-the-oracle/requirements.md) | **High priority.** The MCP server is the oracle: an agent asks it before opening a file; a small catalog per station, the project's map and compact results in one call, no reads of generated code, the prompt cache, a context preflight; a project's documents keep only its architecture and what is its own, and point to the oracle for the rest | in progress (phase 0) |"
    ],
    "agents": false,
    "sources": [
@@ -13208,34 +14976,7 @@
    }
   },
   {
-   "id": "doc:installer/docs/03-adr/0006-only-nuclearlang-is-required.md#decision.a7823e",
-   "type": "adr",
-   "title": "ADR-installer-0006: NuclearLang, the Smart Graph and the MCP server are required; the extension is added when it can be; the local agents…",
-   "summary": "installed by the installer.",
-   "body": [
-    "installed by the installer. The installer's summary says which are found and where to get the rest; the editor",
-    "  says it again for the platforms the user chose (or the workspace's projects): a toolchain is needed only for them,",
-    "  and none before a choice. Its highlighted action is the user's own install with this system's steps; NuclearLang's",
-    "  own (`nuclear setup <toolchain>`) is a secondary choice, offered on Linux and macOS only, and marked where it was",
-    "  never tried on a clean machine.",
-    "- **Never installed**, only named with steps: Xcode, Android Studio, CocoaPods.",
-    "- **A new run keeps what is there**: the installation and the AI services record their version (`.version`); a run",
-    "  of the same version keeps them and downloads nothing, adds what is missing (an editor installed since), and goes on",
-    "  from the step an interrupted run reached. `--reinstall` (`-Reinstall`) replaces them. On Windows the services'",
-    "  processes are stopped before a folder is replaced."
-   ],
-   "agents": false,
-   "sources": [
-    "installer/docs/03-adr/0006-only-nuclearlang-is-required.md"
-   ],
-   "meta": {
-    "section": "11-decisions",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:installer/docs/03-adr/0006-only-nuclearlang-is-required.md#decision.b80080",
+   "id": "doc:installer/docs/03-adr/0006-only-nuclearlang-is-required.md#decision.78ec61",
    "type": "adr",
    "title": "ADR-installer-0006: NuclearLang, the Smart Graph and the MCP server are required; the extension is added when it can be; the local agents…",
    "summary": "staying installed, and a new run goes on from there): NuclearLang itself (its compiler, language server, dialects and standard library, `nuclear` on the PATH); the Smart Graph with its own embeddings model and the release's vectors, started at every login; the MCP server, given to every AI client…",
@@ -13252,7 +14993,35 @@
     "  declined goes on as `remote`. Without a terminal the profile is `remote`.",
     "- Where the graph's runtime is not published, the install says so and ends incomplete: an Intel Mac (onnxruntime has",
     "  no wheel for it). Windows on ARM runs the x64 archive under its x64 emulation.",
-    "- **Each platform's toolchain** (Flutter for mobile, Node.js for web and NestJS, Python for FastAPI) is never"
+    "- *(Since ADR-platform-0018 Python and Node.js come with the version, and the installer suggests the supported Flutter"
+   ],
+   "agents": false,
+   "sources": [
+    "installer/docs/03-adr/0006-only-nuclearlang-is-required.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:installer/docs/03-adr/0006-only-nuclearlang-is-required.md#decision.e8eab7",
+   "type": "adr",
+   "title": "ADR-installer-0006: NuclearLang, the Smart Graph and the MCP server are required; the extension is added when it can be; the local agents…",
+   "summary": "and installs it after a yes; what follows is the earlier rule.)* Each platform's toolchain (Flutter for mobile, Node.js for web and NestJS, Python for FastAPI) is never installed by the installer.",
+   "body": [
+    "and installs it after a yes; what follows is the earlier rule.)* **Each platform's toolchain** (Flutter for mobile, Node.js for web and NestJS, Python for FastAPI) is never",
+    "  installed by the installer. The installer's summary says which are found and where to get the rest; the editor",
+    "  says it again for the platforms the user chose (or the workspace's projects): a toolchain is needed only for them,",
+    "  and none before a choice. Its highlighted action is the user's own install with this system's steps; NuclearLang's",
+    "  own (`nuclear setup <toolchain>`) is a secondary choice, offered on Linux and macOS only, and marked where it was",
+    "  never tried on a clean machine.",
+    "- **Never installed**, only named with steps: Xcode, Android Studio, CocoaPods.",
+    "- **A new run keeps what is there**: the installation and the AI services record their version (`.version`); a run",
+    "  of the same version keeps them and downloads nothing, adds what is missing (an editor installed since), and goes on",
+    "  from the step an interrupted run reached. `--reinstall` (`-Reinstall`) replaces them. On Windows the services'",
+    "  processes are stopped before a folder is replaced."
    ],
    "agents": false,
    "sources": [
@@ -14564,24 +16333,17 @@
    }
   },
   {
-   "id": "doc:nuclear-graph-storage/docs/03-adr/0003-the-graph-runs-its-own-embeddings-model.md#decision.d6e79d",
+   "id": "doc:nuclear-graph-storage/docs/03-adr/0003-the-graph-runs-its-own-embeddings-model.md#decision.4c7a9b",
    "type": "adr",
    "title": "ADR-graph-0003: The graph runs its own embeddings model (EmbeddingGemma in ONNX), with no Ollama — Decision",
-   "summary": "licence), run inside the server's process by ONNX Runtime and `tokenizers`.",
+   "summary": "(`models/embeddings.npz`); an ingest takes each vector it holds (keyed by the export and the exact text) and gives only the rest to the model, which is then loaded only if something is missing.",
    "body": [
-    "- The graph embeds with EmbeddingGemma exported to ONNX (`onnx-community/embeddinggemma-300m-ONNX`, not gated, Gemma",
-    "  licence), run inside the server's process by ONNX Runtime and `tokenizers`. Both were already in the graph's",
-    "  environment (Chroma depends on them), so the AI archive gains no library and no system is lost.",
-    "- The int8 export (`model_quantized`, 309 MB) is the default; `NUCLEAR_GRAPH_EMBED_FILE` chooses another.",
-    "- Its files are downloaded once from Hugging Face into the data folder's `models/` as real files (`nuclear-graph",
-    "  model`, a step of the set-up; else the first search). Hugging Face's cache keeps links to its blobs, which ONNX",
-    "  Runtime refuses for a model's data file.",
-    "- Texts are embedded in batches of at most 4096 tokens, the shortest first, without ONNX Runtime's memory arena: the",
-    "  memory of a batch grows with the square of its longest text.",
-    "- Each release computes the vectors of its knowledge base once (`nuclear-graph embeddings`, the release's job",
-    "  `embeddings`) and publishes them as `nuclearlang-embeddings-<version>.npz` with its `.sha256`: one file for every",
-    "  system, since a vector depends only on the text and the model. The set-up downloads it into the data folder",
-    "  (`models/embeddings.npz`); an ingest takes each vector it holds (keyed by the export and the exact text) and gives"
+    "(`models/embeddings.npz`); an ingest takes each vector it holds (keyed by the export and the exact text) and gives",
+    "  only the rest to the model, which is then loaded only if something is missing. The store itself cannot be shipped:",
+    "  its documents are sealed with a key of each machine.",
+    "- The release starts from the previous release's file (`nuclear-graph embeddings --reuse`): the texts that did not",
+    "  change keep their vectors and only the changed ones are computed, so a release of code or UI computes none (7 s",
+    "  instead of 10 minutes)."
    ],
    "agents": false,
    "sources": [
@@ -14594,16 +16356,23 @@
    }
   },
   {
-   "id": "doc:nuclear-graph-storage/docs/03-adr/0003-the-graph-runs-its-own-embeddings-model.md#decision.e57719",
+   "id": "doc:nuclear-graph-storage/docs/03-adr/0003-the-graph-runs-its-own-embeddings-model.md#decision.703bc1",
    "type": "adr",
    "title": "ADR-graph-0003: The graph runs its own embeddings model (EmbeddingGemma in ONNX), with no Ollama — Decision",
-   "summary": "only the rest to the model, which is then loaded only if something is missing.",
+   "summary": "licence), run inside the server's process by ONNX Runtime and `tokenizers`.",
    "body": [
-    "only the rest to the model, which is then loaded only if something is missing. The store itself cannot be shipped:",
-    "  its documents are sealed with a key of each machine.",
-    "- The release starts from the previous release's file (`nuclear-graph embeddings --reuse`): the texts that did not",
-    "  change keep their vectors and only the changed ones are computed, so a release of code or UI computes none (7 s",
-    "  instead of 10 minutes)."
+    "- The graph embeds with EmbeddingGemma exported to ONNX (`onnx-community/embeddinggemma-300m-ONNX`, not gated, Gemma",
+    "  licence), run inside the server's process by ONNX Runtime and `tokenizers`. Both were already in the graph's",
+    "  environment (Chroma depends on them), so the AI archive gains no library and no system is lost.",
+    "- The int8 export (`model_quantized`, 309 MB) is the default; `NUCLEAR_GRAPH_EMBED_FILE` chooses another.",
+    "- (Since ADR-platform-0018 they come from the release, by SHA-256.) Its files are downloaded once from Hugging Face into the data folder's `models/` as real files (`nuclear-graph",
+    "  model`, a step of the set-up; else the first search). Hugging Face's cache keeps links to its blobs, which ONNX",
+    "  Runtime refuses for a model's data file.",
+    "- Texts are embedded in batches of at most 4096 tokens, the shortest first, without ONNX Runtime's memory arena: the",
+    "  memory of a batch grows with the square of its longest text.",
+    "- Each release computes the vectors of its knowledge base once (`nuclear-graph embeddings`, the release's job",
+    "  `embeddings`) and publishes them as `nuclearlang-embeddings-<version>.npz` with its `.sha256`: one file for every",
+    "  system, since a vector depends only on the text and the model. The set-up downloads it into the data folder"
    ],
    "agents": false,
    "sources": [
@@ -18342,25 +20111,158 @@
    }
   },
   {
-   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/03-adr/README.md#decisions-of-the-backend-platform.2ec542",
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md#consequences",
    "type": "adr",
-   "title": "Decisions of the backend platform",
-   "summary": "Decided in other projects and binding here: what a platform and a dialect are, the contract every dialect implements and the conformance example (ADR-synapsis-0002); the contract a backend shares with its apps (ADR-synapsis-0006); the plugins (ADR-synapsis-0004); the generators (ADR-codegen-0001);…",
+   "title": "ADR-0006: An MCP server is the kind `mcp` of the plugin `mcp`, written with FastMCP's annotations and held to FastMCP 2 — Consequences",
+   "summary": "injection, guards and tests serve it; the same Nuclear will build a TypeScript server when `nestjs` brings the plugin.",
    "body": [
-    "Decided in other projects and binding here: what a platform and a dialect are, the contract every dialect",
-    "implements and the conformance example (ADR-synapsis-0002); the contract a backend shares with its apps (ADR-synapsis-0006);",
-    "the plugins (ADR-synapsis-0004); the generators (ADR-codegen-0001); how each dialect writes its target (ADR-python-0001 for the",
-    "Python language, ADR-python-0002 for `fastapi`, ADR-typescript-0001 for `nestjs`).",
-    "",
-    "A decision cited by its old platform-wide number (`ADR-00NN`, in code or commits before 2026-11-16): see",
-    "[the table of old numbers](../../../../../docs/03-adr/old-numbers.md)."
+    "- Positive: a server is one short file; FastMCP's users and documentation read straight into Nuclear; the backend's",
+    "  injection, guards and tests serve it; the same Nuclear will build a TypeScript server when `nestjs` brings the plugin.",
+    "- Negative: the compiler gains `[decorators.kinds]`; the runtimes write what an SDK lacks (some of FastMCP's",
+    "  functions have no TypeScript counterpart); the port of 3 026 tests is large and goes in phases."
    ],
    "platforms": [
     "backend"
    ],
    "agents": false,
    "sources": [
-    "nuclear-synapsis-framework/platforms/backend/docs/03-adr/README.md"
+    "nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md#context-and-problem",
+   "type": "adr",
+   "title": "ADR-0006: An MCP server is the kind `mcp` of the plugin `mcp`, written with FastMCP's annotations and held to FastMCP 2 — Context and…",
+   "summary": "A user wants to write an MCP server in Nuclear as fast as with FastMCP 2 (Python), for any dialect of the backend.",
+   "body": [
+    "A user wants to write an MCP server in Nuclear as fast as with FastMCP 2 (Python), for any dialect of the backend.",
+    "Nothing about MCP exists as a kind, a plugin or type definitions: Nuclear's own MCP server (`tools/mcp`) is a",
+    "`python` dialect project over the `mcp` SDK, product tooling, not something a user can write.",
+    "",
+    "LangChain and LangGraph came as kinds of the backend platform behind the plugin `ai` (`tools`, `agent`, `state`,",
+    "`graph`), one implementation per dialect and one runtime module each (ADR-synapsis-0004). An MCP server is close to",
+    "`tools` (a method with a doc comment is a tool), and the user decided on 2026-12-17 that the two must never collide:",
+    "an MCP server is not an agent's tools, and a project may use both."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md#decision.4c17a8",
+   "type": "adr",
+   "title": "ADR-0006: An MCP server is the kind `mcp` of the plugin `mcp`, written with FastMCP's annotations and held to FastMCP 2 — Decision",
+   "summary": "1. A plugin of the backend.",
+   "body": [
+    "1. **A plugin of the backend.** `plugins(mcp = true)` in `config.nuc` enables the kind `mcp`; every dialect of the",
+    "   backend implements it (`fastapi`: `synapsis.mcp` over FastMCP 2 itself; `nestjs` postponed by the user, warned",
+    "   by N0305 until it brings the plugin: `[platform] plugin_kinds`). An MCP server gets what a backend already has: injection,",
+    "   guards, telemetry, environments, the HTTP app, `nuclear run` and `nuclear test`.",
+    "2. **One kind, with annotations.** A server is one declaration, `mcp Name(deps)`; what each method is comes from an",
+    "   annotation: `@tool`, `@resource(\"uri\")`, `@prompt`, `@middleware`, and `@mount` on a constructor parameter. Their arguments are FastMCP's (`name`, `title`, `tags`, `annotations`, `meta`, `task`...) in",
+    "   camelCase, so a FastMCP server is read and written again almost line for line. Names follow the target's",
+    "   naming, as an ORM maps a column: `addTask` is the tool `add_task` in Python, and a URI's `{taskId}` is linked to",
+    "   its parameter in any case (`[decorators] routes`, N0315). A method without an annotation is",
+    "   a helper.",
+    "3. **Tied to the kind.** The annotations are valid only inside `mcp`: the platform's contract lists, for a decorator,",
+    "   the kinds where it may be written (`[decorators.kinds]`, a generic capability, N0314 elsewhere). The templates"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md#decision.f92c30",
+   "type": "adr",
+   "title": "ADR-0006: An MCP server is the kind `mcp` of the plugin `mcp`, written with FastMCP's annotations and held to FastMCP 2 — Decision",
+   "summary": "consume them and write the runtime's registration (`@Mcp.tool(...)`), never a bare name of the target, so a project with `ai` and `mcp` has no name twice.",
+   "body": [
+    "consume them and write the runtime's registration (`@Mcp.tool(...)`), never a bare name of the target,",
+    "   so a project with `ai` and `mcp` has no name twice.",
+    "4. **FastMCP 2 is the rule of behaviour.** Where the protocol leaves a choice, FastMCP 2.14.7 decides, as TypeORM",
+    "   decides for migrations (ADR-backend-0002). The proof: its tests and examples ported to Nuclear and green in every",
+    "   dialect, and a FastMCP reference server whose answers its Nuclear twin gives too (spec 026)."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md#options-considered",
+   "type": "adr",
+   "title": "ADR-0006: An MCP server is the kind `mcp` of the plugin `mcp`, written with FastMCP's annotations and held to FastMCP 2 — Options considered",
+   "summary": "1. The plugin `mcp` of the backend, one kind with annotations (chosen).",
+   "body": [
+    "1. **The plugin `mcp` of the backend, one kind with annotations** (chosen).",
+    "2. Several kinds (`mcpTool`, `mcpResource`, `mcpPrompt`, `mcpMiddleware`) joined by injection: further from",
+    "   FastMCP's shape, more files for a small server.",
+    "3. Sharing the kind `tools` of the plugin `ai`: refused by the user; it would tie MCP to LangChain's dependencies.",
+    "4. A kind package `kinds/mcp/` outside the contract: its commands (`nuclear kind new`, `nuclear add` of a package)",
+    "   are not finished, and an MCP server is common enough to be the platform's.",
+    "5. A fourth platform `mcp`: a new contract, layout and generators that would repeat the backend's."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md#references",
+   "type": "adr",
+   "title": "ADR-0006: An MCP server is the kind `mcp` of the plugin `mcp`, written with FastMCP's annotations and held to FastMCP 2 — References",
+   "summary": "inventory of FastMCP 2's tests.",
+   "body": [
+    "- [Spec 026](../../../../../docs/04-specs/026-mcp-servers/requirements.md): the requirements, the design and the",
+    "  inventory of FastMCP 2's tests.",
+    "- ADR-synapsis-0004 (kinds and plugins are libraries), ADR-synapsis-0007 (guards), ADR-synapsis-0012 (one JSON for",
+    "  every dialect)."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/03-adr/0006-mcp-servers-are-a-plugin.md"
    ],
    "meta": {
     "section": "11-decisions",
@@ -18404,6 +20306,35 @@
     "A decision of this project is cited `ADR-backend-NNNN`. For a new one, copy",
     "[the template](../../../../../docs/03-adr/0000-template.md) with the next number. An accepted decision is not",
     "edited: a change is a new ADR, and the old one is marked `superseded by ADR-backend-NNNN`."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/03-adr/README.md"
+   ],
+   "meta": {
+    "section": "11-decisions",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/docs/03-adr/README.md#decisions-of-the-backend-platform.646b93",
+   "type": "adr",
+   "title": "Decisions of the backend platform",
+   "summary": "Decided in other projects and binding here: what a platform and a dialect are, the contract every dialect implements and the conformance example (ADR-synapsis-0002); the contract a backend shares with its apps (ADR-synapsis-0006); the plugins (ADR-synapsis-0004); the generators (ADR-codegen-0001);…",
+   "body": [
+    "| [0006](0006-mcp-servers-are-a-plugin.md) | An MCP server is the kind `mcp` of the plugin `mcp`, written with FastMCP's annotations (`@tool`, `@resource`, `@prompt`, `@middleware`) valid only inside it, and held to FastMCP 2 | proposed | 2026-12-17 |",
+    "",
+    "Decided in other projects and binding here: what a platform and a dialect are, the contract every dialect",
+    "implements and the conformance example (ADR-synapsis-0002); the contract a backend shares with its apps (ADR-synapsis-0006);",
+    "the plugins (ADR-synapsis-0004); the generators (ADR-codegen-0001); how each dialect writes its target (ADR-python-0001 for the",
+    "Python language, ADR-python-0002 for `fastapi`, ADR-typescript-0001 for `nestjs`).",
+    "",
+    "A decision cited by its old platform-wide number (`ADR-00NN`, in code or commits before 2026-11-16): see",
+    "[the table of old numbers](../../../../../docs/03-adr/old-numbers.md)."
    ],
    "platforms": [
     "backend"
@@ -25432,7 +27363,7 @@
    }
   },
   {
-   "id": "doc:tools/cli/docs/03-adr/README.md#decisions-of-the-command-line-tools.e7f5d7",
+   "id": "doc:tools/cli/docs/03-adr/README.md#decisions-of-the-command-line-tools.8aadbd",
    "type": "adr",
    "title": "Decisions of the command line tools",
    "summary": "Cited as `ADR-cli-NNNN`.",
@@ -25445,7 +27376,7 @@
     "| [ADR-cli-0001](0001-a-projects-commands-come-from-its-dialects-data.md) | A project's commands come from its dialect's data (`[toolchain]`, the platform's default dialect, the project card); a dialect's own commands go under its name | accepted |",
     "| [ADR-cli-0002](0002-agents-learn-nuclear-from-a-brief-a-skill-and-the-compiler.md) | Agents learn Nuclear from a short brief, one skill, a project's agent files and the compiler's errors | accepted |",
     "| [ADR-cli-0003](0003-one-command-nuclear.md) | One command line tool, `nuclear`, with the framework's commands; `build`, `check` and `agent init` decide by their argument and the folder they run in | accepted |",
-    "| [ADR-cli-0004](0004-the-toolchains-of-a-fresh-machine.md) | Python comes with NuclearLang (the AI services' own); Node.js and Flutter are installed by Nuclear on a yes (`nuclear setup node|flutter`); the user's own wins (`NUCLEAR_PYTHON`, `NUCLEAR_NODE`); a dialect names its toolchain (`[toolchain] needs`) | accepted |"
+    "| [ADR-cli-0004](0004-the-toolchains-of-a-fresh-machine.md) | Python comes with NuclearLang (the AI services' own); Node.js and Flutter are installed by Nuclear on a yes (`nuclear setup node|flutter`); the user's own wins (`NUCLEAR_PYTHON`, `NUCLEAR_NODE`); a dialect names its toolchain (`[toolchain] needs`) | superseded by ADR-platform-0018 |"
    ],
    "agents": false,
    "sources": [

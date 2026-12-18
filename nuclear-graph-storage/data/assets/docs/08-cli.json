@@ -640,24 +640,22 @@
    }
   },
   {
-   "id": "doc:installer/AGENTS.md#commands.6b5314",
+   "id": "doc:installer/AGENTS.md#commands.0d0775",
    "type": "readme",
    "title": "The installers and the release — Commands",
-   "summary": "installer/install.sh # from source into ~/.local (PREFIX=/usr/local for another prefix) installer/install.sh --no-vscode | --no-zed | --no-agent | --ai | --uninstall installer/release/version.sh [<v>|--check [v<v>]] # one version for every project (ADR-platform-0011): print, write, check…",
+   "summary": "nuclear-builder setup [--profile remote --yes | --status | --remove] # the AI services (lite|medium|hard: on standby) After a release, `.github/workflows/installer-windows.yml` installs it on a real Windows and uninstalls it (`gh workflow run installer-windows -R nuclearlang/nuclearlang -f…",
    "body": [
-    "```sh",
-    "installer/install.sh                     # from source into ~/.local (PREFIX=/usr/local for another prefix)",
-    "installer/install.sh --no-vscode | --no-zed | --no-agent | --ai | --uninstall",
-    "installer/release/version.sh [<v>|--check [v<v>]]   # one version for every project (ADR-platform-0011): print, write, check",
-    "installer/release/delivery.sh <v> [--offline-ok] [--only <step>,...]   # the gate before `git tag v<v>`: every check, in order",
-    "installer/release/after-release.sh <v>   # after the tag: workflows, assets, the site's installers, the one-liner, an update",
-    "installer/tests/stack.sh                 # on a real machine, after an install: one job and one process of each service, each answering",
-    "installer/release/build-runtimes.sh      # a fresh checkout: the JavaScript runtimes' dist/",
-    "installer/release/package.sh [<rust target>]   # the archive of one target in installer/dist/, with its .sha256",
-    "installer/release/ai-runtime.sh          # the AI services' archive of this machine, beside it",
-    "installer/tests/run.sh [<case>...]       # the failure tests of spec 018 on this machine (fake HOME, the archive of dist/), OUT1, UPD1, PRJ1",
-    "installer/tests/distros.sh [<distro>...] # the installer on Debian, Ubuntu, Fedora, Arch, openSUSE, Alpine: one container at a time",
     "nuclear-builder setup [--profile remote --yes | --status | --remove]   # the AI services (lite|medium|hard: on standby)",
+    "```",
+    "",
+    "After a release, `.github/workflows/installer-windows.yml` installs it on a real Windows and uninstalls it",
+    "(`gh workflow run installer-windows -R nuclearlang/nuclearlang -f version=<v>`).",
+    "",
+    "The public one-liners (they need a published release):",
+    "",
+    "```sh",
+    "curl -fsSL https://nuclearlang.github.io/install.sh | sh",
+    "irm https://nuclearlang.github.io/install.ps1 | iex",
     "```"
    ],
    "sources": [
@@ -670,20 +668,24 @@
    }
   },
   {
-   "id": "doc:installer/AGENTS.md#commands.b25455",
+   "id": "doc:installer/AGENTS.md#commands.700e4c",
    "type": "readme",
    "title": "The installers and the release — Commands",
-   "summary": "After a release, `.github/workflows/installer-windows.yml` installs it on a real Windows and uninstalls it (`gh workflow run installer-windows -R nuclearlang/nuclearlang -f version=<v>`).",
+   "summary": "installer/install.sh # from source into ~/.local (PREFIX=/usr/local for another prefix) installer/install.sh --no-vscode | --no-zed | --no-agent | --ai | --uninstall installer/release/version.sh [<v>|--check [v<v>]] # one version for every project (ADR-platform-0011): print, write, check…",
    "body": [
-    "After a release, `.github/workflows/installer-windows.yml` installs it on a real Windows and uninstalls it",
-    "(`gh workflow run installer-windows -R nuclearlang/nuclearlang -f version=<v>`).",
-    "",
-    "The public one-liners (they need a published release):",
-    "",
     "```sh",
-    "curl -fsSL https://nuclearlang.github.io/install.sh | sh",
-    "irm https://nuclearlang.github.io/install.ps1 | iex",
-    "```"
+    "installer/install.sh                     # from source into ~/.local (PREFIX=/usr/local for another prefix)",
+    "installer/install.sh --no-vscode | --no-zed | --no-agent | --ai | --uninstall",
+    "installer/release/version.sh [<v>|--check [v<v>]]   # one version for every project (ADR-platform-0011): print, write, check",
+    "installer/release/delivery.sh <v> [--offline-ok] [--only <step>,...]   # the gate before `git tag v<v>`: every check, in order",
+    "installer/release/after-release.sh <v>   # after the tag: workflows, assets, the site's installers, the one-liner, an update",
+    "installer/tests/stack.sh                 # on a real machine, after an install: one job and one process of each service, each answering",
+    "installer/release/build-runtimes.sh      # a fresh checkout: the JavaScript runtimes' dist/",
+    "installer/release/runtimes.sh <dest> [<os>-<arch>] [python|node]   # NuclearLang's own runtimes, unpacked",
+    "installer/release/package.sh [<rust target>]   # the archive of one target in installer/dist/, with its .sha256",
+    "installer/release/ai-runtime.sh          # the AI services' archive of this machine, beside it",
+    "installer/tests/run.sh [<case>...]       # the failure tests of spec 018 on this machine (fake HOME, the archive of dist/), OUT1, UPD1, PRJ1",
+    "installer/tests/distros.sh [<distro>...] # the installer on Debian, Ubuntu, Fedora, Arch, openSUSE, Alpine: one container at a time"
    ],
    "sources": [
     "installer/AGENTS.md"
@@ -742,24 +744,17 @@
    }
   },
   {
-   "id": "doc:installer/AGENTS.md#folders.3234bb",
+   "id": "doc:installer/AGENTS.md#folders.227e3d",
    "type": "readme",
    "title": "The installers and the release — Folders",
-   "summary": "`nuclear-builder`, `nuclear-chat` and `nuclear-lsp`, installs the skill and the editor extensions).",
+   "summary": "installs and tests a project of each dialect with NuclearLang's own; `FLU1` answers the Flutter question in a terminal; `PS1` parses `install.ps1` in a PowerShell container.",
    "body": [
-    "- `install.sh`: the installer from the source tree (builds `nuclear` and `nuclear-lsp`, stages, links `nuclear`,",
-    "  `nuclear-builder`, `nuclear-chat` and `nuclear-lsp`, installs the skill and the editor extensions).",
-    "- `release/stage.sh`: assembles an installation in a folder: the layout the binaries expect. Used by `install.sh`",
-    "  and `package.sh`.",
-    "- `release/version.sh`: the one version of the platform, written into every manifest and lock file and checked",
-    "  (the CI, the release's job `snapshot`).",
-    "- `release/package.sh`: the release archive of one target. `release/build-runtimes.sh`: what must be built before.",
-    "- `release/ai-runtime.sh`: the AI archive of this machine, built and tried before it is packed.",
-    "- `release/install.sh`, `release/install.ps1`: the public installers (Linux and macOS; Windows).",
-    "- `release/delivery.sh`: the delivery gate, one command that must pass before a tag (its header lists the steps; logs",
-    "  in `target/delivery/`). `release/after-release.sh`: the checks after the tag, where the user gets the release.",
-    "- `release/clean-machine/`: a Docker image of a clean Linux machine with systemd, to try an install as a new user;",
-    "  `editor.Dockerfile` adds VS Code and a virtual display, to drive the extension there ([the runbook](docs/06-runbooks/release.md))."
+    "installs and tests a project of each dialect with NuclearLang's own; `FLU1` answers the Flutter question in a terminal; `PS1` parses `install.ps1` in a PowerShell container.",
+    "  `tests/distros.sh`: the installer in a container of each distribution, one at a time (1 CPU, 1 GB, never",
+    "  `--privileged`), as a new user, then `nuclear new` + `check`. It needs the static archive:",
+    "  `package.sh x86_64-unknown-linux-musl` (a plain `package.sh` links this machine's glibc).",
+    "- `dist/`: what `package.sh` writes (ignored by git).",
+    "- `docs/`: this project's documents (the table below)."
    ],
    "sources": [
     "installer/AGENTS.md"
@@ -771,11 +766,45 @@
    }
   },
   {
-   "id": "doc:installer/AGENTS.md#folders.ef5ef3",
+   "id": "doc:installer/AGENTS.md#folders.6e5ae9",
    "type": "readme",
    "title": "The installers and the release — Folders",
-   "summary": "`package.sh` wrote; never the real `HOME`, never the AI services; `OUT1` runs the installer in a pseudo-terminal of 80 and 60 columns and reads the screen as the user does (`tests/screen.py` renders it: boxes, internal text, the sign once); `UPD1` updates the previous published release and runs…",
+   "summary": "`nuclear-builder`, `nuclear-chat` and `nuclear-lsp`, installs the skill and the editor extensions).",
    "body": [
+    "- `install.sh`: the installer from the source tree (builds `nuclear` and `nuclear-lsp`, stages, links `nuclear`,",
+    "  `nuclear-builder`, `nuclear-chat` and `nuclear-lsp`, installs the skill and the editor extensions).",
+    "- `release/stage.sh`: assembles an installation in a folder: the layout the binaries expect. Used by `install.sh`",
+    "  and `package.sh`.",
+    "- `release/runtimes.lock`, `release/runtimes.sh`: the exact Python and Node.js of every version, by SHA-256, and what",
+    "  unpacks them (ADR-platform-0018). To change one: its version, address and SHA-256 for the six systems.",
+    "  Also each version of Flutter NuclearLang supports (compiled into `nuclear`; the first is the one it installs): a new",
+    "  one only after an app and the mobile runtime pass with it.",
+    "- `release/model-NOTICE.txt`: Gemma's notice, published beside the embeddings model.",
+    "- `release/version.sh`: the one version of the platform, written into every manifest and lock file and checked",
+    "  (the CI, the release's job `snapshot`).",
+    "- `release/package.sh`: the release archive of one target. `release/build-runtimes.sh`: what must be built before.",
+    "- `release/ai-runtime.sh`: the AI archive of this machine, built and tried before it is packed.",
+    "- `release/install.sh`, `release/install.ps1`: the public installers (Linux and macOS; Windows)."
+   ],
+   "sources": [
+    "installer/AGENTS.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:installer/AGENTS.md#folders.ba4ad7",
+   "type": "readme",
+   "title": "The installers and the release — Folders",
+   "summary": "in `target/delivery/`).",
+   "body": [
+    "- `release/delivery.sh`: the delivery gate, one command that must pass before a tag (its header lists the steps; logs",
+    "  in `target/delivery/`). `release/after-release.sh`: the checks after the tag, where the user gets the release.",
+    "- `release/clean-machine/`: a Docker image of a clean Linux machine with systemd, to try an install as a new user;",
+    "  `editor.Dockerfile` adds VS Code and a virtual display, to drive the extension there ([the runbook](docs/06-runbooks/release.md)).",
     "- `tests/run.sh`: the installer's failure tests (spec 018): each case a fake `HOME` can hold, against the archive",
     "  `package.sh` wrote; never the real `HOME`, never the AI services; `OUT1` runs the installer in a pseudo-terminal of",
     "  80 and 60 columns and reads the screen as the user does (`tests/screen.py` renders it: boxes, internal text, the",
@@ -783,12 +812,7 @@
     "  (`NUCLEAR_UPDATE_DRYRUN=1`); `PRJ1` makes a `fastapi` and a `nestjs` backend and a `react` app with that release's",
     "  `nuclear` (a resource generated, installed, tested), updates to this tree's archive, then `check`, `build`, `test`",
     "  and `nuclear run` each until a route of the resource answers 200 (`NUCLEAR_PREVIOUS=<version>` takes another",
-    "  release as the previous one); `PS1` parses `install.ps1` in a PowerShell container.",
-    "  `tests/distros.sh`: the installer in a container of each distribution, one at a time (1 CPU, 1 GB, never",
-    "  `--privileged`), as a new user, then `nuclear new` + `check`. It needs the static archive:",
-    "  `package.sh x86_64-unknown-linux-musl` (a plain `package.sh` links this machine's glibc).",
-    "- `dist/`: what `package.sh` writes (ignored by git).",
-    "- `docs/`: this project's documents (the table below)."
+    "  release as the previous one); `ALONE` breaks the machine's Python and Node.js and"
    ],
    "sources": [
     "installer/AGENTS.md"
@@ -1120,13 +1144,30 @@
    }
   },
   {
-   "id": "doc:installer/docs/02-architecture/overview.md#the-layout-of-an-installation-release-stage-sh-dest-binary.6a0def",
+   "id": "doc:installer/docs/02-architecture/overview.md#the-layout-of-an-installation-release-stage-sh-dest-binary.0d144a",
+   "type": "context",
+   "title": "The installers: overview — The layout of an installation (`release/stage.sh <dest> <binary>...`)",
+   "summary": "The layout of an installation (`release/stage.sh <dest> <binary>...`)",
+   "body": [
+    "| `tools/defs/` | the definitions generator `nuclear flutter add` runs (`bin`, `pubspec.yaml`, `pubspec.lock`, `python`, `typescript`) | `nuclearlang/tools/defs/` |",
+    "| `agents/skills/` | the `nuclear` skill | `tools/cli/agent-files/skills/` |",
+    "| `ai/nuclear-graph-storage`, `ai/nuclear-agents/nuclear_developer`, `ai/tools/mcp` (the folders of the tree, so a relative path between them holds) | the code of the AI services: the graph's `.nuc` sources, `pyproject.toml`, `nuclear.toml`, `data` (the knowledge base); the roles of the software factory (`ai/nuclear-agents/roles`, whose skills are the graph's prompts); the Developer's `config.nuc`, `components`, `config`, `defs`; the MCP server's `.nuc` sources, `pyproject.toml`, `nuclear.toml`, `defs`, `tests` | `nuclear-graph-storage/`, `nuclear-agents/nuclear_developer/`, `tools/mcp/` |"
+   ],
+   "sources": [
+    "installer/docs/02-architecture/overview.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:installer/docs/02-architecture/overview.md#the-layout-of-an-installation-release-stage-sh-dest-binary.311d26",
    "type": "context",
    "title": "The installers: overview — The layout of an installation (`release/stage.sh <dest> <binary>...`)",
    "summary": "staging (root rule 14): what an agent reads on the user's machine never points to this one.",
    "body": [
-    "| `ai/nuclear-graph-storage`, `ai/nuclear-agents/nuclear_developer`, `ai/tools/mcp` (the folders of the tree, so a relative path between them holds) | the code of the AI services: the graph's `.nuc` sources, `pyproject.toml`, `nuclear.toml`, `data` (the knowledge base); the roles of the software factory (`ai/nuclear-agents/roles`, whose skills are the graph's prompts); the Developer's `config.nuc`, `components`, `config`, `defs`; the MCP server's `.nuc` sources, `pyproject.toml`, `nuclear.toml`, `defs`, `tests` | `nuclear-graph-storage/`, `nuclear-agents/nuclear_developer/`, `tools/mcp/` |",
-    "",
     "- A staged file (the binaries left out) that names the working tree or the staging machine's home stops the",
     "  staging (root rule 14): what an agent reads on the user's machine never points to this one.",
     "- A JavaScript package whose `main` is in `dist/` and is not built stops the staging (`npm run build` there, or",
@@ -1146,13 +1187,21 @@
    }
   },
   {
-   "id": "doc:installer/docs/02-architecture/overview.md#the-layout-of-an-installation-release-stage-sh-dest-binary.ce1a3c",
+   "id": "doc:installer/docs/02-architecture/overview.md#the-layout-of-an-installation-release-stage-sh-dest-binary.89b04b",
    "type": "context",
    "title": "The installers: overview — The layout of an installation (`release/stage.sh <dest> <binary>...`)",
-   "summary": "The binaries find their files from their own location (`nuclear_dialect::install_dir()`: `$NUCLEAR_HOME`, or the folder above the binary's `bin/`).",
+   "summary": "The layout of an installation (`release/stage.sh <dest> <binary>...`)",
    "body": [
-    "The binaries find their files from their own location (`nuclear_dialect::install_dir()`: `$NUCLEAR_HOME`, or the",
-    "folder above the binary's `bin/`)."
+    "| Folder | Holds | From |",
+    "|---|---|---|",
+    "| `bin/` | `nuclear`, `nuclear-lsp` | the binaries given |",
+    "| `toolchains/python/`, `toolchains/node/` | NuclearLang's own Python and Node.js (ADR-platform-0018); on Linux Node.js has in its `lib/` the C++ libraries it loads | `release/runtimes.sh`, from `release/runtimes.lock` |",
+    "| `dialects/<language>/` | each language with its frameworks, type definitions and docs | `nuclearlang/dialects/` |",
+    "| `platforms/<platform>/` | `platform.toml`, `plugins/` (its plugin packages, the backend's databases: the loader finds them next to the contract, ADR-backend-0004), `docs/07-reference/`, `docs/08-guides/`, `examples/` (only their `.nuc` and `nuclear.toml`, without `build/` nor `expected/`: `nuclear help example/<name>`) | `nuclear-synapsis-framework/platforms/` (each folder with a `platform.toml`; `platforms/docs/` is not one) |",
+    "| `generators/<platform>/` | `generators.toml`: what the code generator writes | `tools/code_generator/platforms/` |",
+    "| `docs/08-guides/` | the framework's guides | `nuclear-synapsis-framework/docs/08-guides/` |",
+    "| `kinds/` | the kind packages of the platforms | `platforms/<platform>/kinds/` |",
+    "| `packages/` | every runtime package as it is: `synapsis`, `synapsis_genkit`, `synapsis-py`, `synapsis-nest`, `synapsis-web` | `platforms/<platform>/packages/` |"
    ],
    "sources": [
     "installer/docs/02-architecture/overview.md"
@@ -1164,22 +1213,13 @@
    }
   },
   {
-   "id": "doc:installer/docs/02-architecture/overview.md#the-layout-of-an-installation-release-stage-sh-dest-binary.fca6d2",
+   "id": "doc:installer/docs/02-architecture/overview.md#the-layout-of-an-installation-release-stage-sh-dest-binary.ce1a3c",
    "type": "context",
    "title": "The installers: overview — The layout of an installation (`release/stage.sh <dest> <binary>...`)",
-   "summary": "The layout of an installation (`release/stage.sh <dest> <binary>...`)",
+   "summary": "The binaries find their files from their own location (`nuclear_dialect::install_dir()`: `$NUCLEAR_HOME`, or the folder above the binary's `bin/`).",
    "body": [
-    "| Folder | Holds | From |",
-    "|---|---|---|",
-    "| `bin/` | `nuclear`, `nuclear-lsp` | the binaries given |",
-    "| `dialects/<language>/` | each language with its frameworks, type definitions and docs | `nuclearlang/dialects/` |",
-    "| `platforms/<platform>/` | `platform.toml`, `plugins/` (its plugin packages, the backend's databases: the loader finds them next to the contract, ADR-backend-0004), `docs/07-reference/`, `docs/08-guides/`, `examples/` (only their `.nuc` and `nuclear.toml`, without `build/` nor `expected/`: `nuclear help example/<name>`) | `nuclear-synapsis-framework/platforms/` (each folder with a `platform.toml`; `platforms/docs/` is not one) |",
-    "| `generators/<platform>/` | `generators.toml`: what the code generator writes | `tools/code_generator/platforms/` |",
-    "| `docs/08-guides/` | the framework's guides | `nuclear-synapsis-framework/docs/08-guides/` |",
-    "| `kinds/` | the kind packages of the platforms | `platforms/<platform>/kinds/` |",
-    "| `packages/` | every runtime package as it is: `synapsis`, `synapsis_genkit`, `synapsis-py`, `synapsis-nest`, `synapsis-web` | `platforms/<platform>/packages/` |",
-    "| `tools/defs/` | the definitions generator `nuclear flutter add` runs (`bin`, `pubspec.yaml`, `pubspec.lock`, `python`, `typescript`) | `nuclearlang/tools/defs/` |",
-    "| `agents/skills/` | the `nuclear` skill | `tools/cli/agent-files/skills/` |"
+    "The binaries find their files from their own location (`nuclear_dialect::install_dir()`: `$NUCLEAR_HOME`, or the",
+    "folder above the binary's `bin/`)."
    ],
    "sources": [
     "installer/docs/02-architecture/overview.md"
@@ -2083,51 +2123,6 @@
    }
   },
   {
-   "id": "doc:installer/docs/08-guides/what-gets-installed.md#each-platform-s-own-yours-only-for-the-platforms-you-build.5b6d3d",
-   "type": "guide",
-   "title": "What the installer installs, what is yours to choose, and what it never installs — Each platform's own (yours, only for the platforms you…",
-   "summary": "None is needed to write, check and build Nuclear.",
-   "body": [
-    "None is needed to write, check and build Nuclear. The installer's summary says which are found; the editor's",
-    "welcome and *Settings and integrations › Toolchains* ask only for the platforms you choose, with this system's steps.",
-    "A toolchain already on the machine is found (its setting, its variable, the PATH, the usual folders, your login",
-    "shell's PATH; Flutter also from the Dart extension's `dart.flutterSdkPath`) and never installed twice.",
-    "",
-    "| Platform | Toolchain | How to install it |",
-    "|---|---|---|",
-    "| Mobile | Flutter | macOS: `xcode-select --install`, then `brew install --cask flutter` or [Flutter's macOS guide](https://docs.flutter.dev/get-started/install/macos); Linux: `sudo snap install flutter --classic` or [Flutter's Linux guide](https://docs.flutter.dev/get-started/install/linux); Windows: [Flutter's Windows guide](https://docs.flutter.dev/get-started/install/windows). Then `flutter doctor` in a new terminal |",
-    "| Web, NestJS | Node.js 20+ | macOS: `brew install node` or the LTS of [nodejs.org](https://nodejs.org); Linux: your distribution's `nodejs` or nodejs.org; Windows: `winget install OpenJS.NodeJS.LTS` |",
-    "| FastAPI | Python 3.12+ | comes with the AI services; another one: `brew install python@3.12`, your distribution's `python3`, `winget install Python.Python.3.12` |"
-   ],
-   "sources": [
-    "installer/docs/08-guides/what-gets-installed.md"
-   ],
-   "meta": {
-    "section": "08-cli",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:installer/docs/08-guides/what-gets-installed.md#each-platform-s-own-yours-only-for-the-platforms-you-build.5e064b",
-   "type": "guide",
-   "title": "What the installer installs, what is yours to choose, and what it never installs — Each platform's own (yours, only for the platforms you…",
-   "summary": "`nuclear setup flutter|node|python` installs NuclearLang's own on Linux and macOS (the editor offers it as a second choice).",
-   "body": [
-    "`nuclear setup flutter|node|python` installs NuclearLang's own on Linux and macOS (the editor offers it as a second",
-    "choice). Tried on a clean machine: Flutter on Linux only. On macOS it waits for Apple's command line tools in the",
-    "terminal it runs in: if it stops, install the toolchain with the steps above."
-   ],
-   "sources": [
-    "installer/docs/08-guides/what-gets-installed.md"
-   ],
-   "meta": {
-    "section": "08-cli",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
    "id": "doc:installer/docs/08-guides/what-gets-installed.md#never-installed-named-with-steps-when-a-platform-needs-them",
    "type": "guide",
    "title": "What the installer installs, what is yours to choose, and what it never installs — Never installed (named, with steps, when a platform…",
@@ -2170,7 +2165,7 @@
    }
   },
   {
-   "id": "doc:installer/docs/08-guides/what-gets-installed.md#required",
+   "id": "doc:installer/docs/08-guides/what-gets-installed.md#required.4938a1",
    "type": "guide",
    "title": "What the installer installs, what is yours to choose, and what it never installs — Required",
    "summary": "A missing one ends the install with an error (NuclearLang itself stays installed); run the installer again and it goes on from there.",
@@ -2181,10 +2176,26 @@
     "| What | Why | Tried on |",
     "|---|---|---|",
     "| NuclearLang: `nuclear`, `nuclear-lsp`, the dialects, the standard library, on your PATH | writes, checks and builds Nuclear for every platform | Linux x86_64, macOS Apple silicon, Windows x64 and ARM64 |",
+    "| Python 3.13.18 and Node.js 26.15.1, inside the installation | run the `fastapi`, `nestjs` and `react` projects; the machine's are never used and never changed ([ADR-platform-0018](../../../docs/03-adr/0018-nuclear-is-standalone.md)) | Linux x86_64 (Debian, Ubuntu, openSUSE, Arch) |",
     "| The Smart Graph, with its own embeddings model (about 300 MB, no Ollama) and the release's vectors, started at every login | what agents know of NuclearLang, searched by meaning | Linux, macOS Apple silicon, Windows x64; Windows ARM64 (the x64 archive) by the release's Windows test |",
     "| The MCP server (`nuclear-mcp`), given to every AI client found: Claude Code, Codex, Grok Build, Cursor, OpenCode, Gemini CLI | the generators, the compiler and the graph, for your agent | Claude Code and Cursor; Grok Build not yet |",
-    "| The `nuclear` skill | what Nuclear is, for your agent | Claude Code |",
-    "",
+    "| The `nuclear` skill | what Nuclear is, for your agent | Claude Code |"
+   ],
+   "sources": [
+    "installer/docs/08-guides/what-gets-installed.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:installer/docs/08-guides/what-gets-installed.md#required.533efd",
+   "type": "guide",
+   "title": "What the installer installs, what is yours to choose, and what it never installs — Required",
+   "summary": "Linux aarch64 and macOS Intel get NuclearLang's own build; neither was tried on a machine yet.",
+   "body": [
     "Linux aarch64 and macOS Intel get NuclearLang's own build; neither was tried on a machine yet. **An Intel Mac",
     "cannot complete the install yet**: the Smart Graph's model runtime (onnxruntime) is not published for it, so the",
     "installer installs NuclearLang and says the rest is missing."
@@ -2210,6 +2221,35 @@
     "  where it stopped.",
     "- A new version: replaced, and the AI services set up again with the profile `remote`.",
     "- `--reinstall` (`-Reinstall` on Windows): downloads and replaces even what is there."
+   ],
+   "sources": [
+    "installer/docs/08-guides/what-gets-installed.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:installer/docs/08-guides/what-gets-installed.md#suggested-flutter-only-for-mobile-apps",
+   "type": "guide",
+   "title": "What the installer installs, what is yours to choose, and what it never installs — Suggested: Flutter, only for mobile apps",
+   "summary": "When no version of Flutter that this NuclearLang supports is on the machine, the installer suggests it and installs it command, `nuclear setup flutter`, which you can run at any time.",
+   "body": [
+    "When no version of Flutter that this NuclearLang supports is on the machine, the installer suggests it and installs it",
+    "**only if you say yes** (Enter is a no). Without a terminal, and in an update, it asks nothing: the summary says the",
+    "command, `nuclear setup flutter`, which you can run at any time.",
+    "",
+    "- The version is exact: each NuclearLang names the versions of Flutter it supports, by their tag and SHA-256",
+    "  ([runtimes.lock](../../release/runtimes.lock)), and installs the first. `nuclear doctor` says which one is used.",
+    "- It takes about 1.5 GB of download (2 GB on macOS and Windows) and 2.5 GB on disk, in a folder of its own beside the",
+    "  installation (`~/.local/share/nuclearlang-flutter/<version>`; Windows `%LOCALAPPDATA%\\nuclearlang-flutter`). A Flutter",
+    "  you already have and your PATH stay as they are; the uninstall takes it away.",
+    "- A supported Flutter already on the machine (its setting, `FLUTTER_ROOT`, the PATH, the usual folders, your login",
+    "  shell's PATH) is used, and nothing is installed. Another version still works, with a warning.",
+    "- It needs the system's packages (asked apart, with your administrator's password on Linux), Apple's command line tools",
+    "  on macOS and Git on Windows. Linux on ARM has no build of Flutter. Tried on Linux only."
    ],
    "sources": [
     "installer/docs/08-guides/what-gets-installed.md"
@@ -2551,7 +2591,7 @@
    }
   },
   {
-   "id": "doc:tools/cli/AGENTS.md#folders.a40287",
+   "id": "doc:tools/cli/AGENTS.md#folders.cc426a",
    "type": "readme",
    "title": "The command line tool — Folders",
    "summary": "`framework::claims` takes goes to `framework::main`.",
@@ -2563,7 +2603,7 @@
     "- `src/agent.rs`: `nuclear agent init` and `nuclear agent hook`.",
     "- `src/update.rs`: `nuclear update` and the question before a command when a newer release is out.",
     "- `src/framework/`: the framework's commands (`mod.rs`, with `claims` and its own `USAGE`; `assets.rs`,",
-    "  `dependencies.rs`, `doctor.rs`, `explain.rs`, `landing.rs`, `packages.rs`, `setup.rs`, `toolchain.rs` (Python and Node.js: found, or Nuclear's own, ADR-cli-0004), `vscode.rs`, `watch.rs`,",
+    "  `dependencies.rs`, `doctor.rs`, `explain.rs`, `landing.rs`, `packages.rs`, `setup.rs`, `toolchain.rs` (Python and Node.js: NuclearLang's own, ADR-platform-0018), `vscode.rs`, `watch.rs`,",
     "  `workspace.rs`: `nuclear workspace` and the marker `.workspace/workspace.nuc`, spec 022)",
     "  ([code map](docs/02-architecture/overview.md)).",
     "- `agent-files/start.md`: the `start` topic, the onboarding of an agent with no context (MCP `nuclear_start`).",
@@ -4762,35 +4802,6 @@
    }
   },
   {
-   "id": "doc:tools/cli/docs/08-guides/commands.md#the-framework-s-commands.516390",
-   "type": "guide",
-   "title": "Every command of `nuclear` — The framework's commands",
-   "summary": "setup doctor [--json] what NuclearLang and Synapsis need: CLIs, dialect, package, the toolchains, VS Code; whether the installation is the one its installer sealed (--seal: the installers' last step) (--json: the toolchains, for the editor) setup [flutter] [--dir ~/develop] install Flutter step by…",
-   "body": [
-    "setup",
-    "  doctor [--json]                            what NuclearLang and Synapsis need: CLIs, dialect, package, the toolchains, VS Code;",
-    "                                             whether the installation is the one its installer sealed (--seal: the installers' last step)",
-    "                                             (--json: the toolchains, for the editor)",
-    "  setup [flutter] [--dir ~/develop]          install Flutter step by step (system packages, SDK, PATH)",
-    "  setup node | python                        Nuclear's own Node.js (nestjs, react) or Python (fastapi), only for Nuclear",
-    "                                             (Python comes with the AI services; NUCLEAR_PYTHON / NUCLEAR_NODE name yours)",
-    "  credits | author                           the intro animation, the author and the repository",
-    "",
-    "options",
-    "  --project <dir>   project folder (default: the folder with main.nuc, here or above)",
-    "  FLUTTER           the flutter binary (default: found by itself: FLUTTER_ROOT, PATH, ~/develop/flutter, fvm, ~/development/flutter..., your shell's PATH)",
-    "```"
-   ],
-   "sources": [
-    "tools/cli/docs/08-guides/commands.md"
-   ],
-   "meta": {
-    "section": "08-cli",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
    "id": "doc:tools/cli/docs/08-guides/commands.md#the-framework-s-commands.56bef2",
    "type": "guide",
    "title": "Every command of `nuclear` — The framework's commands",
@@ -5049,6 +5060,36 @@
     "  usecase <component> <Name>            a use case wired into its component: its alias in the facade and, with",
     "                                        --route, its route in the controller (backend)",
     "      [--calls <Repository>.<method>] [--route \"POST orders/{id}/cancel\"] [--dry-run]"
+   ],
+   "sources": [
+    "tools/cli/docs/08-guides/commands.md"
+   ],
+   "meta": {
+    "section": "08-cli",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:tools/cli/docs/08-guides/commands.md#the-framework-s-commands.ea877f",
+   "type": "guide",
+   "title": "Every command of `nuclear` — The framework's commands",
+   "summary": "setup doctor [--json] what NuclearLang and Synapsis need: CLIs, dialect, package, the toolchains, VS Code; whether the installation is the one its installer sealed (--seal: the installers' last step) (--json: the toolchains, for the editor) setup [flutter] [--yes] install the Flutter this version…",
+   "body": [
+    "setup",
+    "  doctor [--json]                            what NuclearLang and Synapsis need: CLIs, dialect, package, the toolchains, VS Code;",
+    "                                             whether the installation is the one its installer sealed (--seal: the installers' last step)",
+    "                                             (--json: the toolchains, for the editor)",
+    "  setup [flutter] [--yes]                    install the Flutter this version supports, only for NuclearLang (it asks first;",
+    "                                             --yes: already approved, a CI); your own Flutter and your PATH stay as they are",
+    "  setup node | python                        which Node.js (nestjs, react) or Python (fastapi) is used: NuclearLang's own",
+    "                                             (they come with every version; NUCLEAR_PYTHON / NUCLEAR_NODE name yours instead)",
+    "  credits | author                           the intro animation, the author and the repository",
+    "",
+    "options",
+    "  --project <dir>   project folder (default: the folder with main.nuc, here or above)",
+    "  FLUTTER           the flutter binary (default: found by itself, a supported version first: FLUTTER_ROOT, NuclearLang's own, PATH, ~/develop/flutter, fvm, ~/development/flutter..., your shell's PATH)",
+    "```"
    ],
    "sources": [
     "tools/cli/docs/08-guides/commands.md"

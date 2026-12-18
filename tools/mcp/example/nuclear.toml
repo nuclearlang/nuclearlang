@@ -1,0 +1,12 @@
+# Example MCP server written in NuclearLang (`python` dialect) using FastMCP.
+# `nuclear build .` transpiles the `.nuc` sources into `build/notes_mcp`.
+[project]
+name = "notes_mcp"
+dialect = "python"
+package = "notes_mcp"
+version = "0.1.0"
+description = "Modular FastMCP example server written in NuclearLang."
+out = "build"
+
+[dependencies]
+fastmcp = ">=2.10"

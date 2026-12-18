@@ -1,0 +1,26 @@
+testStoreCreatesListsSearchesAndArchivesNotes() void
+  store = createNoteStore(seed = false)
+  first = store.create("FastMCP Design", "Mount modular sub-servers.", ["FastMCP", "MCP", "fastmcp"])
+  expect(first.id == "note-1" and first.tags == ["fastmcp", "mcp"] and first.status == NoteStatus.active)
+  second = store.create("NuclearLang", "Write once in .nuc and transpile cleanly.", ["nuclear"])
+  expect(store.list("active").length == 2)
+  expect(store.list("active", "mcp").length == 1)
+  found = store.search("modular")
+  expect(found.length == 1 and found[0].id == first.id)
+  archived: Result<string, Note> = store.archive(second.id)
+  expect(archived.isOk and archived.value.status == NoteStatus.archived)
+  expect(store.list("active").length == 1 and store.list("archived").length == 1)
+  expect(store.stats() == { "total": 2, "active": 1, "archived": 1 })
+
+testStoreReturnsErrForMissingNoteAndRejectsBlankInput() void
+  store = createNoteStore(seed = false)
+  errMsg = match store.get("note-999")
+    Ok(_) -> ""
+    Err(msg) -> msg
+  expect("not found" in errMsg)
+  failed = false
+  try
+    store.create("   ", "body")
+  catch e
+    failed = true
+  expect(failed, "empty title should raise ValueError")

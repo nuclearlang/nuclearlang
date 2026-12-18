@@ -325,6 +325,9 @@ Written by `nuclear check` and `nuclear build`: every declaration with its kind,
 - `store.nuc`
   - `asDocument(title: string, text: string) string` — EmbeddingGemma's prompt of a document: its title, then its text.
   - `asQuery(text: string) string` — EmbeddingGemma's prompt of a search.
+  - `ModelFile(size: int, sha256: string)` — A file of the model: its size and its SHA-256 (none: an export that is not the release's).
+  - `modelUrls(name: string) string[]` — Where a file of the model is: the release of this version (`NUCLEAR_DOWNLOAD`, a mirror, and `NUCLEAR_REPO`, as the installers read them), then the same revision where it was published (a version not released yet, the release's own build). An export that is not the release's is only there.
+  - `fetchModelFile(name: string, target: Path) void` — The model's file at `target`, downloaded when it is not there: written beside it and moved once its SHA-256 is right.
   - `modelFolder() Path` — The folder of the model's files, downloaded the first time (`nuclear-graph model` does it ahead, with the set-up).
   - `LocalModel(folder: Path)` — EmbeddingGemma in ONNX Runtime, loaded once per process.
     - `tokenizer: any`
@@ -468,3 +471,4 @@ Written by `nuclear check` and `nuclear build`: every declaration with its kind,
   - `testAKnownVectorIsTakenAndOnlyTheRestGoesToTheModel() void` — (no description)
   - `testTheFileKeepsTheVectorsByTextAndExport(tmpPath: Path) void` — (no description)
   - `testAFileOfAnotherExportIsNotUsed(tmpPath: Path) void` — (no description)
+  - `testAModelFileComesFromTheReleaseAndMustBeItsOwn(tmpPath: Path, monkeypatch: any) void` — (no description)

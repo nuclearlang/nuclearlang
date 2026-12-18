@@ -142,8 +142,8 @@
    "id": "decorator:backend.email",
    "type": "decorator",
    "title": "`@email` — a decorator of the backend platform",
-   "summary": "On a model field: the value must be an e-mail address; otherwise a 400.",
-   "body": "On a model field: the value must be an e-mail address; otherwise a 400.",
+   "summary": "On a model field or a parameter of an `mcp` method (its schema and its validation): the value must be an e-mail address; otherwise a 400.",
+   "body": "On a model field or a parameter of an `mcp` method (its schema and its validation): the value must be an e-mail address; otherwise a 400.",
    "keys": [
     "@email",
     "email"
@@ -391,8 +391,8 @@
    "id": "decorator:backend.max",
    "type": "decorator",
    "title": "`@max` — a decorator of the backend platform",
-   "summary": "On a model field: `@max(n)`, the number must be at most n.",
-   "body": "On a model field: `@max(n)`, the number must be at most n.",
+   "summary": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@max(n)`, the number must be at most n.",
+   "body": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@max(n)`, the number must be at most n.",
    "keys": [
     "@max",
     "max"
@@ -417,8 +417,8 @@
    "id": "decorator:backend.maxLength",
    "type": "decorator",
    "title": "`@maxLength` — a decorator of the backend platform",
-   "summary": "On a model field: `@maxLength(n)`, the text has at most n characters.",
-   "body": "On a model field: `@maxLength(n)`, the text has at most n characters.",
+   "summary": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@maxLength(n)`, the text has at most n characters.",
+   "body": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@maxLength(n)`, the text has at most n characters.",
    "keys": [
     "@maxlength",
     "maxlength"
@@ -440,11 +440,48 @@
    }
   },
   {
+   "id": "decorator:backend.middleware",
+   "type": "decorator",
+   "title": "`@middleware` — a decorator of the backend platform",
+   "summary": "In an `mcp`: the method is a middleware hook of the MCP server, named after FastMCP's hooks in camelCase (`onMessage`, `onRequest`, `onNotification`, `onInitialize`, `onCallTool`, `onReadResource`, `onGetPrompt`, `onListTools`, `onListResources`, `onListResourceTemplates`, `onListPrompts`).",
+   "body": [
+    "In an `mcp`: the method is a **middleware hook** of the MCP server, named after FastMCP's hooks in camelCase",
+    "(`onMessage`, `onRequest`, `onNotification`, `onInitialize`, `onCallTool`, `onReadResource`, `onGetPrompt`,",
+    "`onListTools`, `onListResources`, `onListResourceTemplates`, `onListPrompts`). It receives the call",
+    "(`McpMiddlewareContext`) and the rest of the chain (`McpNext`), which it calls to go on.",
+    "",
+    "```nuclear",
+    "  @middleware",
+    "  onCallTool(context: McpMiddlewareContext, next: McpNext) any",
+    "    ~next(context)",
+    "```"
+   ],
+   "keys": [
+    "@middleware",
+    "middleware"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/platform.toml",
+    "nuclearlang/dialects/python/frameworks/fastapi/docs.toml"
+   ],
+   "meta": {
+    "name": "middleware"
+   },
+   "data": {
+    "platform": "backend",
+    "decorator": "middleware",
+    "args": []
+   }
+  },
+  {
    "id": "decorator:backend.min",
    "type": "decorator",
    "title": "`@min` — a decorator of the backend platform",
-   "summary": "On a model field: `@min(n)`, the number must be at least n.",
-   "body": "On a model field: `@min(n)`, the number must be at least n.",
+   "summary": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@min(n)`, the number must be at least n.",
+   "body": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@min(n)`, the number must be at least n.",
    "keys": [
     "@min",
     "min"
@@ -469,8 +506,8 @@
    "id": "decorator:backend.minLength",
    "type": "decorator",
    "title": "`@minLength` — a decorator of the backend platform",
-   "summary": "On a model field: `@minLength(n)`, the text has at least n characters.",
-   "body": "On a model field: `@minLength(n)`, the text has at least n characters.",
+   "summary": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@minLength(n)`, the text has at least n characters.",
+   "body": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@minLength(n)`, the text has at least n characters.",
    "keys": [
     "@minlength",
     "minlength"
@@ -488,6 +525,39 @@
    "data": {
     "platform": "backend",
     "decorator": "minLength",
+    "args": []
+   }
+  },
+  {
+   "id": "decorator:backend.mount",
+   "type": "decorator",
+   "title": "`@mount` — a decorator of the backend platform",
+   "summary": "On a constructor parameter of an `mcp` whose type is another `mcp`: its tools, resources and prompts are served by this one under the prefix (`@mount(\"units\")`: the tool `km_to_miles` is `units_km_to_miles`), as FastMCP's `mount`.",
+   "body": [
+    "On a constructor parameter of an `mcp` whose type is another `mcp`: its tools, resources and prompts are served by",
+    "this one under the prefix (`@mount(\"units\")`: the tool `km_to_miles` is `units_km_to_miles`), as FastMCP's `mount`.",
+    "",
+    "```nuclear",
+    "mcp CalculatorServer(@mount(\"units\") units: UnitsServer)",
+    "```"
+   ],
+   "keys": [
+    "@mount",
+    "mount"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/platform.toml",
+    "nuclearlang/dialects/python/frameworks/fastapi/docs.toml"
+   ],
+   "meta": {
+    "name": "mount"
+   },
+   "data": {
+    "platform": "backend",
+    "decorator": "mount",
     "args": []
    }
   },
@@ -619,8 +689,8 @@
    "id": "decorator:backend.pattern",
    "type": "decorator",
    "title": "`@pattern` — a decorator of the backend platform",
-   "summary": "On a model field: `@pattern(r\"^[a-z]+$\")`, the text must match the regular expression.",
-   "body": "On a model field: `@pattern(r\"^[a-z]+$\")`, the text must match the regular expression.",
+   "summary": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@pattern(r\"^[a-z]+$\")`, the text must match the regular expression.",
+   "body": "On a model field or a parameter of an `mcp` method (its schema and its validation): `@pattern(r\"^[a-z]+$\")`, the text must match the regular expression.",
    "keys": [
     "@pattern",
     "pattern"
@@ -699,6 +769,43 @@
      "generated",
      "length"
     ]
+   }
+  },
+  {
+   "id": "decorator:backend.prompt",
+   "type": "decorator",
+   "title": "`@prompt` — a decorator of the backend platform",
+   "summary": "In an `mcp`: the method is a prompt of the MCP server.",
+   "body": [
+    "In an `mcp`: the method is a **prompt** of the MCP server. It returns a text (one user message) or `McpMessage`s; its",
+    "parameters are the prompt's arguments. The arguments are FastMCP's: the name, `title`, `description`, `tags`,",
+    "`meta`, `enabled`.",
+    "",
+    "```nuclear",
+    "  // Asks to explain an operation step by step.",
+    "  @prompt",
+    "  explain(operation: string) string",
+    "    \"Explain step by step how to compute ${operation}.\"",
+    "```"
+   ],
+   "keys": [
+    "@prompt",
+    "prompt"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/platform.toml",
+    "nuclearlang/dialects/python/frameworks/fastapi/docs.toml"
+   ],
+   "meta": {
+    "name": "prompt"
+   },
+   "data": {
+    "platform": "backend",
+    "decorator": "prompt",
+    "args": []
    }
   },
   {
@@ -796,8 +903,8 @@
    "id": "decorator:backend.required",
    "type": "decorator",
    "title": "`@required` — a decorator of the backend platform",
-   "summary": "On a model field: it cannot be empty (a text of at least one character); otherwise a 400.",
-   "body": "On a model field: it cannot be empty (a text of at least one character); otherwise a 400.",
+   "summary": "On a model field or a parameter of an `mcp` method (its schema and its validation): it cannot be empty (a text of at least one character); otherwise a 400.",
+   "body": "On a model field or a parameter of an `mcp` method (its schema and its validation): it cannot be empty (a text of at least one character); otherwise a 400.",
    "keys": [
     "@required",
     "required"
@@ -815,6 +922,44 @@
    "data": {
     "platform": "backend",
     "decorator": "required",
+    "args": []
+   }
+  },
+  {
+   "id": "decorator:backend.resource",
+   "type": "decorator",
+   "title": "`@resource` — a decorator of the backend platform",
+   "summary": "In an `mcp`: the method is a resource of the MCP server at the URI it is given, or a resource template when the URI has parameters (`{userName}`, `{path*}`).",
+   "body": [
+    "In an `mcp`: the method is a **resource** of the MCP server at the URI it is given, or a resource template when the",
+    "URI has parameters (`{userName}`, `{path*}`). Each parameter of the URI is a parameter of the method, linked in any",
+    "case (`{userName}` is the parameter `userName`, `user_name` in Python); one that names no parameter is N0315. The",
+    "arguments are FastMCP's: `name`, `title`, `description`, `mimeType`, `tags`, `annotations`, `meta`, `enabled`.",
+    "",
+    "```nuclear",
+    "  // A greeting for a user, by name.",
+    "  @resource(\"greeting://{userName}\")",
+    "  greeting(userName: string) string",
+    "    \"Hello, ${userName}!\"",
+    "```"
+   ],
+   "keys": [
+    "@resource",
+    "resource"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/platform.toml",
+    "nuclearlang/dialects/python/frameworks/fastapi/docs.toml"
+   ],
+   "meta": {
+    "name": "resource"
+   },
+   "data": {
+    "platform": "backend",
+    "decorator": "resource",
     "args": []
    }
   },
@@ -932,6 +1077,46 @@
    }
   },
   {
+   "id": "decorator:backend.tool",
+   "type": "decorator",
+   "title": "`@tool` — a decorator of the backend platform",
+   "summary": "In an `mcp` (with `plugins(mcp = true)`): the method is a tool of the MCP server.",
+   "body": [
+    "In an `mcp` (with `plugins(mcp = true)`): the method is a **tool** of the MCP server. The doc comment is its description,",
+    "the parameters its input schema, the return its output (a model gives structured content). The arguments are",
+    "FastMCP's, in camelCase: the name (`@tool(\"multiply\")`), `title`, `description`, `tags`, `annotations`",
+    "(`{ \"readOnlyHint\": true }`), `outputSchema`, `excludeArgs`, `meta`, `enabled`. Without a name the tool is called as",
+    "the method in the target's case (`addNumbers` is `add_numbers` in Python). Only in an `mcp` (N0314).",
+    "",
+    "```nuclear",
+    "mcp CalculatorServer",
+    "  // Adds two numbers.",
+    "  @tool(tags = [\"math\"], annotations = { \"readOnlyHint\": true })",
+    "  addNumbers(first: int, second: int) int",
+    "    first + second",
+    "```"
+   ],
+   "keys": [
+    "@tool",
+    "tool"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/platform.toml",
+    "nuclearlang/dialects/python/frameworks/fastapi/docs.toml"
+   ],
+   "meta": {
+    "name": "tool"
+   },
+   "data": {
+    "platform": "backend",
+    "decorator": "tool",
+    "args": []
+   }
+  },
+  {
    "id": "decorator:backend.transactional",
    "type": "decorator",
    "title": "`@transactional` — a decorator of the backend platform",
@@ -1037,8 +1222,8 @@
    "id": "decorator:backend.url",
    "type": "decorator",
    "title": "`@url` — a decorator of the backend platform",
-   "summary": "On a model field: the value must be an http(s) URL; otherwise a 400.",
-   "body": "On a model field: the value must be an http(s) URL; otherwise a 400.",
+   "summary": "On a model field or a parameter of an `mcp` method (its schema and its validation): the value must be an http(s) URL; otherwise a 400.",
+   "body": "On a model field or a parameter of an `mcp` method (its schema and its validation): the value must be an http(s) URL; otherwise a 400.",
    "keys": [
     "@url",
     "url"
@@ -1633,6 +1818,89 @@
    }
   },
   {
+   "id": "kind:backend.mcp",
+   "type": "kind",
+   "title": "`mcp` — a kind of the backend platform",
+   "summary": "An MCP server (with `plugins(mcp = true)`): what an AI client (Claude Code, Cursor...) connects to.",
+   "body": [
+    "An **MCP server** (with `plugins(mcp = true)`): what an AI client (Claude Code, Cursor...) connects to.",
+    "",
+    "Each method is a tool, a resource, a prompt or a middleware hook by its annotation (`@tool`, `@resource(\"uri\")`,",
+    "`@prompt`, `@middleware`), with FastMCP's arguments; a method without one is a helper. The doc comment is the",
+    "description the client reads. Its fields are FastMCP's settings (`instructions`, `version`, `includeTags`...); its",
+    "dependencies are injected (a facade, `McpTiming` and the other middleware, another `mcp` with `@mount`). A parameter",
+    "`McpContext` gives the call's context (`~ctx.info(...)`, progress, sampling, elicitation) and is never in a schema.",
+    "The app serves it at `/mcp`; `python -m synapsis.mcp <Name>` serves it over stdio; `mcpClient(inject<Name>())`",
+    "calls it in a test.",
+    "",
+    "```nuclear",
+    "mcp CalculatorServer(@mount(\"units\") units: UnitsServer, timing: McpTiming)",
+    "  instructions: string = \"Adds and multiplies numbers.\"",
+    "",
+    "  // Adds two numbers.",
+    "  @tool(tags = [\"math\"])",
+    "  addNumbers(first: int, second: int) int",
+    "    first + second",
+    "```",
+    "",
+    "Full rules: `nuclear help backend`.",
+    "",
+    "Its file: `components/{component}/mcp/{file}.nuc` (`{component}`: the component's folder, `{file}`: the name in snake_case)."
+   ],
+   "keys": [
+    "mcp"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "links": [
+    {
+     "rel": "uses",
+     "to": "decorator:backend.middleware"
+    },
+    {
+     "rel": "uses",
+     "to": "decorator:backend.mount"
+    },
+    {
+     "rel": "uses",
+     "to": "decorator:backend.prompt"
+    },
+    {
+     "rel": "uses",
+     "to": "decorator:backend.resource"
+    },
+    {
+     "rel": "uses",
+     "to": "decorator:backend.tool"
+    },
+    {
+     "rel": "placed-by",
+     "to": "layout:backend"
+    }
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/platform.toml",
+    "nuclearlang/dialects/python/frameworks/fastapi/docs.toml"
+   ],
+   "meta": {
+    "kind": "mcp",
+    "name": "mcp"
+   },
+   "data": {
+    "platform": "backend",
+    "file": "components/{component}/mcp/{file}.nuc",
+    "aliases": [],
+    "decorators": [
+     "middleware",
+     "mount",
+     "prompt",
+     "resource",
+     "tool"
+    ]
+   }
+  },
+  {
    "id": "kind:backend.model",
    "type": "kind",
    "title": "`model` — a kind of the backend platform",
@@ -2182,6 +2450,7 @@
     "- `entity` → `components/{component}/data/entities/{file}.nuc`",
     "- `graph` → `components/{component}/ai/{file}.nuc`",
     "- `listener` → `components/{component}/events/{file}.nuc`",
+    "- `mcp` → `components/{component}/mcp/{file}.nuc`",
     "- `model` → `components/{component}/domain/models/{file}.nuc`",
     "- `plugin` → `{file}.nuc`",
     "- `repository` → `components/{component}/data/repositories/{file}.nuc`",
@@ -2244,6 +2513,10 @@
       "file": "components/{component}/events/{file}.nuc"
      },
      {
+      "kind": "mcp",
+      "file": "components/{component}/mcp/{file}.nuc"
+     },
+     {
       "kind": "model",
       "file": "components/{component}/domain/models/{file}.nuc"
      },
@@ -2286,7 +2559,7 @@
    "id": "platform:backend",
    "type": "platform",
    "title": "The backend platform of Synapsis",
-   "summary": "The backend platform: HTTP APIs, data, events and AI agents. 17 kinds, 37 decorators, 13 plugins; built by the dialects fastapi, nestjs (default: fastapi).",
+   "summary": "The backend platform: HTTP APIs, data, events and AI agents. 18 kinds, 42 decorators, 14 plugins; built by the dialects fastapi, nestjs (default: fastapi).",
    "body": [
     "A project of the platform is written once in Nuclear and builds with any of its dialects (`fastapi`, `nestjs`; `fastapi` when none is named). Create one: `nuclear new <name> -p backend`.",
     "",
@@ -2309,8 +2582,9 @@
     "- `graph`: A graph of steps: its methods are the nodes.",
     "- `tests`: A group of tests (in `test/`).",
     "- `plugin`: A database, written in a plugin package (ADR-backend-0004) and built with every project that enables it (`plugins(postgres = true)`): the connection word of…",
+    "- `mcp`: An MCP server (with `plugins(mcp = true)`): what an AI client (Claude Code, Cursor...) connects to.",
     "",
-    "Its plugins: `sqlite`, `postgres`, `mysql`, `mariadb`, `redis`, `kafka`, `events`, `websocket`, `ai`, `openai`, `ollama`, `chroma`, `telemetry`."
+    "Its plugins: `sqlite`, `postgres`, `mysql`, `mariadb`, `redis`, `kafka`, `events`, `websocket`, `ai`, `openai`, `ollama`, `chroma`, `telemetry`, `mcp`."
    ],
    "keys": [
     "backend",
@@ -2390,6 +2664,10 @@
     },
     {
      "rel": "has",
+     "to": "kind:backend.mcp"
+    },
+    {
+     "rel": "has",
      "to": "layout:backend"
     }
    ],
@@ -2423,7 +2701,8 @@
      "state",
      "graph",
      "tests",
-     "plugin"
+     "plugin",
+     "mcp"
     ],
     "decorators": [
      "entity",
@@ -2462,7 +2741,12 @@
      "key",
      "untraced",
      "refuses",
-     "retries"
+     "retries",
+     "tool",
+     "resource",
+     "prompt",
+     "middleware",
+     "mount"
     ],
     "plugins": [
      "sqlite",
@@ -2477,7 +2761,8 @@
      "openai",
      "ollama",
      "chroma",
-     "telemetry"
+     "telemetry",
+     "mcp"
     ]
    }
   },
@@ -2678,6 +2963,47 @@
     "platform": "backend",
     "plugin": "mariadb",
     "kinds": [],
+    "requires": []
+   }
+  },
+  {
+   "id": "plugin:backend.mcp",
+   "type": "plugin",
+   "title": "`mcp` — a plugin of the backend platform",
+   "summary": "MCP servers over FastMCP 2: the mcp kind with @tool, @resource, @prompt, @middleware, @mount; McpContext, the middleware McpTiming, McpLogging, McpRateLimit, McpErrors, McpCache; mcpClient for tests",
+   "body": [
+    "MCP servers over FastMCP 2: the mcp kind with @tool, @resource, @prompt, @middleware, @mount; McpContext, the middleware McpTiming, McpLogging, McpRateLimit, McpErrors, McpCache; mcpClient for tests",
+    "",
+    "Kinds it brings: `mcp`.",
+    "",
+    "Enable it in `config.nuc`: `plugins(mcp = true)`. A kind or a name of a plugin that is not enabled is `N0304`, which says the line to add."
+   ],
+   "keys": [
+    "mcp",
+    "plugin mcp"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "links": [
+    {
+     "rel": "missing-is",
+     "to": "error:N0304"
+    }
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/platform.toml",
+    "nuclearlang/dialects/python/frameworks/fastapi/dialect.toml"
+   ],
+   "meta": {
+    "name": "mcp"
+   },
+   "data": {
+    "platform": "backend",
+    "plugin": "mcp",
+    "kinds": [
+     "mcp"
+    ],
     "requires": []
    }
   },

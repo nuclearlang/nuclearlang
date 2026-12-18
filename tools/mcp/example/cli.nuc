@@ -1,0 +1,21 @@
+use sys
+use json
+
+// Entrypoint for the Notes FastMCP server (`notes-mcp`, `notes-mcp tools`, `notes-mcp --http [--port 8080]`).
+main(argv: string[]? = null) void
+  args: string[] = argv ?? sys.argv.slice(1)
+  if args.length == 1 and args[0] == "tools"
+    print(json.dumps(inspectServer(), indent = 2))
+    return
+  if args.length == 0
+    createServer().run()
+    return
+  if args[0] == "--http"
+    port = 8080
+    if args.length == 3 and args[1] == "--port"
+      port = args[2].toInt()
+    else if args.length != 1
+      sys.exit("usage: notes-mcp [tools | --http [--port <port>]]")
+    createServer().run(transport = "streamable-http", port = port)
+    return
+  sys.exit("usage: notes-mcp [tools | --http [--port <port>]]")

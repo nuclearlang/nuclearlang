@@ -1,0 +1,99 @@
+use json
+use fastmcp{ Context, FastMCP }
+use fastmcp/tools{ Tool }
+use fastmcp/resources{ Resource, ResourceTemplate }
+use fastmcp/prompts{ Prompt }
+
+// Unwraps a domain Result<string, Note> at the MCP boundary.
+unwrapNote(found: Result<string, Note>) Note
+  if found.isErr
+    throw ValueError(found.error)
+  found.value
+
+// MCP tool adapters for the Notes domain. Each method with a doc comment becomes a documented FastMCP tool.
+NotesTools(store: NoteStore)
+  // Create and store a new note.
+  // @param title Short descriptive title for the note.
+  // @param body Markdown or plain-text body content.
+  // @param tags Optional list of categorization tags.
+  createNote(title: string, body: string, tags: string[]? = null) <string, any>
+    store.create(title, body, tags).toDict()
+
+  // Retrieve a single note by its identifier.
+  // @param id Identifier of the note (for example, note-1).
+  getNote(id: string) <string, any>
+    unwrapNote(store.get(id)).toDict()
+
+  // List notes filtered by status ('active', 'archived', or 'all') and optional tag.
+  // @param status Lifecycle filter: active, archived, or all.
+  // @param tag Optional tag name to filter by.
+  listNotes(status: string = "active", tag: string = "") <string, any>[]
+    store.list(status, tag).map((n) => n.toDict())
+
+  // Search notes by text across titles, bodies, and tags.
+  // @param query Case-insensitive search phrase.
+  searchNotes(query: string) <string, any>[]
+    store.search(query).map((n) => n.toDict())
+
+  // Archive a note by its identifier without deleting its history.
+  // @param id Identifier of the note to archive.
+  archiveNote(id: string) <string, any>
+    unwrapNote(store.archive(id)).toDict()
+
+  // Batch-import notes while reporting MCP progress through FastMCP Context.
+  // @param items List of note objects containing 'title' and 'body' keys.
+  importNotes(items: <string, string>[], ctx: Context? = null) <string, any>
+    total = items.length
+    if ctx != null
+      ~ctx!.reportProgress(0, total, "Importing ${total} note(s)")
+    created: <string, any>[] = []
+    for idx in 0..total
+      entry = items[idx]
+      title = entry["title"] ?? ""
+      body = entry["body"] ?? ""
+      note = store.create(title, body)
+      created.add(note.toDict())
+      if ctx != null
+        ~ctx!.reportProgress(idx + 1, total, "Imported ${note.id}")
+    { "imported": created.length, "notes": created }
+
+  // Tools exposed by the Notes module.
+  all() any[]
+    [createNote, getNote, listNotes, searchNotes, archiveNote, importNotes]
+
+// MCP resource adapters exposing read-only views of the Notes store.
+NotesResources(store: NoteStore)
+  // Full catalog of notes and summary statistics in JSON format.
+  catalog() string
+    payload = {
+      "stats": store.stats(),
+      "notes": store.list("all").map((n) => n.toDict()),
+    }
+    json.dumps(payload, indent = 2)
+
+  // Read a single note as a parameterized MCP resource.
+  readNote(noteId: string) string
+    note = unwrapNote(store.get(noteId))
+    json.dumps(note.toDict(), indent = 2)
+
+// Reusable MCP prompt templates for working with notes.
+NotesPrompts(store: NoteStore)
+  // Build a structured review prompt for an existing note.
+  // @param id Identifier of the note to review.
+  // @param focus Review angle such as clarity, completeness, or action-items.
+  reviewNote(id: string, focus: string = "clarity") string
+    note = unwrapNote(store.get(id))
+    "Review the note '${note.title}' (${note.id}) focusing on ${focus}.\n\nTags: ${note.tags.join(", ")}\n\nContent:\n${note.body}"
+
+// Builds the self-contained Notes FastMCP sub-server ready to mount into the root server.
+createNotesModule(store: NoteStore) FastMCP
+  sub = FastMCP("notes")
+  tools = NotesTools(store)
+  for fn in tools.all()
+    sub.addTool(Tool.fromFunction(fn))
+  resources = NotesResources(store)
+  sub.addResource(Resource.fromFunction(resources.catalog, uri = "notes://catalog", mimeType = "application/json"))
+  sub.addTemplate(ResourceTemplate.fromFunction(resources.readNote, uriTemplate = "notes://items/{note_id}", mimeType = "application/json"))
+  prompts = NotesPrompts(store)
+  sub.addPrompt(Prompt.fromFunction(prompts.reviewNote))
+  sub

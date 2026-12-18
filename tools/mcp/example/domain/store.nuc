@@ -1,0 +1,88 @@
+// Pure in-memory note repository isolated from MCP transport concerns.
+NoteStore()
+  items: <string, Note> = {}
+  nextSeq: int = 1
+
+  nowIso() string
+    DateTime.now().toUtc().toIso()
+
+  // Seeds initial example notes so a fresh server already has inspectable data.
+  seedDefaults() void
+    create("Welcome to Nuclear + FastMCP", "This server separates domain logic from FastMCP tool, resource, and prompt adapters.", ["architecture", "nuclear"])
+    create("Modular FastMCP Pattern", "Mount domain sub-servers onto a root FastMCP server for clean boundaries and easy testing.", ["fastmcp", "design"])
+
+  // Creates and stores a new note, returning the created domain entity.
+  create(title: string, body: string, tags: string[]? = null) Note
+    cleanTitle = title.trim()
+    cleanBody = body.trim()
+    if cleanTitle.isEmpty
+      throw ValueError("title must not be empty")
+    if cleanBody.isEmpty
+      throw ValueError("body must not be empty")
+    id = "note-${nextSeq}"
+    nextSeq += 1
+    stamp = nowIso()
+    cleanedTags = (tags ?? []).map((t) => t.trim().lower()).filter((t) => not t.isEmpty).unique()
+    note = Note(id, cleanTitle, cleanBody, cleanedTags, NoteStatus.active, stamp, stamp)
+    items[id] = note
+    note
+
+  // Fetches a note by id, returning Result so callers decide how to handle missing items.
+  get(noteId: string) Result<string, Note>
+    found = items[noteId.trim()]
+    if found == null
+      return Err("Note '${noteId}' not found")
+    Ok(found!)
+
+  // Lists notes filtered by status ('active', 'archived', or 'all') and optional tag.
+  list(status: string = "active", tag: string = "") Note[]
+    wantedStatus = status.trim().lower()
+    wantedTag = tag.trim().lower()
+    out: Note[] = []
+    for note in items.values
+      if wantedStatus != "all" and wantedStatus != "" and note.status.value != wantedStatus
+        continue
+      if wantedTag.length > 0 and not (wantedTag in note.tags)
+        continue
+      out.add(note)
+    out
+
+  // Case-insensitive search across title, body, and tags.
+  search(query: string) Note[]
+    q = query.trim().lower()
+    if q.isEmpty
+      return list("all")
+    out: Note[] = []
+    for note in items.values
+      tagMatch = note.tags.any((t) => q in t)
+      if q in note.title.lower() or q in note.body.lower() or tagMatch
+        out.add(note)
+    out
+
+  // Archives an existing note and updates its timestamp.
+  archive(noteId: string) Result<string, Note>
+    found = items[noteId.trim()]
+    if found == null
+      return Err("Note '${noteId}' not found")
+    note = found!
+    updated = Note(note.id, note.title, note.body, note.tags, NoteStatus.archived, note.createdAt, nowIso())
+    items[note.id] = updated
+    Ok(updated)
+
+  // Computes summary counters for health and catalog views.
+  stats() <string, int>
+    active = 0
+    archived = 0
+    for note in items.values
+      if note.status == NoteStatus.active
+        active += 1
+      else
+        archived += 1
+    { "total": items.length, "active": active, "archived": archived }
+
+// Factory that builds a NoteStore and optionally populates starter notes.
+createNoteStore(seed: boolean = true) NoteStore
+  store = NoteStore()
+  if seed
+    store.seedDefaults()
+  store

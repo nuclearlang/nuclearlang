@@ -29,27 +29,6 @@
    }
   },
   {
-   "id": "doc:AGENTS.md#hard-rules.5d4ab3",
-   "type": "readme",
-   "title": "NuclearLang — Hard rules",
-   "summary": "17. No agent changes Nuclear while it works on a product (ADR-platform-0016): not the compiler, a dialect, a template, a generator, a runtime, the installation or the MCP server.",
-   "body": [
-    "17. **No agent changes Nuclear while it works on a product**",
-    "    ([ADR-platform-0016](docs/03-adr/0016-the-installation-is-sealed.md)): not the compiler, a dialect, a",
-    "    template, a generator, a runtime, the installation or the MCP server. A limit is reported, never patched. The",
-    "    installers seal the installation (read-only, `.seal`); a changed one builds nothing (N0226), and a dialect",
-    "    outside the installation never takes an installed one's name (N0225)."
-   ],
-   "sources": [
-    "AGENTS.md"
-   ],
-   "meta": {
-    "section": "01-introduction",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
    "id": "doc:AGENTS.md#hard-rules.717049",
    "type": "readme",
    "title": "NuclearLang — Hard rules",
@@ -67,6 +46,32 @@
     "    its target code comes from the transpiler, its standard parts from `nuclear new`/`gen`/`make` and the MCP",
     "    server, its libraries from `nuclear add`. No agent writes target code for a feature. A project of another",
     "    technology (React, Express, NestJS, Dart, Flutter, Python...) is **migrated** by an agent that reads it as the"
+   ],
+   "sources": [
+    "AGENTS.md"
+   ],
+   "meta": {
+    "section": "01-introduction",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:AGENTS.md#hard-rules.9200bc",
+   "type": "readme",
+   "title": "NuclearLang — Hard rules",
+   "summary": "17. No agent changes Nuclear while it works on a product (ADR-platform-0016): not the compiler, a dialect, a template, a generator, a runtime, the installation or the MCP server.",
+   "body": [
+    "17. **No agent changes Nuclear while it works on a product**",
+    "    ([ADR-platform-0016](docs/03-adr/0016-the-installation-is-sealed.md)): not the compiler, a dialect, a",
+    "    template, a generator, a runtime, the installation or the MCP server. A limit is reported, never patched. The",
+    "    installers seal the installation (read-only, `.seal`); a changed one builds nothing (N0226), and a dialect",
+    "    outside the installation never takes an installed one's name (N0225).",
+    "",
+    "18. **NuclearLang is 100% standalone** ([ADR-platform-0018](docs/03-adr/0018-nuclear-is-standalone.md)). A version",
+    "    carries the exact build of everything it runs (`installer/release/runtimes.lock`) and takes its assets from its",
+    "    own release of the official repository, by SHA-256. Nothing installed depends on a program of the user's machine,",
+    "    on \"the latest\" of anything or on another site; a new dependency from outside is a bug."
    ],
    "sources": [
     "AGENTS.md"
@@ -326,6 +331,34 @@
    }
   },
   {
+   "id": "doc:CHANGELOG.md#unreleased.02d413",
+   "type": "changelog",
+   "title": "Changelog — Unreleased",
+   "summary": "`mcp` and the kind `mcp`, whose methods are tools, resources and prompts (`@tool`, `@resource(\"uri\")`, `@prompt`, `@middleware`, `@mount`), served at `/mcp` over FastMCP 2.14.7 and listed in the contract, so HTTP Connections inspects them (VS Code and JetBrains).",
+   "body": [
+    "- **MCP servers written in Nuclear** (spec 026, `fastapi`; `nestjs` postponed by the user): the backend's plugin",
+    "  `mcp` and the kind `mcp`, whose methods are tools, resources and prompts (`@tool`, `@resource(\"uri\")`, `@prompt`,",
+    "  `@middleware`, `@mount`), served at `/mcp` over FastMCP 2.14.7 and listed in the contract, so HTTP Connections",
+    "  inspects them (VS Code and JetBrains). The same answers as FastMCP: a parity check compares a FastMCP server with its",
+    "  twin in Nuclear (0 differences), and FastMCP's own tests are being ported to Nuclear (`checks/mcp-conformance/`).",
+    "  Found by them and fixed: the order of declaration, the model's schema of a structured result, a resource's or a",
+    "  prompt's `Err` (it was a tool's error), `onDuplicateTools`/`Resources`/`Prompts`, the test client's answers read",
+    "  with Nuclear's names (`mimeType`). A URI template's query (`{?format,limit}`) is linked to the method's parameters,",
+    "  and N0315 now checks every name of a URI template's expressions, not only `{name}` segments.",
+    "  A parameter of an `mcp` method takes a model field's rules (`bounded(@min(1) count: int)`: `\"minimum\": 1` in its",
+    "  schema, a call with `0` refused) and its doc comment's `@param` is its description; a rule on a parameter that no",
+    "  template writes is N0218 instead of being lost in silence. A port uses Nuclear's equivalent: unions"
+   ],
+   "sources": [
+    "CHANGELOG.md"
+   ],
+   "meta": {
+    "section": "01-introduction",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:CHANGELOG.md#unreleased.06bd98",
    "type": "changelog",
    "title": "Changelog — Unreleased",
@@ -359,6 +392,31 @@
    "title": "Changelog — Unreleased",
    "summary": "Unreleased",
    "body": "- **The language's conformance programs** (`nuclearlang/examples/conformance`): every operator, statement and feature of the language as one program per area, built for TypeScript, Dart and Python, checked with each target's own tools with no warning allowed, run and compared; the three must print the same text, on every change of the transpiler (the CI's `language` workflow). Fixes they found: `-(-x)` was a decrement in TypeScript and Dart; a compound assignment as the last line of a typed function returned nothing; a map pattern (`{ low, high } = m`) was not Python; a block lambda that changes a variable of its function failed in Python (`nonlocal`); an optional attribute never set did not exist in Python; `Stack<int>()` and `first<int>(xs)` passed the type as a value in Python; an integer given for a `double` printed without its decimals in Python; an inverted range threw in Dart; `\"${true}\"`, the sum of a `double[]` and `isOk` of a kept `Result` did not compile in Dart; a local named like a library function (`log`) imported `dart:math`; TypeScript printed the sum of unknown numbers as a decimal, a missing optional attribute as `undefined`, a getter's decimal and a joined list of decimals without `.0`, and compared `m[k] == null` by content; a helper was written for a form that never calls it. New: a function may return a function type (`adder(n: int) (x: int) => int`), a va",
+   "sources": [
+    "CHANGELOG.md"
+   ],
+   "meta": {
+    "section": "01-introduction",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:CHANGELOG.md#unreleased.0f00fb",
+   "type": "changelog",
+   "title": "Changelog — Unreleased",
+   "summary": "(`context.message.params.clientInfo`, `tool.annotations.readOnlyHint = true`): in Python they were looked up in snake case and failed.",
+   "body": [
+    "- A `@middleware` hook reads and changes MCP's messages and results with Nuclear's names",
+    "  (`context.message.params.clientInfo`, `tool.annotations.readOnlyHint = true`): in Python they were looked up in snake",
+    "  case and failed.",
+    "",
+    "- **The Synapsis device and ▷ Run of a mobile app work again with the Flutter extension 3.148** (Dart-Code skips every",
+    "  folder named `build`, where the app is generated, so it saw no Flutter app: \"VS Code refused the launch\",",
+    "  `command 'flutter.selectDevice' not found`). A workspace has `.workspace/<folder>.code-workspace` (its folder and each",
+    "  built mobile app, written by `nuclear workspace` and every mobile build); the VS Code extension reopens a bare folder",
+    "  on it and a run waits until the Flutter extension sees the app. The same with Dart-Code 3.140 to 3.146."
+   ],
    "sources": [
     "CHANGELOG.md"
    ],
@@ -684,6 +742,31 @@
    }
   },
   {
+   "id": "doc:CHANGELOG.md#unreleased.70bec0",
+   "type": "changelog",
+   "title": "Changelog — Unreleased",
+   "summary": "`fastapi`, `nestjs` and `react` projects run on a machine with neither, and the ones of the machine are never used in their place (`NUCLEAR_PYTHON` and `NUCLEAR_NODE` still name yours).",
+   "body": [
+    "- **NuclearLang is standalone.** Every version carries its own Python 3.13.18 and Node.js 26.15.1, on every system:",
+    "  `fastapi`, `nestjs` and `react` projects run on a machine with neither, and the ones of the machine are never used in",
+    "  their place (`NUCLEAR_PYTHON` and `NUCLEAR_NODE` still name yours). `nuclear setup node|python` no longer downloads",
+    "  anything. The Smart Graph's model comes from the release too, checked by SHA-256.",
+    "- **The installer suggests the Flutter that NuclearLang supports** (3.47.8; 3.47.9 too) when none is on the machine, and",
+    "  installs it only if you say yes. `nuclear setup flutter` installs that exact version, not the latest, in a folder of",
+    "  its own: your Flutter and your PATH stay as they are (`--dir` is gone). `nuclear doctor` and the editor say when your",
+    "  version is not a supported one; it still works, with a warning. On Windows too. The CI that Nuclear Builder writes for",
+    "  a mobile app uses the same version."
+   ],
+   "sources": [
+    "CHANGELOG.md"
+   ],
+   "meta": {
+    "section": "01-introduction",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:CHANGELOG.md#unreleased.712ec3",
    "type": "changelog",
    "title": "Changelog — Unreleased",
@@ -757,6 +840,36 @@
    }
   },
   {
+   "id": "doc:CHANGELOG.md#unreleased.7f6f4b",
+   "type": "changelog",
+   "title": "Changelog — Unreleased",
+   "summary": "(`Data | string`), asynchronous methods (`~name`), a field's wire name and the text a method writes (`McpToolResult`) are FastMCP's tests of them.",
+   "body": [
+    "(`Data | string`), asynchronous methods (`~name`), a field's wire name and the text a method writes",
+    "  (`McpToolResult`) are FastMCP's tests of them.",
+    "- In Python, a name the project declares is written in snake case even where Python's type definitions have it (a",
+    "  method `formatMessage` was kept in camelCase, a member of `logging.Formatter`); a member that overrides one of a",
+    "  class of the definitions it extends keeps its name.",
+    "- An `mcp` extends another (`mcp PublicNotes: NotesServer`), with the base's tools, resources and prompts; a kind",
+    "  whose template writes no base refuses one with N0218 (a fastapi `model` with a base lost it in silence).",
+    "- The MCP test client answers `initialize` (the server's name and instructions), gives a URL as its text and reads a",
+    "  model's field by its key (`annotations[\"Cache-Control\"]`).",
+    "- The servers an `mcp` mounts are mounted in the order of its constructor (they were in the order of their names):",
+    "  a later one wins a name both have, as in FastMCP.",
+    "- In Python, a doc comment that ends with a quote (`// mounted under \"nested\"`) wrote a docstring that did not",
+    "  compile; and `throw Error(\"...\")` raised \"exceptions must derive from BaseException\": the platform's error is thrown",
+    "  as it is returned, its text its message (an MCP tool that throws answers its message)."
+   ],
+   "sources": [
+    "CHANGELOG.md"
+   ],
+   "meta": {
+    "section": "01-introduction",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:CHANGELOG.md#unreleased.874e9d",
    "type": "changelog",
    "title": "Changelog — Unreleased",
@@ -802,27 +915,6 @@
    "title": "Changelog — Unreleased",
    "summary": "Unreleased",
    "body": "- **Nuclear Monitor shows what your app is doing, live, with no command to type**: the strip's *Monitor* opens on the workspace's selected app (it opened on the workspace's folder and showed the raw error \"no .nuclear/monitor/report.json in … or above\"), switches among its apps, and runs the app when it is not running, visibly in the terminal `<app> · monitor` (a phone app: the device pick), once by itself and then by *Run and watch*. Its **console** holds the last run: every request (method, path, status, time), every error with its cause and its stack (your code's frames stand out; *Open in the code* goes to the `.nuc` line), the app's own lines, the build, reloads and the stop, filtered by *All*, *Requests* and *Errors*. *Measure the app* keeps the app measured through saves and reloads (the accordion of each function's time). Designed states (starting, running without traffic, could not start with *Try again* and *Details*, no project) in English and Spanish; paths and commands only in *Details*. Reports of earlier versions still draw.",
-   "sources": [
-    "CHANGELOG.md"
-   ],
-   "meta": {
-    "section": "01-introduction",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:CHANGELOG.md#unreleased.93c526",
-   "type": "changelog",
-   "title": "Changelog — Unreleased",
-   "summary": "folder named `build`, where the app is generated, so it saw no Flutter app: \"VS Code refused the launch\", `command 'flutter.selectDevice' not found`).",
-   "body": [
-    "- **The Synapsis device and ▷ Run of a mobile app work again with the Flutter extension 3.148** (Dart-Code skips every",
-    "  folder named `build`, where the app is generated, so it saw no Flutter app: \"VS Code refused the launch\",",
-    "  `command 'flutter.selectDevice' not found`). A workspace has `.workspace/<folder>.code-workspace` (its folder and each",
-    "  built mobile app, written by `nuclear workspace` and every mobile build); the VS Code extension reopens a bare folder",
-    "  on it and a run waits until the Flutter extension sees the app. The same with Dart-Code 3.140 to 3.146."
-   ],
    "sources": [
     "CHANGELOG.md"
    ],
@@ -2510,7 +2602,29 @@
    }
   },
   {
-   "id": "doc:docs/05-standards/coding.md#general",
+   "id": "doc:docs/05-standards/coding.md#general.4d43e4",
+   "type": "context",
+   "title": "How code is written here — General",
+   "summary": "beyond that form is ported by its goal.",
+   "body": [
+    "beyond that form is ported by its goal. `n/a` is only what Nuclear cannot express by design, with the user's yes;",
+    "  never for convenience.",
+    "- **Rust**: `rustfmt.toml` at the root (`max_width = 120`); `cargo clippy --all-targets` without warnings.",
+    "- The parser does not change per dialect. Framework words, shortcuts and imports are data of the dialects.",
+    "- `CodeBuilder/` is teaching material only: never in references, context or code.",
+    "- Node.js/Express is postponed by the user: not touched until asked."
+   ],
+   "sources": [
+    "docs/05-standards/coding.md"
+   ],
+   "meta": {
+    "section": "01-introduction",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:docs/05-standards/coding.md#general.4df588",
    "type": "context",
    "title": "How code is written here — General",
    "summary": "known gap or moves work to the user; build the generic mechanism.",
@@ -2525,10 +2639,10 @@
     "  Rust, an editor's extension host), and then the project's roadmap says what Nuclear lacks. What the language",
     "  cannot express while doing so is a finding for `nuclearlang/docs/01-product/roadmap.md`, never a reason to write",
     "  the piece in the target language.",
-    "- **Rust**: `rustfmt.toml` at the root (`max_width = 120`); `cargo clippy --all-targets` without warnings.",
-    "- The parser does not change per dialect. Framework words, shortcuts and imports are data of the dialects.",
-    "- `CodeBuilder/` is teaching material only: never in references, context or code.",
-    "- Node.js/Express is postponed by the user: not touched until asked."
+    "- **A port uses Nuclear's equivalent** (a test, a feature or a project of another technology written again in",
+    "  Nuclear): always the equivalent Nuclear has. When Nuclear has the form but it does not work, it is fixed; when",
+    "  Nuclear does not have it, the user is asked how to add it to the language or the framework, if it breaks none of",
+    "  their rules and philosophy. A test that only checks a form of the other language is not ported; one with a goal"
    ],
    "sources": [
     "docs/05-standards/coding.md"
@@ -2664,11 +2778,14 @@
    }
   },
   {
-   "id": "doc:docs/05-standards/testing.md#how-the-platform-is-tested.4cdcb0",
+   "id": "doc:docs/05-standards/testing.md#how-the-platform-is-tested.ca2177",
    "type": "context",
    "title": "How the platform is tested",
    "summary": "Rules: conformance programs before it is done: one feature must never break another.",
    "body": [
+    "| The extensions | compile, the pipeline's and the set-up's tests, the bundled server loads every dialect | `extensions/vscode`: `npm run compile && npm test && npm run server` |",
+    "| The agents | a bank of tasks against a frontier model | `nuclear-agents/nuclear_developer/eval/run.py` |",
+    "",
     "Rules:",
     "- A test that cannot find a folder of the tree fails; it never skips itself.",
     "- A golden file changes only with `UPDATE_GOLDEN=1` and a review of the difference.",
@@ -2691,21 +2808,11 @@
    }
   },
   {
-   "id": "doc:docs/05-standards/testing.md#how-the-platform-is-tested.a3b6bb",
+   "id": "doc:docs/05-standards/testing.md#how-the-platform-is-tested.dd2fe0",
    "type": "context",
    "title": "How the platform is tested",
-   "summary": "How the platform is tested",
-   "body": [
-    "| Level | What it covers | Command (from the root) |",
-    "|---|---|---|",
-    "| Rust crates | the lexer, the parser, the resolver, the emitter, the loader, the language server, the command line tools; golden files of every dialect's examples | `cargo test` |",
-    "| The references | every Nuclear → target block of a dialect's reference is the transpiler's real output | `cd nuclearlang && tools/spec-check/check.py dialects/<language>/docs/07-reference/<dialect>.md <dialect> <language>` |",
-    "| The standard library | the same program prints the same in TypeScript, Dart and Python | `nuclearlang/tools/stdlib-check.sh` |",
-    "| The language's conformance | every operator, statement and feature of the language: the same output in TypeScript, Dart and Python, no warning of the target's checker | `DIR=examples/conformance nuclearlang/tools/stdlib-check.sh` (and `DIR=examples/semantics`) |",
-    "| A platform with a dialect | its example built, the target's analyzer in strict mode, its tests, a live run | `nuclear-synapsis-framework/platforms/<platform>/checks/` |",
-    "| The extensions | compile, the pipeline's and the set-up's tests, the bundled server loads every dialect | `extensions/vscode`: `npm run compile && npm test && npm run server` |",
-    "| The agents | a bank of tasks against a frontier model | `nuclear-agents/nuclear_developer/eval/run.py` |"
-   ],
+   "summary": "Each project's tests and how to run them are in its `AGENTS.md` and its `docs/05-standards/testing.md`.",
+   "body": "Each project's tests and how to run them are in its `AGENTS.md` and its `docs/05-standards/testing.md`.",
    "sources": [
     "docs/05-standards/testing.md"
    ],
@@ -2716,11 +2823,20 @@
    }
   },
   {
-   "id": "doc:docs/05-standards/testing.md#how-the-platform-is-tested.dd2fe0",
+   "id": "doc:docs/05-standards/testing.md#how-the-platform-is-tested.f3bb54",
    "type": "context",
    "title": "How the platform is tested",
-   "summary": "Each project's tests and how to run them are in its `AGENTS.md` and its `docs/05-standards/testing.md`.",
-   "body": "Each project's tests and how to run them are in its `AGENTS.md` and its `docs/05-standards/testing.md`.",
+   "summary": "How the platform is tested",
+   "body": [
+    "| Level | What it covers | Command (from the root) |",
+    "|---|---|---|",
+    "| Rust crates | the lexer, the parser, the resolver, the emitter, the loader, the language server, the command line tools; golden files of every dialect's examples | `cargo test` |",
+    "| The references | every Nuclear → target block of a dialect's reference is the transpiler's real output | `cd nuclearlang && tools/spec-check/check.py dialects/<language>/docs/07-reference/<dialect>.md <dialect> <language>` |",
+    "| The standard library | the same program prints the same in TypeScript, Dart and Python | `nuclearlang/tools/stdlib-check.sh` |",
+    "| The language's conformance | every operator, statement and feature of the language: the same output in TypeScript, Dart and Python, no warning of the target's checker | `DIR=examples/conformance nuclearlang/tools/stdlib-check.sh` (and `DIR=examples/semantics`) |",
+    "| The exercises for scripts | algorithms that read the standard input, files and events, with the official answers of Exercism: the same output in TypeScript, Dart and Python | `DIR=examples/scripting nuclearlang/tools/stdlib-check.sh` |",
+    "| A platform with a dialect | its example built, the target's analyzer in strict mode, its tests, a live run | `nuclear-synapsis-framework/platforms/<platform>/checks/` |"
+   ],
    "sources": [
     "docs/05-standards/testing.md"
    ],

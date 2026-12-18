@@ -1,0 +1,60 @@
+use json
+use asyncio
+use fastmcp{ Client, FastMCP }
+
+// Opens an in-memory FastMCP Client session for end-to-end protocol testing without stdio subprocesses.
+runWithClient(action: (c: Client) => any) any
+  srv = createServer(createNoteStore(seed = true))
+  client = Client(srv)
+  active: Client = ~client.__aenter__()
+  try
+    return ~action(active)
+  finally
+    ~client.__aexit__(null, null, null)
+
+// Exercises tools, resources, templates, and prompts over an active FastMCP Client.
+verifyClientScenario(client: Client) void
+  // Create a note and verify structured tool response
+  createdRes = ~client.callTool("create_note", { "title": "Clean MCP", "body": "Keep domain separate from FastMCP.", "tags": ["mcp", "clean"] })
+  created: <string, any> = createdRes.data
+  expect(created["id"] == "note-3" and created["title"] == "Clean MCP")
+  // Batch-import using FastMCP Context logging and progress reporting
+  importedRes = ~client.callTool("import_notes", { "items": [{ "title": "Batch A", "body": "First batch note" }, { "title": "Batch B", "body": "Second batch note" }] })
+  imported: <string, any> = importedRes.data
+  expect(imported["imported"] == 2)
+  // Call mounted system namespace tool
+  statusRes = ~client.callTool("system_status", {})
+  statusData: <string, any> = statusRes.data
+  counts: <string, int> = statusData["notes"]
+  expect(counts["total"] == 5 and counts["active"] == 5)
+  // Archive a note and verify search + filter
+  ~client.callTool("archive_note", { "id": "note-3" })
+  activeRes = ~client.callTool("list_notes", { "status": "active" })
+  expect((activeRes.data as any[]).length == 4)
+  // Read static resources and parameterized resource template
+  catalogParts = ~client.readResource("notes://catalog")
+  catalog: <string, any> = json.loads(catalogParts[0].text)
+  expect((catalog["stats"] as <string, int>)["archived"] == 1)
+  sysParts = ~client.readResource("system://system/info")
+  sysInfo: <string, any> = json.loads(sysParts[0].text)
+  expect(sysInfo["version"] == "0.1.0")
+  itemParts = ~client.readResource("notes://items/note-3")
+  item: <string, any> = json.loads(itemParts[0].text)
+  expect(item["status"] == "archived")
+  // Render prompt
+  promptRes = ~client.getPrompt("review_note", { "id": "note-1", "focus": "architecture" })
+  expect("architecture" in promptRes.messages[0].content.text)
+
+testServerExposesMountedToolsResourcesAndPrompts() void
+  info = inspectServer()
+  toolNames: string[] = (info["tools"] as <string, any>[]).map((t) => "${t["name"]}")
+  expect("create_note" in toolNames and "import_notes" in toolNames and "system_status" in toolNames)
+  resources: string[] = info["resources"]
+  expect("notes://catalog" in resources)
+  templates: string[] = info["templates"]
+  expect("notes://items/{note_id}" in templates)
+  prompts: string[] = info["prompts"]
+  expect("review_note" in prompts)
+
+testClientCallsToolsReadsResourcesAndRendersPromptsEndToEnd() void
+  asyncio.run(runWithClient(verifyClientScenario))

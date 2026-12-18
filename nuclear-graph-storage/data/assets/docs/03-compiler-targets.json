@@ -1297,7 +1297,10 @@
     "once per file) and `e.message` is `e.toString()`, which also works for any other thrown object. `reverse` in",
     "place, `min`, `max`, `sortBy`, `groupBy`, `cbrt`, `hypot` and `Bytes.fromHex` are helpers written once per file.",
     "`string.length` counts UTF-16 code units; `chars()` gives the characters. The full account:",
-    "[../07-reference/dart.md](../07-reference/dart.md) §5."
+    "[../07-reference/dart.md](../07-reference/dart.md) §5.",
+    "",
+    "`Console`, `Files` and `Program` (library.md §14) use the synchronous calls of `dart:io`, whose names are in",
+    "`[names] written`. `readAll` takes the input a byte at a time: `dart:io` reads no block of stdin without `await`."
    ],
    "agents": false,
    "sources": [
@@ -4076,19 +4079,17 @@
    }
   },
   {
-   "id": "doc:nuclearlang/dialects/python/docs/02-architecture/fastapi.md#how-each-kind-is-written.39a02f",
+   "id": "doc:nuclearlang/dialects/python/docs/02-architecture/fastapi.md#how-each-kind-is-written.79eba6",
    "type": "context",
    "title": "The `fastapi` dialect: the backend platform written in Python — How each kind is written",
-   "summary": "Kind by folder (`[project.kinds]`): `components/*/data/entities` and `shared/entities` → `entity`; `components/*/domain/models` and `shared/models` → `model`; `components/*/ai/states` → `state`; `test` → `tests`.",
+   "summary": "How each kind is written",
    "body": [
     "| `tools` | `tools.tpl` | LangChain tools: a method with a doc comment is a tool and the doc comment is what the model reads; a method without one is a helper |",
     "| `agent` | `agent.tpl` | a LangChain agent (`create_agent`) with `ask(text, thread)` |",
     "| `state` | `state.tpl`, `state_field.tpl` | a pydantic model (nodes read `state.field`); a field without a default gets its type's empty value (lists, texts, numbers, booleans, `Messages`; a nullable gets `None`) |",
     "| `graph` | `graph.tpl` | a LangGraph `StateGraph` from the node methods (`@start`, `@next(\"node\")`) with `run(state, thread)` |",
-    "| `tests` | `tests.tpl`, `tests_method.tpl` | a pytest class; `@test(\"...\")` methods; `inject<X>()` gives the app's instances; a `Result` is kept (`results = \"keep\"`) |",
-    "",
-    "Kind by folder (`[project.kinds]`): `components/*/data/entities` and `shared/entities` → `entity`;",
-    "`components/*/domain/models` and `shared/models` → `model`; `components/*/ai/states` → `state`; `test` → `tests`."
+    "| `mcp` | `mcp.tpl`, `mcp_method.tpl` | a `synapsis.mcp.Mcp` over FastMCP 2: `@tool`, `@resource`, `@prompt` and `@middleware` are written `@Mcp.tool(...)`... with FastMCP's arguments in snake_case; a tool is named as the Python method (`add_numbers`), a `{userName}` of a URI is linked to the parameter `user_name`; `@mount` parameters become `_mounts`. The app serves it at `/mcp` (`/mcp/<name>` for several); `python -m synapsis.mcp <Name>` over stdio |",
+    "| `tests` | `tests.tpl`, `tests_method.tpl` | a pytest class; `@test(\"...\")` methods; `inject<X>()` gives the app's instances; a `Result` is kept (`results = \"keep\"`) |"
    ],
    "platforms": [
     "backend"
@@ -4114,6 +4115,29 @@
     "| `appcomponent` | `injectable.tpl` | aliases to the use cases through `inject` (`alias_via = \"inject\"`) |",
     "| `controller` | `injectable.tpl` | the runtime's `controller` / `get` / `post`... decorators over FastAPI. They add the leading slash to the platform's segments; path parameters, the body (a model) and the query are read by themselves; an invalid body answers 400; a `Result` answers its value or the `AppError`'s status; an entity in a body or an answer goes through a pydantic schema built from its columns |",
     "| `listener` | `listener.tpl` | a `Listener` whose `@consumer(\"topic\")` methods receive every message (aiokafka; in the same process without Kafka) |"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/dialects/python/docs/02-architecture/fastapi.md"
+   ],
+   "meta": {
+    "section": "03-compiler-targets",
+    "repo": "nuclearlang",
+    "dialect": "fastapi"
+   }
+  },
+  {
+   "id": "doc:nuclearlang/dialects/python/docs/02-architecture/fastapi.md#how-each-kind-is-written.fd1002",
+   "type": "context",
+   "title": "The `fastapi` dialect: the backend platform written in Python — How each kind is written",
+   "summary": "Kind by folder (`[project.kinds]`): `components/*/data/entities` and `shared/entities` → `entity`; `components/*/domain/models` and `shared/models` → `model`; `components/*/ai/states` → `state`; `components/*/mcp` → `mcp`; `test` → `tests`.",
+   "body": [
+    "Kind by folder (`[project.kinds]`): `components/*/data/entities` and `shared/entities` → `entity`;",
+    "`components/*/domain/models` and `shared/models` → `model`; `components/*/ai/states` → `state`; `components/*/mcp` →",
+    "`mcp`; `test` → `tests`."
    ],
    "platforms": [
     "backend"
@@ -4155,14 +4179,11 @@
    }
   },
   {
-   "id": "doc:nuclearlang/dialects/python/docs/02-architecture/fastapi.md#plugins",
+   "id": "doc:nuclearlang/dialects/python/docs/02-architecture/fastapi.md#plugins.0c8d7f",
    "type": "context",
    "title": "The `fastapi` dialect: the backend platform written in Python — Plugins",
-   "summary": "The optional parts of the runtime; only the enabled ones go to `pyproject.toml`, and only then are their names imported (`synapsis.ai`, `synapsis.events`).",
+   "summary": "Plugins",
    "body": [
-    "The optional parts of the runtime; only the enabled ones go to `pyproject.toml`, and only then are their names",
-    "imported (`synapsis.ai`, `synapsis.events`).",
-    "",
     "| Plugin | Packages | Gives |",
     "|---|---|---|",
     "| `sqlite` | `aiosqlite>=0.20` | `SQLite(file = ...)`: a plugin package of the platform (`plugins/sqlite`), its class built from its Nuclear |",
@@ -4174,7 +4195,30 @@
     "| `ai` | `langchain>=1.0`, `langchain-core>=1.0`, `langgraph>=1.0` | the `tools`, `agent`, `state` and `graph` kinds, chat models and embeddings |",
     "| `openai` (needs `ai`) | `langchain-openai>=0.3` | `OpenAI(model = ...)` |",
     "| `ollama` (needs `ai`) | `langchain-ollama>=0.3` | `Ollama(model = ...)` |",
-    "| `chroma` (needs `ai`) | `langchain-chroma>=0.2`, `chromadb>=0.6` | `Chroma(collection = ..., url = ...)` |"
+    "| `chroma` (needs `ai`) | `langchain-chroma>=0.2`, `chromadb>=0.6` | `Chroma(collection = ..., url = ...)` |",
+    "| `mcp` | `fastmcp>=2.14.7,<3` | the `mcp` kind, `McpContext`, the middleware `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache`; `mcpClient` for tests |"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/dialects/python/docs/02-architecture/fastapi.md"
+   ],
+   "meta": {
+    "section": "03-compiler-targets",
+    "repo": "nuclearlang",
+    "dialect": "fastapi"
+   }
+  },
+  {
+   "id": "doc:nuclearlang/dialects/python/docs/02-architecture/fastapi.md#plugins.4c22fa",
+   "type": "context",
+   "title": "The `fastapi` dialect: the backend platform written in Python — Plugins",
+   "summary": "The optional parts of the runtime; only the enabled ones go to `pyproject.toml`, and only then are their names imported (`synapsis.ai`, `synapsis.events`).",
+   "body": [
+    "The optional parts of the runtime; only the enabled ones go to `pyproject.toml`, and only then are their names",
+    "imported (`synapsis.ai`, `synapsis.events`)."
    ],
    "platforms": [
     "backend"
@@ -4274,7 +4318,7 @@
    }
   },
   {
-   "id": "doc:nuclearlang/dialects/python/docs/02-architecture/fastapi.md#toolchain.23ccb0",
+   "id": "doc:nuclearlang/dialects/python/docs/02-architecture/fastapi.md#toolchain.6a59cc",
    "type": "context",
    "title": "The `fastapi` dialect: the backend platform written in Python — Toolchain",
    "summary": "What the `nuclear` command runs in `build/` (`[toolchain]`; `[toolchain.windows]` has the same with `.venv\\Scripts\\`):",
@@ -4285,7 +4329,7 @@
     "| Key | Command |",
     "|---|---|",
     "| `install` | `python3 -m venv .venv`, then pip installs the runtime from `{{packages}}/synapsis-py` and the app (`-e '.[test]'`) |",
-    "| `needs` | `python`: the CLI finds Python (`NUCLEAR_PYTHON`, the one included with NuclearLang, Nuclear's own, the PATH) and puts it first in the PATH of these commands (ADR-cli-0004) |",
+    "| `needs` | `python`: the CLI finds Python (`NUCLEAR_PYTHON`, else the one of the installation; the PATH only in the source tree) and puts it first in the PATH of these commands (ADR-platform-0018) |",
     "| `install_local` | reinstalls a dependency that is a folder (`--no-deps --force-reinstall`) |",
     "| `run` | `.venv/bin/uvicorn app.main:app --reload --port {{port}}` (`url = \"http://localhost:8000\"`, `ready = \"Uvicorn running\"`, `installed = \".venv\"`) |",
     "| `test` | `.venv/bin/python -m pytest -q` |",
@@ -4609,7 +4653,12 @@
     "is `datetime.timedelta`, `Regex` is `re.Pattern` (built through `_regex`, which also writes `(?<name>...)` as",
     "`(?P<name>...)`), `Match` is `re.Match`. An expression lambda becomes a comprehension (`xs.map((x) => x * 2)` →",
     "`[x * 2 for x in xs]`). `string.length` counts code points. `Error(message)` is `Exception(message)` and",
-    "`e.message` is `str(e)`. The full account: [../07-reference/python.md](../07-reference/python.md) §4."
+    "`e.message` is `str(e)`. The full account: [../07-reference/python.md](../07-reference/python.md) §4.",
+    "",
+    "`Console`, `Files` and `Program` (library.md §14) use `sys`, `os` and `pathlib`, imported whole so a `Path` of the",
+    "program never hides them. Files go through bytes (`read_bytes().decode()`): always UTF-8, with the line ends as they",
+    "are, where Python's text mode follows the machine. `input()` keeps the `\\r` of a piped Windows line: `_read_line`",
+    "takes it away."
    ],
    "agents": false,
    "sources": [
@@ -4927,7 +4976,7 @@
    }
   },
   {
-   "id": "doc:nuclearlang/dialects/python/docs/07-reference/python.md#1-rules.0d476f",
+   "id": "doc:nuclearlang/dialects/python/docs/07-reference/python.md#1-rules.348c2b",
    "type": "spec",
    "title": "Dialect `python` — 1. Rules",
    "summary": "its own class).",
@@ -4937,16 +4986,15 @@
     "- **Names:** the `.nuc` follows Nuclear's rule (`camelCase` for variables, functions, methods, fields and parameters;",
     "  `PascalCase` for classes). The dialect writes them in Python's `snake_case` (options.snake_case_names):",
     "  `getOne()` → `get_one()`, `addNode` → `add_node`, `minLength = 1` → `min_length=1`. A name that exists as it is in",
-    "  the type definitions (`getLogger` of logging) is kept. Strings and map keys are data and never change",
+    "  the type definitions (`getLogger` of logging) is kept, unless the project declares it (a method `formatMessage` is",
+    "  `format_message`); a member that overrides one of a class of the definitions it extends (`Plain: Formatter` with",
+    "  `formatMessage`) keeps the definitions' name. Strings and map keys are data and never change",
     "  (`where({ \"user_id\": id })`).",
     "- **The library is Python's:** `len(xs)`, `xs.append(x)`, `s.upper()`, `list(map(f, xs))`, `sorted(xs)`. There is",
     "  no comprehension syntax: use `map`, `filter` and loops.",
     "- **Named arguments** are Python keyword arguments: `f(x = 1)` → `f(x=1)`. `{a, b}` parameters are keyword-only",
     "  (`*, a, b`). `name?: T` is `name: T | None = None`.",
-    "- **Type arguments of a call are arguments:** `inject<Repo>()` → `inject(Repo)` (options.type_args_as_args).",
-    "- **Types:** `string` `str`, `int` `int`, `double`/`number` `float`, `boolean` `bool`, `void` `None`, `any` `Any`,",
-    "  `T[]` `list[T]`, `<K, V>` `dict[K, V]`, `T?` `T | None`, `(a: A) => R` `Callable[[A], R]`, generators",
-    "  `Iterator[T]` / `AsyncIterator[T]`."
+    "- **Type arguments of a call are arguments:** `inject<Repo>()` → `inject(Repo)` (options.type_args_as_args)."
    ],
    "agents": false,
    "sources": [
@@ -4959,11 +5007,14 @@
    }
   },
   {
-   "id": "doc:nuclearlang/dialects/python/docs/07-reference/python.md#1-rules.7f2bb0",
+   "id": "doc:nuclearlang/dialects/python/docs/07-reference/python.md#1-rules.a37a9f",
    "type": "spec",
    "title": "Dialect `python` — 1. Rules",
-   "summary": "(`(x % 0x100000000) >> n`), like TypeScript; `a in b` is Python's `in`.",
+   "summary": "`T[]` `list[T]`, `<K, V>` `dict[K, V]`, `T?` `T | None`, `(a: A) => R` `Callable[[A], R]`, generators `Iterator[T]` / `AsyncIterator[T]`.",
    "body": [
+    "- **Types:** `string` `str`, `int` `int`, `double`/`number` `float`, `boolean` `bool`, `void` `None`, `any` `Any`,",
+    "  `T[]` `list[T]`, `<K, V>` `dict[K, V]`, `T?` `T | None`, `(a: A) => R` `Callable[[A], R]`, generators",
+    "  `Iterator[T]` / `AsyncIterator[T]`.",
     "- **Operators:** `and` `or` `not`, `~/` `_idiv(a, b)` (toward zero, as TypeScript and Dart; `//` floors), `**`, bitwise as in Python; `>>>` is written on a 32-bit value",
     "  (`(x % 0x100000000) >> n`), like TypeScript; `a in b` is Python's `in`.",
     "- **Type definitions:** `defs = [\"python@3.14\"]`: builtins (implicit), `typing`, `dataclasses`, `enum`, `abc`,",
@@ -6024,13 +6075,14 @@
    "id": "doc:nuclearlang/dialects/typescript/AGENTS.md#folders",
    "type": "readme",
    "title": "The `typescript` dialect — Folders",
-   "summary": "monitor's runtime of a project built with `--monitor`: Node.js and the browser).",
+   "summary": "`Console`), `monitor.tpl` (the monitor's runtime of a project built with `--monitor`: Node.js and the browser).",
    "body": [
     "- `dialect.toml`: `[options]`, `[syntax]`, `[types]`, `[operators]`, global names, `[functions]`, `[modifiers]`.",
     "- `keywords.toml`: TypeScript's reserved words and how each is produced from Nuclear.",
     "- `library.toml`: Nuclear's standard library written in TypeScript (one template per member).",
     "- `docs.toml`: what the editor shows for each header word.",
-    "- `templates/`: `result.tpl` (the `Result` runtime of a file), `doc_comment.tpl` (JSDoc), `monitor.tpl` (the",
+    "- `templates/`: `result.tpl` (the `Result` runtime of a file), `doc_comment.tpl` (JSDoc), `stdin.tpl` (the reader of",
+    "  `Console`), `monitor.tpl` (the",
     "  monitor's runtime of a project built with `--monitor`: Node.js and the browser).",
     "- `frameworks/nestjs/`, `frameworks/react/`: the framework dialects (`dialect.toml`, `docs.toml`, `templates/`).",
     "- `defs/<package>/<version>/`: type definitions. Generated.",
@@ -6697,23 +6749,14 @@
    }
   },
   {
-   "id": "doc:nuclearlang/dialects/typescript/docs/02-architecture/nestjs.md#toolchain.7b3009",
+   "id": "doc:nuclearlang/dialects/typescript/docs/02-architecture/nestjs.md#toolchain.eee212",
    "type": "context",
    "title": "The `nestjs` dialect: the backend platform written in TypeScript — Toolchain",
-   "summary": "What the `nuclear` command runs in `build/` (`[toolchain]`):",
+   "summary": "The editor's debug launch (`[[toolchain.launch]]`, type `node`) runs `dist/src/main.js` with its source maps after the task `nuclear: build`: a breakpoint in the generated `.ts` binds through `dist/*.js.map`, one in a `.nuc` through `.nuclear/lines.json`.",
    "body": [
-    "What the `nuclear` command runs in `build/` (`[toolchain]`):",
-    "",
-    "| Key | Command |",
-    "|---|---|",
-    "| `install` | `npm install {{packages}}/synapsis-nest && npm install` (`installed = \"node_modules\"`) |",
-    "| `needs` | `node`: the CLI finds Node.js (`NUCLEAR_NODE`, Nuclear's own, the PATH) or offers `nuclear setup node` (ADR-cli-0004) |",
-    "| `install_local` | `npm install --install-links {{path}}`: a dependency that is a folder, installed again |",
-    "| `compile` | `npx tsc -p tsconfig.json`: `nuclear build` compiles too once the app is installed, and the running server (`node --watch`) restarts on it |",
-    "| `run` | `npm run dev` (`url = \"http://localhost:3000\"`, `ready = \"Nest application successfully started\"`) |",
-    "| `test` | `npm test` |",
-    "| `package_add`, `package_remove`, `package_version`, `package_companion`, `package_defs` | npm, the version it resolved, the `@types/<name>` package of one that ships no types, and `tools/defs/typescript/gen.js --package` for its type definitions, written into the project's `defs/`. A constraint is `^<version>` |",
-    "| `migrate_make`, `migrate`, `migrate_down`, `migrate_status` | `npx tsc`, then `npx synapsis-nest-migrate make\\|up\\|down\\|status --dir {{migrations}}` (the project's `migrations/`, compared with the compiled entities) |"
+    "The editor's debug launch (`[[toolchain.launch]]`, type `node`) runs `dist/src/main.js` with its source maps after",
+    "the task `nuclear: build`: a breakpoint in the generated `.ts` binds through `dist/*.js.map`, one in a `.nuc`",
+    "through `.nuclear/lines.json`."
    ],
    "platforms": [
     "backend"
@@ -6729,14 +6772,23 @@
    }
   },
   {
-   "id": "doc:nuclearlang/dialects/typescript/docs/02-architecture/nestjs.md#toolchain.eee212",
+   "id": "doc:nuclearlang/dialects/typescript/docs/02-architecture/nestjs.md#toolchain.fc9770",
    "type": "context",
    "title": "The `nestjs` dialect: the backend platform written in TypeScript — Toolchain",
-   "summary": "The editor's debug launch (`[[toolchain.launch]]`, type `node`) runs `dist/src/main.js` with its source maps after the task `nuclear: build`: a breakpoint in the generated `.ts` binds through `dist/*.js.map`, one in a `.nuc` through `.nuclear/lines.json`.",
+   "summary": "What the `nuclear` command runs in `build/` (`[toolchain]`):",
    "body": [
-    "The editor's debug launch (`[[toolchain.launch]]`, type `node`) runs `dist/src/main.js` with its source maps after",
-    "the task `nuclear: build`: a breakpoint in the generated `.ts` binds through `dist/*.js.map`, one in a `.nuc`",
-    "through `.nuclear/lines.json`."
+    "What the `nuclear` command runs in `build/` (`[toolchain]`):",
+    "",
+    "| Key | Command |",
+    "|---|---|",
+    "| `install` | `npm install {{packages}}/synapsis-nest && npm install` (`installed = \"node_modules\"`) |",
+    "| `needs` | `node`: the CLI finds Node.js (`NUCLEAR_NODE`, else the one of the installation; the PATH only in the source tree) (ADR-platform-0018) |",
+    "| `install_local` | `npm install --install-links {{path}}`: a dependency that is a folder, installed again |",
+    "| `compile` | `npx tsc -p tsconfig.json`: `nuclear build` compiles too once the app is installed, and the running server (`node --watch`) restarts on it |",
+    "| `run` | `npm run dev` (`url = \"http://localhost:3000\"`, `ready = \"Nest application successfully started\"`) |",
+    "| `test` | `npm test` |",
+    "| `package_add`, `package_remove`, `package_version`, `package_companion`, `package_defs` | npm, the version it resolved, the `@types/<name>` package of one that ships no types, and `tools/defs/typescript/gen.js --package` for its type definitions, written into the project's `defs/`. A constraint is `^<version>` |",
+    "| `migrate_make`, `migrate`, `migrate_down`, `migrate_status` | `npx tsc`, then `npx synapsis-nest-migrate make\\|up\\|down\\|status --dir {{migrations}}` (the project's `migrations/`, compared with the compiled entities) |"
    ],
    "platforms": [
     "backend"
@@ -6957,7 +7009,11 @@
     "and `findAll` never depend on `lastIndex`. `Error(message)` is `new Error(message)` and `e.message` is",
     "`(e as Error).message`. Members without a one-line form are helpers written once per file (`_toInt`, `_remove`,",
     "`_min`, `_sortBy`, `_groupBy`, `_round`: half away from zero, `_replaceWith`: a callback with a `Match`). The full",
-    "account: [../07-reference/typescript.md](../07-reference/typescript.md) §5."
+    "account: [../07-reference/typescript.md](../07-reference/typescript.md) §5.",
+    "",
+    "`Console`, `Files` and `Program` (library.md §14) use Node.js, synchronously: `import fs from 'fs'` (the one entry of",
+    "`[auto_imports]`) and `process`. They do not work in a browser. The input is read by `_Stdin` (`templates/stdin.tpl`),",
+    "one reader on `globalThis` for every file of the program, so what one has read ahead is not lost for another."
    ],
    "agents": false,
    "sources": [
@@ -7143,7 +7199,7 @@
     "",
     "| Key | Command |",
     "|---|---|",
-    "| `needs` | `node`: the CLI finds Node.js (`NUCLEAR_NODE`, Nuclear's own, the PATH) or offers `nuclear setup node` (ADR-cli-0004) |",
+    "| `needs` | `node`: the CLI finds Node.js (`NUCLEAR_NODE`, else the one of the installation; the PATH only in the source tree) (ADR-platform-0018) |",
     "| `install` | `npm install {{packages}}/synapsis-web && npm install`, then Vite's dependency cache (`node_modules/.vite`) is removed: it would keep serving the runtime it pre-bundled before (same version, new code) |",
     "| `run` | `npm run dev -- --port {{port}} --strictPort` (`url = \"http://localhost:5173\"`, `ready = \"Local:\"`, `installed = \"node_modules\"`) |",
     "| `serve` | `npx vite --port {{port}} --strictPort --host {{host}} --clearScreen false`: the dev server the editor's web device runs on a port and host it picks |",

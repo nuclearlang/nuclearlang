@@ -5,7 +5,27 @@
  "about": "The compiler inside: dialects as data, type definitions, the emitter, the language server",
  "rows": [
   {
-   "id": "doc:nuclearlang/AGENTS.md#commands",
+   "id": "doc:nuclearlang/AGENTS.md#commands.54bd18",
+   "type": "readme",
+   "title": "NuclearLang — the language — Commands",
+   "summary": "The `nuclear` command (`build`, `check`, `fmt`, `spec`, `defs`, `help`..., and the framework's `new`, `make`, `gen`, `run`...) is another project: `../tools/cli/`; what `make` and `gen` write is `../tools/code_generator/`.",
+   "body": [
+    "The `nuclear` command (`build`, `check`, `fmt`, `spec`, `defs`, `help`..., and the framework's `new`, `make`, `gen`,",
+    "`run`...) is another project: [`../tools/cli/`](../tools/cli/AGENTS.md); what `make` and `gen` write is",
+    "[`../tools/code_generator/`](../tools/code_generator/AGENTS.md)."
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/AGENTS.md"
+   ],
+   "meta": {
+    "section": "03-compiler",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclearlang/AGENTS.md#commands.ab0f3d",
    "type": "readme",
    "title": "NuclearLang — the language — Commands",
    "summary": "cargo test # every crate of the workspace cargo clippy --all-targets UPDATE_GOLDEN=1 cargo test # regenerate the golden files, then review the diff cargo test -p nuclear-lsp # the language server alone tools/spec-check/check.py dialects/<language>/docs/07-reference/<dialect>.md <dialect>…",
@@ -22,15 +42,12 @@
     "tools/stdlib-check.sh [area...]    # examples/stdlib/ in TypeScript, Dart and Python: the same output",
     "DIR=examples/semantics tools/stdlib-check.sh   # the rules a target could break, the same way",
     "DIR=examples/conformance tools/stdlib-check.sh # every feature of the language, the same way",
+    "DIR=examples/scripting tools/stdlib-check.sh   # exercises with standard input, files and events, the same way",
     "../nuclear-synapsis-framework/lodash/check.sh  # a library of several files in the three targets, the same way",
     "FLUTTER_ROOT=~/develop/flutter tools/defs/generate.sh    # dialects/dart/defs/ (about 45 s)",
     "tools/defs/python/generate.sh      # dialects/python/defs/",
     "tools/defs/typescript/generate.sh  # dialects/typescript/defs/",
-    "```",
-    "",
-    "The `nuclear` command (`build`, `check`, `fmt`, `spec`, `defs`, `help`..., and the framework's `new`, `make`, `gen`,",
-    "`run`...) is another project: [`../tools/cli/`](../tools/cli/AGENTS.md); what `make` and `gen` write is",
-    "[`../tools/code_generator/`](../tools/code_generator/AGENTS.md)."
+    "```"
    ],
    "agents": false,
    "sources": [
@@ -119,7 +136,7 @@
    }
   },
   {
-   "id": "doc:nuclearlang/AGENTS.md#folders",
+   "id": "doc:nuclearlang/AGENTS.md#folders.13a4ca",
    "type": "readme",
    "title": "NuclearLang — the language — Folders",
    "summary": "standard library's vocabulary.",
@@ -136,8 +153,26 @@
     "- `examples/`: golden examples (`examples-nodejs/`, `examples-python/`, `spec/`), `projects/` with `expected/`,",
     "  `stdlib/` (one program per area with its expected output), `semantics/` (the rules a target could break) and",
     "  `conformance/` (the language's test suite: one program per feature, the same output in every target).",
-    "- `tools/`: `defs/` (the generators), `spec-check/`, `stdlib-check.sh`, `node/` and `python/` (the target",
-    "  libraries the checks and the generators read).",
+    "- `library/`: what the library has written in Nuclear (`events.nuc`: `EventEmitter`), embedded in the compiler.",
+    "- `tools/`: `defs/` (the generators), `spec-check/`, `stdlib-check.sh`, `node/` and `python/` (the target"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/AGENTS.md"
+   ],
+   "meta": {
+    "section": "03-compiler",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclearlang/AGENTS.md#folders.a00849",
+   "type": "readme",
+   "title": "NuclearLang — the language — Folders",
+   "summary": "libraries the checks and the generators read).",
+   "body": [
+    "libraries the checks and the generators read).",
     "- `docs/`: the context documentation (map below)."
    ],
    "agents": false,
@@ -206,13 +241,13 @@
    }
   },
   {
-   "id": "doc:nuclearlang/AGENTS.md#rules-of-this-project.90f087",
+   "id": "doc:nuclearlang/AGENTS.md#rules-of-this-project.84f163",
    "type": "readme",
    "title": "NuclearLang — the language — Rules of this project",
-   "summary": "`examples/semantics`, `examples/conformance`) with `tools/stdlib-check.sh`, and the library of helpers (`../nuclear-synapsis-framework/lodash/check.sh`), every line `ok`: the same output in TypeScript, Dart and Python, with no warning of the target's own checker (`docs/05-standards/testing.md`).",
+   "summary": "`examples/semantics`, `examples/conformance`, `examples/scripting`) with `tools/stdlib-check.sh`, and the library of helpers (`../nuclear-synapsis-framework/lodash/check.sh`), every line `ok`: the same output in TypeScript, Dart and Python, with no warning of the target's own checker…",
    "body": [
-    "- **Every change to the transpiler, a dialect or the library runs the three program folders** (`examples/stdlib`,",
-    "  `examples/semantics`, `examples/conformance`) with `tools/stdlib-check.sh`, and the library of helpers",
+    "- **Every change to the transpiler, a dialect or the library runs the four program folders** (`examples/stdlib`,",
+    "  `examples/semantics`, `examples/conformance`, `examples/scripting`) with `tools/stdlib-check.sh`, and the library of helpers",
     "  (`../nuclear-synapsis-framework/lodash/check.sh`), every line `ok`: the same output in TypeScript, Dart and",
     "  Python, with no warning of the target's own checker (`docs/05-standards/testing.md`).",
     "- A feature starts as a spec in `docs/04-specs/`; a decision of the user becomes a new ADR in `docs/03-adr/`.",
@@ -3123,17 +3158,31 @@
    }
   },
   {
-   "id": "doc:nuclearlang/docs/07-reference/dialects.md#1-kinds-of-dialect-and-inheritance.224b1f",
+   "id": "doc:nuclearlang/docs/07-reference/dialects.md#1-kinds-of-dialect-and-inheritance.12150b",
    "type": "spec",
    "title": "NuclearLang dialects — 1. Kinds of dialect and inheritance",
-   "summary": "A platform is a contract, `platforms/<platform>/platform.toml`: the kinds (name and header syntax), the consumed decorators, the plugins, the folders of a project and the editor docs that every dialect of the platform must implement, identically.",
+   "summary": "[decorators] routes = [\"resource\"] [decorators.kinds] tool = [\"mcp\"] [layout] usecase = \"components/{component}/domain/usecases/{file}.nuc\" appcomponent = \"components/{component}/{component}_appcomponent.nuc\" `[layout]` gives every kind of the platform its place (a kind it does not declare is an…",
    "body": [
-    "A platform is a contract, `platforms/<platform>/platform.toml`: the kinds (name and header syntax), the consumed",
-    "decorators, the plugins, the folders of a project and the editor docs that every dialect of the platform must",
-    "implement, identically. The loader refuses a dialect that misses one of them, and a dialect may not add a kind,",
-    "decorator or plugin the platform does not declare: the Nuclear of a project never changes with its dialect. Only",
-    "type definitions (§5.6) and the kinds of a project dialect (§7) are a dialect's own: code that uses them is tied",
-    "to that dialect (ADR-synapsis-0004)."
+    "# N0314: the kinds where a decorator may be written; N0315: a route's `{name}` is a parameter of the method",
+    "[decorators]",
+    "routes = [\"resource\"]",
+    "[decorators.kinds]",
+    "tool = [\"mcp\"]",
+    "",
+    "# where each kind's file goes: {component}, {screen} (folders) and {file} (the name in snake_case)",
+    "[layout]",
+    "usecase = \"components/{component}/domain/usecases/{file}.nuc\"",
+    "appcomponent = \"components/{component}/{component}_appcomponent.nuc\"",
+    "```",
+    "",
+    "`[layout]` gives every kind of the platform its place (a kind it does not declare is an error): `nuclear help layout",
+    "--dialect <d>` prints it, and agents (the Nuclear Developer's planner) build a piece's path from it instead of",
+    "guessing a folder.",
+    "",
+    "What `nuclear make` and `nuclear gen` write for a platform is not in its contract: it is the code generator's",
+    "`<platform>/generators.toml` (`tools/code_generator/platforms/` in the tree, `generators/` in an install, found by",
+    "`Loader::generators_file` and merged into the dialect with the contract), with `[skeletons]` (kind → the smallest",
+    "file of the kind that compiles), `[gen]` and `[[generators.<what>]]`."
    ],
    "agents": false,
    "sources": [
@@ -3184,42 +3233,6 @@
    }
   },
   {
-   "id": "doc:nuclearlang/docs/07-reference/dialects.md#1-kinds-of-dialect-and-inheritance.7ea85c",
-   "type": "spec",
-   "title": "NuclearLang dialects — 1. Kinds of dialect and inheritance",
-   "summary": "[layout] usecase = \"components/{component}/domain/usecases/{file}.nuc\" appcomponent = \"components/{component}/{component}_appcomponent.nuc\" `[layout]` gives every kind of the platform its place (a kind it does not declare is an error): `nuclear help layout guessing a folder.",
-   "body": [
-    "# where each kind's file goes: {component}, {screen} (folders) and {file} (the name in snake_case)",
-    "[layout]",
-    "usecase = \"components/{component}/domain/usecases/{file}.nuc\"",
-    "appcomponent = \"components/{component}/{component}_appcomponent.nuc\"",
-    "```",
-    "",
-    "`[layout]` gives every kind of the platform its place (a kind it does not declare is an error): `nuclear help layout",
-    "--dialect <d>` prints it, and agents (the Nuclear Developer's planner) build a piece's path from it instead of",
-    "guessing a folder.",
-    "",
-    "What `nuclear make` and `nuclear gen` write for a platform is not in its contract: it is the code generator's",
-    "`<platform>/generators.toml` (`tools/code_generator/platforms/` in the tree, `generators/` in an install, found by",
-    "`Loader::generators_file` and merged into the dialect with the contract), with `[skeletons]` (kind → the smallest",
-    "file of the kind that compiles), `[gen]` and `[[generators.<what>]]`.",
-    "",
-    "`[[generators.<what>]]` (ADR-codegen-0001) is what `nuclear gen <what>` writes: `component` (a component's facade),",
-    "`resource` (models, repository, a use case per action, the facade's aliases, the platform's entry: a controller, or a",
-    "screen with its state manager and state model, the tests) and `usecase` (a use case that only calls a repository",
-    "method, the alias of a use case in the facade, its route). Each entry is one file at its kind's `[layout]` place:"
-   ],
-   "agents": false,
-   "sources": [
-    "nuclearlang/docs/07-reference/dialects.md"
-   ],
-   "meta": {
-    "section": "03-compiler",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
    "id": "doc:nuclearlang/docs/07-reference/dialects.md#1-kinds-of-dialect-and-inheritance.804f63",
    "type": "spec",
    "title": "NuclearLang dialects — 1. Kinds of dialect and inheritance",
@@ -3236,6 +3249,30 @@
     "A dialect inherits everything from its parent. The child's templates, types, operators and options replace",
     "the parent's. Shortcuts (`imports`, `auto_imports`, `functions`, `kinds`, `modifiers`, `clauses`) **cannot**",
     "be redefined: to replace one of the parent's, the child lists it in `[dialect] replaces`."
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/docs/07-reference/dialects.md"
+   ],
+   "meta": {
+    "section": "03-compiler",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclearlang/docs/07-reference/dialects.md#1-kinds-of-dialect-and-inheritance.8266f0",
+   "type": "spec",
+   "title": "NuclearLang dialects — 1. Kinds of dialect and inheritance",
+   "summary": "A platform is a contract, `platforms/<platform>/platform.toml`: the kinds (name and header syntax), the consumed decorators, the plugins, the folders of a project and the editor docs that every dialect of the platform must implement, identically.",
+   "body": [
+    "A platform is a contract, `platforms/<platform>/platform.toml`: the kinds (name and header syntax), the consumed",
+    "decorators, the plugins, the folders of a project and the editor docs that every dialect of the platform must",
+    "implement, identically. The loader refuses a dialect that misses one of them (a kind of `plugin_kinds` comes with",
+    "its plugin: a dialect that does not bring the plugin yet may lack it, which N0305 warns), and a dialect may not add a kind,",
+    "decorator or plugin the platform does not declare: the Nuclear of a project never changes with its dialect. Only",
+    "type definitions (§5.6) and the kinds of a project dialect (§7) are a dialect's own: code that uses them is tied",
+    "to that dialect (ADR-synapsis-0004)."
    ],
    "agents": false,
    "sources": [
@@ -3304,11 +3341,16 @@
    }
   },
   {
-   "id": "doc:nuclearlang/docs/07-reference/dialects.md#1-kinds-of-dialect-and-inheritance.cc826b",
+   "id": "doc:nuclearlang/docs/07-reference/dialects.md#1-kinds-of-dialect-and-inheritance.97ebb7",
    "type": "spec",
    "title": "NuclearLang dialects — 1. Kinds of dialect and inheritance",
-   "summary": "[gen] http = 'Http(baseUrl = \"{{baseUrl}}\")' # the connection a REST resource adds http_named = 'Http(connectionName = \"{{name}}\", baseUrl = \"{{baseUrl}}\")' # when the app already has one [[generators.resource]] kind = \"usecase\" each = \"each_action\" # one file per item of the list when = \"rest\" #…",
+   "summary": "`[[generators.<what>]]` (ADR-codegen-0001) is what `nuclear gen <what>` writes: `component` (a component's facade), `resource` (models, repository, a use case per action, the facade's aliases, the platform's entry: a controller, or a screen with its state manager and state model, the tests) and…",
    "body": [
+    "`[[generators.<what>]]` (ADR-codegen-0001) is what `nuclear gen <what>` writes: `component` (a component's facade),",
+    "`resource` (models, repository, a use case per action, the facade's aliases, the platform's entry: a controller, or a",
+    "screen with its state manager and state model, the tests) and `usecase` (a use case that only calls a repository",
+    "method, the alias of a use case in the facade, its route). Each entry is one file at its kind's `[layout]` place:",
+    "",
     "```toml",
     "[gen]",
     "http = 'Http(baseUrl = \"{{baseUrl}}\")'                                   # the connection a REST resource adds",
@@ -3442,14 +3484,14 @@
    }
   },
   {
-   "id": "doc:nuclearlang/docs/07-reference/dialects.md#3-sections.93e0f6",
+   "id": "doc:nuclearlang/docs/07-reference/dialects.md#3-sections.77be55",
    "type": "spec",
    "title": "NuclearLang dialects — 3. Sections",
    "summary": "3. Sections",
    "body": [
     "| `[exports]` | Names a module exports besides the auto-imported ones (`Task` of fpdart): a declaration of the project with that name hides it from the import (`hide` clause of `import_default`); the type definitions give the rest |",
     "| `[functions]` | Function shortcuts |",
-    "| `[toolchain]` | What the `nuclear` CLI and the editors run in the generated project (`build/` or the dialect's output): `needs` (the toolchain its commands run with, `python` or `node`: the CLI finds it, puts it first in their PATH, or offers `nuclear setup <needs>`, ADR-cli-0004); shell commands `install`, `compile`, `run`, `test`, `serve` (the editor's own server), and `url` (where the app answers: the default of the machine's registry of projects, which gives each project its own port, `nuclear projects`; `{{url}}` and `{{port}}` of `run` and of the launches are the project's own), `web_url` (an app that also runs as a web page: where `nuclear run` serves it, the registry's default), `ready` (the line of `run` that means it is up), `installed` (the folder that means `install` ran), `install_local` (run by `install` once per dependency of `config.nuc` that is a folder, `{{path}}`: a package manager keeps the old copy of a folder whose version did not change); placeholders `{{packages}}` (the installation's runtimes), `{{url}}`, `{{port}}`, `{{host}}`; `migrate_make`, `migrate`, `migrate_down` for `nuclear m"
+    "| `[toolchain]` | What the `nuclear` CLI and the editors run in the generated project (`build/` or the dialect's output): `needs` (the toolchain its commands run with, `python` or `node`: the one that comes with NuclearLang, first in their PATH, ADR-platform-0018); shell commands `install`, `compile`, `run`, `test`, `serve` (the editor's own server), and `url` (where the app answers: the default of the machine's registry of projects, which gives each project its own port, `nuclear projects`; `{{url}}` and `{{port}}` of `run` and of the launches are the project's own), `web_url` (an app that also runs as a web page: where `nuclear run` serves it, the registry's default), `ready` (the line of `run` that means it is up), `installed` (the folder that means `install` ran), `install_local` (run by `install` once per dependency of `config.nuc` that is a folder, `{{path}}`: a package manager keeps the old copy of a folder whose version did not change); placeholders `{{packages}}` (the installation's runtimes), `{{url}}`, `{{port}}`, `{{host}}`; `migrate_make`, `migrate`, `migrate_down` for `nuclear migrate` with `{{mes"
    ],
    "agents": false,
    "sources": [
@@ -3462,12 +3504,12 @@
    }
   },
   {
-   "id": "doc:nuclearlang/docs/07-reference/dialects.md#3-sections.c581bd",
+   "id": "doc:nuclearlang/docs/07-reference/dialects.md#3-sections.f74c6c",
    "type": "spec",
    "title": "NuclearLang dialects — 3. Sections",
-   "summary": "igrate` with `{{message}}` and `{{migrations}}` (the project's `migrations/` folder), quoted for the shell (ADR-backend-0001); for `nuclear add|remove <package>` (ADR-lang-0008): `package_add` (`{{requirement}}`), `package_remove` (`{{name}}`), `package_version` (prints the installed version of…",
+   "summary": "sage}}` and `{{migrations}}` (the project's `migrations/` folder), quoted for the shell (ADR-backend-0001); for `nuclear add|remove <package>` (ADR-lang-0008): `package_add` (`{{requirement}}`), `package_remove` (`{{name}}`), `package_version` (prints the installed version of `{{name}}`),…",
    "body": [
-    "igrate` with `{{message}}` and `{{migrations}}` (the project's `migrations/` folder), quoted for the shell (ADR-backend-0001); for `nuclear add|remove <package>` (ADR-lang-0008): `package_add` (`{{requirement}}`), `package_remove` (`{{name}}`), `package_version` (prints the installed version of `{{name}}`), `package_defs` (the generator: `{{defs_name}}`, `{{name}}`, `{{version}}`, `{{defs}}` the project's `defs/` folder, `{{modules}}`, `{{depends}}` the definitions of the language itself, `{{tools}}` the installation's tools), `package_companion` (prints the package that carries the types of `{{name}}` when it is another one, or nothing), and the texts `package_requirement` (how a name and a version are one requirement: `{{name}}@{{version}}`), `package_constraint` (what `config.nuc` writes for the resolved `{{version}}`: `^{{version}}`) and `package_exact` (what a version written bare gets before it: `==`). `[toolchain.linux|macos|windows]` override a key on that system. `[[toolchain.launch]]` are the editor's debug configurations, `[toolchain.settings]` its settings and `extensions` the editor extensions it recommends, with `{{name}}`, `{{app}}`, `{{url}}`, `{{port}}` (ADR-synapsis-0001, ADR-cli-0001) |",
+    "sage}}` and `{{migrations}}` (the project's `migrations/` folder), quoted for the shell (ADR-backend-0001); for `nuclear add|remove <package>` (ADR-lang-0008): `package_add` (`{{requirement}}`), `package_remove` (`{{name}}`), `package_version` (prints the installed version of `{{name}}`), `package_defs` (the generator: `{{defs_name}}`, `{{name}}`, `{{version}}`, `{{defs}}` the project's `defs/` folder, `{{modules}}`, `{{depends}}` the definitions of the language itself, `{{tools}}` the installation's tools), `package_companion` (prints the package that carries the types of `{{name}}` when it is another one, or nothing), and the texts `package_requirement` (how a name and a version are one requirement: `{{name}}@{{version}}`), `package_constraint` (what `config.nuc` writes for the resolved `{{version}}`: `^{{version}}`) and `package_exact` (what a version written bare gets before it: `==`). `[toolchain.linux|macos|windows]` override a key on that system. `[[toolchain.launch]]` are the editor's debug configurations, `[toolchain.settings]` its settings and `extensions` the editor extensions it recommends, with `{{name}}`, `{{app}}`, `{{url}}`, `{{port}}` (ADR-synapsis-0001, ADR-cli-0001) |",
     "| `[call_site]` | `Module.method(...)` calls that receive where they are written (§5.3.1) |"
    ],
    "agents": false,

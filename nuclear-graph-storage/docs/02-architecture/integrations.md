@@ -85,7 +85,7 @@ it is a Nuclear project of its own that imports this package (its `defs/python/n
 
 | Service | Use | Setting |
 |---|---|---|
-| Hugging Face | EmbeddingGemma's ONNX files, downloaded once (`nuclear-graph model`, else the first search) into the data folder's `models/` | `NUCLEAR_GRAPH_EMBED_FILE` (another export of the same model, `onnx/<file>.onnx`) |
+| The release of this version | EmbeddingGemma's ONNX files (`nuclearlang-model-*`, ADR-platform-0018; the same revision at Hugging Face when the release does not have them), each checked by SHA-256, downloaded once (`nuclear-graph model`, else the first search) into the data folder's `models/` | `NUCLEAR_GRAPH_EMBED_FILE` (another export of the same model, `onnx/<file>.onnx`) |
 | The desktop keyring | the documents' key, the tokens | — |
 | `nuclear`, `nuclear-builder`, `nuclear-mcp` | their help and `nuclear-mcp tools` (rows); `Toolchain` runs `nuclear` (`Toolchain.project(root, args)` runs `nuclear <args>` in a project) | on the `PATH` |
 | The internet (`web.nuc`) | `web_search`, `web_read` for the agents: your own SearXNG, Brave, else Wikipedia; the User-Agent names `github.com/nuclearlang/nuclearlang` | `NUCLEAR_SEARXNG_URL`, `nuclear-graph web-key brave` |

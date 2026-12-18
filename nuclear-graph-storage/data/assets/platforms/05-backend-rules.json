@@ -5,6 +5,36 @@
  "about": "The backend platform: its rules",
  "rows": [
   {
+   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#1-project-plugins.1528e7",
+   "type": "spec",
+   "title": "The `backend` platform of Synapsis — Plugins",
+   "summary": "The optional parts of the platform (projects.md §3.3), the same list in every dialect: `sqlite`, `postgres`, `mysql`, `mariadb`, `redis`, `kafka`, `events`, `websocket`, `ai`, `openai`, `ollama`, `chroma`, `telemetry`, `mcp`.",
+   "body": [
+    "The optional parts of the platform ([projects.md](../../../../../nuclearlang/docs/07-reference/projects.md) §3.3), the same list in every dialect:",
+    "`sqlite`, `postgres`, `mysql`, `mariadb`, `redis`, `kafka`, `events`, `websocket`, `ai`, `openai`, `ollama`, `chroma`,",
+    "`telemetry`, `mcp`. Only the",
+    "enabled ones reach the generated project's dependencies. A kind or a name of a plugin not enabled is N0304, with",
+    "the line to add: `tools`, `agent`, `state`, `graph` need `ai`; `listener`, `publish` need `events` (or `kafka`",
+    "for a broker); `WebSocketServer` needs `websocket` (which needs `events`); `cacheGet`, `cacheSet` need `redis`; `Datadog`, `NewRelic`, `Grafana`, `Otlp`, `Metric` need `telemetry`; `mcp` and the `Mcp...` names need `mcp`; a",
+    "database connection needs its plugin.",
+    "",
+    "#### A database is a plugin (ADR-backend-0004)",
+    "",
+    "A database is a plugin package of the platform (`postgres` is one): a `plugin` declaration in Nuclear, built with",
+    "every project that enables it, whose name is the connection word of §2.8. Its parameters are the connection's;",
+    "what its database cannot do is `@refuses`, and a project that asks it does not build (N0313, never emulated);",
+    "`@retries(n)` is how many times a `@transactional` use case runs again when its database refuses the transaction",
+    "for another one (3 without it, §2.4). How each dialect's ORM reaches the database is the package's, never the",
+    "Nuclear's."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"
+   ]
+  },
+  {
    "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#1-project-plugins.d33f62",
    "type": "spec",
    "title": "The `backend` platform of Synapsis — Plugins",
@@ -29,37 +59,7 @@
    ]
   },
   {
-   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#1-project-plugins.f8455f",
-   "type": "spec",
-   "title": "The `backend` platform of Synapsis — Plugins",
-   "summary": "The optional parts of the platform (projects.md §3.3), the same list in every dialect: `sqlite`, `postgres`, `mysql`, `mariadb`, `redis`, `kafka`, `events`, `websocket`, `ai`, `openai`, `ollama`, `chroma`, `telemetry`.",
-   "body": [
-    "The optional parts of the platform ([projects.md](../../../../../nuclearlang/docs/07-reference/projects.md) §3.3), the same list in every dialect:",
-    "`sqlite`, `postgres`, `mysql`, `mariadb`, `redis`, `kafka`, `events`, `websocket`, `ai`, `openai`, `ollama`, `chroma`,",
-    "`telemetry`. Only the",
-    "enabled ones reach the generated project's dependencies. A kind or a name of a plugin not enabled is N0304, with",
-    "the line to add: `tools`, `agent`, `state`, `graph` need `ai`; `listener`, `publish` need `events` (or `kafka`",
-    "for a broker); `WebSocketServer` needs `websocket` (which needs `events`); `cacheGet`, `cacheSet` need `redis`; `Datadog`, `NewRelic`, `Grafana`, `Otlp`, `Metric` need `telemetry`; a",
-    "database connection needs its plugin.",
-    "",
-    "#### A database is a plugin (ADR-backend-0004)",
-    "",
-    "A database is a plugin package of the platform (`postgres` is one): a `plugin` declaration in Nuclear, built with",
-    "every project that enables it, whose name is the connection word of §2.8. Its parameters are the connection's;",
-    "what its database cannot do is `@refuses`, and a project that asks it does not build (N0313, never emulated);",
-    "`@retries(n)` is how many times a `@transactional` use case runs again when its database refuses the transaction",
-    "for another one (3 without it, §2.4). How each dialect's ORM reaches the database is the package's, never the",
-    "Nuclear's."
-   ],
-   "platforms": [
-    "backend"
-   ],
-   "sources": [
-    "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"
-   ]
-  },
-  {
-   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#1-project.1943cf",
+   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#1-project.3b7728",
    "type": "spec",
    "title": "The `backend` platform of Synapsis — 1. Project",
    "summary": "tasks_api/ ├── config.nuc synapsis(...), app(...), plugins(...), dependencies(...) ├── config/project_config.nuc appConfig: the connections of the app ├── components/tasks/ │ ├── tasks_appcomponent.nuc appcomponent: what the rest of the app sees │ ├── config/tasks_config.nuc config: connections…",
@@ -77,7 +77,8 @@
     "│   ├── domain/usecases/*.nuc          usecase; also service and aggregate",
     "│   ├── api/*.nuc                      controller",
     "│   ├── events/*.nuc                   listener",
-    "│   └── ai/*.nuc                       tools, agent, state, graph",
+    "│   ├── ai/*.nuc                       tools, agent, state, graph",
+    "│   └── mcp/*.nuc                      mcp (an MCP server)",
     "├── shared/                            models, tools... used by several components",
     "└── test/*_test.nuc                    tests",
     "```"
@@ -594,6 +595,154 @@
     "  health() Result<Error, Health>",
     "    Ok(Health(ok = true))",
     "```"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"
+   ]
+  },
+  {
+   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#2-kinds-2-16-mcp-server.5621e9",
+   "type": "spec",
+   "title": "The `backend` platform of Synapsis — 2.16 MCP server",
+   "summary": "`reportProgress`, `readResource`, `sample`, `elicit`, `listRoots`, `getState`/`setState`), never in a schema.",
+   "body": [
+    "- A parameter `McpContext` is the call's context (`~ctx.info(text)`, `debug`, `warning`, `error`,",
+    "  `reportProgress`, `readResource`, `sample`, `elicit`, `listRoots`, `getState`/`setState`), never in a schema.",
+    "- A tool may answer `McpImage`, `McpAudio`, `McpFile` or `McpToolResult` (its `content` and `structuredContent`).",
+    "- A tool, a resource or a prompt that returns a `Result` answers its `Ok` value; an `Err` is its error (a tool's,",
+    "  a resource's, a prompt's) whose message is the error's (with `McpErrors`, prefixed `Internal error:`). An unexpected failure's detail is hidden when `maskErrorDetails` is true.",
+    "  `throw Error(\"...\")` in a tool, or in a `@middleware` hook before `~next(context)`, refuses the call the same way.",
+    "- `excludeTags` and `includeTags` hide or keep the tools, resources and prompts by their `tags`.",
+    "- An `mcp` may extend another (`mcp PublicNotes: NotesServer`): the base's tools, resources and prompts are its own,",
+    "  with its own fields (`includeTags`...).",
+    "- The app serves every `mcp` over streamable HTTP at `/mcp` (`/mcp/<name>` when it has several), with the app's",
+    "  limits and origins; `nuclear run` starts it. The contract lists them (`mcp`), so HTTP Connections opens each in its",
+    "  MCP inspector. Over stdio, for a client that starts the server, the project's",
+    "  runtime has a command of its own (the dialect's reference names it)."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"
+   ]
+  },
+  {
+   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#2-kinds-2-16-mcp-server.7629af",
+   "type": "spec",
+   "title": "The `backend` platform of Synapsis — 2.16 MCP server",
+   "summary": "With `plugins(mcp = true)`, an `mcp` is an MCP server, what an AI client (Claude Code, Cursor...) connects to (ADR-backend-0006).",
+   "body": [
+    "With `plugins(mcp = true)`, an `mcp` is an MCP server, what an AI client (Claude Code, Cursor...) connects to",
+    "(ADR-backend-0006). Its behaviour is FastMCP 2's. Each method is a tool, a resource, a prompt or a middleware hook by its",
+    "annotation; a method without one is a helper. The doc comment is the description the client reads.",
+    "",
+    "```nuclear",
+    "mcp CalculatorServer(@mount(\"units\") units: UnitsServer, timing: McpTiming)",
+    "  instructions: string = \"Adds and multiplies numbers.\"",
+    "",
+    "  // Adds two numbers.",
+    "  @tool(tags = [\"math\"], annotations = { \"readOnlyHint\": true })",
+    "  addNumbers(first: int, second: int) int",
+    "    first + second",
+    "",
+    "  // A greeting for a user, by name.",
+    "  @resource(\"greeting://{userName}\")",
+    "  greeting(userName: string) string",
+    "    \"Hello, ${userName}!\"",
+    "",
+    "  // Asks to explain an operation step by step.",
+    "  @prompt",
+    "  explain(operation: string) string",
+    "    \"Explain step by step how to compute ${operation}.\"",
+    "",
+    "  @middleware",
+    "  onCallTool(context: McpMiddlewareContext, next: McpNext) any",
+    "    ~next(context)",
+    "```"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"
+   ]
+  },
+  {
+   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#2-kinds-2-16-mcp-server.9704f7",
+   "type": "spec",
+   "title": "The `backend` platform of Synapsis — 2.16 MCP server",
+   "summary": "names no parameter of the method, as written or in another case (`{user_name}` is `userName`), is N0315. written in the target, and so are its arguments and a URI's parameters; the runtime links them to the method.",
+   "body": [
+    "- The annotations are written only in an `mcp` (N0314). A name of a URI's expression (`{name}`, `{?a,b}`) that",
+    "  names no parameter of the method, as written or in another case (`{user_name}` is `userName`), is N0315.",
+    "- Names follow the target's naming, as an ORM names a column: a tool without a name is called as the method is",
+    "  written in the target, and so are its arguments and a URI's parameters; the runtime links them to the method.",
+    "- The fields are FastMCP's settings: `instructions`, `version`, `websiteUrl`, `includeTags`, `excludeTags`,",
+    "  `maskErrorDetails`, `strictInputValidation`; `name` (default: the declaration's in kebab-case);",
+    "  `onDuplicateTools`, `onDuplicateResources`, `onDuplicatePrompts` (`\"error\"` by default, `\"warn\"`, `\"replace\"`,",
+    "  `\"ignore\"`): what two functions with one name do.",
+    "- The dependencies are injected. FastMCP's middleware are names of the platform received as dependencies, run in",
+    "  the order of the constructor: `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache`.",
+    "- A parameter's rules are a model field's (`@min(1) count: int`, `@minLength`, `@maxLength`, `@max`, `@pattern`,",
+    "  `@email`, `@url`, `@required`): written in its schema and checked before the method runs. Elsewhere a parameter",
+    "  keeps no rule (N0218). The doc comment's `@param name text` is the parameter's description in the schema (a",
+    "  prompt's argument's)."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"
+   ]
+  },
+  {
+   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#2-kinds-2-16-mcp-server.a7c103",
+   "type": "spec",
+   "title": "The `backend` platform of Synapsis — 2.16 MCP server",
+   "summary": "2.16 MCP server",
+   "body": "| `@mount(\"prefix\")` | on a constructor parameter that is another `mcp`: its tools, resources and prompts are served here under the prefix (`@mount` alone: none), in the order of the constructor (a later one wins a name both have); the server's `includeTags` and `excludeTags` filter them too | the prefix |",
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"
+   ]
+  },
+  {
+   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#2-kinds-2-16-mcp-server.db10f4",
+   "type": "spec",
+   "title": "The `backend` platform of Synapsis — 2.16 MCP server",
+   "summary": "`instructions` and `capabilities`), `listTools`, `callTool(name, arguments)` (its `data` is the structured result), `listResources`, `listResourceTemplates`, `readResource(uri)`, `listPrompts`, `getPrompt(name, arguments)`; their answers are read with Nuclear's names (`mimeType`, `uriTemplate`),…",
+   "body": [
+    "- In a test, `mcpClient(inject<CalculatorServer>())` calls it in memory: `initialize` (the server's `serverInfo`,",
+    "  `instructions` and `capabilities`), `listTools`, `callTool(name, arguments)`",
+    "  (its `data` is the structured result), `listResources`, `listResourceTemplates`, `readResource(uri)`,",
+    "  `listPrompts`, `getPrompt(name, arguments)`; their answers are read with Nuclear's names (`mimeType`,",
+    "  `uriTemplate`), whatever the target's."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"
+   ]
+  },
+  {
+   "id": "spec:nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md#2-kinds-2-16-mcp-server.fef162",
+   "type": "spec",
+   "title": "The `backend` platform of Synapsis — 2.16 MCP server",
+   "summary": "2.16 MCP server",
+   "body": [
+    "| Annotation | What the method is | Arguments (FastMCP's, in camelCase) |",
+    "|---|---|---|",
+    "| `@tool` | a tool: the parameters are its input schema, the return its output (a model gives structured content) | the name (`@tool(\"multiply\")`), `title`, `description`, `tags`, `annotations`, `outputSchema`, `excludeArgs`, `meta`, `enabled` |",
+    "| `@resource(\"uri\")` | a resource; with `{name}`, `{name*}` (the rest of the path) or a query `{?a,b}` in the URI, a template whose parameters are the method's (a query's have a default) | `name`, `title`, `description`, `mimeType`, `tags`, `annotations`, `meta`, `enabled` |",
+    "| `@prompt` | a prompt: its parameters are the arguments; it returns a `string` (a user message) or `McpMessage`s (`McpMessage(text)` is the user's, `McpMessage(text, role = \"assistant\")` the assistant's) | the name, `title`, `description`, `tags`, `meta`, `enabled` |",
+    "| `@middleware` | a hook run around an operation, named after it: `onMessage`, `onRequest`, `onNotification`, `onInitialize`, `onCallTool`, `onReadResource`, `onGetPrompt`, `onListTools`, `onListResources`, `onListResourceTemplates`, `onListPrompts`; it calls `~next(context)` to go on, and reads and changes the message (`context.message.params.clientInfo`) and the result (`tool.annotations.readOnlyHint = true`) with Nuclear's names | none |"
    ],
    "platforms": [
     "backend"

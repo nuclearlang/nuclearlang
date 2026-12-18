@@ -1,0 +1,38 @@
+use asyncio
+use fastmcp{ FastMCP }
+
+VERSION = "0.1.0"
+INSTRUCTIONS = "Modular Notes MCP server built with NuclearLang and FastMCP. Use create_note, list_notes, search_notes, get_note, archive_note, and import_notes to manage notes; read notes://catalog or notes://items/{note_id} for state; call system_status for diagnostics."
+
+// Composition root: wires domain services into modular FastMCP sub-servers and mounts them onto the root server.
+createServer(store: NoteStore? = null) FastMCP
+  activeStore = store ?? createNoteStore()
+  server = FastMCP("notes-mcp", instructions = INSTRUCTIONS, version = VERSION)
+  server.mount(createNotesModule(activeStore))
+  server.mount(createSystemModule(activeStore, VERSION), namespace = "system")
+  server
+
+// Collects the server's instructions, tools, resources, templates, and prompts as JSON-serializable data.
+inspectServer() <string, any>
+  server = createServer()
+  tools: <string, any>[] = []
+  for tool in asyncio.run(server.listTools())
+    tools.add({ "name": tool.name, "description": tool.description ?? "", "schema": tool.parameters })
+  resources: string[] = []
+  for res in asyncio.run(server.listResources())
+    resources.add("${res.uri}")
+  templates: string[] = []
+  for tpl in asyncio.run(server.listResourceTemplates())
+    templates.add(tpl.uriTemplate)
+  prompts: string[] = []
+  for prompt in asyncio.run(server.listPrompts())
+    prompts.add(prompt.name)
+  {
+    "name": server.name,
+    "version": VERSION,
+    "instructions": server.instructions ?? "",
+    "tools": tools,
+    "resources": resources,
+    "templates": templates,
+    "prompts": prompts,
+  }

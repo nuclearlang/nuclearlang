@@ -1,3 +1,4 @@
+use httpx
 use numpy
 use pathlib{ Path }
 
@@ -35,3 +36,33 @@ testAFileOfAnotherExportIsNotUsed(tmpPath: Path) void
   numpy.savezCompressed("${file}", export = numpy.array("model_q4"), keys = numpy.array([vectorKey("x")]), vectors = numpy.array([[1.0]], dtype = numpy.float16))
   expect(readPrecomputed(file).isEmpty)
   expect(readPrecomputed(tmpPath.joinpath("missing.npz")).isEmpty)
+
+// ---------- the model's files (ADR-platform-0018) ----------
+
+testAModelFileComesFromTheReleaseAndMustBeItsOwn(tmpPath: Path, monkeypatch: any) void
+  monkeypatch.setenv("NUCLEAR_DOWNLOAD", "http://mirror")
+  asked: string[] = []
+  bodies: <string, Bytes> = { "http://mirror/nuclearlang-model-tokenizer.json": "tampered".toBytes() }
+  answer = (client: any, request: any, stream: boolean = false) =>
+    asked.add("${request.url}")
+    body = bodies["${request.url}"]
+    httpx.Response(body == null ? 404 : 200, content = body ?? "".toBytes(), request = request)
+  monkeypatch.setattr("httpx.Client.send", answer)
+  target = tmpPath.joinpath("models", "tokenizer.json")
+  // neither the release's file nor the source's is the one of this version: nothing is kept, and both are named
+  refused = ""
+  try
+    fetchModelFile("tokenizer.json", target)
+  catch e
+    refused = "${e}"
+  expect("http://mirror/nuclearlang-model-tokenizer.json: not the file of this version" in refused)
+  expect(asked.length == 2 and asked[1].startsWith(EMBED_SOURCE))
+  expect(not target.exists() and not tmpPath.joinpath("models", "tokenizer.json.part").exists())
+  // the right one is kept, and not asked again
+  good: Bytes = "good".toBytes()
+  monkeypatch.setitem(MODEL_FILES, "tokenizer.json", ModelFile(4, "770e607624d689265ca6c44884d0807d9b054d23c473c106c72be9de08b7376c"))
+  bodies["http://mirror/nuclearlang-model-tokenizer.json"] = good
+  asked.clear()
+  fetchModelFile("tokenizer.json", target)
+  fetchModelFile("tokenizer.json", target)
+  expect(target.readBytes() == good and asked.length == 1)

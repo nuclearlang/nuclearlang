@@ -1430,22 +1430,38 @@
    }
   },
   {
-   "id": "doc:extensions/jetbrains/CHANGELOG.md#unreleased.7cdc2e",
+   "id": "doc:extensions/jetbrains/CHANGELOG.md#unreleased.418e96",
    "type": "changelog",
    "title": "Changelog — Unreleased",
    "summary": "Unreleased",
    "body": [
+    "- 0.77.0: no change of its own (VS Code finds the machine's Flutter; Nuclear Builder's Cursor and Grok Build providers).",
+    "",
+    "- 0.76.0 (fix): the language server is the installer's own `nuclear-lsp` first, then the PATH, and the one bundled in the plugin last (it may be another system's build)."
+   ],
+   "sources": [
+    "extensions/jetbrains/CHANGELOG.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/jetbrains/CHANGELOG.md#unreleased.9aec8e",
+   "type": "changelog",
+   "title": "Changelog — Unreleased",
+   "summary": "Unreleased",
+   "body": [
+    "- **HTTP Connections inspects MCP servers**: the contract's `mcp` servers under their component and the environment's *MCP servers* (*Add an MCP Server*: a url, a command or an `mcp.json`); a panel with the tools (a form from their schema), resources and templates, prompts, ping and log level, roots, the history with replay and the notifications; the server's sampling and elicitation are asked in dialogs. stdio, Streamable HTTP and SSE; a stdio server only in a trusted project.",
     "- The local models are on standby (ADR-platform-0013): the plugin never offered a local model, profile or the Nuclear Developer; Nuclear Builder's *Run the Spec with a Team…* now shows the `warnings` of `team list --json` (a member that named the local kind, converted to an external provider) and no longer speaks of a local team.",
     "",
     "- 0.81.0 (fix): HTTP Connections keeps the fields of `.nuclear/http.json` it does not know (the variables by project and component VS Code writes) when it selects an environment or adds an OpenAPI document or a socket url; the teams' members and skills come with the installer.",
     "",
     "- 0.80.0: the platform's one version (ADR-platform-0011): every project of NuclearLang carries the same version and a release is one snapshot of all of them.",
     "",
-    "- 0.78.0: no change of its own (VS Code's toolchains, only for the platforms you build).",
-    "",
-    "- 0.77.0: no change of its own (VS Code finds the machine's Flutter; Nuclear Builder's Cursor and Grok Build providers).",
-    "",
-    "- 0.76.0 (fix): the language server is the installer's own `nuclear-lsp` first, then the PATH, and the one bundled in the plugin last (it may be another system's build)."
+    "- 0.78.0: no change of its own (VS Code's toolchains, only for the platforms you build)."
    ],
    "sources": [
     "extensions/jetbrains/CHANGELOG.md"
@@ -3504,7 +3520,8 @@
    "summary": "Run in `extensions/vscode/`: `npm run compile` and `npm test` (it ends with `test/sockets.test.ts`).",
    "body": [
     "Run in `extensions/vscode/`: `npm run compile` and `npm test` (it ends with `test/sockets.test.ts`). In",
-    "`extensions/jetbrains/`: `IDE_HOME=/opt/android-studio ./build.sh`."
+    "`extensions/jetbrains/`: `IDE_HOME=/opt/android-studio ./build.sh`; the Java MCP client:",
+    "`IDE_HOME=/opt/android-studio jetbrains/test/check.sh`."
    ],
    "sources": [
     "extensions/tools/nuclear-http-connections/AGENTS.md"
@@ -3524,7 +3541,7 @@
     "| You need… | Read |",
     "|---|---|",
     "| The model, the tree, the environments, the panels, the contract's WebSocket fields, the JetBrains window | [docs/02-architecture/overview.md](docs/02-architecture/overview.md) |",
-    "| What a user reads: the tree, sending a request, a WebSocket, the environments | [docs/08-guides/README.md](docs/08-guides/README.md) |",
+    "| What a user reads: the tree, sending a request, a WebSocket, an MCP server, the environments | [docs/08-guides/README.md](docs/08-guides/README.md) |",
     "| The pending work: the protocols, what was never tried | [docs/01-product/roadmap.md](docs/01-product/roadmap.md) |",
     "| The colors of the tree | [the theme](../../vscode/docs/02-architecture/theme.md) |",
     "| How the tree is drawn in the workspace's pane | [the workspace](../../vscode/docs/02-architecture/workspace.md) |",
@@ -3548,7 +3565,8 @@
     "The tool like Postman or Bruno inside the editor, **HTTP Connections**: every endpoint of every",
     "project as a tree by platform, project and component, read from the contract the compiler writes; the contracts an",
     "app declares; OpenAPI documents of APIs that are not Nuclear; ws:// urls of servers that are not Nuclear;",
-    "environments; a request panel and a WebSocket panel. It is a tool of the",
+    "MCP servers (a backend's `mcp` kind, or any server of an `mcp.json`); environments; a request panel, a WebSocket",
+    "panel and an MCP inspector (what the MCP Inspector does, inside the editor). It is a tool of the",
     "Nuclear workspace in VS Code (`Ctrl+Alt+H`) and a tool window in Android Studio / IntelliJ (`Alt+Shift+H`).",
     "",
     "It speaks HTTP (REST) and WebSockets: what a backend's contract says is served over WebSockets carries a `WS` badge",
@@ -3568,11 +3586,13 @@
    "id": "doc:extensions/tools/nuclear-http-connections/AGENTS.md#rules",
    "type": "readme",
    "title": "HTTP Connections (`nuclear-http-connections`) — Rules",
-   "summary": "over environment.",
+   "summary": "workspace (VS Code's Restricted Mode, JetBrains' trusted projects), since it runs a command.",
    "body": [
     "- The endpoints come from `.nuclear/contract.json`, never from reading the project's code.",
     "- The tree in VS Code is drawn by the workspace's webview, with the `nuclearHttpConnections.*` colors of the theme.",
     "- A component is an editor tab and each endpoint a tab inside it: the tab bar never fills with requests.",
+    "- An MCP session is the host's (or the IDE's), never the page's; a stdio server is started only in a trusted",
+    "  workspace (VS Code's Restricted Mode, JetBrains' trusted projects), since it runs a command.",
     "- A request is sent by the extension host, not by the webview; `{{var}}` is resolved there, component over project",
     "  over environment. A socket is the host's too, and closes with its tab. The webview never writes a file: the host",
     "  writes `http.json`.",
@@ -3613,12 +3633,16 @@
    }
   },
   {
-   "id": "doc:extensions/tools/nuclear-http-connections/AGENTS.md#where-the-code-is.21602e",
+   "id": "doc:extensions/tools/nuclear-http-connections/AGENTS.md#where-the-code-is.6bb7de",
    "type": "readme",
    "title": "HTTP Connections (`nuclear-http-connections`) — Where the code is",
    "summary": "`extensions/vscode/src/connections.ts` is not part of this tool: it checks the connections of the AI services and stays with the settings page.",
    "body": [
+    "| `src/mcp.ts` | no `vscode`: `McpSession` (the official client `@modelcontextprotocol/client` over stdio, Streamable HTTP or SSE, every JSON-RPC message tapped), `mcp.json` read and written, the page's pure helpers (schema forms, URI templates) |",
+    "| `src/mcpPanel.ts` | `McpPanel`: the MCP inspector page, one editor tab per component, one inner tab per server; sampling and elicitation asked in the page |",
+    "| `test/mcp.test.ts`, `test/mcpPage.test.ts`, `test/fake-mcp-server.mjs` | the session against a raw JSON-RPC server (stdio and HTTP), and the real page driven in jsdom |",
     "| `jetbrains/src/dev/nuclearlang/editor/HttpConnections.java` | the *HTTP Connections* tool window, in Swing, with its socket panel |",
+    "| `jetbrains/src/dev/nuclearlang/editor/McpClient.java`, `McpPanel.java` | the MCP client in plain Java (JDK and Gson) and the Swing inspector; `jetbrains/test/check.sh` runs the client against `test/fake-mcp-server.mjs` |",
     "",
     "`extensions/vscode/src/connections.ts` is not part of this tool: it checks the connections of the AI services and",
     "stays with [the settings page](../../vscode/docs/02-architecture/ai-services.md)."
@@ -3993,13 +4017,11 @@
    }
   },
   {
-   "id": "doc:extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md#the-jetbrains-tool-window-httpconnections-java",
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md#the-jetbrains-tool-window-httpconnections-java.9a6c27",
    "type": "context",
    "title": "Architecture of HTTP Connections — The JetBrains tool window (`HttpConnections.java`)",
-   "summary": "The VS Code view in Swing, on the left, `Alt+Shift+H` (`keyboard-shortcut` in `plugin.xml`).",
+   "summary": "backend's `controllers` as routes and a mobile or web app's `repositories` as calls; `declaredContracts` from `config.nuc`; environments in `<project>/.nuclear/http.json`; OpenAPI documents (`loadOpenApi`).",
    "body": [
-    "The VS Code view in Swing, on the left, `Alt+Shift+H` (`keyboard-shortcut` in `plugin.xml`).",
-    "",
     "- `findProjects` walks the IDE's project folder for `.nuclear/project.json` + `contract.json`; `endpointsOf` gives a",
     "  backend's `controllers` as routes and a mobile or web app's `repositories` as calls; `declaredContracts` from",
     "  `config.nuc`; environments in `<project>/.nuclear/http.json`; OpenAPI documents (`loadOpenApi`).",
@@ -4010,8 +4032,112 @@
     "  filtered log as VS Code's, closed when the tool window's content is disposed).",
     "- The contract's WebSocket fields are read as in VS Code (`transportsOf`, `eventsOf`, `socketPathOf`,",
     "  `guardHeadersOf`); an event proposes `subscribe` only.",
-    "- Title actions: select the environment, add an OpenAPI document, add a WebSocket url, update the contracts",
+    "- `McpPanel.java` is the MCP inspector in Swing, over `McpClient.java` (the JDK's `HttpClient` on HTTP/1.1 and a",
+    "  `Process`, Gson; no IDE class, so `jetbrains/test/check.sh` runs it against the fake server): stdio, Streamable HTTP",
+    "  (the session id, an SSE answer, the GET stream for the server's own requests) and SSE; the server's sampling and"
+   ],
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md#the-jetbrains-tool-window-httpconnections-java.b51ee1",
+   "type": "context",
+   "title": "Architecture of HTTP Connections — The JetBrains tool window (`HttpConnections.java`)",
+   "summary": "elicitation are asked in dialogs, its `roots/list` and `ping` answered.",
+   "body": [
+    "elicitation are asked in dialogs, its `roots/list` and `ping` answered. The tree shows the contract's `mcp` under",
+    "  its component (`mcpOf`) and the environment's `mcp` list (`McpNode`); `writeEnvironments` writes `mcp` and drops it",
+    "  when empty.",
+    "- Title actions: select the environment, add an OpenAPI document, add a WebSocket url, add an MCP server, update the contracts",
     "  (`~/.local/bin/nuclear contracts update`, with a notification), refresh."
+   ],
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md#the-jetbrains-tool-window-httpconnections-java.e4b4f7",
+   "type": "context",
+   "title": "Architecture of HTTP Connections — The JetBrains tool window (`HttpConnections.java`)",
+   "summary": "The VS Code view in Swing, on the left, `Alt+Shift+H` (`keyboard-shortcut` in `plugin.xml`).",
+   "body": "The VS Code view in Swing, on the left, `Alt+Shift+H` (`keyboard-shortcut` in `plugin.xml`).",
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md#the-mcp-inspector-mcppanel-ts-mcp-ts.076d46",
+   "type": "context",
+   "title": "Architecture of HTTP Connections — The MCP inspector (`mcpPanel.ts`, `mcp.ts`)",
+   "summary": "one session per server.",
+   "body": [
+    "one session per server. The host resolves `{{var}}`, adds the environment's headers and the bearer token, refuses",
+    "  stdio in an untrusted workspace, and runs only the operations of its list (`OPS`). The page is plain HTML and",
+    "  script; its pure helpers (`schemaFields`, `formArguments`, `templateVariables`, `fillTemplate`, `messageKind`) are",
+    "  inlined from `mcp.ts`, so they are tested once. Texts: `MCP` in `l10n.ts`.",
+    "- **The tests**: `test/mcp.test.ts` runs the session against `test/fake-mcp-server.mjs` (raw JSON-RPC over stdio and",
+    "  `--http`: paginated tools, a tool that asks back with sampling, elicitation and roots, resources, a template with",
+    "  completions, prompts, logging), `mcp.json`, the helpers and the tree; `test/mcpPage.test.ts` opens the real panel",
+    "  and drives its page in jsdom against the same server."
+   ],
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md#the-mcp-inspector-mcppanel-ts-mcp-ts.0afb46",
+   "type": "context",
+   "title": "Architecture of HTTP Connections — The MCP inspector (`mcpPanel.ts`, `mcp.ts`)",
+   "summary": "What the MCP Inspector (v2) does, for a backend's `mcp` servers and any other server.",
+   "body": "What the MCP Inspector (v2) does, for a backend's `mcp` servers and any other server.",
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md#the-mcp-inspector-mcppanel-ts-mcp-ts.4f76b7",
+   "type": "context",
+   "title": "Architecture of HTTP Connections — The MCP inspector (`mcpPanel.ts`, `mcp.ts`)",
+   "summary": "written by the compiler for a backend's `mcp` kind) gives an endpoint of kind `mcp` under its component, over Streamable HTTP at the project's base url plus `path`.",
+   "body": [
+    "- **Where the servers come from.** The contract's `mcp` (`{ <Class>: { name, component, path, description } }`,",
+    "  written by the compiler for a backend's `mcp` kind) gives an endpoint of kind `mcp` under its component, over",
+    "  Streamable HTTP at the project's base url plus `path`. The environment's `mcp` list (`McpServerEntry`, as",
+    "  `mcp.json` writes them with a `name`) gives the *MCP servers* node; `addMcp` adds one from a url, a command or an",
+    "  `mcp.json` (`parseMcpJson` reads `mcpServers` and VS Code's `servers`, and infers the transport).",
+    "- **The session** (`McpSession`, no `vscode`): the official client `@modelcontextprotocol/client` (the SDK the",
+    "  MCP Inspector uses) over `StdioClientTransport`, `StreamableHTTPClientTransport` or `SSEClientTransport`. The",
+    "  transport's `send` and `onmessage` are wrapped, so every JSON-RPC message either way reaches the history. The",
+    "  client declares `sampling`, `elicitation` (form) and `roots` (`listChanged`); their requests go to the panel, which",
+    "  waits for the user's answer. Each request has the settings' timeout, reset on progress, with a maximum total. A list",
+    "  without a cursor walks every page (the SDK's behavior).",
+    "- **The panel** (`McpPanel`, the key `mcp::<project>::<component>`): one editor tab per component, one inner tab and"
    ],
    "sources": [
     "extensions/tools/nuclear-http-connections/docs/02-architecture/overview.md"
@@ -4173,25 +4299,7 @@
    }
   },
   {
-   "id": "doc:extensions/tools/nuclear-http-connections/docs/08-guides/README.md#environments.420540",
-   "type": "readme",
-   "title": "HTTP Connections — Environments",
-   "summary": "Before the file exists there is one environment, `local`, whose `baseUrl` and `baseUrls` are the addresses where the backends of the workspace answer (from their project cards).",
-   "body": [
-    "Before the file exists there is one environment, `local`, whose `baseUrl` and `baseUrls` are the addresses where",
-    "the backends of the workspace answer (from their project cards)."
-   ],
-   "sources": [
-    "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"
-   ],
-   "meta": {
-    "section": "09-editors",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:extensions/tools/nuclear-http-connections/docs/08-guides/README.md#environments.9acacb",
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/08-guides/README.md#environments.aa1ac8",
    "type": "readme",
    "title": "HTTP Connections — Environments",
    "summary": "{ \"active\": \"local\", \"environments\": { \"local\": { \"vars\": { \"baseUrl\": \"http://localhost:8000\", \"token\": \"dev\" }, \"headers\": { \"Authorization\": \"Bearer {{token}}\" }, \"baseUrls\": { \"shop_api\": \"http://localhost:8000\" }, \"openapi\": [\"https://api.example.com/openapi.json\"], \"sockets\":…",
@@ -4206,6 +4314,8 @@
     "      \"baseUrls\": { \"shop_api\": \"http://localhost:8000\" },",
     "      \"openapi\": [\"https://api.example.com/openapi.json\"],",
     "      \"sockets\": [\"wss://echo.example.com/ws\"],",
+    "      \"mcp\": [{ \"name\": \"docs\", \"type\": \"http\", \"url\": \"https://mcp.example.com/mcp\" },",
+    "              { \"name\": \"files\", \"type\": \"stdio\", \"command\": \"npx\", \"args\": [\"-y\", \"@modelcontextprotocol/server-filesystem\", \".\"] }],",
     "      \"projects\": {",
     "        \"shop_api\": {",
     "          \"vars\": { \"token\": \"shop-dev\" },",
@@ -4216,18 +4326,7 @@
     "    }",
     "  }",
     "}",
-    "```",
-    "",
-    "- `vars`: each `{{name}}` in the URL, a header, the body, the auth or a message is replaced by its value when it is",
-    "  sent. A component's variable wins over its project's, and a project's over the environment's; headers likewise.",
-    "- `headers`: sent with every request of the scope (they show as rows of **Headers**).",
-    "- `secrets`: the variables the editor masks.",
-    "- `baseUrls`: the base URL of a project or of a connection a client declares. An endpoint starts from it, else",
-    "  from `{{baseUrl}}`.",
-    "- `openapi`: the OpenAPI documents of this environment.",
-    "- `sockets`: the WebSocket urls of servers that are not Nuclear projects.",
-    "- `projects`: the scoped variables and headers, by project name and then by component name. Every field is",
-    "  optional: a file without them works as before."
+    "```"
    ],
    "sources": [
     "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"
@@ -4267,6 +4366,36 @@
    }
   },
   {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/08-guides/README.md#environments.dd0ea5",
+   "type": "readme",
+   "title": "HTTP Connections — Environments",
+   "summary": "sent.",
+   "body": [
+    "- `vars`: each `{{name}}` in the URL, a header, the body, the auth or a message is replaced by its value when it is",
+    "  sent. A component's variable wins over its project's, and a project's over the environment's; headers likewise.",
+    "- `headers`: sent with every request of the scope (they show as rows of **Headers**).",
+    "- `secrets`: the variables the editor masks.",
+    "- `baseUrls`: the base URL of a project or of a connection a client declares. An endpoint starts from it, else",
+    "  from `{{baseUrl}}`.",
+    "- `openapi`: the OpenAPI documents of this environment.",
+    "- `sockets`: the WebSocket urls of servers that are not Nuclear projects.",
+    "- `mcp`: the MCP servers that are not in a contract, as `mcp.json` writes them, each with its `name`.",
+    "- `projects`: the scoped variables and headers, by project name and then by component name. Every field is",
+    "  optional: a file without them works as before.",
+    "",
+    "Before the file exists there is one environment, `local`, whose `baseUrl` and `baseUrls` are the addresses where",
+    "the backends of the workspace answer (from their project cards)."
+   ],
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:extensions/tools/nuclear-http-connections/docs/08-guides/README.md#http-connections",
    "type": "readme",
    "title": "HTTP Connections",
@@ -4281,6 +4410,100 @@
     "  *Tools → NuclearLang*).",
     "",
     "TODO(human): the tool was never run in a VS Code window or a running IDE. Check this guide against it once."
+   ],
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/08-guides/README.md#inspect-an-mcp-server.2db678",
+   "type": "readme",
+   "title": "HTTP Connections — Inspect an MCP server",
+   "summary": "In JetBrains the same inspector is a panel of the tool window (one server at a time, English only): tools, resources, prompts, ping, roots, history and notifications as tabs, sampling and elicitation in dialogs.",
+   "body": [
+    "In JetBrains the same inspector is a panel of the tool window (one server at a time, English only): tools,",
+    "resources, prompts, ping, roots, history and notifications as tabs, sampling and elicitation in dialogs."
+   ],
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/08-guides/README.md#inspect-an-mcp-server.4260a1",
+   "type": "readme",
+   "title": "HTTP Connections — Inspect an MCP server",
+   "summary": "What the MCP Inspector does, inside the editor, for an MCP server of a backend (the `mcp` kind) or any other one.",
+   "body": [
+    "What the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) does, inside the editor, for an MCP",
+    "server of a backend (the `mcp` kind) or any other one."
+   ],
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/08-guides/README.md#inspect-an-mcp-server.4bf7eb",
+   "type": "readme",
+   "title": "HTTP Connections — Inspect an MCP server",
+   "summary": "content block (text, image, audio, a resource link or an embedded resource), the structured content, an error answer in red, and the time it took.",
+   "body": [
+    "content block (text, image, audio, a resource link or an embedded resource), the structured content, an error",
+    "  answer in red, and the time it took.",
+    "- **Resources.** The resources and the templates: a template asks its variables (with the server's completions",
+    "  when it offers them) and reads the filled URI. **Subscribe** reports its updates in *Notifications*.",
+    "- **Prompts.** Their arguments (with completions) and the messages the server answers, by role.",
+    "- **Ping** answers the round trip; the **log level** sets what the server sends as log notifications.",
+    "- **Sampling and elicitation.** When a tool asks the client's model (`sampling`) or the user (`elicitation`), the",
+    "  request appears: write the reply and **Approve** (or **Reject**), or fill the form the server asks for and",
+    "  **Accept**, **Decline** or **Cancel**.",
+    "- **Roots.** The folders and files shared with the server; saving them tells it (`roots/list_changed`).",
+    "- **History.** Every JSON-RPC message both ways, filtered; one opens; a request of the client can be sent again",
+    "  (edit its params first). **Notifications** keeps the server's notifications and its stderr.",
+    "- **mcp.json** copies the server as an `mcp.json` entry; **Save** keeps it in the environment."
+   ],
+   "sources": [
+    "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/tools/nuclear-http-connections/docs/08-guides/README.md#inspect-an-mcp-server.74d1b7",
+   "type": "readme",
+   "title": "HTTP Connections — Inspect an MCP server",
+   "summary": "`MCP <path>` and connects over Streamable HTTP at the project's base url (`/mcp`, or `/mcp/<name>` when the backend has more than one); run the backend first (`nuclear run`).",
+   "body": [
+    "- **Where they come from.** A backend's MCP servers are in its contract (`mcp`): each shows under its component as",
+    "  `MCP <path>` and connects over Streamable HTTP at the project's base url (`/mcp`, or `/mcp/<name>` when the backend",
+    "  has more than one); run the backend first (`nuclear run`). Any other server is added with **+** on the *MCP",
+    "  servers* node (*Add an MCP Server* in JetBrains): a url, a command (stdio) or an `mcp.json` file (Claude, Cursor,",
+    "  VS Code's `servers`); it is kept in the environment's `mcp` list.",
+    "- **Connect.** The bar has the transport (*stdio*, *Streamable HTTP*, *SSE*), the url or command, and **Connect**.",
+    "  The connection's details hold the headers, a bearer token, the environment variables and working folder of a stdio",
+    "  server, and the timeouts (a request's, reset on progress, a maximum total, the connection's). `{{var}}` is replaced",
+    "  from the environment, and its headers are sent too. A stdio server runs a command on your machine: it is refused",
+    "  in Restricted Mode (an untrusted project in JetBrains). Once connected, the bar shows the server's name and version,",
+    "  the protocol, its capabilities and instructions.",
+    "- **Tools.** *List* shows them (every page); one opens a form built from its input schema (text, numbers,",
+    "  check boxes, choices, JSON for objects and lists), or **Edit as JSON**, and an optional `_meta`. **Run** shows each"
    ],
    "sources": [
     "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"
@@ -5660,6 +5883,24 @@
    }
   },
   {
+   "id": "doc:extensions/vscode/CHANGELOG.md#unreleased.2de41e",
+   "type": "changelog",
+   "title": "Changelog — Unreleased",
+   "summary": "Unreleased",
+   "body": [
+    "- Python and Node.js come with NuclearLang: *Toolchains* shows them as included, asks nobody to install them and never takes the machine's in their place; a setting still names another one. For mobile, *Install NuclearLang's own* installs the Flutter version NuclearLang supports, on every system, and a version it does not support is said.",
+    "- **HTTP Connections inspects MCP servers**, as the MCP Inspector does: a backend's `mcp` servers appear under their component (from its contract), any other server is added by url, command or `mcp.json` (the *MCP servers* node). Connect over stdio, Streamable HTTP or SSE (headers, a bearer token, environment variables, timeouts); list and run the tools with a form from their schema (or JSON, with `_meta`), see every content block and the structured content; read resources and fill templates with the server's completions; get prompts; ping and set the log level; answer the server's sampling and elicitation in the page; share roots; follow every JSON-RPC message, send one again, read the notifications; copy a server as `mcp.json` or keep it in the environment. A stdio server is refused in Restricted Mode. English and Spanish."
+   ],
+   "sources": [
+    "extensions/vscode/CHANGELOG.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:extensions/vscode/CHANGELOG.md#unreleased.31c069",
    "type": "changelog",
    "title": "Changelog — Unreleased",
@@ -6737,6 +6978,12 @@
     "Boukhobza and Philipp \"PKief\" Kief. The full license is in `icon-themes/atom/LICENSE.md`.",
     "The Chernobyl icon themes add the NuclearLang icons and recolor the generic folder.",
     "",
+    "HTTP Connections' MCP inspector is a client of **the MCP TypeScript SDK**, `@modelcontextprotocol/client`",
+    "(https://github.com/modelcontextprotocol/typescript-sdk), bundled into the extension. Apache License 2.0 (parts",
+    "still under the MIT License), Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC; the full",
+    "text is in its package's `LICENSE`. Its features follow the **MCP Inspector** (https://github.com/modelcontextprotocol/inspector);",
+    "no code of it is copied.",
+    "",
     "The code metrics (`nuclearlang/crates/nuclear-lsp/src/metrics.rs`, the \"Code Metrics\" settings and the details list) are a",
     "port of **CodeMetrics** (https://github.com/kisstkondoros/codemetrics) and its library **tsmetrics-core**: the",
     "same settings, default costs and messages. MIT License, Copyright (c) Tamás Kiss."
@@ -7227,12 +7474,42 @@
    }
   },
   {
-   "id": "doc:extensions/vscode/docs/02-architecture/ai-services.md#the-toolchains-toolchains-ts-toolchainhost-ts.3c77c8",
+   "id": "doc:extensions/vscode/docs/02-architecture/ai-services.md#the-toolchains-toolchains-ts-toolchainhost-ts.44eb3f",
    "type": "context",
    "title": "The AI services in the editor: set-up, settings, connections, notifications — The toolchains (`toolchains.ts`, `toolchainHost.ts`)",
-   "summary": "dialog or the PATH): *Browse…* (Flutter: a folder or a file), *Install NuclearLang's own* (`nuclear setup <id>` in a terminal the user sees; the page checks again when it closes), *Use the one on PATH*, *Back to the default*.",
+   "summary": "writes `toolchainEnv(settings)` into the extension host's `process.env` and the terminals' and tasks' `environmentVariableCollection`: `NUCLEAR_PYTHON`, `NUCLEAR_NODE`, `FLUTTER_ROOT` (and `FLUTTER` for an executable, a path ending in `bin/flutter` or `flutter.bat`).",
    "body": [
-    "dialog or the PATH): *Browse…* (Flutter: a folder or a file), *Install NuclearLang's own* (`nuclear setup <id>`",
+    "- **Into the environment**: `applyToolchains` (at activation, before the language server, and on every change)",
+    "  writes `toolchainEnv(settings)` into the extension host's `process.env` and the terminals' and tasks'",
+    "  `environmentVariableCollection`: `NUCLEAR_PYTHON`, `NUCLEAR_NODE`, `FLUTTER_ROOT` (and `FLUTTER` for an",
+    "  executable, a path ending in `bin/flutter` or `flutter.bat`). Every process the extension starts inherits it:",
+    "  `nuclear` (build, run, repair, explain), the language server, the Builder's processes (`toolEnv()` spreads",
+    "  `process.env`), the debuggers of the same host. With no Python setting it is the Python included with the",
+    "  installation (`<installation>/toolchains/python`, ADR-platform-0018); a",
+    "  variable the user set themselves stays while its setting is empty.",
+    "- **The status** of each: `nuclear doctor --json`'s `toolchains` (`found`: `env`, `included`, `nuclear`, `path`, `missing`;",
+    "  `path`, `version`) when the CLI has it, else `probe` in the CLI's order without running anything: the setting →",
+    "  the variable → NuclearLang's own (`<installation>/toolchains/<id>`) → for Flutter alone, the PATH. Python",
+    "  and Node.js are shown as *included*.",
+    "- **The actions** (`handleToolchain`, the pages' `tc*` messages; ids and platforms checked, a path only from the"
+   ],
+   "sources": [
+    "extensions/vscode/docs/02-architecture/ai-services.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/vscode/docs/02-architecture/ai-services.md#the-toolchains-toolchains-ts-toolchainhost-ts.8ae53a",
+   "type": "context",
+   "title": "The AI services in the editor: set-up, settings, connections, notifications — The toolchains (`toolchains.ts`, `toolchainHost.ts`)",
+   "summary": "dialog or the PATH): *Browse…* (Flutter: a folder or a file), *Install NuclearLang's own* (Flutter alone, the main action: `nuclear setup flutter`, the version it supports; a Flutter with `supported: false` is said with it, in a terminal the user sees; the page checks again when it closes), *Use…",
+   "body": [
+    "dialog or the PATH): *Browse…* (Flutter: a folder or a file), *Install NuclearLang's own* (Flutter alone, the main",
+    "  action: `nuclear setup flutter`, the version it supports; a Flutter with `supported: false` is said with it,",
     "  in a terminal the user sees; the page checks again when it closes), *Use the one on PATH*, *Back to the default*.",
     "- **The welcome's step**: which platforms (checkboxes: the setting, else the workspace's project cards, else all",
     "  three), then the toolchains they need. Python, included, asks nothing. A missing Node.js or Flutter offers *I'll",
@@ -7257,35 +7534,6 @@
     "What builds and runs each platform: Python (fastapi backends), Node.js (TypeScript, NestJS, React; npm and npx",
     "next to it), Flutter's SDK (mobile, required). The settings `nuclear.toolchains.python|node|flutter` hold a path",
     "(Flutter: the SDK's root or its `flutter`), `nuclear.toolchains.platforms` the platforms the user builds."
-   ],
-   "sources": [
-    "extensions/vscode/docs/02-architecture/ai-services.md"
-   ],
-   "meta": {
-    "section": "09-editors",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:extensions/vscode/docs/02-architecture/ai-services.md#the-toolchains-toolchains-ts-toolchainhost-ts.c2d649",
-   "type": "context",
-   "title": "The AI services in the editor: set-up, settings, connections, notifications — The toolchains (`toolchains.ts`, `toolchainHost.ts`)",
-   "summary": "writes `toolchainEnv(settings)` into the extension host's `process.env` and the terminals' and tasks' `environmentVariableCollection`: `NUCLEAR_PYTHON`, `NUCLEAR_NODE`, `FLUTTER_ROOT` (and `FLUTTER` for an executable, a path ending in `bin/flutter` or `flutter.bat`).",
-   "body": [
-    "- **Into the environment**: `applyToolchains` (at activation, before the language server, and on every change)",
-    "  writes `toolchainEnv(settings)` into the extension host's `process.env` and the terminals' and tasks'",
-    "  `environmentVariableCollection`: `NUCLEAR_PYTHON`, `NUCLEAR_NODE`, `FLUTTER_ROOT` (and `FLUTTER` for an",
-    "  executable, a path ending in `bin/flutter` or `flutter.bat`). Every process the extension starts inherits it:",
-    "  `nuclear` (build, run, repair, explain), the language server, the Builder's processes (`toolEnv()` spreads",
-    "  `process.env`), the debuggers of the same host. With no Python setting it is the Python included with the",
-    "  installation (the AI services' own, `<installation>/ai/python/bin/python3`, Windows `ai/python/python.exe`); a",
-    "  variable the user set themselves stays while its setting is empty.",
-    "- **The status** of each: `nuclear doctor --json`'s `toolchains` (`found`: `env`, `nuclear`, `path`, `missing`;",
-    "  `path`, `version`) when the CLI has it, else `probe` in the CLI's order without running anything: the setting →",
-    "  the variable → NuclearLang's own (`<installation>/toolchains/<id>`; Python's included one first) → the PATH. A",
-    "  Python found in `ai/python` is shown as *included*.",
-    "- **The actions** (`handleToolchain`, the pages' `tc*` messages; ids and platforms checked, a path only from the"
    ],
    "sources": [
     "extensions/vscode/docs/02-architecture/ai-services.md"
@@ -8849,33 +9097,6 @@
    }
   },
   {
-   "id": "doc:extensions/vscode/docs/08-guides/README.md#settings.40798d",
-   "type": "readme",
-   "title": "NuclearLang for VS Code — Settings",
-   "summary": "The toolchains of the platforms (*Settings and integrations* → Toolchains, and a step of the welcome):",
-   "body": [
-    "| `nuclear.debug.explainErrors` | `true` | Dart run-time errors at their `.nuc` line, with an explanation |",
-    "| `nuclear.codemetrics.*` | (generated) | the costs and thresholds of the code metrics, the same names as CodeMetrics |",
-    "",
-    "The toolchains of the platforms (*Settings and integrations* → Toolchains, and a step of the welcome):",
-    "",
-    "| Setting | Default | What it does |",
-    "|---|---|---|",
-    "| `nuclear.toolchains.python` | `\"\"` | optional: another Python for the fastapi backends; empty: the Python included with NuclearLang, else the PATH's |",
-    "| `nuclear.toolchains.node` | `\"\"` | Node.js for TypeScript, NestJS and React; empty: NuclearLang's own (`nuclear setup node`), else the PATH's |",
-    "| `nuclear.toolchains.flutter` | `\"\"` | Flutter's SDK folder or its `flutter`, required for mobile; empty: the one the Dart extension uses (`dart.flutterSdkPath`), NuclearLang's own (`nuclear setup flutter`), the PATH's, the usual folders (`~/development/flutter`, `~/Developer/flutter`, fvm, Homebrew...) or your login shell's: a Flutter already on the machine is never installed again |",
-    "| `nuclear.toolchains.platforms` | `[]` | the platforms you build; the welcome asks only their toolchains |"
-   ],
-   "sources": [
-    "extensions/vscode/docs/08-guides/README.md"
-   ],
-   "meta": {
-    "section": "09-editors",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
    "id": "doc:extensions/vscode/docs/08-guides/README.md#settings.60fb91",
    "type": "readme",
    "title": "NuclearLang for VS Code — Settings",
@@ -8887,6 +9108,33 @@
     "titles and setting descriptions follow VS Code's own language (VS Code does not let an extension change them).",
     "",
     "A project's `.nuclear/builder.json` wins over these settings for its own Nuclear Builder runs."
+   ],
+   "sources": [
+    "extensions/vscode/docs/08-guides/README.md"
+   ],
+   "meta": {
+    "section": "09-editors",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:extensions/vscode/docs/08-guides/README.md#settings.7f8e79",
+   "type": "readme",
+   "title": "NuclearLang for VS Code — Settings",
+   "summary": "The toolchains of the platforms (*Settings and integrations* → Toolchains, and a step of the welcome):",
+   "body": [
+    "| `nuclear.debug.explainErrors` | `true` | Dart run-time errors at their `.nuc` line, with an explanation |",
+    "| `nuclear.codemetrics.*` | (generated) | the costs and thresholds of the code metrics, the same names as CodeMetrics |",
+    "",
+    "The toolchains of the platforms (*Settings and integrations* → Toolchains, and a step of the welcome):",
+    "",
+    "| Setting | Default | What it does |",
+    "|---|---|---|",
+    "| `nuclear.toolchains.python` | `\"\"` | optional: another Python for the fastapi backends; empty: the one that comes with NuclearLang |",
+    "| `nuclear.toolchains.node` | `\"\"` | Node.js for TypeScript, NestJS and React; empty: the one that comes with NuclearLang |",
+    "| `nuclear.toolchains.flutter` | `\"\"` | Flutter's SDK folder or its `flutter`, required for mobile; empty: the one the Dart extension uses (`dart.flutterSdkPath`), NuclearLang's own (`nuclear setup flutter`), the PATH's, the usual folders (`~/development/flutter`, `~/Developer/flutter`, fvm, Homebrew...) or your login shell's: a Flutter already on the machine is never installed again |",
+    "| `nuclear.toolchains.platforms` | `[]` | the platforms you build; the welcome asks only their toolchains |"
    ],
    "sources": [
     "extensions/vscode/docs/08-guides/README.md"

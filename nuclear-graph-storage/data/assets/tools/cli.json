@@ -45,9 +45,11 @@
     "  generators           Generators: the standard code, written by a command",
     "  kinds                Kinds: the libraries of Synapsis",
     "  tutorial             Tutorial: a Flutter app from scratch with Synapsis",
+    "  agents-and-graphs    Agents and graphs: AI in a backend",
     "  backend              The backend platform of Synapsis",
     "  contracts            Contracts: one backend, its apps generated",
     "  genkit               Genkit in a Flutter app",
+    "  mcp-servers          MCP servers: a backend that AI clients call",
     "  mobile               The mobile platform of Synapsis",
     "  onboarding-backend   Your first backend: a todos API in four commands",
     "  onboarding-mobile    Your first mobile app: a todos list in four commands",
@@ -83,6 +85,7 @@
     "  device-manager       the device manager of the editor",
     "  http-connections     HTTP Connections: the requests of a project in the editor",
     "  chat                 Nuclear Chat: connecting a host",
+    "  example/mcp_tools    backend: An MCP server: tools, resources, prompts, middleware and a mounted server.",
     "  example/rick_api     backend: Characters of the show: a REST API and a guide agent.",
     "  example/store_api    backend: A Synapsis backend.",
     "  example/tasks_api    backend: Tasks and an assistant.",
@@ -2756,13 +2759,14 @@
   {
    "id": "tool:nuclear.setup",
    "type": "cli",
-   "title": "`nuclear setup` — Install Flutter step by step (system packages, SDK, PATH); Nuclear's own Node.js (nestjs, react)…",
-   "summary": "Install Flutter step by step (system packages, SDK, PATH); Nuclear's own Node.js (nestjs, react) or Python (fastapi), only for Nuclear (Python comes with the AI services; NUCLEAR_PYTHON / NUCLEAR_NODE name yours)",
+   "title": "`nuclear setup` — Install the Flutter this version supports, only for NuclearLang (it asks first; --yes: already…",
+   "summary": "Install the Flutter this version supports, only for NuclearLang (it asks first; --yes: already approved, a CI); your own Flutter and your PATH stay as they are; Which Node.js (nestjs, react) or Python (fastapi) is used: NuclearLang's own (they come with every version; NUCLEAR_PYTHON / NUCLEAR_NODE name yours instead)",
    "body": [
     "```text",
-    "  setup [flutter] [--dir ~/develop]          install Flutter step by step (system packages, SDK, PATH)",
-    "  setup node | python                        Nuclear's own Node.js (nestjs, react) or Python (fastapi), only for Nuclear",
-    "                                             (Python comes with the AI services; NUCLEAR_PYTHON / NUCLEAR_NODE name yours)",
+    "  setup [flutter] [--yes]                    install the Flutter this version supports, only for NuclearLang (it asks first;",
+    "                                             --yes: already approved, a CI); your own Flutter and your PATH stay as they are",
+    "  setup node | python                        which Node.js (nestjs, react) or Python (fastapi) is used: NuclearLang's own",
+    "                                             (they come with every version; NUCLEAR_PYTHON / NUCLEAR_NODE name yours instead)",
     "```"
    ],
    "keys": [
@@ -2781,17 +2785,17 @@
     "entries": [
      {
       "what": "setup",
-      "usage": "nuclear setup [flutter] [--dir ~/develop]",
+      "usage": "nuclear setup [flutter] [--yes]",
       "alias": "",
       "note": "",
-      "does": "Install Flutter step by step (system packages, SDK, PATH)"
+      "does": "Install the Flutter this version supports, only for NuclearLang (it asks first; --yes: already approved, a CI); your own Flutter and your PATH stay as they are"
      },
      {
       "what": "setup",
       "usage": "nuclear setup node | python",
       "alias": "",
       "note": "",
-      "does": "Nuclear's own Node.js (nestjs, react) or Python (fastapi), only for Nuclear (Python comes with the AI services; NUCLEAR_PYTHON / NUCLEAR_NODE name yours)"
+      "does": "Which Node.js (nestjs, react) or Python (fastapi) is used: NuclearLang's own (they come with every version; NUCLEAR_PYTHON / NUCLEAR_NODE name yours instead)"
      }
     ]
    }

@@ -5,6 +5,229 @@
  "about": "The backend dialects underneath: fastapi and nestjs, their runtimes",
  "rows": [
   {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md#progress-the-p2-rows-of-the-inventory-50-files-1-293-tests.09290b",
+   "type": "readme",
+   "title": "The MCP conformance check (spec 026, T2.3) — Progress (the `P2` rows of the inventory: 50 files, 1 293 tests)",
+   "summary": "Found while porting, fixed in the runtime: `onDuplicateTools`, `onDuplicateResources`, `onDuplicatePrompts` (the design's fields, the runtime had `\"error\"` fixed); the answers of the test client read with Nuclear's names (`mimeType`, not `mime_type`); a resource's or a prompt's `Err` is FastMCP's…",
+   "body": [
+    "Found while porting, fixed in the runtime: `onDuplicateTools`, `onDuplicateResources`, `onDuplicatePrompts` (the",
+    "design's fields, the runtime had `\"error\"` fixed); the answers of the test client read with Nuclear's names",
+    "(`mimeType`, not `mime_type`); a resource's or a prompt's `Err` is FastMCP's `ResourceError` / `PromptError` (it was a",
+    "tool's); a URI template's query (`{?format,limit}`) linked to the method's parameters in any case, and checked by the",
+    "compiler (N0315 read only `{name}` segments). FastMCP 2.14.7 with the runtime's pydantic (2.14) writes the description",
+    "of its wrapper in a wrapped result's schema, which the original's snapshots lack: the ported tests expect what FastMCP",
+    "answers. Reported to the language: `bool` accepted as a type in silence",
+    "(`nuclearlang/docs/01-product/roadmap.md`)."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md#progress-the-p2-rows-of-the-inventory-50-files-1-293-tests.588e15",
+   "type": "readme",
+   "title": "The MCP conformance check (spec 026, T2.3) — Progress (the `P2` rows of the inventory: 50 files, 1 293 tests)",
+   "summary": "Progress (the `P2` rows of the inventory: 50 files, 1 293 tests)",
+   "body": [
+    "| `server/test_dependencies.py` | 34 | 20 | 14 (the forms of `Depends`: async factories, context managers, a cache per request) | 0 |",
+    "| `server/test_icons.py` | 18 | 0 | 0 | 18 (icons) |",
+    "| `server/test_import_server.py` | 26 | 0 | 0 | 26 (`import_server`, a copy of a server: Nuclear mounts) |",
+    "| `server/test_server_lifespan.py` | 2 | 0 | 0 | 2 (a server's lifespan) |",
+    "| `server/test_app_state.py`, `test_log_level.py`, `test_logging.py`, `test_streamable_http_no_redirect.py`, `test_run_server.py` | 14 | 0 | 14 (FastMCP's own HTTP and stdio apps: their routes, state and log options; Nuclear's app serves `/mcp` with `nuclear run`, checked by `fastapi-check`) | 0 |",
+    "| `server/middleware/test_middleware.py` | 29 | 27 | 0 | 2 (a proxy) |",
+    "| `server/middleware/test_initialization_middleware.py` | 9 | 7 | 0 | 2 (MCP's error codes) |",
+    "| `server/middleware/test_caching.py` | 12 | 5 | 6 (FastMCP's classes; a component added at run time) | 1 (its statistics) |",
+    "| `server/middleware/test_rate_limiting.py` | 29 | 2 | 21 (FastMCP's classes) | 6 (its options) |",
+    "| `server/middleware/test_error_handling.py` | 35 | 2 | 27 (FastMCP's classes) | 6 (its options, `RetryMiddleware`, the logs) |",
+    "| `server/middleware/test_timing.py` | 15 | 0 | 10 (FastMCP's classes) | 5 (the logs) |",
+    "| `server/middleware/test_logging.py` | 25 | 0 | 18 (FastMCP's classes) | 7 (the logs, its options) |"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md#progress-the-p2-rows-of-the-inventory-50-files-1-293-tests.c50750",
+   "type": "readme",
+   "title": "The MCP conformance check (spec 026, T2.3) — Progress (the `P2` rows of the inventory: 50 files, 1 293 tests)",
+   "summary": "A test's count is FastMCP's tests of the file (a helper named `test_...` inside a test is not one); a ported test covers several originals where Nuclear has one form for them (its `@test` names them).",
+   "body": [
+    "| `server/middleware/test_tool_injection.py` | 16 | 0 | 0 | 16 (tools a middleware adds) |",
+    "| `server/http/test_custom_routes.py`, `test_http_middleware.py` | 9 | 0 | 9 (FastMCP's own HTTP app: Nuclear's controllers and `/mcp` are one app, checked by `fastapi-check`) | 0 |",
+    "| `server/http/test_http_dependencies.py` | 6 | 0 | 0 | 6 (the HTTP request inside a tool) |",
+    "| **36 of 50 files** | **935** | **510** | **252** | **172** |",
+    "",
+    "A test's count is FastMCP's tests of the file (a helper named `test_...` inside a test is not one); a ported test",
+    "covers several originals where Nuclear has one form for them (its `@test` names them)."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md#progress-the-p2-rows-of-the-inventory-50-files-1-293-tests.d080f2",
+   "type": "readme",
+   "title": "The MCP conformance check (spec 026, T2.3) — Progress (the `P2` rows of the inventory: 50 files, 1 293 tests)",
+   "summary": "Progress (the `P2` rows of the inventory: 50 files, 1 293 tests)",
+   "body": [
+    "| FastMCP file | Tests | Ported | Not ported (a form of Python) | gap (postponed) |",
+    "|---|---|---|---|---|",
+    "| `prompts/test_prompt.py` | 22 | 17 | 2 | 3 (an embedded resource in a message) |",
+    "| `prompts/test_prompt_manager.py` | 27 | 20 | 7 | 0 |",
+    "| `resources/test_function_resources.py` | 8 | 7 | 1 | 0 |",
+    "| `resources/test_resources.py` | 6 | 4 | 2 | 0 |",
+    "| `resources/test_resource_template_meta.py` | 1 | 1 | 0 | 0 |",
+    "| `resources/test_resource_manager.py` | 31 | 24 | 7 | 0 |",
+    "| `resources/test_resource_template.py` | 47 | 40 | 7 | 0 |",
+    "| `server/test_tool_annotations.py` | 10 | 8 | 0 | 2 (`task`) |",
+    "| `deprecated/test_exclude_args.py` | 5 | 4 | 1 | 0 |",
+    "| `tools/test_tool.py` | 94 | 69 | 18 | 7 (`execution`, an MCP content block answered as it is) |",
+    "| `tools/test_tool_manager.py` | 60 | 39 | 16 | 5 (`enable`/`disable`, transformations) |",
+    "| `server/test_input_validation.py` | 17 | 16 | 0 | 0 (1 to decide with the user: a model's field converted without strict validation) |",
+    "| `server/test_server.py` | 93 | 54 | 38 | 1 |",
+    "| `server/test_server_interactions.py` | 166 | 110 | 22 | 34 (24 `enable`/`disable`, 6 `includeFastmcpMeta`, 3 content blocks, 1 `**kwargs`) |",
+    "| `server/test_mount.py` | 59 | 32 | 4 | 23 (proxies, a server's own routes, `tool_names`, a transformation) |",
+    "| `server/test_context.py` | 10 | 2 | 8 (FastMCP's functions and contexts made by hand with mocks) | 0 |"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md#the-mcp-conformance-check-spec-026-t2-3",
+   "type": "readme",
+   "title": "The MCP conformance check (spec 026, T2.3)",
+   "summary": "FastMCP 2.14.7's tests, written again in Nuclear: each FastMCP test file `tests/<area>/test_<file>.py` is `test/<area>_<file>_test.nuc`, its servers in `components/<area>/mcp/`.",
+   "body": [
+    "FastMCP 2.14.7's tests, written again in Nuclear: each FastMCP test file `tests/<area>/test_<file>.py` is",
+    "`test/<area>_<file>_test.nuc`, its servers in `components/<area>/mcp/`. A test keeps the original's name, the same",
+    "input and the same expected answer, as an MCP client sees them (`mcpClient`). FastMCP is Apache-2.0",
+    "(`FASTMCP-LICENSE`): the tests are ported, the code is Nuclear's.",
+    "",
+    "- Every test uses Nuclear's equivalent ([the rule of ports](../../../../../docs/05-standards/coding.md)): where",
+    "  Nuclear has the form but it does not work, it is fixed; where it lacks it, the user is asked.",
+    "- Not ported (in each file's head, with its reason): a test that only checks a form of Python Nuclear cannot write by",
+    "  design (a callable object, `*args`, `**kwargs`, a `classmethod`); a test with a goal beyond the form is ported by",
+    "  its goal.",
+    "- `gap`: a behaviour of FastMCP the kind does not have (tasks, transformations, `enable`/`disable`, content blocks,",
+    "  variadics, settings such as `includeFastmcpMeta`); left out by the user (2026-12-17): only what the kind implements",
+    "  is ported, the rest is written when it is built.",
+    "- A difference with FastMCP is fixed in the runtime, never in the expected answer.",
+    "",
+    "`sh check.sh` builds the project with `fastapi` and runs it; `checks/fastapi-check/check.sh` runs it too."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/checks/mcp-conformance/README.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/checks/mcp-parity/README.md#the-mcp-parity-check-spec-026-design-md-6.c46b32",
+   "type": "readme",
+   "title": "The MCP parity check (spec 026, design.md §6)",
+   "summary": "Proves that an `mcp` written in Nuclear answers what the same server written with FastMCP 2.14.7 answers.",
+   "body": [
+    "Proves that an `mcp` written in Nuclear answers what the same server written with FastMCP 2.14.7 answers.",
+    "",
+    "- `reference/server.py`: a FastMCP server written as FastMCP's documentation writes one, with every function of",
+    "  FastMCP 2 that the kind `mcp` offers (tools of every return, names, titles, tags, annotations, meta, optional",
+    "  arguments, a model, a whole `ToolResult`, errors, hidden tags, masked details, the context's log, progress, state,",
+    "  resources, sampling, elicitation, roots; resources, JSON, templates with a wildcard; prompts of one and two roles; a",
+    "  mounted server; the errors middleware and a middleware hook). A test oracle, not a product.",
+    "- `twin/`: the same server in Nuclear (a backend project, built with `fastapi`).",
+    "- `compare.py`: one MCP client calls both over stdio the same way (initialize, the four lists, 41 calls with their",
+    "  logs, progress, sampling, elicitation and roots) and compares every answer as JSON; a difference prints its JSON",
+    "  path. A difference is fixed in the runtime, never in the expected answers.",
+    "",
+    "Run by `checks/fastapi-check/check.sh`; by hand:",
+    "",
+    "```sh",
+    "cargo run -q -p nuclear-cli -- build checks/mcp-parity/twin",
+    "nuclearlang/tools/python/.venv/bin/python -W ignore checks/mcp-parity/compare.py checks/mcp-parity/twin/build",
+    "PARITY_SHOW=1 ...   # also every answer of the reference",
+    "```"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/checks/mcp-parity/README.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclear-synapsis-framework/platforms/backend/checks/mcp-parity/README.md#the-mcp-parity-check-spec-026-design-md-6.ccd7f0",
+   "type": "readme",
+   "title": "The MCP parity check (spec 026, design.md §6)",
+   "summary": "Not compared yet, because the kind does not offer them (spec 026's later phases): images, audio and files, `@import`, `McpRemote`, background tasks, auth, tool transformations, `McpToolInjection`, enabling and disabling at run time, the list-changed notifications.",
+   "body": [
+    "Not compared yet, because the kind does not offer them (spec 026's later phases): images, audio and files,",
+    "`@import`, `McpRemote`, background tasks, auth, tool transformations, `McpToolInjection`, enabling and disabling at",
+    "run time, the list-changed notifications."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclear-synapsis-framework/platforms/backend/checks/mcp-parity/README.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:nuclearlang/dialects/python/docs/07-reference/brief/fastapi.md#dialect-fastapi-the-backend-platform-in-python",
    "type": "spec",
    "title": "Dialect `fastapi`: the backend platform in Python",
@@ -32,14 +255,55 @@
    "id": "doc:nuclearlang/dialects/python/docs/07-reference/fastapi.md#1-project-plugins-config-nuc",
    "type": "spec",
    "title": "Dialect `fastapi` (→ `fastapi`): the `backend` platform in Python — Plugins (`config.nuc`)",
-   "summary": "The optional parts are plugins (projects.md §3.3): `plugins(sqlite = true, postgres = true, mysql = true, redis = true, kafka = true, events = true, websocket = true, ai = true, openai = true, ollama = true, chroma = true, telemetry = true)`.",
+   "summary": "The optional parts are plugins (projects.md §3.3): `plugins(sqlite = true, postgres = true, mysql = true, redis = true, kafka = true, events = true, websocket = true, ai = true, openai = true, ollama = true, chroma = true, telemetry = true, mcp = true)`.",
    "body": [
     "The optional parts are plugins ([projects.md](../../../../docs/07-reference/projects.md) §3.3): `plugins(sqlite = true, postgres = true, mysql =",
     "true, redis = true, kafka = true, events = true, websocket = true, ai = true, openai = true, ollama = true, chroma = true,",
-    "telemetry = true)`. Only the enabled ones go to `pyproject.toml`, and the runtime imports them only then (`synapsis.ai`,",
-    "`synapsis.events`, `synapsis.sockets`, `synapsis.telemetry`). A kind or a name of a",
+    "telemetry = true, mcp = true)`. Only the enabled ones go to `pyproject.toml`, and the runtime imports them only then (`synapsis.ai`,",
+    "`synapsis.events`, `synapsis.sockets`, `synapsis.telemetry`, `synapsis.mcp`). A kind or a name of a",
     "plugin not enabled is N0304: `tools`, `agent`, `state`, `graph` need `ai`; `listener` needs `kafka`; `Redis` needs",
-    "`redis`."
+    "`redis`; `mcp` needs `mcp` (FastMCP 2: `fastmcp>=2.14.7,<3`)."
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/dialects/python/docs/07-reference/fastapi.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": "fastapi"
+   }
+  },
+  {
+   "id": "doc:nuclearlang/dialects/python/docs/07-reference/fastapi.md#1-project.377942",
+   "type": "spec",
+   "title": "Dialect `fastapi` (→ `fastapi`): the `backend` platform in Python — 1. Project",
+   "summary": "rick_api/ ├── config.nuc synapsis(platform = \"backend\", dialect = \"fastapi\"), app(...), plugins(...) ├── config/project_config.nuc appConfig: the connections of the app ├── components/characters/ │ ├── characters_appcomponent.nuc appcomponent: what the rest of the app sees │ ├──…",
+   "body": [
+    "```",
+    "rick_api/",
+    "├── config.nuc                         synapsis(platform = \"backend\", dialect = \"fastapi\"), app(...), plugins(...)",
+    "├── config/project_config.nuc          appConfig: the connections of the app",
+    "├── components/characters/",
+    "│   ├── characters_appcomponent.nuc    appcomponent: what the rest of the app sees",
+    "│   ├── config/characters_config.nuc   config: connections only this component uses",
+    "│   ├── data/entities/*.nuc            entities (tables), by folder",
+    "│   ├── data/repositories/*.nuc        repository",
+    "│   ├── domain/models/*.nuc            pydantic models, by folder",
+    "│   ├── domain/usecases/*.nuc          usecase",
+    "│   ├── api/*.nuc                      controller",
+    "│   ├── ai/*.nuc                       tools, agent, graph; ai/states/ = state by folder",
+    "│   ├── mcp/*.nuc                      mcp (an MCP server) by folder",
+    "│   └── events/*.nuc                   listener",
+    "├── shared/entities, shared/models     the same kinds, visible to every component",
+    "└── test/*_test.nuc                    tests (pytest, written to tests/), by folder",
+    "```",
+    "",
+    "Generated once per project: `app/main.py` (the FastAPI `app`: config, component configs, controllers, listeners),",
+    "`tests/conftest.py` (each test with the connections open, databases in memory) and `pyproject.toml`."
    ],
    "platforms": [
     "backend"
@@ -68,46 +332,6 @@
     "aiomysql / aiosqlite (SQL), redis.asyncio (cache), aiokafka (Kafka), LangChain `init_chat_model` /",
     "`init_embeddings` (OpenAI and Ollama behind one API), LangGraph (graphs, checkpoints), Chroma (vectors). Their type",
     "definitions come with the dialect: `nuclear defs search <text> --dialect fastapi`."
-   ],
-   "platforms": [
-    "backend"
-   ],
-   "agents": false,
-   "sources": [
-    "nuclearlang/dialects/python/docs/07-reference/fastapi.md"
-   ],
-   "meta": {
-    "section": "05-backend-dialects",
-    "repo": "nuclearlang",
-    "dialect": "fastapi"
-   }
-  },
-  {
-   "id": "doc:nuclearlang/dialects/python/docs/07-reference/fastapi.md#1-project.a80fd8",
-   "type": "spec",
-   "title": "Dialect `fastapi` (→ `fastapi`): the `backend` platform in Python — 1. Project",
-   "summary": "rick_api/ ├── config.nuc synapsis(platform = \"backend\", dialect = \"fastapi\"), app(...), plugins(...) ├── config/project_config.nuc appConfig: the connections of the app ├── components/characters/ │ ├── characters_appcomponent.nuc appcomponent: what the rest of the app sees │ ├──…",
-   "body": [
-    "```",
-    "rick_api/",
-    "├── config.nuc                         synapsis(platform = \"backend\", dialect = \"fastapi\"), app(...), plugins(...)",
-    "├── config/project_config.nuc          appConfig: the connections of the app",
-    "├── components/characters/",
-    "│   ├── characters_appcomponent.nuc    appcomponent: what the rest of the app sees",
-    "│   ├── config/characters_config.nuc   config: connections only this component uses",
-    "│   ├── data/entities/*.nuc            entities (tables), by folder",
-    "│   ├── data/repositories/*.nuc        repository",
-    "│   ├── domain/models/*.nuc            pydantic models, by folder",
-    "│   ├── domain/usecases/*.nuc          usecase",
-    "│   ├── api/*.nuc                      controller",
-    "│   ├── ai/*.nuc                       tools, agent, graph; ai/states/ = state by folder",
-    "│   └── events/*.nuc                   listener",
-    "├── shared/entities, shared/models     the same kinds, visible to every component",
-    "└── test/*_test.nuc                    tests (pytest, written to tests/), by folder",
-    "```",
-    "",
-    "Generated once per project: `app/main.py` (the FastAPI `app`: config, component configs, controllers, listeners),",
-    "`tests/conftest.py` (each test with the connections open, databases in memory) and `pyproject.toml`."
    ],
    "platforms": [
     "backend"
@@ -580,6 +804,83 @@
     "        Metric.count(\"orders.read\", region=\"eu\")",
     "        return await self.orders.find(id)",
     "```"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/dialects/python/docs/07-reference/fastapi.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": "fastapi"
+   }
+  },
+  {
+   "id": "doc:nuclearlang/dialects/python/docs/07-reference/fastapi.md#2-kinds-2-14-mcp-server.cea939",
+   "type": "spec",
+   "title": "Dialect `fastapi` (→ `fastapi`): the `backend` platform in Python — 2.14 MCP server",
+   "summary": "A FastMCP 2 server (`synapsis.mcp.Mcp`).",
+   "body": [
+    "A FastMCP 2 server (`synapsis.mcp.Mcp`). The annotations are FastMCP's decorators (`@Mcp.tool(...)`, with their",
+    "arguments in snake_case); the doc comment is the docstring FastMCP reads. A tool is named as the Python method",
+    "(`add_numbers`), and its arguments as the Python parameters; a `{userName}` of a URI is linked to the parameter",
+    "`user_name` when the server is built (`greeting://{user_name}` on the wire).",
+    "",
+    "```nuclear",
+    "mcp CalculatorServer",
+    "  // Adds two numbers.",
+    "  @tool(tags = [\"math\"], annotations = { \"readOnlyHint\": true })",
+    "  addNumbers(first: int, second: int) int",
+    "    first + second",
+    "",
+    "  // A greeting for a user, by name.",
+    "  @resource(\"greeting://{userName}\")",
+    "  greeting(userName: string) string",
+    "    \"Hello, ${userName}!\"",
+    "```",
+    "",
+    "```python",
+    "from __future__ import annotations",
+    "",
+    "from synapsis.mcp import Mcp",
+    "",
+    "class CalculatorServer(Mcp):",
+    "    @Mcp.tool(tags=[\"math\"], annotations={\"readOnlyHint\": True})",
+    "    def add_numbers(self, first: int, second: int) -> int:",
+    "        \"\"\"Adds two numbers.\"\"\"",
+    "        return first + second",
+    "",
+    "    @Mcp.resource(\"greeting://{userName}\")",
+    "    def greeting(self, user_name: str) -> str:",
+    "        \"\"\"A greeting for a user, by name.\"\"\"",
+    "        return f\"Hello, {user_name}!\"",
+    "```"
+   ],
+   "platforms": [
+    "backend"
+   ],
+   "agents": false,
+   "sources": [
+    "nuclearlang/dialects/python/docs/07-reference/fastapi.md"
+   ],
+   "meta": {
+    "section": "05-backend-dialects",
+    "repo": "nuclearlang",
+    "dialect": "fastapi"
+   }
+  },
+  {
+   "id": "doc:nuclearlang/dialects/python/docs/07-reference/fastapi.md#2-kinds-2-14-mcp-server.cfcdc3",
+   "type": "spec",
+   "title": "Dialect `fastapi` (→ `fastapi`): the `backend` platform in Python — 2.14 MCP server",
+   "summary": "The app serves it at `/mcp` (`/mcp/<name>` for several, the name in kebab-case: `/mcp/calculator-server`).",
+   "body": [
+    "The app serves it at `/mcp` (`/mcp/<name>` for several, the name in kebab-case: `/mcp/calculator-server`). For a",
+    "client that starts the server over stdio, from the built project: `.venv/bin/python -m synapsis.mcp CalculatorServer`",
+    "(the server's name may be left out when the project has one); stdout carries only the protocol."
    ],
    "platforms": [
     "backend"

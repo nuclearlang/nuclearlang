@@ -1104,3 +1104,27 @@ expect = ["cannot:read-target-code"]
 [[question]]
 ask = "why does the build say the installation was modified"
 expect = ["cannot:change-nuclear"]
+
+# ---- the console, files and events ----
+
+[[question]]
+ask = "how do I read a line from the console"
+expect = ["can:scripts", "lib:Console"]
+
+[[question]]
+ask = "como leo un archivo en nuclear"
+expect = ["can:scripts", "lib:Files"]
+
+[[question]]
+ask = "does nuclear have events like the events of nodejs"
+expect = ["can:scripts"]
+
+# ---- standalone ----
+
+[[question]]
+ask = "do I need to install node or python to use nuclear"
+expect = ["can:standalone"]
+
+[[question]]
+ask = "que python usa nuclear para un backend fastapi"
+expect = ["can:standalone"]
