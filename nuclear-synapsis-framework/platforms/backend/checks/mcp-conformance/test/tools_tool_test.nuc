@@ -1,7 +1,7 @@
 // FastMCP 2.14.7 tests/tools/test_tool.py, ported (spec 026, T2.3). A Tool of the original is a method of a server,
 // read as a client reads it: `inputSchema` is the original's `parameters`, `outputSchema` its `output_schema`.
-// The snapshots are FastMCP 2.14.7's answers with the runtime's pydantic (2.14): a wrapped result's schema has the
-// description of FastMCP's wrapper (`wrapped`), which the original's snapshots, taken with an older pydantic, lack.
+// The schemas are FastMCP 3's: a tool's input schema refuses an argument it does not declare
+// (`"additionalProperties": false`), and a wrapped result's schema has no description.
 // Not ported, a form of Python only (its goal, a tool's name, description and schema from its declaration, is
 // test_basic_function's): test_callable_object, test_async_callable_object, test_non_callable_fn,
 // test_lambda_with_no_name (a method always has a name), test_classmethod, and the four of `*args`/`**kwargs`
@@ -9,7 +9,7 @@
 // test_tool_serializer is ported by its goal: the method writes its own text (`McpToolResult`).
 tests ToolsTool
   wrapped(type: string) <string, any>
-    { "description": "Generic wrapper for non-object return types.", "properties": { "result": { "type": type } }, "required": ["result"], "type": "object", "x-fastmcp-wrap-result": true }
+    { "properties": { "result": { "type": type } }, "required": ["result"], "type": "object", "x-fastmcp-wrap-result": true }
 
   toolNamed(server: any, name: string) any
     tools: any[] = ~mcpClient(server).listTools()
@@ -19,7 +19,7 @@ tests ToolsTool
   basicFunction() void
     tool = ~toolNamed(inject<ToolFromFunctionServer>(), "add")
     expect(tool.description == "Add two numbers.")
-    expect(tool.inputSchema == { "properties": { "a": { "type": "integer" }, "b": { "type": "integer" } }, "required": ["a", "b"], "type": "object" })
+    expect(tool.inputSchema == { "additionalProperties": false, "properties": { "a": { "type": "integer" }, "b": { "type": "integer" } }, "required": ["a", "b"], "type": "object" })
     expect(tool.outputSchema == wrapped("integer"))
 
   @test("meta_parameter")
@@ -32,14 +32,14 @@ tests ToolsTool
   asyncFunction() void
     tool = ~toolNamed(inject<ToolFromFunctionServer>(), "fetch_data")
     expect(tool.description == "Fetch data from URL.")
-    expect(tool.inputSchema == { "properties": { "url": { "type": "string" } }, "required": ["url"], "type": "object" })
+    expect(tool.inputSchema == { "additionalProperties": false, "properties": { "url": { "type": "string" } }, "required": ["url"], "type": "object" })
     expect(tool.outputSchema == wrapped("string"))
 
   @test("pydantic_model_function")
   pydanticModelFunction() void
     tool = ~toolNamed(inject<ToolFromFunctionServer>(), "create_user")
     expect(tool.description == "Create a new user.")
-    expect(tool.inputSchema == { "properties": { "user": { "properties": { "name": { "type": "string" }, "age": { "type": "integer" } }, "required": ["name", "age"], "type": "object" }, "flag": { "type": "boolean" } }, "required": ["user", "flag"], "type": "object" })
+    expect(tool.inputSchema == { "additionalProperties": false, "properties": { "user": { "properties": { "name": { "type": "string" }, "age": { "type": "integer" } }, "required": ["name", "age"], "type": "object" }, "flag": { "type": "boolean" } }, "required": ["user", "flag"], "type": "object" })
     expect(tool.outputSchema == { "additionalProperties": true, "type": "object" })
 
   @test("tool_with_image_return")
@@ -469,14 +469,14 @@ tests ToolsTool
   @test("lambda: a parameter without a type has a schema without a type")
   lambda() void
     tool = ~toolNamed(inject<NuclearFormsServer>(), "my_tool")
-    expect(tool.inputSchema == { "properties": { "x": { "title": "X" } }, "required": ["x"], "type": "object" })
+    expect(tool.inputSchema == { "additionalProperties": false, "properties": { "x": {} }, "required": ["x"], "type": "object" })
     expect(tool.outputSchema == null)
 
   @test("private_arguments: the parameters keep their names")
   privateArguments() void
     tool = ~toolNamed(inject<NuclearFormsServer>(), "add_named")
     expect(tool.description == "Add two numbers.")
-    expect(tool.inputSchema == { "properties": { "first": { "type": "integer" }, "second": { "type": "integer" } }, "required": ["first", "second"], "type": "object" })
+    expect(tool.inputSchema == { "additionalProperties": false, "properties": { "first": { "type": "integer" }, "second": { "type": "integer" } }, "required": ["first", "second"], "type": "object" })
 
   @test("simple_return_annotation: int | float")
   simpleReturnAnnotationUnion() void

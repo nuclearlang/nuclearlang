@@ -77,7 +77,7 @@ mcp MaskedResourceServer
 
 // Two resources and two templates with one key each, by duplicate behaviour.
 mcp ResourceDuplicateWarnServer
-  onDuplicateResources: string = "warn"
+  onDuplicate: string = "warn"
 
   @resource("file://test-resource", name = "original")
   original() string
@@ -96,7 +96,7 @@ mcp ResourceDuplicateWarnServer
     "Replacement ${id}"
 
 mcp ResourceDuplicateErrorServer
-  onDuplicateResources: string = "error"
+  onDuplicate: string = "error"
 
   @resource("file://test-resource", name = "original")
   original() string
@@ -107,7 +107,7 @@ mcp ResourceDuplicateErrorServer
     "test content"
 
 mcp TemplateDuplicateErrorServer
-  onDuplicateResources: string = "error"
+  onDuplicate: string = "error"
 
   @resource("test://{id}", name = "original_template")
   originalFn(id: string) string
@@ -118,7 +118,7 @@ mcp TemplateDuplicateErrorServer
     "Replacement ${id}"
 
 mcp ResourceDuplicateReplaceServer
-  onDuplicateResources: string = "replace"
+  onDuplicate: string = "replace"
 
   @resource("file://test-resource", name = "original")
   original() string
@@ -137,7 +137,7 @@ mcp ResourceDuplicateReplaceServer
     "Replacement ${id}"
 
 mcp ResourceDuplicateIgnoreServer
-  onDuplicateResources: string = "ignore"
+  onDuplicate: string = "ignore"
 
   @resource("file://test-resource", name = "original")
   original() string

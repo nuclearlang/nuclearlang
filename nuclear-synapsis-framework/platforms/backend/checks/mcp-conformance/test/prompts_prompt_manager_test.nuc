@@ -37,7 +37,7 @@ tests PromptsPromptManager
       mcpClient(inject<DuplicateErrorServer>())
     catch error
       message = "${error}"
-    expect("Prompt already exists: test_prompt" in message)
+    expect("Component already exists: prompt:test_prompt" in message)
 
   @test("replace_duplicate_prompts")
   replaceDuplicatePrompts() void
@@ -82,7 +82,7 @@ tests PromptsPromptManager
       ~client.getPrompt("unknown")
     catch error
       message = "${error}"
-    expect("Unknown prompt: unknown" in message)
+    expect("Unknown prompt: 'unknown'" in message)
 
   @test("render_prompt_with_missing_args")
   renderPromptWithMissingArgs() void
@@ -99,7 +99,7 @@ tests PromptsPromptManager
     client = mcpClient(inject<ManagerServer>())
     prompts: any[] = ~client.listPrompts()
     found = prompts.filter((p) => p.name == "greeting")[0]
-    tags: string[] = found.meta["_fastmcp"]["tags"]
+    tags: string[] = found.meta["fastmcp"]["tags"]
     expect(tags.length == 2)
     expect("greeting" in tags)
     expect("simple" in tags)
@@ -109,15 +109,15 @@ tests PromptsPromptManager
     client = mcpClient(inject<ManagerServer>())
     prompts: any[] = ~client.listPrompts()
     found = prompts.filter((p) => p.name == "fn")[0]
-    tags: string[] = found.meta["_fastmcp"]["tags"]
+    tags: string[] = found.meta["fastmcp"]["tags"]
     expect(tags.length == 0)
 
   @test("list_prompts_with_tags")
   listPromptsWithTags() void
     client = mcpClient(inject<ManagerServer>())
     prompts: any[] = ~client.listPrompts()
-    simple = prompts.filter((p) => "simple" in p.meta["_fastmcp"]["tags"]).map((p) => p.name)
-    nlp = prompts.filter((p) => "nlp" in p.meta["_fastmcp"]["tags"]).map((p) => p.name)
+    simple = prompts.filter((p) => "simple" in p.meta["fastmcp"]["tags"]).map((p) => p.name)
+    nlp = prompts.filter((p) => "nlp" in p.meta["fastmcp"]["tags"]).map((p) => p.name)
     expect(simple.length == 2)
     expect("greeting" in simple)
     expect("summary" in simple)

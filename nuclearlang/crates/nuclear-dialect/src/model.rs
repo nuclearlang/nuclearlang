@@ -222,6 +222,9 @@ pub struct ManifestDef {
     /// `[project.manifest.advice]`: package → what the platform already gives in its place (`express` under nestjs:
     /// the `controller` kind). The CLI says it when the package is added; the project may add it all the same.
     pub advice: BTreeMap<String, String>,
+    /// `[project.manifest.options.<section>]`: a section of settings the runtime reads (`mcp(rateLimit = 5)`), each
+    /// name with its kind (`number`, `bool` or `text`). The project's values reach the templates as `options.<section>`.
+    pub options: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 #[derive(Debug, Clone)]
@@ -2420,21 +2423,41 @@ impl Layer<'_> {
                 }
                 ("manifest", toml::Value::Table(m)) => {
                     for k in
-                        m.keys().filter(|k| !matches!(k.as_str(), "file" | "sections" | "packages" | "reserved" | "advice"))
+                        m.keys().filter(|k| {
+                            !matches!(k.as_str(), "file" | "sections" | "packages" | "reserved" | "advice" | "options")
+                        })
                     {
                         let span = locate_key(&self.report.files[file].text, &["project", "manifest"], k);
                         let msg = format!(
-                            "unknown key project.manifest.{k} (expected file, sections, packages, reserved, advice)"
+                            "unknown key project.manifest.{k} (expected file, sections, packages, reserved, advice, options)"
                         );
                         self.error(file, codes::BAD_DIALECT_FILE, span, msg);
                     }
                     let advice = m.get("advice").and_then(|v| v.as_table()).into_iter().flatten();
+                    let mut options = BTreeMap::new();
+                    for (section, names) in m.get("options").and_then(|v| v.as_table()).into_iter().flatten() {
+                        let mut kinds = BTreeMap::new();
+                        for (name, kind) in names.as_table().into_iter().flatten() {
+                            match kind.as_str() {
+                                Some(k @ ("number" | "bool" | "text")) => {
+                                    kinds.insert(name.clone(), k.to_string());
+                                }
+                                _ => {
+                                    let span = locate_key(&self.report.files[file].text, &["project", "manifest", "options", section.as_str()], name);
+                                    let msg = format!("project.manifest.options.{section}.{name} is \"number\", \"bool\" or \"text\"");
+                                    self.error(file, codes::BAD_DIALECT_FILE, span, msg);
+                                }
+                            }
+                        }
+                        options.insert(section.clone(), kinds);
+                    }
                     self.d.project.manifest = Some(ManifestDef {
                         file: m.get("file").and_then(|v| v.as_str()).unwrap_or("config.nuc").to_string(),
                         sections: Self::string_list(m.get("sections")),
                         packages: Self::string_list(m.get("packages")),
                         reserved: Self::string_list(m.get("reserved")),
                         advice: advice.filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect(),
+                        options,
                     });
                 }
                 _ => {

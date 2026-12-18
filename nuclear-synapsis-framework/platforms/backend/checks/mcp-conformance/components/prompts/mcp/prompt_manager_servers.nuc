@@ -51,7 +51,7 @@ mcp ManagerServer
 
 // Two prompts named test_prompt: the second is refused.
 mcp DuplicateErrorServer
-  onDuplicatePrompts: string = "error"
+  onDuplicate: string = "error"
 
   @prompt("test_prompt")
   originalFn() string
@@ -63,7 +63,7 @@ mcp DuplicateErrorServer
 
 // Two prompts named test_prompt: the second replaces the first.
 mcp DuplicateReplaceServer
-  onDuplicatePrompts: string = "replace"
+  onDuplicate: string = "replace"
 
   @prompt("test_prompt")
   originalFn() string
@@ -75,7 +75,7 @@ mcp DuplicateReplaceServer
 
 // Two prompts named test_prompt: the first is kept.
 mcp DuplicateIgnoreServer
-  onDuplicatePrompts: string = "ignore"
+  onDuplicate: string = "ignore"
 
   @prompt("test_prompt")
   originalFn() string
@@ -87,7 +87,7 @@ mcp DuplicateIgnoreServer
 
 // Two prompts named test_prompt: a warning, the second kept.
 mcp DuplicateWarnServer
-  onDuplicatePrompts: string = "warn"
+  onDuplicate: string = "warn"
 
   @prompt("test_prompt")
   originalFn() string

@@ -243,7 +243,7 @@ mcp ContextInjectionServer
 
   @tool
   ~toolWithResource(ctx: McpContext) string
-    contents: any[] = ~ctx.readResource("test://data")
+    contents: any[] = (~ctx.readResource("test://data")).contents
     r = contents[0]
     "Read resource: ${r.content} with mime type ${r.mimeType}"
 

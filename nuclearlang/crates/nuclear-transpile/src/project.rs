@@ -420,6 +420,37 @@ pub fn enabled_plugins(root: &Path, dialect: &Dialect) -> Vec<String> {
     dialect.project.with_requires(&on).into_iter().map(|p| p.name.clone()).collect()
 }
 
+/// The project's values of the dialect's sections of settings (`[project.manifest.options]`): section → name, value
+/// and kind, only the names the dialect declares (`check_config` refuses the others).
+pub fn manifest_options(root: &Path, dialect: &Dialect) -> BTreeMap<String, Vec<(String, String, String)>> {
+    let Some(m) = dialect.project.manifest.as_ref().filter(|m| !m.options.is_empty()) else { return BTreeMap::new() };
+    let Ok(text) = std::fs::read_to_string(root.join(&m.file)) else { return BTreeMap::new() };
+    let (config, _) = read_config(&text, &m.sections);
+    m.options
+        .iter()
+        .filter_map(|(section, kinds)| {
+            let values: Vec<_> = config
+                .get(section)?
+                .iter()
+                .filter_map(|(name, value)| {
+                    let kind = kinds.get(name).filter(|kind| fits_kind(kind, value))?;
+                    Some((name.clone(), value.clone(), kind.clone()))
+                })
+                .collect();
+            Some((section.clone(), values))
+        })
+        .collect()
+}
+
+/// A setting's value has its kind: a `number`, a `bool` (`true` or `false`), or any `text`.
+fn fits_kind(kind: &str, value: &str) -> bool {
+    match kind {
+        "number" => value.replace('_', "").parse::<f64>().is_ok(),
+        "bool" => value == "true" || value == "false",
+        _ => true,
+    }
+}
+
 /// `read_config` plus the rules of the dialect: a package section cannot list a reserved package, and
 /// `plugins(...)` names only plugins of the dialect, with `true` or `false` (N0303).
 pub fn check_config(source: &str, dialect: &Dialect) -> (Config, Vec<Diagnostic>) {
@@ -484,6 +515,21 @@ pub fn check_config(source: &str, dialect: &Dialect) -> (Config, Vec<Diagnostic>
             diags.push(Diagnostic::error(codes::PROJECT, *span, msg));
         } else if value != "true" && value != "false" {
             diags.push(Diagnostic::error(codes::PROJECT, *span, format!("plugins({name} = true) or false")));
+        }
+    }
+    // a section of settings: only the dialect's names, each with a value of its kind
+    for (section, kinds) in &m.options {
+        for (name, value, span) in spanned.get(section).into_iter().flatten() {
+            let msg = match kinds.get(name).map(String::as_str) {
+                None => {
+                    let names: Vec<&str> = kinds.keys().map(String::as_str).collect();
+                    format!("'{name}' is not a setting of {section}(...) (settings: {})", names.join(", "))
+                }
+                Some(kind) if fits_kind(kind, value) => continue,
+                Some("bool") => format!("{section}({name} = true) or false"),
+                Some(kind) => format!("{section}({name} = ...) is a {kind}"),
+            };
+            diags.push(Diagnostic::error(codes::PROJECT, *span, msg));
         }
     }
     for section in &m.packages {
@@ -811,6 +857,7 @@ fn build_with(
             })
             .collect(),
         test_env: manifest.test_env.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+        options: manifest_options(root, dialect),
         env: manifest.env.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
         isolated: dialect.project.outputs.iter().map(|(from, _)| from.clone()).collect(),
         sources: manifest.sources(dialect),
@@ -1271,6 +1318,29 @@ fn project_context(
         .value(
             "test_env",
             Value::List(ctx.test_env.iter().map(|(k, v)| Ctx::new().set("name", k).set("value", v).into_value()).collect()),
+        )
+        .value(
+            "options",
+            Value::Map(
+                ctx.options
+                    .iter()
+                    .map(|(section, values)| {
+                        let list = values
+                            .iter()
+                            .map(|(name, value, kind)| {
+                                Ctx::new()
+                                    .set("name", name)
+                                    .set("value", value.replace('_', ""))
+                                    .flag("text", kind == "text")
+                                    .flag("bool", kind == "bool")
+                                    .flag("on", value == "true")
+                                    .into_value()
+                            })
+                            .collect();
+                        (section.clone(), Value::List(list))
+                    })
+                    .collect(),
+            ),
         )
         .value(
             "env",

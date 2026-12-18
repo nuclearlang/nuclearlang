@@ -7,10 +7,10 @@ mcp ContextServer
 
   // The state of one call: missing, set, then replaced.
   @tool
-  stateOf(ctx: McpContext) any[]
-    before = [ctx.getState("test1"), ctx.getState("test2")]
-    ctx.setState("test1", "value")
-    ctx.setState("test2", 2)
-    set = [ctx.getState("test1"), ctx.getState("test2")]
-    ctx.setState("test1", "new_value")
-    [before, set, ctx.getState("test1")]
+  ~stateOf(ctx: McpContext) any[]
+    before = [~ctx.getState("test1"), ~ctx.getState("test2")]
+    ~ctx.setState("test1", "value")
+    ~ctx.setState("test2", 2)
+    set = [~ctx.getState("test1"), ~ctx.getState("test2")]
+    ~ctx.setState("test1", "new_value")
+    [before, set, ~ctx.getState("test1")]

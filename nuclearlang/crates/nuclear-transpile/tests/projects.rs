@@ -1186,6 +1186,41 @@ fn telemetry_writes_a_span_on_each_use_case_but_the_untraced() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// `mcp(...)` of config.nuc (spec 026): the settings of the MCP middleware, a section only `fastapi` declares
+/// (`[project.manifest.options.mcp]`). Each name is the dialect's, with a value of its kind; the generated app and the
+/// tests' set-up hand them to the runtime. Another dialect has no such section (N0303).
+#[test]
+fn the_mcp_settings_are_a_section_of_fastapi_only() {
+    for (dialect, settings) in [
+        ("fastapi", "mcp(rateLimit = 5, rateLimitGlobal = true, rateLimt = 1, errorsTraceback = \"yes\", cacheTtl = \"soon\")\n"),
+        ("nestjs", "mcp(rateLimit = 5)\n"),
+    ] {
+        let root = std::env::temp_dir().join(format!("nuclear-mcp-settings-{dialect}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let config = format!("synapsis(platform = \"backend\", dialect = \"{dialect}\")\napp(name = \"demo\")\nplugins(mcp = true)\n{settings}");
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        std::fs::write(root.join("config.nuc"), config).unwrap();
+        std::fs::write(root.join("config/project_config.nuc"), "appConfig ProjectConfig\n  connections: Connection[] = []\n").unwrap();
+        let d = loader(None).load(dialect).0.unwrap();
+        let out = project::build(&root, &Manifest::read(&root).unwrap(), &d);
+        let config = out.files.iter().find(|f| f.source_path.ends_with("config.nuc")).unwrap();
+        let found: Vec<_> = config.diagnostics.iter().filter(|x| x.code.id == "N0303").map(|x| x.message.clone()).collect();
+        if dialect == "nestjs" {
+            assert!(found.iter().any(|m| m.contains("'mcp' is not a section")), "{found:?}");
+        } else {
+            assert_eq!(found.len(), 3, "{found:?}");
+            assert!(found[0].contains("'rateLimt' is not a setting of mcp(...)"), "{found:?}");
+            assert!(found[1].contains("mcp(errorsTraceback = true) or false"), "{found:?}");
+            assert!(found[2].contains("mcp(cacheTtl = ...) is a number"), "{found:?}");
+            let main = &out.generated.iter().find(|(path, _)| path == "app/main.py").unwrap().1;
+            assert!(main.contains("configure_mcp(\n    rate_limit=5,\n    rate_limit_global=True,\n)"), "{main}");
+            let conftest = &out.generated.iter().find(|(path, _)| path == "tests/conftest.py").unwrap().1;
+            assert!(conftest.contains("configure_mcp("), "{conftest}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
 /// An MCP server (spec 026): its annotations are written only in an `mcp` (N0314), a `{name}` of a resource's URI is
 /// a parameter of the method in any case (N0315), both are FastMCP's calls of the runtime, and the contract lists it.
 #[test]

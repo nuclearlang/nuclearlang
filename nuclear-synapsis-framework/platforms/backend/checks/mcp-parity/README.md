@@ -1,9 +1,9 @@
 # The MCP parity check (spec 026, design.md §6)
 
-Proves that an `mcp` written in Nuclear answers what the same server written with FastMCP 2.14.7 answers.
+Proves that an `mcp` written in Nuclear answers what the same server written with FastMCP 3 answers.
 
 - `reference/server.py`: a FastMCP server written as FastMCP's documentation writes one, with every function of
-  FastMCP 2 that the kind `mcp` offers (tools of every return, names, titles, tags, annotations, meta, optional
+  FastMCP that the kind `mcp` offers (tools of every return, names, titles, tags, annotations, meta, optional
   arguments, a model, a whole `ToolResult`, errors, hidden tags, masked details, the context's log, progress, state,
   resources, sampling, elicitation, roots; resources, JSON, templates with a wildcard; prompts of one and two roles; a
   mounted server; the errors middleware and a middleware hook). A test oracle, not a product.

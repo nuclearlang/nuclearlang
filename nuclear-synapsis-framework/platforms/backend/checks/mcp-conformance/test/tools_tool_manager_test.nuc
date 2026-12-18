@@ -63,7 +63,7 @@ tests ToolsToolManager
       mcpClient(inject<ToolDuplicateErrorServer>())
     catch error
       message = "${error}"
-    expect("Tool already exists: test_tool" in message)
+    expect("Component already exists: tool:test_tool" in message)
 
   @test("replace_duplicate_tools, replace_tool_keeps_original_name")
   replaceDuplicateTools() void
@@ -80,21 +80,21 @@ tests ToolsToolManager
 
   @test("add_tool_with_tags")
   addToolWithTags() void
-    tags: string[] = (~toolNamed(inject<ToolManagerServer>(), "example_tool")).meta["_fastmcp"]["tags"]
+    tags: string[] = (~toolNamed(inject<ToolManagerServer>(), "example_tool")).meta["fastmcp"]["tags"]
     expect(tags.length == 2)
     expect("math" in tags)
     expect("utility" in tags)
 
   @test("add_tool_with_empty_tags, add_tool_with_none_tags: a tool without tags")
   addToolWithEmptyTags() void
-    tags: string[] = (~toolNamed(inject<ToolManagerServer>(), "untagged")).meta["_fastmcp"]["tags"]
+    tags: string[] = (~toolNamed(inject<ToolManagerServer>(), "untagged")).meta["fastmcp"]["tags"]
     expect(tags.length == 0)
 
   @test("list_tools_with_tags")
   listToolsWithTags() void
     tools: any[] = ~mcpClient(inject<ToolManagerServer>()).listTools()
-    math = tools.filter((t) => "math" in t.meta["_fastmcp"]["tags"]).map((t) => t.name)
-    utility = tools.filter((t) => "utility" in t.meta["_fastmcp"]["tags"]).map((t) => t.name)
+    math = tools.filter((t) => "math" in t.meta["fastmcp"]["tags"]).map((t) => t.name)
+    utility = tools.filter((t) => "utility" in t.meta["fastmcp"]["tags"]).map((t) => t.name)
     expect("math_tool" in math)
     expect("mixed_tool" in math)
     expect("string_tool" in utility)

@@ -317,6 +317,8 @@ pub(crate) struct ProjectCtx {
     pub dependencies: Vec<(String, String, Option<String>)>,
     /// `testEnv(...)` of the manifest: name and value.
     pub test_env: Vec<(String, String)>,
+    /// The sections of settings of the manifest (`[project.manifest.options]`): section → name, value and kind.
+    pub options: BTreeMap<String, Vec<(String, String, String)>>,
     /// The values of the environment a client is built for (`Manifest::env`): name and value.
     pub env: Vec<(String, String)>,
     /// Source name → declaration of a file of the project.

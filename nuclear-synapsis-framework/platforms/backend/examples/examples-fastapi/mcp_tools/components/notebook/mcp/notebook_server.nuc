@@ -12,11 +12,11 @@ mcp NotebookServer(errors: McpErrors)
       ~ctx.reportProgress(step, steps, "step ${step}")
     steps
 
-  // Keeps a value in the state of this call and reads it back.
+  // Keeps a value in the state of this session and reads it back.
   @tool
-  remember(text: string, ctx: McpContext) string
-    ctx.setState("note", text)
-    ctx.getState("note")
+  ~remember(text: string, ctx: McpContext) string
+    ~ctx.setState("note", text)
+    ~ctx.getState("note")
 
   // Asks the client's model to summarize a text.
   @tool

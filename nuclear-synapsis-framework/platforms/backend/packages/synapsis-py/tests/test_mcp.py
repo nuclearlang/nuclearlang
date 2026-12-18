@@ -200,3 +200,15 @@ def test_a_hook_reads_and_writes_mcp_with_nuclear_names() -> None:
     arguments = {"a": 1}
     assert hook_view(arguments) is arguments  # a map is changed in place
     assert _unview([view]) == [annotations]
+
+
+def test_the_settings_of_config_nuc_reach_the_middleware(monkeypatch: pytest.MonkeyPatch) -> None:
+    from synapsis import mcp
+
+    monkeypatch.setattr(mcp, "_settings", {})
+    assert mcp.McpRateLimit().max_requests_per_second == 10.0  # FastMCP's default
+    mcp.configure(rate_limit=5, rate_limit_burst=7, errors_traceback=True, cache_ttl=30)
+    limit = mcp.McpRateLimit()
+    assert (limit.max_requests_per_second, limit.burst_capacity) == (5, 7)
+    assert mcp.McpErrors().include_traceback is True
+    assert mcp.McpCache()._call_tool_settings == {"ttl": 30}

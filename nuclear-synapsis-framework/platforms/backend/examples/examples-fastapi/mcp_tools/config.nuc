@@ -4,3 +4,6 @@ app(name = "mcp_tools", description = "An MCP server: tools, resources, prompts,
 
 // The optional parts this project uses: only these go to the generated project.
 plugins(mcp = true)
+
+// The settings of the platform's MCP middleware (the notebook receives McpErrors)
+mcp(rateLimit = 50, rateLimitBurst = 100, errorsTraceback = false)

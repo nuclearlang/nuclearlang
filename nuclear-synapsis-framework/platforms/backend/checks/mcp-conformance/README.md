@@ -2,7 +2,9 @@
 
 FastMCP 2.14.7's tests, written again in Nuclear: each FastMCP test file `tests/<area>/test_<file>.py` is
 `test/<area>_<file>_test.nuc`, its servers in `components/<area>/mcp/`. A test keeps the original's name, the same
-input and the same expected answer, as an MCP client sees them (`mcpClient`). FastMCP is Apache-2.0
+input and the same expected answer, as an MCP client sees them (`mcpClient`). They run on FastMCP 3 (3.4.16) since
+2026-12-17: where FastMCP 3 answers otherwise on its own terms (its error texts, its schemas, its `fastmcp` meta, a
+map's JSON, a mounted resource's name), the test expects FastMCP 3's answer; what the kind promises stays. FastMCP is Apache-2.0
 (`FASTMCP-LICENSE`): the tests are ported, the code is Nuclear's.
 
 - Every test uses Nuclear's equivalent ([the rule of ports](../../../../../docs/05-standards/coding.md)): where
@@ -19,7 +21,7 @@ input and the same expected answer, as an MCP client sees them (`mcpClient`). Fa
 
 ## Progress (the `P2` rows of the inventory: 50 files, 1 293 tests)
 
-| FastMCP file | Tests | Ported | Not ported (a form of Python) | gap (postponed) |
+| FastMCP file | Tests | Ported | Not ported (a form of Python, or by design) | gap (postponed) |
 |---|---|---|---|---|
 | `prompts/test_prompt.py` | 22 | 17 | 2 | 3 (an embedded resource in a message) |
 | `prompts/test_prompt_manager.py` | 27 | 20 | 7 | 0 |
@@ -45,23 +47,20 @@ input and the same expected answer, as an MCP client sees them (`mcpClient`). Fa
 | `server/middleware/test_middleware.py` | 29 | 27 | 0 | 2 (a proxy) |
 | `server/middleware/test_initialization_middleware.py` | 9 | 7 | 0 | 2 (MCP's error codes) |
 | `server/middleware/test_caching.py` | 12 | 5 | 6 (FastMCP's classes; a component added at run time) | 1 (its statistics) |
-| `server/middleware/test_rate_limiting.py` | 29 | 2 | 21 (FastMCP's classes) | 6 (its options) |
+| `server/middleware/test_rate_limiting.py` | 29 | 2 | 27 (FastMCP's classes 21; a middleware of its own values 6: `mcp(...)` of config.nuc is one per project) | |
 | `server/middleware/test_error_handling.py` | 35 | 2 | 27 (FastMCP's classes) | 6 (its options, `RetryMiddleware`, the logs) |
 | `server/middleware/test_timing.py` | 15 | 0 | 10 (FastMCP's classes) | 5 (the logs) |
 | `server/middleware/test_logging.py` | 25 | 0 | 18 (FastMCP's classes) | 7 (the logs, its options) |
 | `server/middleware/test_tool_injection.py` | 16 | 0 | 0 | 16 (tools a middleware adds) |
 | `server/http/test_custom_routes.py`, `test_http_middleware.py` | 9 | 0 | 9 (FastMCP's own HTTP app: Nuclear's controllers and `/mcp` are one app, checked by `fastapi-check`) | 0 |
 | `server/http/test_http_dependencies.py` | 6 | 0 | 0 | 6 (the HTTP request inside a tool) |
-| **36 of 50 files** | **935** | **510** | **252** | **172** |
+| **36 of 50 files** | **935** | **510** | **258** | **166** |
 
 A test's count is FastMCP's tests of the file (a helper named `test_...` inside a test is not one); a ported test
 covers several originals where Nuclear has one form for them (its `@test` names them).
 
-Found while porting, fixed in the runtime: `onDuplicateTools`, `onDuplicateResources`, `onDuplicatePrompts` (the
-design's fields, the runtime had `"error"` fixed); the answers of the test client read with Nuclear's names
-(`mimeType`, not `mime_type`); a resource's or a prompt's `Err` is FastMCP's `ResourceError` / `PromptError` (it was a
-tool's); a URI template's query (`{?format,limit}`) linked to the method's parameters in any case, and checked by the
-compiler (N0315 read only `{name}` segments). FastMCP 2.14.7 with the runtime's pydantic (2.14) writes the description
-of its wrapper in a wrapped result's schema, which the original's snapshots lack: the ported tests expect what FastMCP
-answers. Reported to the language: `bool` accepted as a type in silence
-(`nuclearlang/docs/01-product/roadmap.md`).
+Found while porting, fixed in the runtime: `onDuplicate` (the design's field, the runtime had `"error"` fixed); the
+answers of the test client read with Nuclear's names (`mimeType`, not `mime_type`); a resource's or a prompt's `Err`
+is FastMCP's `ResourceError` / `PromptError` (it was a tool's); a URI template's query (`{?format,limit}`) linked to
+the method's parameters in any case, and checked by the compiler (N0315 read only `{name}` segments). Reported to the
+language: `bool` accepted as a type in silence (`nuclearlang/docs/01-product/roadmap.md`).

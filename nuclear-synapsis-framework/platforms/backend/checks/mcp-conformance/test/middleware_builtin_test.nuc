@@ -4,8 +4,10 @@
 // Not ported, a form of Python only: the unit tests of FastMCP's own classes (caching 3, rate limiting 21: the
 // token bucket, the sliding window, their errors; error handling 27: logging, transforming, retrying by hand);
 // caching's lists (3) add a component at run time.
-// gap (postponed by the user): a middleware's options (caching's statistics 1, rate limiting 6, error handling's
-// callback 1, RetryMiddleware 3) and what a test reads in the logs (error handling 2).
+// Not ported, one set of settings per project: a middleware's settings are mcp(...) of config.nuc, one for the
+// project (the user's decision, 2026-12-17), and each of these tests builds a middleware of its own values (rate
+// limiting 6). gap (postponed by the user): caching's statistics 1, error handling's callback 1, RetryMiddleware 3,
+// and what a test reads in the logs (error handling 2).
 tests MiddlewareBuiltin
   // test_caching.py
   @test("call_tool")

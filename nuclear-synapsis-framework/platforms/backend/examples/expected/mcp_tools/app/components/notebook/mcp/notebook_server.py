@@ -26,10 +26,10 @@ class NotebookServer(Mcp):
         return steps
 
     @Mcp.tool()
-    def remember(self, text: str, ctx: McpContext) -> str:
-        """Keeps a value in the state of this call and reads it back."""
-        ctx.set_state("note", text)
-        return ctx.get_state("note")
+    async def remember(self, text: str, ctx: McpContext) -> str:
+        """Keeps a value in the state of this session and reads it back."""
+        await ctx.set_state("note", text)
+        return await ctx.get_state("note")
 
     @Mcp.tool()
     async def summarize(self, text: str, ctx: McpContext) -> str:

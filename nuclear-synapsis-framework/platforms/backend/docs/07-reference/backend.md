@@ -882,7 +882,7 @@ controller HealthController
 ### 2.16 MCP server
 
 With `plugins(mcp = true)`, an `mcp` is an MCP server, what an AI client (Claude Code, Cursor...) connects to
-(ADR-backend-0006). Its behaviour is FastMCP 2's. Each method is a tool, a resource, a prompt or a middleware hook by its
+(ADR-backend-0006). Its behaviour is FastMCP 3's. Each method is a tool, a resource, a prompt or a middleware hook by its
 annotation; a method without one is a helper. The doc comment is the description the client reads.
 
 ```nuclear
@@ -922,17 +922,20 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
 - Names follow the target's naming, as an ORM names a column: a tool without a name is called as the method is
   written in the target, and so are its arguments and a URI's parameters; the runtime links them to the method.
 - The fields are FastMCP's settings: `instructions`, `version`, `websiteUrl`, `includeTags`, `excludeTags`,
-  `maskErrorDetails`, `strictInputValidation`; `name` (default: the declaration's in kebab-case);
-  `onDuplicateTools`, `onDuplicateResources`, `onDuplicatePrompts` (`"error"` by default, `"warn"`, `"replace"`,
-  `"ignore"`): what two functions with one name do.
+  `maskErrorDetails`, `strictInputValidation`; `name` (default: the declaration's in kebab-case); `onDuplicate`
+  (`"error"` by default, `"warn"`, `"replace"`, `"ignore"`): what two tools, resources or prompts with one name do.
 - The dependencies are injected. FastMCP's middleware are names of the platform received as dependencies, run in
-  the order of the constructor: `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache`.
+  the order of the constructor: `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache`. Their settings
+  (a rate, a traceback, a cache's time) are one set for the project, a section of `config.nuc` where the dialect has
+  one (its reference lists them).
 - A parameter's rules are a model field's (`@min(1) count: int`, `@minLength`, `@maxLength`, `@max`, `@pattern`,
   `@email`, `@url`, `@required`): written in its schema and checked before the method runs. Elsewhere a parameter
   keeps no rule (N0218). The doc comment's `@param name text` is the parameter's description in the schema (a
   prompt's argument's).
 - A parameter `McpContext` is the call's context (`~ctx.info(text)`, `debug`, `warning`, `error`,
-  `reportProgress`, `readResource`, `sample`, `elicit`, `listRoots`, `getState`/`setState`), never in a schema.
+  `reportProgress`, `sample`, `elicit`, `listRoots`), never in a schema. `(~ctx.readResource(uri)).contents` are a
+  resource's contents (`content`, `mimeType`); `~ctx.setState(key, value)` and `~ctx.getState(key)` keep a value
+  for the session (a JSON value).
 - A tool may answer `McpImage`, `McpAudio`, `McpFile` or `McpToolResult` (its `content` and `structuredContent`).
 - A tool, a resource or a prompt that returns a `Result` answers its `Ok` value; an `Err` is its error (a tool's,
   a resource's, a prompt's) whose message is the error's (with `McpErrors`, prefixed `Internal error:`). An unexpected failure's detail is hidden when `maskErrorDetails` is true.

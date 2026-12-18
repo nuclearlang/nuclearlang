@@ -135,7 +135,9 @@ probes that show what still differs):
 
 - **Found by the app check (2026-11-23)**, what its fixes left:
   1. **Advisories**: `chromadb` 1.5.9 (four of the Chroma server, no fixed version; the runtime uses the client)
-     and `uuid` < 11.1.1 through `sequelize` 6 (v3/v5/v6 with a buffer; `sequelize` calls v1 and v4 without one).
+     and `uuid` < 11.1.1 through `sequelize` 6 (v3/v5/v6 with a buffer; `sequelize` calls v1 and v4 without one);
+     `orjson` 3.13.0 (four, no fixed version, 2026-12-17; brought by `chromadb`, `langsmith` and `langgraph-sdk`, the
+     runtime does not call it): raised when a fixed version is out.
   2. **A request frame with a body on `GET`** is sent by one runtime and refused by the other's HTTP client (500):
      no probe sends it; wanted: the body of a `GET` frame left out in both.
 - **Left by the decisions of 2026-11-23 on `contains`, `null` and the milliseconds:**

@@ -259,6 +259,19 @@ the generated manifest (`pyproject.toml`, `package.json`) as the template variab
 with (ADR-synapsis-0010): the template variable `test_env` (`name`, `value`) of the project files, which set it
 before the app is loaded (`tests/conftest.py`, `src/test_env.ts`). Only the tests see it.
 
+A section of settings the runtime reads (`mcp(rateLimit = 50)`) is declared with its names and their kinds, and listed
+in `sections`:
+
+```toml
+[project.manifest.options.mcp]
+rateLimit = "number"                                         # "number", "bool" or "text"
+errorsTraceback = "bool"
+```
+
+Another name, or a value of another kind, is `N0303` on its line. The values reach the project files as the template
+variable `options.<section>` (`name`, `value`; `text` and `bool` say its kind, `on` a `true`), which hand them to the
+runtime (`synapsis.mcp.configure(...)`). A dialect without the section refuses it as any other unknown section.
+
 ### 3.2 Type definitions of the project: `build/defs.lock` and `defs/`
 
 The packages a project adds (besides the dialect's `defs`) are kept in the project itself under
