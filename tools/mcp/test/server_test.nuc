@@ -8,7 +8,7 @@ tests Handshake
     said = ~mcpClient(inject<NuclearServer>()).initialize()
     text = "${said.instructions}"
     expect(text.length <= 1500, "instructions: ${text.length} characters")
-    expect("ask them once" in text)
+    expect("ask them once" in text and "names no technology" in text)
 
   @test("eight tools are listed, in less than 3.5k characters")
   eightTools() void

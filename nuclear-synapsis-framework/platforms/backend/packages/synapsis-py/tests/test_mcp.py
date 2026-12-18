@@ -279,3 +279,14 @@ def test_an_option_of_the_server_is_never_taken_for_its_name(monkeypatch) -> Non
     mcp.main(["--informs"])
     mcp.main(["--informs", "Notebook"])
     assert named == [None, "Notebook"]
+
+
+async def test_the_handshake_gives_the_apps_version(monkeypatch) -> None:
+    from synapsis import mcp
+
+    monkeypatch.setitem(mcp._settings, "app_version", "1.2.3")
+
+    class Versioned(Mcp):
+        pass
+
+    assert (await mcp_client(Versioned()).initialize()).serverInfo.version == "1.2.3"

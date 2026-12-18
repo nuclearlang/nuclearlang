@@ -19,3 +19,5 @@ budget: 2000
 6. Tests first for each manager (`@states`) and screen (`@widget`): `rules(platform, ["tests"])`.
 7. `check`, `test`, `project_run` with the backend running (`project_run` on it first); the app calls it in
    development by itself.
+8. Mobile: what the device must allow (permissions, plain http to the backend, its address, the release build):
+   `rules("mobile", ["device"])`.

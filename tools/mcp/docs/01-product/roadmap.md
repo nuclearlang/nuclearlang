@@ -30,8 +30,6 @@ The pending work of the server. A done item is deleted.
 - **`nuclear contracts update` copies an `@pattern` as a plain string** (`"^\s*\S"`), so the client's contract
   fails with N0011 until the backend's pattern has no escape; it belongs to the command line
   ([its roadmap](../../../cli/docs/01-product/roadmap.md)).
-- **The handshake names FastMCP's version** (`serverInfo.version` 3.4.16), not NuclearLang's: the runtime's `mcp`
-  kind needs a way to give the app's version.
 - **`workspace_delete` removes the marker itself**: `nuclear workspace` has no `delete`; when it has one, the tool
   calls it.
 - **The tool of `nuclear gen mcp`** ([spec 026](../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 7), when

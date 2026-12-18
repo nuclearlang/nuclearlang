@@ -115,6 +115,7 @@ nuclear help workspace)
   workspace new <path> [--name <n>] [--description <d>]
                                              the folder and its marker
   workspace add <app> --platform mobile|web|backend [--dialect <d>]
+  workspace add <app> --existing                   a project already in the workspace's folder (its config.nuc)
                                              nuclear new of the app in the workspace's folder, written in the marker
                                              (nuclear new anywhere inside a workspace does the same)
   workspace remove <app> [--delete]          out of the marker; --delete also deletes its folder

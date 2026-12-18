@@ -371,10 +371,28 @@ fn change(mut ws: Workspace, cmd: &str, mut words: Vec<String>) -> Result<(PathB
     let done = match cmd {
         "list" | "show" if words.is_empty() => String::new(),
         "add" => {
+            let existing = flag(&mut words, "--existing");
             let platform = take(&mut words, "--platform").or_else(|| take(&mut words, "-p"));
             let dialect = take(&mut words, "--dialect").or_else(|| take(&mut words, "-d"));
-            let usage = "usage: nuclear workspace add <app> --platform mobile|web|backend [--dialect <d>]";
+            let usage = "usage: nuclear workspace add <app> --platform mobile|web|backend [--dialect <d>] | add <app> --existing";
             let Some(app) = words.first().cloned() else { return Err(usage.into()) };
+            if existing {
+                // a project already in the workspace's folder: its platform is the one of its config.nuc
+                let dir = root.join(&app);
+                let real = dir.canonicalize().map_err(|_| format!("{} does not exist", dir.display()))?;
+                let top = root.canonicalize().map_err(|e| e.to_string())?;
+                if real.parent() != Some(top.as_path()) {
+                    return Err(format!("{} is not a folder of the workspace {}", dir.display(), ws.name));
+                }
+                if ws.apps.iter().any(|a| a.folder == app) {
+                    return Err(format!("the workspace {} has an app '{app}' already", ws.name));
+                }
+                let m = Manifest::read_synapsis(&dir)?;
+                let platform = m.platform.unwrap_or_default();
+                ws.apps.push(App { folder: app.clone(), platform: platform.clone(), lead: Vec::new() });
+                save(&ws)?;
+                return Ok((root, format!("{platform} app {app} ({}) added to the workspace {}", m.dialect, ws.name)));
+            }
             let platform = platform.ok_or(usage)?;
             if !PLATFORMS.contains(&platform.as_str()) {
                 return Err(format!("'{platform}' is not a platform (mobile, web, backend)"));
@@ -631,6 +649,14 @@ mod tests {
         let ws = load(&w).unwrap();
         assert_eq!(ws.apps.iter().map(|a| a.folder.as_str()).collect::<Vec<_>>(), ["shop_api", "site"]);
         assert_eq!(to_json(&ws)["apps"][1]["dialect"], "react");
+        // a project made before it joined: `--existing` reads its platform from its config.nuc
+        run(args("remove shop_api"), &w).unwrap();
+        let (ws, said) = run(args("add shop_api --existing"), &w).unwrap();
+        assert!(said.contains("backend app shop_api (fastapi)"), "{said}");
+        assert_eq!(ws.unwrap().apps.last().map(|a| a.platform.as_str()), Some("backend"));
+        assert!(run(args("add shop_api --existing"), &w).unwrap_err().contains("already"));
+        assert!(run(args("add nothing --existing"), &w).unwrap_err().contains("does not exist"));
+        assert!(run(args("add .. --existing"), &w).unwrap_err().contains("not a folder of the workspace"));
         let _ = std::fs::remove_dir_all(&dir);
     }
     #[test]

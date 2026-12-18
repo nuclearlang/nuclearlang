@@ -225,6 +225,18 @@ pub struct ManifestDef {
     /// `[project.manifest.options.<section>]`: a section of settings the runtime reads (`mcp(rateLimit = 5)`), each
     /// name with its kind (`number`, `bool` or `text`). The project's values reach the templates as `options.<section>`.
     pub options: BTreeMap<String, BTreeMap<String, String>>,
+    /// `[project.manifest.permissions.<name>]`: what a word of `permissions(...)` asks of the device, in each
+    /// native project (`camera`: Android's `android.permission.CAMERA`, iOS's `NSCameraUsageDescription`).
+    pub permissions: BTreeMap<String, NativePermission>,
+}
+
+/// A permission of the device in each native project of the target.
+#[derive(Debug, Clone, Default)]
+pub struct NativePermission {
+    /// The `<uses-permission>` names of the Android manifest.
+    pub android: Vec<String>,
+    /// The Info.plist key whose text says why (empty: iOS asks with no key).
+    pub ios: String,
 }
 
 #[derive(Debug, Clone)]
@@ -2428,12 +2440,12 @@ impl Layer<'_> {
                 ("manifest", toml::Value::Table(m)) => {
                     for k in
                         m.keys().filter(|k| {
-                            !matches!(k.as_str(), "file" | "sections" | "packages" | "reserved" | "advice" | "options")
+                            !matches!(k.as_str(), "file" | "sections" | "packages" | "reserved" | "advice" | "options" | "permissions")
                         })
                     {
                         let span = locate_key(&self.report.files[file].text, &["project", "manifest"], k);
                         let msg = format!(
-                            "unknown key project.manifest.{k} (expected file, sections, packages, reserved, advice, options)"
+                            "unknown key project.manifest.{k} (expected file, sections, packages, reserved, advice, options, permissions)"
                         );
                         self.error(file, codes::BAD_DIALECT_FILE, span, msg);
                     }
@@ -2462,6 +2474,16 @@ impl Layer<'_> {
                         reserved: Self::string_list(m.get("reserved")),
                         advice: advice.filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect(),
                         options,
+                        permissions: m
+                            .get("permissions")
+                            .and_then(|v| v.as_table())
+                            .into_iter()
+                            .flatten()
+                            .map(|(name, p)| {
+                                let ios = p.get("ios").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+                                (name.clone(), NativePermission { android: Self::string_list(p.get("android")), ios })
+                            })
+                            .collect(),
                     });
                 }
                 _ => {

@@ -232,6 +232,9 @@ class Mcp:
         settings: dict[str, Any] = {k: getattr(self, k) for k in self._SETTINGS if getattr(self, k, None) is not None}
         # two functions with one name are an error unless the declaration says otherwise (FastMCP warns)
         settings.setdefault("on_duplicate", "error")
+        # the handshake's serverInfo.version: the server's own `version`, else the app's (`app(version)` of config.nuc)
+        if _settings.get("app_version"):
+            settings.setdefault("version", _settings["app_version"])
         server: FastMCP[Any] = FastMCP(self.mcp_name(), **settings)
         # `includeTags` keeps only what has one of them (none: nothing), `excludeTags` hides what has one; the
         # exclusion wins, as it is applied later

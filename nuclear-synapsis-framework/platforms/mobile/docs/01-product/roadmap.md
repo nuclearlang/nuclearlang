@@ -35,16 +35,6 @@ Done; each needs a manual test.
 
 ## Pending
 
-- **A release APK cannot reach its backend** (found by two agents on 2026-12-18): the generated Android project
-  declares `android.permission.INTERNET` only in its `debug` and `profile` manifests, so the release build of an app
-  with an `Http` connection has no network. Wanted: the permission in the main manifest when the app has a
-  connection.
-- **An app cannot change its backend's address while it runs** (found by an agent on 2026-12-18, a request with "a
-  settings screen to enter the backend's URL and test the connection"): `Http(baseUrl = env(...))` is fixed at the
-  start, so the agent reached into the target's client (`Synapsis.connection<Http>("api").dio.options.baseUrl`) and
-  added `shared_preferences` to keep the URL. Wanted: the connection's address changed from Nuclear and kept on the
-  device, with no target name in the app's code.
-
 - **Found writing the skills library (2026-11-18)**: no plurals in `tr`; no portable words for push notifications, location or in-app purchases.
 - **Genkit:** interrupts (tool confirmations), middleware (retry), the Developer UI from `nuclear run`, the
   generators `nuclear g chat|flow|tools`, a persistent `Knowledge` (today in memory), multimodal parts (images)

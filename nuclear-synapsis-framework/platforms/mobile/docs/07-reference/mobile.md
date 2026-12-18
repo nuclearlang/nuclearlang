@@ -34,6 +34,12 @@ A backend written in Nuclear is consumed through its contract: `contracts(tasks_
 `config.nuc` generates `contracts/tasks_api/` (models with their rules and key, one repository per controller) at
 every build ([projects.md](../../../../../nuclearlang/docs/07-reference/projects.md) §1.2, ADR-synapsis-0006; example `examples/examples-flutter-dialect/tasks_app`).
 
+What the app asks of the device is `permissions(...)`, each with the reason the user reads:
+`permissions(camera = "To scan your tickets", location = "To show the stores near you")`. The words: `camera`,
+`microphone`, `location`, `photos`, `contacts`, `notifications`, and `cleartext = true` (plain `http://` to a backend,
+a local one; never for production). The build writes them in the app's native projects at every build, and takes
+out the ones config.nuc no longer has; the network is always granted. Another word is `N0303`.
+
 Rules of the platform: §3; architecture (who uses whom, what a component shows): §4; kinds by folder: [flutter.md](../../../../../nuclearlang/dialects/dart/docs/07-reference/flutter.md) §3.
 
 ### 1.1 Environments (spec 021, ADR-platform-0012)

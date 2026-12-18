@@ -47,6 +47,7 @@ with the language's call syntax. It is not transpiled; its errors are `N0303`.
 | `plugins(genkit = true, ...)` | the optional parts; a kind or a class of a plugin not enabled is `N0304` |
 | `dependencies(package = "version")`, `devDependencies(...)` | third-party packages only |
 | `contracts(name = "path or url")` | a backend's contract: `contracts/<name>/` is generated at every build (ADR-synapsis-0006) |
+| `permissions(camera = "why", cleartext = true)` | what the app asks of the device: written in its native projects at every build (the reference §1) |
 
 - An empty section is not written: a new project has only the app.
 - Only third-party packages the framework does not use. The dialect's and Synapsis's own are added by themselves

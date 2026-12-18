@@ -39,8 +39,9 @@ installed `nuclear` command; the sets `builder` and `teams` need `nuclear-builde
 
 ## 2. How a model works with it
 
-1. **It asks first.** When the user did not ask for NuclearLang, the model asks once whether to use it;
-   `start_build` refuses until `user_chose_nuclear` is true.
+1. **It asks first.** A request to build software that names no technology: the model offers NuclearLang once
+   before it starts. One that names another technology: it does not. When the user did not ask for NuclearLang, the
+   model asks once whether to use it; `start_build` refuses until `user_chose_nuclear` is true.
 2. **It plans.** `start_build(request, platforms, plan, user_chose_nuclear)` answers how to work, the architecture
    of each platform and the steps of the plan the model chose (`system`, `resource-db`, `resource-api`,
    `client-of-backend`, `screen`, `usecase`, `change`, `configuration`, `fix`, `refactor`, `migrate-project`,
@@ -96,7 +97,7 @@ back only on the user's yes.
 | `explain(project, output)` | A run-time error or a test's output at its `.nuc` lines |
 | `env(project, action, name, value, env, local)` | The environments of a project and their values (a secret's value is never set here) |
 | `run_log(project, lines)`, `monitor(project)` | The tail of the run log; what the app is doing and where it is slow |
-| `project_cmd(project, command)` | `build`, `install`, `analyze`, `doctor`, `clean`, `repair` |
+| `project_cmd(project, command, target)` | `build`, `install`, `analyze`, `doctor`, `clean`, `repair`; target: with `build` of a mobile app, the release (`apk`, `appbundle`, `ios`) |
 
 ### `generators`: what writes a project (after `start_build`)
 
@@ -140,7 +141,7 @@ back only on the user's yes.
 
 `projects_list`, `workspace_create(path, name, description)`, `workspace_show(workspace)`,
 `workspace_edit(workspace, name, description)`, `workspace_delete(workspace, delete_folders)`,
-`app_add(workspace, app, platform, dialect)`, `app_rename(workspace, app, new_name)`,
+`app_add(workspace, app, platform, dialect, existing)` (existing: a project already in the folder), `app_rename(workspace, app, new_name)`,
 `app_remove(workspace, app, delete_folder)`. A folder is deleted only when its argument says so.
 
 ### `builder`: Nuclear Builder's specs, runs and checks (each change asks first)

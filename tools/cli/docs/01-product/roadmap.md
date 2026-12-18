@@ -42,14 +42,6 @@ The pending work of `nuclear`. A done item is deleted. What `gen` and `make` wri
 
 ## Pending
 
-- **A project that exists cannot join a workspace** (found by an agent on 2026-12-18): `nuclear workspace add` (MCP
-  `app_add`) only makes a new project, so an agent that made its apps first moved their folders aside to register
-  them. Wanted: `nuclear workspace add <app> --existing` (the folder's platform and dialect read from its
-  `config.nuc`), and its MCP tool.
-- **`nuclear contracts update` writes an `@pattern` with a backslash as a plain string** (found by an agent on
-  2026-12-18): a backend's `@pattern(r"^\s*\S")` reaches the client as `@pattern("^\s*\S")`, which is N0011; a
-  pattern with a `\` must be written as raw text (`r"..."`).
-
 - **`nuclear run` of a backend in a terminal does not take a new `.nuc`** (found on a clean machine, 2026-11-21): a
   resource generated while it runs (`nuclear gen resource`) answers 404 until `run` starts again; in VS Code
   `nuclear watch` transpiles it. Wanted: `run` watching the project's `.nuc` files as `watch` does.

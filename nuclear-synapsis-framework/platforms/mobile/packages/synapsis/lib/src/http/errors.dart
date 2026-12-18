@@ -28,7 +28,11 @@ class HttpError implements RepositoryError {
     final message = switch (e.type) {
       _ when timeout => 'The server took too long to answer',
       _ when offline => 'No connection to the server',
-      DioExceptionType.badResponse => 'The server answered $status',
+      // a Synapsis backend's one error body: `{"status": 409, "message": "email already taken"}`
+      DioExceptionType.badResponse => switch (e.response?.data) {
+        {'message': final String m} when m.isNotEmpty => m,
+        _ => 'The server answered $status',
+      },
       DioExceptionType.cancel => 'The request was cancelled',
       _ => e.message ?? 'The request failed',
     };

@@ -1216,7 +1216,8 @@ fn the_mcp_settings_are_a_section_of_fastapi_only() {
             assert!(found[2].contains("mcp(cacheTtl = ...) is a number"), "{found:?}");
             // the settings and the servers are app/mcp_servers.py, which app/main.py imports and the stdio command reads
             let servers = &out.generated.iter().find(|(path, _)| path == "app/mcp_servers.py").unwrap().1;
-            assert!(servers.contains("configure_mcp(\n    rate_limit=5,\n    rate_limit_global=True,\n)"), "{servers}");
+            // the app's version is the handshake's (serverInfo.version)
+            assert!(servers.contains("configure_mcp(\n    app_version=\"0.1.0\",\n    rate_limit=5,\n    rate_limit_global=True,\n)"), "{servers}");
             assert!(servers.contains("SERVERS: list[type] = [\n    DemoServer,\n]"), "{servers}");
             let main = &out.generated.iter().find(|(path, _)| path == "app/main.py").unwrap().1;
             assert!(main.contains("from app.mcp_servers import SERVERS") && main.contains("mcp=SERVERS,"), "{main}");
