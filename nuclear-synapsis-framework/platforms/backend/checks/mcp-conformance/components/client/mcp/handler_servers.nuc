@@ -1,0 +1,42 @@
+// The servers of FastMCP's tests/client/test_logs.py, test_progress.py, test_roots.py and test_sampling.py: what a
+// tool asks the client, answered by the test client's handlers.
+// test_logs.py's fastmcp_server
+mcp LogServer
+
+  @tool
+  ~log(ctx: McpContext) void
+    ~ctx.info("hello?")
+
+  @tool
+  ~echoLog(message: string, ctx: McpContext, level: string? = null, logger: string? = null) void
+    ~ctx.log(message, level = level)
+
+// test_progress.py's fastmcp_server
+mcp ProgressServer
+
+  @tool
+  ~progressTool(ctx: McpContext) int
+    for i in 0..3
+      ~ctx.reportProgress(i + 1, 3, "${((i + 1) / 3 * 100).toFixed(2)}% complete")
+    100
+
+// test_roots.py's fastmcp_server
+mcp RootsServer
+
+  @tool
+  ~listRoots(ctx: McpContext) string[]
+    roots: any[] = ~ctx.listRoots()
+    roots.map((r) => "${r.uri}")
+
+// test_sampling.py's fastmcp_server
+mcp SamplingServer
+
+  @tool
+  ~simpleSample(message: string, ctx: McpContext) string
+    result = ~ctx.sample("Hello, world!")
+    result.text ?? ""
+
+  @tool
+  ~sampleWithSystemPrompt(message: string, ctx: McpContext) string
+    result = ~ctx.sample("Hello, world!", systemPrompt = "You love FastMCP")
+    result.text ?? ""

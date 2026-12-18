@@ -50,18 +50,17 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
       `limit:backend-not-yet`, `pitfall:a-call-without-its-await`, `playbook:fix-compiler-errors`), `ingest`, and
       `installer/install.sh --ai`. Left on 2026-12-17: the build refused to version while the installed
       `nuclear-mcp` gave `nuclear_doc` an empty description (the server's refactor in progress).
-- [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`. In progress: the
-      prompts, the resources, the tool annotations, `excludeArgs`, `tools/`, the input validation, `server/` with its middleware
-      (36 of 50 files: 510 tests ported, 258 not ported (forms of Python, or one set of middleware settings per project), 166 postponed by the user, 1 to decide);
-      `server/test_file_server.py` (P5) waits for Nuclear's `Files`, in progress in another change; the client (it
-      needs a test client with the handlers of logs, progress, sampling, elicitation and roots), `contrib/`,
-      `integration_tests/` and the utilities are left; the progress
-      is the check's README. Every test uses Nuclear's equivalent (docs/05-standards/coding.md); `*args`/`**kwargs`
-      and the gaps (`task`, transformations, `enable`/`disable`, content blocks) left out by the user (2026-12-17).
-- [x] T2.5 agent: FastMCP 3 (3.4.16) under `synapsis.mcp`, the user's decision for the advisories of FastMCP 2
+- [x] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi` (2026-12-17): the 50
+      files, 604 tests ported of 1 254, 473 not (forms of Python, outside the kind, one set of middleware settings
+      per project), 176 postponed by the user, 1 to decide; the table is the check's README. For `client/` the test
+      client answers the server (`onLog`, `onProgress`, `onSampling`, `onElicitation`, `roots`; the user's decision).
+      `server/test_file_server.py` (P5) waits for Nuclear's `Files`. Every test uses Nuclear's equivalent
+      (docs/05-standards/coding.md); `*args`/`**kwargs` and the gaps (`task`, transformations, `enable`/`disable`,
+      content blocks) left out by the user (2026-12-17).
+- [x] T2.7 agent: FastMCP 3 (3.4.16) under `synapsis.mcp`, the user's decision for the advisories of FastMCP 2
       (2026-12-17): `onDuplicate`, tags by `enable`/`disable`, the state of the session (`~ctx.getState`), a
       resource's `contents`; the conformance, the parity (its reference server on FastMCP 3) and the example green.
-- [x] T2.6 agent: the settings of the platform's middleware, `mcp(...)` of `config.nuc` (the user's decision,
+- [x] T2.8 agent: the settings of the platform's middleware, `mcp(...)` of `config.nuc` (the user's decision,
       2026-12-17: Python only): a section only `fastapi` declares (`[project.manifest.options.mcp]`), checked by the
       compiler (N0303) and handed to `synapsis.mcp.configure` by the generated app and the tests' set-up.
 

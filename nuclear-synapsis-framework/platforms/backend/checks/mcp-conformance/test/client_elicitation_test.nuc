@@ -1,0 +1,138 @@
+// FastMCP 2.14.7 tests/client/test_elicitation.py, ported (spec 026, T2.3), on
+// components/client/mcp/elicitation_servers.nuc: what a tool asks the user is answered by the test client's
+// `onElicitation`, with the content (an implicit acceptance) or `McpElicitResult(action, content)`. A model stands for
+// the original's dataclass, `TypedDict` and pydantic model (one test for the three), and the original's scalar
+// answers (`response_type=int`) are asked as a model or a list of choices: in Nuclear a type is not a value.
+// Not ported, a form of Python only: test_elicitation_handler_parameters (the Python type a handler receives),
+// test_elicitation_str_response, test_elicitation_int_response, test_elicitation_float_response,
+// test_elicitation_bool_response, test_elicitation_literal_response (a scalar type or a `Literal` as the answer's
+// type), TestValidation (3), TestPatternMatching (3: Python's classes of an answer), test_enum_elicitation_schema_inline,
+// test_enum_elicitation_schema_inline_untitled, test_dict_based_titled_single_select, test_list_dict_multi_select_titled,
+// test_list_enum_multi_select, test_list_enum_multi_select_direct, test_validation_allows_enum_arrays,
+// test_validation_allows_enum_arrays_with_anyof, test_validation_rejects_non_enum_arrays,
+// test_validation_rejects_primitive_arrays, TestElicitationDefaults (8) (FastMCP's schema helpers called by hand, or a
+// `Literal`, a titled dict or a list of an `Enum` as the answer's type).
+tests ClientElicitation
+  client(handler: any = null) any
+    if handler == null
+      return mcpClient(inject<ElicitationServer>())
+    mcpClient(inject<ElicitationServer>(), onElicitation = handler)
+
+  call(tool: string, handler: any) any
+    ~client(handler).callTool(tool, {})
+
+  @test("elicitation_with_no_handler")
+  elicitationWithNoHandler() void
+    result = ~client().callTool("ask_for_name", {})
+    expect(result.isError == true)
+    expect("Elicitation not supported" in result.content[0].text)
+
+  @test("elicitation_accept_content")
+  elicitationAcceptContent() void
+    result = ~call("ask_for_name", (message, params) => McpElicitResult(action = "accept", content = { "name": "Alice" }))
+    expect(result.data == "Hello, Alice!")
+
+  @test("elicitation_decline")
+  elicitationDecline() void
+    result = ~call("ask_for_name", (message, params) => McpElicitResult(action = "decline"))
+    expect(result.data == "No name provided.")
+
+  @test("elicitation_cancel_action")
+  elicitationCancelAction() void
+    result = ~call("ask_for_optional_info", (message, params) => McpElicitResult(action = "cancel"))
+    expect(result.data == "Request was canceled")
+
+  noResponseSchema(params: any) any
+    expect(params.requestedSchema == { "type": "object", "properties": {} })
+    McpElicitResult(action = "accept")
+
+  @test("elicitation_no_response")
+  elicitationNoResponse() void
+    result = ~call("no_response", (message, params) => noResponseSchema(params))
+    expect(result.data == null)
+
+  @test("elicitation_empty_response")
+  elicitationEmptyResponse() void
+    result = ~call("no_response", (message, params) => McpElicitResult(action = "accept", content = {}))
+    expect(result.data == null)
+
+  @test("elicitation_response_when_no_response_requested")
+  elicitationResponseWhenNoResponseRequested() void
+    result = ~call("no_response", (message, params) => McpElicitResult(action = "accept", content = { "value": "hello" }))
+    expect(result.isError == true)
+    expect("Elicitation expected an empty response" in result.content[0].text)
+
+  @test("elicitation_enum_response")
+  elicitationEnumResponse() void
+    result = ~call("enum_response", (message, params) => McpElicitResult(action = "accept", content = { "value": "x" }))
+    expect(result.data == "x")
+
+  @test("elicitation_list_of_strings_response")
+  elicitationListOfStringsResponse() void
+    result = ~call("list_of_strings_response", (message, params) => McpElicitResult(action = "accept", content = { "value": "x" }))
+    expect(result.data == "x")
+
+  failingHandler() any
+    items: any[] = []
+    items[1]
+
+  @test("elicitation_handler_error")
+  elicitationHandlerError() void
+    result = ~call("failing_elicit", (message, params) => failingHandler())
+    text: string = result.data
+    expect("Error:" in text)
+
+  @test("elicitation_multiple_calls")
+  elicitationMultipleCalls() void
+    answers: any[] = [{ "name": "Bob" }, { "value": "25" }]
+    asked: string[] = []
+    result = ~call("multi_step_form", (message, params) => asked.add(message) ?? answers[asked.length - 1])
+    expect(result.data == "Hello Bob, you are 25 years old")
+    expect(asked.length == 2)
+
+  userInfoSchema(params: any) any
+    schema = params.requestedSchema
+    expect(schema["type"] == "object")
+    expect(schema["properties"]["name"]["type"] == "string")
+    expect(schema["properties"]["age"]["type"] == "integer")
+    McpElicitResult(action = "accept", content = { "name": "Alice", "age": 30 })
+
+  @test("structured_response_type[UserInfo], [UserInfoTypedDict], [UserInfoPydantic]")
+  structuredResponseType() void
+    result = ~call("get_user_info", (message, params) => userInfoSchema(params))
+    expect(result.data == "User: Alice, age: 30")
+
+  dataSchema(params: any) any
+    properties = params.requestedSchema["properties"]
+    expect(properties["integer"]["type"] == "integer")
+    expect(properties["float"]["type"] == "number")
+    expect(properties["boolean"]["type"] == "boolean")
+    expect(properties["string"]["type"] == "string")
+    { "integer": 1, "float": 1.5, "boolean": true, "string": "a", "choice": "y" }
+
+  @test("all_primitive_field_types")
+  allPrimitiveFieldTypes() void
+    result = ~call("get_data", (message, params) => dataSchema(params))
+    expect(result.data == "1 1.5 true a true")
+
+  @test("elicitation_implicit_acceptance")
+  elicitationImplicitAcceptance() void
+    result = ~call("ask_for_name", (message, params) => { "name": "Bob" })
+    expect(result.data == "Hello, Bob!")
+
+  @test("elicitation_implicit_acceptance_must_be_dict")
+  elicitationImplicitAcceptanceMustBeDict() void
+    result = ~call("ask_for_name", (message, params) => "Bob")
+    expect(result.isError == true)
+    expect("Elicitation responses must be serializable as a JSON object" in result.content[0].text)
+
+  tagsSchema(params: any) any
+    value = params.requestedSchema["properties"]["value"]
+    expect(value["type"] == "array")
+    expect(value["items"]["enum"] == ["bug", "feature", "documentation"])
+    McpElicitResult(action = "accept", content = { "value": ["bug", "feature"] })
+
+  @test("list_list_multi_select_untitled")
+  listListMultiSelectUntitled() void
+    result = ~call("choose_tags", (message, params) => tagsSchema(params))
+    expect(result.data == "bug,feature")

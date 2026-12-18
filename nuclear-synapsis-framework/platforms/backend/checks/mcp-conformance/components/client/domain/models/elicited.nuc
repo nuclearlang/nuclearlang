@@ -1,0 +1,22 @@
+// The models of FastMCP's tests/client/test_elicitation.py: PersonName is its Person (Person is test_tool.py's model),
+// UserInfo its UserInfo, UserInfoTypedDict and UserInfoPydantic, FormData its Data with the fields Nuclear has (Data
+// is test_tool.py's), ResponseChoice its ResponseEnum. A model's comment is its description in a schema: the
+// original's models have none, so neither do these.
+
+PersonName
+  name: string
+
+UserInfo
+  name: string
+  age: int
+
+FormData
+  integer: int
+  float: double
+  boolean: boolean
+  string: string
+  choice: ResponseChoice
+
+ResponseChoice
+  x("x")
+  y("y")

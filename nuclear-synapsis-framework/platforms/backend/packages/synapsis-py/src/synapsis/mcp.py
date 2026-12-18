@@ -23,6 +23,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from typing import Any, ClassVar, cast
 
 from fastmcp import Client, Context, FastMCP
+from fastmcp.client.elicitation import ElicitResult
 from fastmcp.exceptions import PromptError, ResourceError, ToolError
 from fastmcp.prompts import Message
 from fastmcp.resources import ResourceContent, ResourceResult
@@ -44,7 +45,7 @@ from .result import Result
 __all__ = [
     "Mcp", "mcp_tool", "mcp_resource", "mcp_prompt", "mcp_middleware", "mcp_client", "McpClient",
     "McpContext", "McpMiddlewareContext", "McpNext", "McpMessage", "McpTiming", "McpLogging", "McpRateLimit",
-    "McpErrors", "McpCache", "McpImage", "McpAudio", "McpFile", "McpToolResult", "serving", "McpRoutes", "configure",
+    "McpErrors", "McpCache", "McpElicitResult", "McpImage", "McpAudio", "McpFile", "McpToolResult", "serving", "McpRoutes", "configure",
 ]
 
 McpContext = Context
@@ -470,16 +471,58 @@ def mcp_view(value: Any) -> Any:
     return McpView(value)
 
 
+McpElicitResult = ElicitResult
+"""What a test client's `onElicitation` answers to decline or cancel: `McpElicitResult(action = "decline")`."""
+
+
+def _handler(fn: Callable[..., Any], view: Callable[..., tuple[Any, ...]]) -> Callable[..., Awaitable[Any]]:
+    """A function of Nuclear (a lambda, a method) as a handler of FastMCP's client: it receives the arguments `view`
+    gives (with Nuclear's names) and may answer a value or an awaitable one."""
+
+    async def handle(*args: Any) -> Any:
+        result = fn(*view(*args))
+        return _unview(await result if inspect.isawaitable(result) else result)
+
+    return handle
+
+
 class McpClient:
     """A client of an `mcp` in the same process, for tests (`mcpClient(inject<Server>())`): each call opens a session.
-    Its answers are read with Nuclear's names (`McpView`)."""
+    Its answers are read with Nuclear's names (`McpView`). The handlers answer what the server asks the client:
+    `onLog(message)` (`level`, `data`, `logger`), `onProgress(progress, total, message)`, `onSampling(messages,
+    params)` (a text), `onElicitation(message, params)` (the content, or `McpElicitResult(action = "decline")`) and
+    `roots` (the client's roots, URIs)."""
 
-    def __init__(self, server: Mcp) -> None:
+    def __init__(
+        self,
+        server: Mcp,
+        on_log: Callable[..., Any] | None = None,
+        on_progress: Callable[..., Any] | None = None,
+        on_sampling: Callable[..., Any] | None = None,
+        on_elicitation: Callable[..., Any] | None = None,
+        roots: list[str] | None = None,
+    ) -> None:
         self._server = server.mcp_server()
+        handlers: dict[str, Any] = {}
+        if on_log is not None:
+            handlers["log_handler"] = _handler(on_log, lambda message: (mcp_view(message),))
+        if on_progress is not None:
+            handlers["progress_handler"] = _handler(on_progress, lambda progress, total, message: (progress, total, message))
+        if on_sampling is not None:
+            handlers["sampling_handler"] = _handler(
+                on_sampling, lambda messages, params, _context: (mcp_view(list(messages)), mcp_view(params))
+            )
+        if on_elicitation is not None:
+            handlers["elicitation_handler"] = _handler(
+                on_elicitation, lambda message, _type, params, _context: (message, mcp_view(params))
+            )
+        if roots is not None:
+            handlers["roots"] = list(roots)
+        self._handlers = handlers
 
     @contextlib.asynccontextmanager
     async def _session(self) -> AsyncGenerator[Client[Any]]:
-        async with Client(self._server) as client:
+        async with Client(self._server, **self._handlers) as client:
             yield client
 
     async def initialize(self) -> Any:
@@ -517,9 +560,9 @@ class McpClient:
             return mcp_view(await c.get_prompt(name, arguments or {}))
 
 
-def mcp_client(server: Mcp) -> McpClient:
-    """A test client of an `mcp` (in memory, no transport)."""
-    return McpClient(server)
+def mcp_client(server: Mcp, **handlers: Any) -> McpClient:
+    """A test client of an `mcp` (in memory, no transport), with the handlers of `McpClient`."""
+    return McpClient(server, **handlers)
 
 
 def _path(count: int, server: Mcp) -> str:

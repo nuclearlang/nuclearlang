@@ -62,7 +62,7 @@ written = ["Result", "Ok", "Err", "AppError", "Model", "BigInt", "BigDouble", "A
 "synapsis.ai" = ["Tools", "Agent", "Graph", "Messages", "start", "next", "chat_model", "vector_store", "text_of"]
 "synapsis.mcp" = ["Mcp", "mcp_client", "McpClient", "McpContext",
   "McpMiddlewareContext", "McpNext", "McpMessage", "McpTiming", "McpLogging", "McpRateLimit", "McpErrors", "McpCache",
-  "McpImage", "McpAudio", "McpFile", "McpToolResult"]
+  "McpElicitResult", "McpImage", "McpAudio", "McpFile", "McpToolResult"]
 "synapsis.events" = ["Listener", "consumer", "publish", "cache_get", "cache_set"]
 "synapsis.sockets" = ["WebSocketServer"]
 "synapsis.telemetry" = ["Telemetry", "Otlp", "Datadog", "NewRelic", "Grafana", "Metric", "traced"]
@@ -355,7 +355,7 @@ defs = []
 description = "MCP servers over FastMCP 3: the mcp kind with @tool, @resource, @prompt, @middleware, @mount; McpContext, the middleware McpTiming, McpLogging, McpRateLimit, McpErrors, McpCache; mcpClient for tests"
 packages = { fastmcp = ">=3.4.16,<4" }
 kinds = ["mcp"]
-names = ["Mcp", "McpClient", "mcpClient", "McpContext", "McpMiddlewareContext", "McpNext", "McpMessage", "McpTiming", "McpLogging", "McpRateLimit", "McpErrors", "McpCache", "McpImage", "McpAudio", "McpFile", "McpToolResult"]
+names = ["Mcp", "McpClient", "mcpClient", "McpContext", "McpMiddlewareContext", "McpNext", "McpMessage", "McpTiming", "McpLogging", "McpRateLimit", "McpErrors", "McpCache", "McpElicitResult", "McpImage", "McpAudio", "McpFile", "McpToolResult"]
 defs = []
 
 [project.plugins.openai]

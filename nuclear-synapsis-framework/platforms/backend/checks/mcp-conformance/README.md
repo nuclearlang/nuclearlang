@@ -54,7 +54,19 @@ map's JSON, a mounted resource's name), the test expects FastMCP 3's answer; wha
 | `server/middleware/test_tool_injection.py` | 16 | 0 | 0 | 16 (tools a middleware adds) |
 | `server/http/test_custom_routes.py`, `test_http_middleware.py` | 9 | 0 | 9 (FastMCP's own HTTP app: Nuclear's controllers and `/mcp` are one app, checked by `fastapi-check`) | 0 |
 | `server/http/test_http_dependencies.py` | 6 | 0 | 0 | 6 (the HTTP request inside a tool) |
-| **36 of 50 files** | **935** | **510** | **258** | **166** |
+| `client/test_client.py` | 78 | 36 | 42 (37 the Python client's session, transports and authentication; 5 not in the kind: a request's `_meta`, a client's timeout) | 0 |
+| `client/test_logs.py` | 7 | 2 | 5 (FastMCP's default handler writing to Python's `logging`) | 0 |
+| `client/test_progress.py` | 3 | 1 | 2 (not in the kind: a handler given to one call) | 0 |
+| `client/test_roots.py` | 3 | 3 | 0 | 0 |
+| `client/test_sampling.py` | 23 | 2 | 21 (not in the kind: an assistant's or an image's message, the server's own handler, the tools of sampling, a result's type, `sample_step`) | 0 |
+| `client/test_elicitation.py` | 46 | 16 | 30 (a scalar type or a `Literal` as the answer's type, FastMCP's schema helpers called by hand, Python's classes of an answer) | 0 |
+| `client/test_notifications.py` | 10 | 0 | 0 | 10 (`enable`/`disable`) |
+| `client/test_sse.py`, `test_stdio.py`, `test_streamable_http.py` | 36 | 0 | 36 (not in the kind: a client of another server over a transport, `McpRemote`) | 0 |
+| `integration_tests/test_timeout_fix.py` | 1 | 0 | 1 (not in the kind: a client over HTTP) | 0 |
+| `contrib/test_mcp_mixin.py` | 10 | 7 | 3 (the mixin's constructor and its own prefixes: Nuclear's is `@mount`'s) | 0 |
+| `utilities/test_json_schema.py` | 39 | 13 | 26 (FastMCP's helpers on schemas written by hand) | 0 |
+| `utilities/test_types.py` | 63 | 14 | 49 (FastMCP's helpers of Python types; a value made from a path of the disk) | 0 |
+| **50 of 50 files** | **1 254** | **604** | **473** | **176** |
 
 A test's count is FastMCP's tests of the file (a helper named `test_...` inside a test is not one); a ported test
 covers several originals where Nuclear has one form for them (its `@test` names them).
@@ -62,5 +74,8 @@ covers several originals where Nuclear has one form for them (its `@test` names 
 Found while porting, fixed in the runtime: `onDuplicate` (the design's field, the runtime had `"error"` fixed); the
 answers of the test client read with Nuclear's names (`mimeType`, not `mime_type`); a resource's or a prompt's `Err`
 is FastMCP's `ResourceError` / `PromptError` (it was a tool's); a URI template's query (`{?format,limit}`) linked to
-the method's parameters in any case, and checked by the compiler (N0315 read only `{name}` segments). Reported to the
-language: `bool` accepted as a type in silence (`nuclearlang/docs/01-product/roadmap.md`).
+the method's parameters in any case, and checked by the compiler (N0315 read only `{name}` segments). Added for
+`client/`, the user's decision: the test client's handlers (`onLog`, `onProgress`, `onSampling`, `onElicitation`,
+`roots`). Reported to the language (`nuclearlang/docs/01-product/roadmap.md`): `bool` accepted as a type in silence; a
+type used as a value accepted in silence (`responseType = string`); the text of an enum and of an `any` in an
+interpolation depends on the target.

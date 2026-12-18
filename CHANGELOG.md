@@ -38,6 +38,9 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   `"additionalProperties": false`, its metadata under `fastmcp` (not `_fastmcp`), a map answered by a resource as
   `json.dumps` writes it, a mounted resource's name without the prefix. Kept as before: a model or a list answered by a
   resource, one `McpMessage` answered by a prompt, the later mounted server winning a name.
+- The MCP test client answers what a server asks: `mcpClient(server, onLog, onProgress, onSampling, onElicitation,
+  roots)`, with `McpElicitResult(action = "decline")` to decline (`fastapi`). FastMCP's tests are all ported: 604 of
+  1 254, the rest a form of Python, outside the kind or postponed (`checks/mcp-conformance/README.md`).
 - `mcp(...)` of `config.nuc` (`fastapi`): the settings of the MCP middleware, one set for the project: `rateLimit`,
   `rateLimitBurst`, `rateLimitGlobal`, `errorsTraceback`, `errorsTransform`, `loggingPayloads`,
   `loggingMaxPayloadLength`, `cacheTtl`, `cacheMaxItemSize`. A dialect declares such a section with its names and kinds

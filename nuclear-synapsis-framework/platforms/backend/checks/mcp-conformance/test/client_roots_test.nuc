@@ -1,0 +1,24 @@
+// FastMCP 2.14.7 tests/client/test_roots.py, ported (spec 026, T2.3), on components/client/mcp/handler_servers.nuc: the
+// client's roots, refused by the client when they are not `file://` URIs.
+tests ClientRoots
+  failure(roots: string[]) string
+    text = ""
+    try
+      ~mcpClient(inject<RootsServer>(), roots = roots).callTool("list_roots", {})
+    catch error
+      text = "${error}"
+    text
+
+  @test("invalid_roots[x], invalid_roots[x, y]")
+  invalidRoots() void
+    expect("Input should be a valid URL" in ~failure(["x"]))
+    expect("Input should be a valid URL" in ~failure(["x", "y"]))
+
+  @test("invalid_urls")
+  invalidUrls() void
+    expect("URL scheme should be 'file'" in ~failure(["https://x.com"]))
+
+  @test("valid_roots")
+  validRoots() void
+    result = ~mcpClient(inject<RootsServer>(), roots = ["file://x/y/z", "file://x/y/z"]).callTool("list_roots", {})
+    expect(result.data == ["file://x/y/z", "file://x/y/z"])

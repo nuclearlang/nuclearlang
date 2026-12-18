@@ -1,0 +1,88 @@
+// The servers of FastMCP's tests/client/test_elicitation.py. A scalar answer (`response_type=int`) has no form in
+// Nuclear, where a type is not a value: its tests ask for a model or a list of choices.
+// fastmcp_server
+mcp ElicitationServer
+  name: string = "TestServer"
+
+  @tool
+  ~askForName(ctx: McpContext) string
+    result = ~ctx.elicit("What is your name?", responseType = PersonName)
+    if result.action == "accept"
+      return "Hello, ${result.data.name}!"
+    "No name provided."
+
+  @tool
+  simpleTest() string
+    "Hello!"
+
+  // test_elicitation_cancel_action, with a model
+  @tool
+  ~askForOptionalInfo(ctx: McpContext) string
+    result = ~ctx.elicit("Optional: What's your age?", responseType = UserInfo)
+    if result.action == "cancel"
+      return "Request was canceled"
+    if result.action == "accept"
+      return "Age: ${result.data.age}"
+    "No response provided"
+
+  // TestScalarResponseTypes: no answer asked
+  @tool
+  ~noResponse(ctx: McpContext) any
+    result = ~ctx.elicit("", responseType = null)
+    result.data
+
+  @tool
+  ~enumResponse(ctx: McpContext) ResponseChoice
+    result = ~ctx.elicit("", responseType = ResponseChoice)
+    result.data
+
+  @tool
+  ~listOfStringsResponse(ctx: McpContext) string
+    result = ~ctx.elicit("", responseType = ["x", "y"])
+    result.data
+
+  // test_elicitation_handler_error
+  @tool
+  ~failingElicit(ctx: McpContext) string
+    try
+      result = ~ctx.elicit("This will fail", responseType = PersonName)
+      return "Got: ${result.data.name}"
+    catch error
+      return "Error: ${error}"
+
+  // test_elicitation_multiple_calls, a model and a list of choices
+  @tool
+  ~multiStepForm(ctx: McpContext) string
+    who = ~ctx.elicit("What's your name?", responseType = PersonName)
+    if who.action != "accept"
+      return "Form abandoned"
+    age = ~ctx.elicit("What's your age?", responseType = ["25", "30"])
+    if age.action != "accept"
+      return "Hello ${who.data.name}, form incomplete"
+    "Hello ${who.data.name}, you are ${age.data} years old"
+
+  // test_structured_response_type
+  @tool
+  ~getUserInfo(ctx: McpContext) string
+    result = ~ctx.elicit("Please provide your information", responseType = UserInfo)
+    if result.action == "accept"
+      return "User: ${result.data.name}, age: ${result.data.age}"
+    "No user info provided"
+
+  // test_all_primitive_field_types
+  @tool
+  ~getData(ctx: McpContext) string
+    result = ~ctx.elicit("Please provide your information", responseType = FormData)
+    if result.action == "accept"
+      data: FormData = result.data
+      return "${data.integer} ${data.float} ${data.boolean} ${data.string} ${data.choice == ResponseChoice.y}"
+    "No data provided"
+
+  // test_list_list_multi_select_untitled
+  @tool
+  ~chooseTags(ctx: McpContext) string
+    result = ~ctx.elicit("Choose tags", responseType = [["bug", "feature", "documentation"]])
+    if result.action == "accept"
+      tags: string[] = result.data
+      return tags.join(",")
+    "declined"

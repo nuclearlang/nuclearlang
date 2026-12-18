@@ -1,0 +1,14 @@
+// FastMCP 2.14.7 tests/client/test_progress.py, ported (spec 026, T2.3), on components/client/mcp/handler_servers.nuc.
+// Not ported, not in the kind: test_progress_handler_can_be_supplied_on_tool_call,
+// test_progress_handler_supplied_on_tool_call_overrides_default (a handler given to one call: the test client takes
+// its handlers once).
+tests ClientProgress
+  @test("progress_handler")
+  progressHandler() void
+    seen: any[] = []
+    ~mcpClient(inject<ProgressServer>(), onProgress = (progress, total, message) => seen.add({ "progress": progress, "total": total, "message": message })).callTool("progress_tool", {})
+    expect(seen == [
+      { "progress": 1, "total": 3, "message": "33.33% complete" },
+      { "progress": 2, "total": 3, "message": "66.67% complete" },
+      { "progress": 3, "total": 3, "message": "100.00% complete" },
+    ])

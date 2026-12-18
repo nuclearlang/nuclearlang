@@ -124,9 +124,9 @@ probes that show what still differs):
 ## Pending
 
 - **MCP servers** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md), ADR-backend-0006 proposed, 2026-12-17): the plugin `mcp` and
-  its kind work in `fastapi` (§2.16 of the reference); left: `@import`, SSE, FastMCP 2's tests and examples ported
-  (phases 2, 5, 6), the parity check against a FastMCP reference server, auth, proxy, background tasks, `nuclear gen
-  mcp`. `nestjs` is postponed by the user.
+  its kind work in `fastapi` (§2.16 of the reference), on FastMCP 3; FastMCP's core tests are ported
+  (`checks/mcp-conformance/`) and the parity check is green. Left: `@import`, SSE, the rest of the port (phases 5, 6:
+  examples, auth, proxy, background tasks), `nuclear gen mcp`. `nestjs` is postponed by the user.
 
 - **A test cannot send a body that is not JSON** (found 2026-11-24 by spec 025's runs). `appClient()` encodes every
   `body` as JSON (`"{not json"` is sent as a JSON text and answers `type`), so the rule `json` (§2.3: a body that is

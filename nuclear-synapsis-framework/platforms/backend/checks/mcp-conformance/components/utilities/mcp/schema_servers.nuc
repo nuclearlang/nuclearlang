@@ -1,0 +1,18 @@
+// The schemas FastMCP's tests/utilities/test_json_schema.py checks, as the kind writes them for a tool.
+mcp SchemaServer
+
+  @tool
+  save(account: Account, ctx: McpContext) string
+    account.title
+
+  @tool
+  tree(node: TreeNode) int
+    node.value
+
+  @tool
+  titled(title: string, count: int = 1) string
+    title
+
+  @tool
+  root() TreeNode
+    TreeNode(value = 1)
