@@ -1,0 +1,14 @@
+// The terminal: a question, a line, the rest of the lines, the end of the input; what is written to errors is not output
+main() void
+  name = Console.readLine("Name? ") ?? "nobody"
+  print("Hello, ${name}")
+  Console.write("a")
+  Console.write("b\n")
+  Console.error("not in the output")
+  age = (Console.readLine() ?? "").toInt()
+  print("age", age ?? -1)
+  print("empty", (Console.readLine() ?? "missing").length)
+  print("spaces", (Console.readLine() ?? "missing").length)
+  rest = Console.readLines()
+  print("rest", rest.length, rest.join("|"))
+  print("end", Console.readLine() == null, Console.readAll().isEmpty, Console.readLines().isEmpty)

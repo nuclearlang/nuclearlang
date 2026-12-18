@@ -38,7 +38,7 @@ name="nuclearlang-$VERSION-$os-$arch"
 dist="$REPO/installer/dist"
 stage="$dist/$name/nuclearlang"
 rm -rf "$dist/$name"
-"$REPO/installer/release/stage.sh" "$stage" \
+SYSTEM="$os-$arch" "$REPO/installer/release/stage.sh" "$stage" \
   "$REPO/target/$out/nuclear$EXE" "$REPO/target/$out/nuclear-lsp$EXE"
 echo "$VERSION" > "$stage/VERSION"
 # the AI services travel built, in their own archive (installer/release/ai-runtime.sh, ADR-installer-0003)

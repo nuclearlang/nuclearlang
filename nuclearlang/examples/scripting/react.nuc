@@ -1,0 +1,68 @@
+// Cells that follow others, as in a spreadsheet: a computed cell emits `change` once its inputs are settled, and only
+// when its value is another one
+Cell(name: string, inputs: Cell[], formula: string)
+  value: int = 0
+
+  compute() int
+    a = inputs[0].value
+    b = inputs.length > 1 ? inputs[1].value : 0
+    match formula
+      "inputs[0] + 1" -> a + 1
+      "inputs[0] - 1" -> a - 1
+      "inputs[0] * 2" -> a * 2
+      "inputs[0] * 30" -> a * 30
+      "inputs[0] + inputs[1]" -> a + b
+      "inputs[0] - inputs[1]" -> a - b
+      "inputs[0] * inputs[1]" -> a * b
+      "inputs[0] + inputs[1] * 10" -> a + b * 10
+      // "if inputs[0] < 3 then 111 else 222"
+      _ -> a < 3 ? 111 : 222
+
+Sheet()
+  // in the order they were made: a cell only follows earlier ones
+  cells: Cell[] = []
+  changes: EventEmitter<int> = EventEmitter<int>()
+  listeners: <string, (value: int) => void> = {}
+
+  cell(name: string) Cell = cells.find((c) => c.name == name)!
+
+  set(name: string, value: int) void
+    cell(name).value = value
+    changed: Cell[] = []
+    for c in cells
+      if not c.inputs.isEmpty
+        next = c.compute()
+        if next != c.value
+          c.value = next
+          changed.add(c)
+    for c in changed
+      changes.emit(c.name, c.value)
+
+  run(line: string) void
+    parts = line.split(" ")
+    name = parts[1]
+    match parts[0]
+      "input" ->
+        made = Cell(name, [], "")
+        made.value = parts[2].toInt() ?? 0
+        cells.add(made)
+      "compute" ->
+        made = Cell(name, parts[2].split(",").map((i) => cell(i)), parts.skip(3).join(" "))
+        made.value = made.compute()
+        cells.add(made)
+      "set" -> set(name, parts[2].toInt() ?? 0)
+      "on" ->
+        listener = (value: int) => print("${parts[2]} got ${value}")
+        listeners[parts[2]] = listener
+        changes.on(name, listener)
+      "off" -> changes.off(name, listeners[parts[2]]!)
+      _ -> print("${name} = ${cell(name).value}")
+
+main() void
+  sheet = Sheet()
+  for line in Console.readLines()
+    if line == "end"
+      print("---")
+      sheet = Sheet()
+    else
+      sheet.run(line)

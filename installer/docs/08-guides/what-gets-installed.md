@@ -21,6 +21,7 @@ goes on from there.
 | What | Why | Tried on |
 |---|---|---|
 | NuclearLang: `nuclear`, `nuclear-lsp`, the dialects, the standard library, on your PATH | writes, checks and builds Nuclear for every platform | Linux x86_64, macOS Apple silicon, Windows x64 and ARM64 |
+| Python 3.13.18 and Node.js 26.15.1, inside the installation | run the `fastapi`, `nestjs` and `react` projects; the machine's are never used and never changed ([ADR-platform-0018](../../../docs/03-adr/0018-nuclear-is-standalone.md)) | Linux x86_64 (Debian, Ubuntu, openSUSE, Arch) |
 | The Smart Graph, with its own embeddings model (about 300 MB, no Ollama) and the release's vectors, started at every login | what agents know of NuclearLang, searched by meaning | Linux, macOS Apple silicon, Windows x64; Windows ARM64 (the x64 archive) by the release's Windows test |
 | The MCP server (`nuclear-mcp`), given to every AI client found: Claude Code, Codex, Grok Build, Cursor, OpenCode, Gemini CLI | the generators, the compiler and the graph, for your agent | Claude Code and Cursor; Grok Build not yet |
 | The `nuclear` skill | what Nuclear is, for your agent | Claude Code |
@@ -41,22 +42,21 @@ installer installs NuclearLang and says the rest is missing.
 |---|---|
 | Local agents: the Nuclear Developer with Ollama's models (profiles `lite`, `medium`, `hard`) | never offered nor installed: the set-up's profile is always `remote` (a `--profile`, `-AiProfile` or `NUCLEAR_AI_PROFILE` of a local profile, or one an earlier install kept, becomes `remote` and is said). On a machine an earlier version set up with one, the set-up takes away the Developer's service, the models NuclearLang downloaded and Ollama when NuclearLang installed it, and says the GB freed ([the guide](ai-setup.md#2-the-steps)) |
 
-## Each platform's own (yours, only for the platforms you build)
+## Suggested: Flutter, only for mobile apps
 
-None is needed to write, check and build Nuclear. The installer's summary says which are found; the editor's
-welcome and *Settings and integrations › Toolchains* ask only for the platforms you choose, with this system's steps.
-A toolchain already on the machine is found (its setting, its variable, the PATH, the usual folders, your login
-shell's PATH; Flutter also from the Dart extension's `dart.flutterSdkPath`) and never installed twice.
+When no version of Flutter that this NuclearLang supports is on the machine, the installer suggests it and installs it
+**only if you say yes** (Enter is a no). Without a terminal, and in an update, it asks nothing: the summary says the
+command, `nuclear setup flutter`, which you can run at any time.
 
-| Platform | Toolchain | How to install it |
-|---|---|---|
-| Mobile | Flutter | macOS: `xcode-select --install`, then `brew install --cask flutter` or [Flutter's macOS guide](https://docs.flutter.dev/get-started/install/macos); Linux: `sudo snap install flutter --classic` or [Flutter's Linux guide](https://docs.flutter.dev/get-started/install/linux); Windows: [Flutter's Windows guide](https://docs.flutter.dev/get-started/install/windows). Then `flutter doctor` in a new terminal |
-| Web, NestJS | Node.js 20+ | macOS: `brew install node` or the LTS of [nodejs.org](https://nodejs.org); Linux: your distribution's `nodejs` or nodejs.org; Windows: `winget install OpenJS.NodeJS.LTS` |
-| FastAPI | Python 3.12+ | comes with the AI services; another one: `brew install python@3.12`, your distribution's `python3`, `winget install Python.Python.3.12` |
-
-`nuclear setup flutter|node|python` installs NuclearLang's own on Linux and macOS (the editor offers it as a second
-choice). Tried on a clean machine: Flutter on Linux only. On macOS it waits for Apple's command line tools in the
-terminal it runs in: if it stops, install the toolchain with the steps above.
+- The version is exact: each NuclearLang names the versions of Flutter it supports, by their tag and SHA-256
+  ([runtimes.lock](../../release/runtimes.lock)), and installs the first. `nuclear doctor` says which one is used.
+- It takes about 1.5 GB of download (2 GB on macOS and Windows) and 2.5 GB on disk, in a folder of its own beside the
+  installation (`~/.local/share/nuclearlang-flutter/<version>`; Windows `%LOCALAPPDATA%\nuclearlang-flutter`). A Flutter
+  you already have and your PATH stay as they are; the uninstall takes it away.
+- A supported Flutter already on the machine (its setting, `FLUTTER_ROOT`, the PATH, the usual folders, your login
+  shell's PATH) is used, and nothing is installed. Another version still works, with a warning.
+- It needs the system's packages (asked apart, with your administrator's password on Linux), Apple's command line tools
+  on macOS and Git on Windows. Linux on ARM has no build of Flutter. Tried on Linux only.
 
 ## Never installed (named, with steps, when a platform needs them)
 

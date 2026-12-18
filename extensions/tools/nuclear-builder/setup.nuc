@@ -1001,8 +1001,7 @@ steps(p: Profile, standby: boolean = false) Step[]
 
 // The step `graph-model`: the Smart Graph's model, then the vectors of this release's knowledge base.
 graphModel(say: (line: string) => void) void
-  // quiet: Hugging Face warns of unauthenticated downloads, which a public model is
-  runCommand([joinOn(sys.platform, [binDir(), "nuclear-graph"]), "model"], say, env = { "HF_HUB_VERBOSITY": "error", "HF_HUB_DISABLE_PROGRESS_BARS": "1" })
+  runCommand([joinOn(sys.platform, [binDir(), "nuclear-graph"]), "model"], say)
   fetchVectors(say)
 
 // Where the graph reads the vectors computed ahead: its data folder's `models/embeddings.npz`.

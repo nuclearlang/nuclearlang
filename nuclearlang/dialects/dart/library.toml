@@ -240,3 +240,66 @@ message = "{{recv}}.toString()"
 
 [library.Error]
 new = { template = "NuclearError({{arg0}})", helper = "class NuclearError implements Exception {\n  final String message;\n\n  NuclearError(this.message);\n\n  @override\n  String toString() => message;\n}" }
+
+# the terminal, the files and the environment of a program (library.md §14)
+[library.Console]
+readLine = { template = "_readLine({{arg0}})", helper = """
+String? _readLine([String prompt = '']) {
+  if (prompt.isNotEmpty) stdout.write(prompt);
+  return stdin.readLineSync(encoding: utf8);
+}""" }
+readLines = { template = "_readLines()", helper = """
+List<String> _readLines() => [
+  for (var l = stdin.readLineSync(encoding: utf8); l != null; l = stdin.readLineSync(encoding: utf8)) l,
+];""" }
+# shortcut: a byte at a time (dart:io reads no block of stdin without await), when an input of many MB is read
+readAll = { template = "_readAll()", helper = """
+String _readAll() {
+  final bytes = <int>[];
+  for (var b = stdin.readByteSync(); b >= 0; b = stdin.readByteSync()) {
+    bytes.add(b);
+  }
+  return utf8.decode(bytes).replaceAll('\\r\\n', '\\n');
+}""" }
+write = "stdout.write({{arg0}})"
+error = "stderr.writeln({{arg0}})"
+
+[library.Files]
+read = "File({{arg0}}).readAsStringSync()"
+readLines = { template = "_lines(File({{arg0}}).readAsStringSync())", helper = """
+List<String> _lines(String text) {
+  final lines = text.split(RegExp(r'\\r?\\n'));
+  if (lines.last.isEmpty) lines.removeLast();
+  return lines;
+}""" }
+readBytes = "File({{arg0}}).readAsBytesSync()"
+write = "File({{arg0}}).writeAsStringSync({{arg1}})"
+writeBytes = "File({{arg0}}).writeAsBytesSync({{arg1}})"
+append = "File({{arg0}}).writeAsStringSync({{arg1}}, mode: FileMode.append)"
+exists = "(FileSystemEntity.typeSync({{arg0}}) != FileSystemEntityType.notFound)"
+isFolder = "FileSystemEntity.isDirectorySync({{arg0}})"
+list = { template = "_names({{arg0}})", helper = """
+List<String> _names(String folder) => [
+  for (final e in Directory(folder).listSync()) e.path.split(Platform.pathSeparator).last,
+]..sort();""" }
+makeFolder = "Directory({{arg0}}).createSync(recursive: true)"
+rename = { template = "_rename({{arg0}}, {{arg1}})", helper = """
+void _rename(String from, String to) {
+  if (FileSystemEntity.isDirectorySync(from)) {
+    Directory(from).renameSync(to);
+  } else {
+    File(from).renameSync(to);
+  }
+}""" }
+remove = { template = "_delete({{arg0}})", helper = """
+void _delete(String path) {
+  if (FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.directory) {
+    Directory(path).deleteSync();
+  } else {
+    File(path).deleteSync();
+  }
+}""" }
+
+[library.Program]
+env = "Platform.environment[{{arg0}}]"
+exit = "exit({{arg0}})"

@@ -110,6 +110,11 @@ fast as an expert's, instant transpilation, minimal readable Nuclear.
     installers seal the installation (read-only, `.seal`); a changed one builds nothing (N0226), and a dialect
     outside the installation never takes an installed one's name (N0225).
 
+18. **NuclearLang is 100% standalone** ([ADR-platform-0018](docs/03-adr/0018-nuclear-is-standalone.md)). A version
+    carries the exact build of everything it runs (`installer/release/runtimes.lock`) and takes its assets from its
+    own release of the official repository, by SHA-256. Nothing installed depends on a program of the user's machine,
+    on "the latest" of anything or on another site; a new dependency from outside is a bug.
+
 ## Commands of the whole tree
 
 ```sh

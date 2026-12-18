@@ -1,0 +1,89 @@
+input input 10
+value input
+end
+input input 4
+set input 20
+value input
+end
+input input 1
+compute output input inputs[0] + 1
+value output
+end
+input one 1
+input two 2
+compute output one,two inputs[0] + inputs[1] * 10
+value output
+end
+input input 1
+compute output input inputs[0] + 1
+set input 3
+value output
+end
+input input 1
+compute times_two input inputs[0] * 2
+compute times_thirty input inputs[0] * 30
+compute output times_two,times_thirty inputs[0] + inputs[1]
+value output
+set input 3
+value output
+end
+input input 1
+compute output input inputs[0] + 1
+on output callback1
+set input 3
+end
+input input 1
+compute output input if inputs[0] < 3 then 111 else 222
+on output callback1
+set input 2
+set input 4
+end
+input input 1
+compute output input inputs[0] + 1
+on output callback1
+set input 2
+set input 3
+end
+input input 1
+compute plus_one input inputs[0] + 1
+compute minus_one input inputs[0] - 1
+on plus_one callback1
+on minus_one callback2
+set input 10
+end
+input input 11
+compute output input inputs[0] + 1
+on output callback1
+on output callback2
+set input 31
+off output callback1
+on output callback3
+set input 41
+end
+input input 1
+compute output input inputs[0] + 1
+on output callback1
+on output callback2
+off output callback1
+off output callback1
+off output callback1
+set input 2
+end
+input input 1
+compute plus_one input inputs[0] + 1
+compute minus_one1 input inputs[0] - 1
+compute minus_one2 minus_one1 inputs[0] - 1
+compute output plus_one,minus_one2 inputs[0] * inputs[1]
+on output callback1
+set input 4
+end
+input input 1
+compute plus_one input inputs[0] + 1
+compute minus_one input inputs[0] - 1
+compute always_two plus_one,minus_one inputs[0] - inputs[1]
+on always_two callback1
+set input 2
+set input 3
+set input 4
+set input 5
+end

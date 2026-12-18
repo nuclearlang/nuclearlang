@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-16
+updated: 2026-12-17
 related: [../07-reference/typescript.md, nestjs.md, react.md, dependencies.md]
 ---
 # The `typescript` dialect: how the base language is written in TypeScript
@@ -99,3 +99,7 @@ and `findAll` never depend on `lastIndex`. `Error(message)` is `new Error(messag
 `(e as Error).message`. Members without a one-line form are helpers written once per file (`_toInt`, `_remove`,
 `_min`, `_sortBy`, `_groupBy`, `_round`: half away from zero, `_replaceWith`: a callback with a `Match`). The full
 account: [../07-reference/typescript.md](../07-reference/typescript.md) §5.
+
+`Console`, `Files` and `Program` (library.md §14) use Node.js, synchronously: `import fs from 'fs'` (the one entry of
+`[auto_imports]`) and `process`. They do not work in a browser. The input is read by `_Stdin` (`templates/stdin.tpl`),
+one reader on `globalThis` for every file of the program, so what one has read ahead is not lost for another.

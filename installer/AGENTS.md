@@ -26,6 +26,7 @@ installer/release/delivery.sh <v> [--offline-ok] [--only <step>,...]   # the gat
 installer/release/after-release.sh <v>   # after the tag: workflows, assets, the site's installers, the one-liner, an update
 installer/tests/stack.sh                 # on a real machine, after an install: one job and one process of each service, each answering
 installer/release/build-runtimes.sh      # a fresh checkout: the JavaScript runtimes' dist/
+installer/release/runtimes.sh <dest> [<os>-<arch>] [python|node]   # NuclearLang's own runtimes, unpacked
 installer/release/package.sh [<rust target>]   # the archive of one target in installer/dist/, with its .sha256
 installer/release/ai-runtime.sh          # the AI services' archive of this machine, beside it
 installer/tests/run.sh [<case>...]       # the failure tests of spec 018 on this machine (fake HOME, the archive of dist/), OUT1, UPD1, PRJ1
@@ -49,6 +50,11 @@ irm https://nuclearlang.github.io/install.ps1 | iex
   `nuclear-builder`, `nuclear-chat` and `nuclear-lsp`, installs the skill and the editor extensions).
 - `release/stage.sh`: assembles an installation in a folder: the layout the binaries expect. Used by `install.sh`
   and `package.sh`.
+- `release/runtimes.lock`, `release/runtimes.sh`: the exact Python and Node.js of every version, by SHA-256, and what
+  unpacks them (ADR-platform-0018). To change one: its version, address and SHA-256 for the six systems.
+  Also each version of Flutter NuclearLang supports (compiled into `nuclear`; the first is the one it installs): a new
+  one only after an app and the mobile runtime pass with it.
+- `release/model-NOTICE.txt`: Gemma's notice, published beside the embeddings model.
 - `release/version.sh`: the one version of the platform, written into every manifest and lock file and checked
   (the CI, the release's job `snapshot`).
 - `release/package.sh`: the release archive of one target. `release/build-runtimes.sh`: what must be built before.
@@ -65,7 +71,8 @@ irm https://nuclearlang.github.io/install.ps1 | iex
   (`NUCLEAR_UPDATE_DRYRUN=1`); `PRJ1` makes a `fastapi` and a `nestjs` backend and a `react` app with that release's
   `nuclear` (a resource generated, installed, tested), updates to this tree's archive, then `check`, `build`, `test`
   and `nuclear run` each until a route of the resource answers 200 (`NUCLEAR_PREVIOUS=<version>` takes another
-  release as the previous one); `PS1` parses `install.ps1` in a PowerShell container.
+  release as the previous one); `ALONE` breaks the machine's Python and Node.js and
+  installs and tests a project of each dialect with NuclearLang's own; `FLU1` answers the Flutter question in a terminal; `PS1` parses `install.ps1` in a PowerShell container.
   `tests/distros.sh`: the installer in a container of each distribution, one at a time (1 CPU, 1 GB, never
   `--privileged`), as a new user, then `nuclear new` + `check`. It needs the static archive:
   `package.sh x86_64-unknown-linux-musl` (a plain `package.sh` links this machine's glibc).

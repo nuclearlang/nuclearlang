@@ -1,0 +1,33 @@
+// A function that listens to an event; a `single` one is taken away when it is called.
+EventListener<T>(event: string, call: (value: T) => void, single: boolean)
+
+// Who emits events: `on` and `once` add a listener of an event, `off` takes one away, and `emit` calls the listeners
+// the event has at that moment, one after another in the order they were added.
+EventEmitter<T>()
+  listeners: EventListener<T>[] = []
+
+  on(event: string, listener: (value: T) => void) void
+    listeners.add(EventListener(event, listener, false))
+
+  once(event: string, listener: (value: T) => void) void
+    listeners.add(EventListener(event, listener, true))
+
+  // Takes away the last listener added with that function, if there is one.
+  off(event: string, listener: (value: T) => void) void
+    i = listeners.length - 1
+    while i >= 0 and (listeners[i].event != event or listeners[i].call != listener)
+      i -= 1
+    if i >= 0
+      listeners.removeAt(i)
+
+  // Whether the event had a listener.
+  emit(event: string, value: T) boolean
+    called = listeners.filter((l) => l.event == event)
+    for l in called
+      if l.single
+        listeners = listeners.filter((x) => x != l)
+      l.call(value)
+    called.length > 0
+
+  count(event: string) int
+    listeners.count((l) => l.event == event)

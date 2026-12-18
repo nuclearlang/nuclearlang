@@ -868,6 +868,7 @@ dependencies = [
  "nuclear-transpile",
  "png",
  "serde_json",
+ "sha2",
  "tungstenite",
 ]
 

@@ -135,7 +135,7 @@ for (final {{var}} in {{iter}}) {
   {{body}}
 }"""
 for_range = """
-for (var {{var}} = {{start}}; {{var}} < {{end}}; {{var}}++) {
+for (var {{var}} = {{start}}; {{var}} < {{end_infix}}; {{var}}++) {
   {{body}}
 }"""
 for_entries = """
@@ -331,7 +331,7 @@ awaitAll = { template = "Future.wait({{arg0}})" }
 # dart:core functions: they exist without importing them
 globals = ["print", "identical", "identityHashCode"]
 # names written by the Result templates: imported from fpdart when the code uses them
-written = ["Decimal", "Either", "Right", "Left", "pow", "sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "exp", "log", "ln10", "ln2", "min", "max", "pi", "Random", "jsonEncode", "jsonDecode", "utf8", "base64", "Uint8List"]
+written = ["Decimal", "Either", "Right", "Left", "pow", "sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "exp", "log", "ln10", "ln2", "min", "max", "pi", "Random", "jsonEncode", "jsonDecode", "utf8", "base64", "Uint8List", "stdin", "stdout", "stderr", "exit", "File", "FileMode", "Directory", "FileSystemEntity", "FileSystemEntityType", "Platform"]
 
 [modifiers]
 abstract = "abstract "

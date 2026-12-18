@@ -10,6 +10,22 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## Half done
 
+- **Nuclear for scripts** (asked 2026-12-17): `Console`, `Files`, `Program` and `EventEmitter` are written
+  (library.md §14, `examples/stdlib/{console,files,events}.nuc`). Left:
+  - `nuclear run <file.nuc> [args]`: a single file cannot be run today; `build` writes a `main` that Python and
+    TypeScript never call, and no program can read its arguments. Planned: `main(args: string[])` (what Dart has) and a
+    `script` command in each language dialect's `[toolchain]`.
+  - Found writing the exercises (`examples/scripting/`): `_ -> throw Error(...)` as a value of a `match` is not parsed
+    (N0001; a `throw` in a block is), and `xs = (0..n).map((i) => i == 0 ? 0 : -1)` is `(0 | -1)[]` in TypeScript, so
+    another number cannot be stored until the list is typed.
+  - Found writing the graph's downloads: in the `python` dialect a method `replace` of a value that is not a `string`
+    (`part.replace(target)`, a `Path`) is written as the one of texts with an empty argument (`part.replace(target, , 1)`):
+    invalid Python with no diagnostic.
+  - What Python has for scripts and Nuclear does not: running another program, reading a file or the input line by
+    line without loading it, walking folders, paths, temporary files, parsing options, CSV.
+  - The `brief`, the dialects' references, the guide, the editor (completion of the new objects), the knowledge base,
+    the MCP server and the installation.
+
 - **The language to 1.0** ([spec 005](../04-specs/005-language-1-0/plan.md)): `nuclear fmt` is done (only reflow).
   Left: TypeScript type definitions, member types in the definitions, named and factory constructors, patterns in
   lambdas, `for` and `match`, `const` inference; then the 1.0 spec is frozen.

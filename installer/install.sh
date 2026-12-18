@@ -73,6 +73,10 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) EXE=".exe" ;; esac
 "$REPO/installer/release/stage.sh" "$HOME_DIR" "$REPO/target/release/nuclear$EXE" "$REPO/target/release/nuclear-lsp$EXE"
 ln -sf "$HOME_DIR/bin/nuclear" "$BIN_DIR/nuclear"
 ln -sf "$HOME_DIR/bin/nuclear-lsp" "$BIN_DIR/nuclear-lsp"
+# the services installed from source run on NuclearLang's own Python too (ADR-platform-0018)
+UV_PYTHON="$HOME_DIR/toolchains/python/bin/python3"
+[ -n "$EXE" ] && UV_PYTHON="$HOME_DIR/toolchains/python/python.exe"
+export UV_PYTHON
 # the seal (ADR-platform-0016): what was installed, read-only; a build refuses a changed compiler (N0226)
 "$HOME_DIR/bin/nuclear$EXE" doctor --seal >/dev/null
 
@@ -154,4 +158,4 @@ case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
   *) echo "add $BIN_DIR to your PATH: export PATH=\"$BIN_DIR:\$PATH\"" ;;
 esac
-echo "Mobile apps (flutter dialect) need Flutter: set FLUTTER or FLUTTER_ROOT if it is not in the PATH"
+echo "Mobile apps (flutter dialect) need Flutter: nuclear setup flutter installs the version this one supports"

@@ -1,7 +1,8 @@
 //! The seal of an installation (ADR-platform-0016): what the installer put in `bin/`, `dialects/`, `platforms/`
 //! and `generators/` is written to `.seal` (each file's size, time and SHA-256), and those files are made
 //! read-only. Every load of a dialect from the installation compares sizes and times (a few milliseconds);
-//! `nuclear doctor` compares the hashes too. A changed installation does not build (N0226).
+//! `nuclear doctor` compares the hashes too. A changed installation does not build (N0226). The runtimes of
+//! `toolchains/` (ADR-platform-0018) are thousands of files a build does not read: only `nuclear doctor` compares them.
 
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -12,7 +13,9 @@ pub const SEAL_FILE: &str = ".seal";
 /// The folders of an installation that only the installer writes. `kinds/` (packages the user adds), `packages/`
 /// (the runtimes a package manager builds in place), `tools/` (the definitions generators, which fetch their own
 /// packages on first use) and `ai/` are not sealed.
-pub const SEALED: [&str; 4] = ["bin", "dialects", "platforms", "generators"];
+pub const SEALED: [&str; 5] = ["bin", "dialects", "platforms", "generators", RUNTIMES];
+/// NuclearLang's own Python and Node.js: sealed, and compared only by the full check.
+const RUNTIMES: &str = "toolchains";
 
 struct Entry {
     path: String,
@@ -20,7 +23,7 @@ struct Entry {
     time: u128,
 }
 
-fn files(root: &Path) -> Vec<PathBuf> {
+fn files(root: &Path, runtimes: bool) -> Vec<PathBuf> {
     fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
         let Ok(rd) = std::fs::read_dir(dir) else { return };
         for e in rd.flatten() {
@@ -33,7 +36,7 @@ fn files(root: &Path) -> Vec<PathBuf> {
         }
     }
     let mut out = Vec::new();
-    for d in SEALED {
+    for d in SEALED.into_iter().filter(|d| runtimes || *d != RUNTIMES) {
         walk(&root.join(d), &mut out);
     }
     out.sort();
@@ -89,7 +92,7 @@ pub fn unseal(root: &Path) {
     for d in dirs(root) {
         set_readonly(&d, false);
     }
-    for f in files(root) {
+    for f in files(root, true) {
         set_readonly(&f, false);
     }
     set_readonly(&root.join(SEAL_FILE), false);
@@ -99,14 +102,15 @@ pub fn unseal(root: &Path) {
 pub fn seal(root: &Path) -> Result<usize, String> {
     unseal(root);
     let mut text = String::from("# sha256\tsize\ttime\tpath: written by the installer; never edited (ADR-platform-0016)\n");
-    let all = files(root);
+    let all = files(root, true);
     for p in &all {
         let e = entry(root, p).ok_or_else(|| format!("cannot read {}", p.display()))?;
         text.push_str(&format!("{}\t{}\t{}\t{}\n", sha(p), e.size, e.time, e.path));
     }
     let seal = root.join(SEAL_FILE);
     std::fs::write(&seal, text).map_err(|e| format!("cannot write {}: {e}", seal.display()))?;
-    for f in &all {
+    // a runtime's files keep their permissions (Python copies its scripts, with them, into every environment it makes)
+    for f in all.iter().filter(|f| !f.starts_with(root.join(RUNTIMES))) {
         set_readonly(f, true);
     }
     // the folders last, deepest first, so nothing is added or removed in them
@@ -129,10 +133,13 @@ pub fn verify(root: &Path, full: bool) -> Result<Vec<String>, String> {
         let (Some(h), Some(size), Some(time), Some(path)) = (f.next(), f.next(), f.next(), f.next()) else {
             return Err("the seal is not valid".into());
         };
+        if !full && path.starts_with("toolchains/") {
+            continue;
+        }
         sealed.insert(path.to_string(), (h.to_string(), size.parse::<u64>().unwrap_or(0), time.parse::<u128>().unwrap_or(0)));
     }
     let mut problems = Vec::new();
-    for p in files(root) {
+    for p in files(root, full) {
         let Some(e) = entry(root, &p) else { continue };
         match sealed.remove(&e.path) {
             None => problems.push(format!("added: {}", e.path)),
@@ -177,15 +184,22 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("dialects/python")).unwrap();
         std::fs::create_dir_all(root.join("kinds")).unwrap();
+        std::fs::create_dir_all(root.join("toolchains/node")).unwrap();
+        std::fs::write(root.join("toolchains/node/node"), "v1").unwrap();
         std::fs::write(root.join("dialects/python/dialect.toml"), "name = \"python\"\n").unwrap();
         assert_eq!(verify(&root, false), Err("the installation has no seal".into()));
-        assert_eq!(seal(&root), Ok(1));
+        assert_eq!(seal(&root), Ok(2));
         assert_eq!(verify(&root, true), Ok(vec![]));
         // read-only: an edit fails
         assert!(std::fs::write(root.join("dialects/python/dialect.toml"), "x").is_err());
         // kinds/ is not sealed
         std::fs::write(root.join("kinds/mine.toml"), "x").unwrap();
         assert_eq!(verify(&root, true), Ok(vec![]));
+        // a runtime: nothing is added to it, and a change is found by the full check alone
+        assert!(std::fs::write(root.join("toolchains/node/more"), "x").is_err());
+        std::fs::write(root.join("toolchains/node/node"), "v22").unwrap();
+        assert_eq!(verify(&root, false), Ok(vec![]));
+        assert_eq!(verify(&root, true), Ok(vec!["changed: toolchains/node/node".into()]));
         // an edit after making it writable is found, and so is a new file
         unseal(&root);
         std::fs::write(root.join("dialects/python/dialect.toml"), "name = \"python2\"\n").unwrap();

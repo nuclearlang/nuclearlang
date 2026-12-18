@@ -1,7 +1,8 @@
 // The platforms' toolchains (`nuclear.toolchains.*`): Python for the fastapi backends, Node.js for TypeScript, NestJS
 // and React, Flutter's SDK for mobile. The `nuclear` CLI finds each by its variable (`NUCLEAR_PYTHON`, `NUCLEAR_NODE`,
-// `FLUTTER` or `FLUTTER_ROOT`), then Nuclear's own (`<installation>/toolchains/<id>`), then the PATH. Python comes with
-// the installation (the AI services' own, `<installation>/ai/python`): it is used when no setting says otherwise.
+// `FLUTTER` or `FLUTTER_ROOT`), then NuclearLang's own. Python and Node.js come with every version
+// (`<installation>/toolchains/<id>`, ADR-platform-0018) and the machine's are never used in their place; Flutter is
+// NuclearLang's own (`nuclear setup flutter`: the version it supports) or the user's, found in the PATH too.
 // No editor here: the environment and the status are tested with node:test (test/toolchains.test.ts).
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -36,17 +37,20 @@ export interface Status {
   where: Where;
   path?: string;
   version?: string;
+  /** Flutter: false when its version is not one this NuclearLang supports; `tag`, the one it installs. */
+  supported?: boolean;
+  tag?: string;
 }
 
 type Exists = (file: string) => boolean;
 
-/** The executables of the installation, in the order they are tried: Python's included one first. */
+/** The executables of the installation: its own Python and Node.js (ADR-platform-0018). */
 export function ownPaths(id: ToolchainId, env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): string[] {
   const root = installDir(env);
   const win = platform === 'win32';
-  if (id === 'python') return [win ? path.join(root, 'ai', 'python', 'python.exe') : path.join(root, 'ai', 'python', 'bin', 'python3'), win ? path.join(root, 'toolchains', 'python', 'python.exe') : path.join(root, 'toolchains', 'python', 'bin', 'python3')];
+  if (id === 'python') return [win ? path.join(root, 'toolchains', 'python', 'python.exe') : path.join(root, 'toolchains', 'python', 'bin', 'python3')];
   if (id === 'node') return [win ? path.join(root, 'toolchains', 'node', 'node.exe') : path.join(root, 'toolchains', 'node', 'bin', 'node')];
-  // `nuclear setup flutter` installs it in ~/develop/flutter (not under the installation)
+  // only for a CLI before 0.104, which has no `doctor --json`: its `nuclear setup` installed it in ~/develop/flutter
   return [path.join(env.HOME ?? env.USERPROFILE ?? '', 'develop', 'flutter', 'bin', win ? 'flutter.bat' : 'flutter')];
 }
 
@@ -83,22 +87,23 @@ export function onPath(id: ToolchainId, env: NodeJS.ProcessEnv = process.env, ex
   return undefined;
 }
 
-/** Where each toolchain is, by the CLI's own order (setting → variable → Nuclear's own → PATH), without running anything. */
+/** Where each toolchain is, by the CLI's own order (setting → variable → NuclearLang's own; Flutter also the PATH), without running anything. */
 export function probe(id: ToolchainId, paths: Paths, env: NodeJS.ProcessEnv = process.env, exists: Exists = fs.existsSync, platform: NodeJS.Platform = process.platform): Status {
   const set = paths[id]?.trim();
   if (set) return exists(id === 'flutter' ? flutterBin(set, platform) : set) ? { id, where: 'setting', path: set } : { id, where: 'missing', path: set };
   const variable = id === 'flutter' ? env.FLUTTER || (env.FLUTTER_ROOT && flutterBin(env.FLUTTER_ROOT, platform)) : env[id === 'python' ? 'NUCLEAR_PYTHON' : 'NUCLEAR_NODE'];
   if (variable && exists(variable)) return { id, where: 'env', path: variable };
   const own = ownPaths(id, env, platform).find(exists);
-  if (own) return { id, where: 'nuclear', path: own };
-  const found = onPath(id, env, exists, platform);
+  if (own) return { id, where: id === 'flutter' ? 'nuclear' : 'included', path: own };
+  // Python and Node.js come with NuclearLang: the machine's are never used in their place
+  const found = id === 'flutter' ? onPath(id, env, exists, platform) : undefined;
   return found ? { id, where: 'path', path: found } : { id, where: 'missing' };
 }
 
 /** The toolchains of `nuclear doctor --json` (`{ toolchains: { python: { found, path, version } } }`), or null when it
  * has none (an older CLI). Its `env` is the setting when the path is the setting's (the editor passes it). */
 export function parseDoctor(text: string, paths: Paths): Status[] | null {
-  let json: { toolchains?: Record<string, { found?: string; source?: string; path?: string; version?: string }> };
+  let json: { toolchains?: Record<string, { found?: string; source?: string; path?: string; version?: string; supported?: boolean; tags?: string[] }> };
   try {
     json = JSON.parse(text.slice(text.indexOf('{')));
   } catch {
@@ -113,7 +118,7 @@ export function parseDoctor(text: string, paths: Paths): Status[] | null {
     const where = valid.includes(raw) ? raw : 'missing';
     const p = typeof x?.path === 'string' ? x.path : undefined;
     const setting = paths[id]?.trim();
-    return { id, where: where === 'env' && setting && p && (p === setting || p.startsWith(setting)) ? 'setting' : where, ...(p ? { path: p } : {}), ...(x?.version ? { version: String(x.version) } : {}) };
+    return { id, where: where === 'env' && setting && p && (p === setting || p.startsWith(setting)) ? 'setting' : where, ...(p ? { path: p } : {}), ...(x?.version ? { version: String(x.version) } : {}), ...(x?.supported === false && where !== 'missing' ? { supported: false } : {}), ...(x?.tags?.[0] ? { tag: String(x.tags[0]) } : {}) };
   });
 }
 

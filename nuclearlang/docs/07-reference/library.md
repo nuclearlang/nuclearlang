@@ -222,3 +222,32 @@ has no tuples.
   project, or a name imported with `use` is the program's own.
 - A helper wins over a function a target has under the same name; that function is reached with its `use`.
 - Inside a module that extends a class nothing describes, a free name is that class's member: no helper is brought.
+
+## 14. The terminal, files, the program and events
+
+For programs that run on a machine (scripts, tools, servers), not in a browser. Every call waits for its result. An
+error of the system (a file that does not exist) is thrown, and caught with `try`.
+
+| Member | Gives | Meaning |
+|---|---|---|
+| `Console.readLine(prompt = "")` | `string?` | the next line of the input without its end; `null` when there are no more |
+| `Console.readLines()` `Console.readAll()` | `string[]` `string` | what is left of the input |
+| `Console.write(text)` | `void` | writes the text with no newline (`print` adds one) |
+| `Console.error(text)` | `void` | a line to the error output |
+| `Files.read(path)` `Files.readLines(path)` `Files.readBytes(path)` | `string` `string[]` `Bytes` | the whole file; texts are UTF-8 |
+| `Files.write(path, text)` `Files.writeBytes(path, bytes)` | `void` | makes or replaces the file |
+| `Files.append(path, text)` | `void` | adds at the end; makes the file when it is not there |
+| `Files.exists(path)` `Files.isFolder(path)` | `boolean` | |
+| `Files.list(folder)` | `string[]` | the names in it, sorted |
+| `Files.makeFolder(path)` | `void` | with the folders above it; nothing when it is there |
+| `Files.rename(from, to)` | `void` | a file or a folder |
+| `Files.remove(path)` | `void` | a file or an empty folder |
+| `Program.env(name)` | `string?` | a variable of the environment |
+| `Program.exit(code)` | `void` | ends the program |
+
+Lines end with `\n` or `\r\n`; an end at the end of the text adds no empty line.
+
+`EventEmitter<T>()` has named events whose listeners take a `T`: `on(event, listener)`, `once(event, listener)`,
+`off(event, listener)`, `emit(event, value)` (`boolean`: whether the event had a listener) and `count(event)`. The
+listeners are called one after another, in the order they were added, before `emit` returns; they are not asynchronous.
+It is written in Nuclear and brought like the helpers (§13).

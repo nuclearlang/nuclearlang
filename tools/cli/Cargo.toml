@@ -17,6 +17,7 @@ nuclear-syntax.workspace = true
 nuclear-dialect.workspace = true
 nuclear-transpile.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 nuclear-codegen.workspace = true
 nuclear-devices.workspace = true
 base64 = "0.22"

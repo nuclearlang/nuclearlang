@@ -25,7 +25,8 @@ replaced everything, and on Windows it failed while the AI services held the ins
   declined goes on as `remote`. Without a terminal the profile is `remote`.
 - Where the graph's runtime is not published, the install says so and ends incomplete: an Intel Mac (onnxruntime has
   no wheel for it). Windows on ARM runs the x64 archive under its x64 emulation.
-- **Each platform's toolchain** (Flutter for mobile, Node.js for web and NestJS, Python for FastAPI) is never
+- *(Since ADR-platform-0018 Python and Node.js come with the version, and the installer suggests the supported Flutter
+  and installs it after a yes; what follows is the earlier rule.)* **Each platform's toolchain** (Flutter for mobile, Node.js for web and NestJS, Python for FastAPI) is never
   installed by the installer. The installer's summary says which are found and where to get the rest; the editor
   says it again for the platforms the user chose (or the workspace's projects): a toolchain is needed only for them,
   and none before a choice. Its highlighted action is the user's own install with this system's steps; NuclearLang's

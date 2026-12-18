@@ -1,10 +1,10 @@
 //! The helpers every Nuclear file has without a `use`: the functions of lodash that serve Nuclear, written in
-//! Nuclear (`nuclear-synapsis-framework/lodash/src/*.nuc`). A file that calls one gets only that function and the
+//! Nuclear (`nuclear-synapsis-framework/lodash/src/*.nuc`), and `EventEmitter` (`nuclearlang/library/`). A file that calls one gets only that function and the
 //! ones it calls: written into the file itself when it is built alone, and into one generated file of the project
 //! that every file imports from by name (`project::build`).
 
 use nuclear_dialect::Dialect;
-use nuclear_syntax::ast::{Body, File, Item, Member};
+use nuclear_syntax::ast::{Body, Decl, File, Item, Member};
 use nuclear_syntax::token::{Punct, StrPart, Token, TokenKind};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
@@ -13,17 +13,18 @@ use std::sync::OnceLock;
 pub const PATH: &str = "nuclear_helpers";
 
 /// Each file of the library by its name, as the compiler embeds it.
-const SOURCES: [(&str, &str); 6] = [
+const SOURCES: [(&str, &str); 7] = [
     ("array.nuc", include_str!("../../../../nuclear-synapsis-framework/lodash/src/array.nuc")),
     ("collection.nuc", include_str!("../../../../nuclear-synapsis-framework/lodash/src/collection.nuc")),
     ("math.nuc", include_str!("../../../../nuclear-synapsis-framework/lodash/src/math.nuc")),
     ("string.nuc", include_str!("../../../../nuclear-synapsis-framework/lodash/src/string.nuc")),
     ("object.nuc", include_str!("../../../../nuclear-synapsis-framework/lodash/src/object.nuc")),
     ("function.nuc", include_str!("../../../../nuclear-synapsis-framework/lodash/src/function.nuc")),
+    ("events.nuc", include_str!("../../../library/events.nuc")),
 ];
 
 /// What the helpers use among themselves: a program cannot call them (the name stays free for it).
-const INTERNAL: [&str; 4] = ["child", "mapAt", "fillText", "pathKeys"];
+const INTERNAL: [&str; 5] = ["child", "mapAt", "fillText", "pathKeys", "EventListener"];
 
 struct Helper {
     /// Its place among all the helpers: they are written in this order.
@@ -32,6 +33,8 @@ struct Helper {
     text: String,
     /// The helpers it calls.
     uses: Vec<String>,
+    /// Its own members: `once` of `EventEmitter` is not the helper `once`.
+    members: HashSet<String>,
 }
 
 fn registry() -> &'static HashMap<String, Helper> {
@@ -52,14 +55,14 @@ fn registry() -> &'static HashMap<String, Helper> {
                     start = above;
                 }
                 let text = src[start..d.span.end].trim_end().to_string();
-                out.insert(d.name.name.clone(), Helper { order: out.len(), text, uses: Vec::new() });
+                out.insert(d.name.name.clone(), Helper { order: out.len(), text, uses: Vec::new(), members: members(d) });
             }
         }
         let names: HashSet<String> = out.keys().cloned().collect();
         for (name, h) in &mut out {
             let mut found = BTreeSet::new();
             words(&nuclear_syntax::lex(&h.text).tokens, &mut |w, _, _| {
-                if w != name && names.contains(w) {
+                if w != name && names.contains(w) && !h.members.contains(w) {
                     found.insert(w.to_string());
                 }
             });
@@ -100,6 +103,17 @@ fn words(tokens: &[Token], f: &mut impl FnMut(&str, Option<&TokenKind>, Option<&
     }
 }
 
+/// The methods and fields of a declaration.
+fn members(d: &Decl) -> HashSet<String> {
+    let Body::Members(members) = &d.body else { return HashSet::new() };
+    let name = |m: &Member| match m {
+        Member::Method(md) => Some(md.name.name.clone()),
+        Member::Field(f) => Some(f.name.name.clone()),
+        _ => None,
+    };
+    members.iter().filter_map(name).collect()
+}
+
 /// The names a file declares: its declarations, their members and what it imports. A helper of that name is the
 /// file's own.
 pub fn declared(file: &File) -> HashSet<String> {
@@ -112,15 +126,7 @@ pub fn declared(file: &File) -> HashSet<String> {
             }
             Item::Decl(d) => {
                 out.insert(d.name.name.clone());
-                if let Body::Members(members) = &d.body {
-                    for m in members {
-                        match m {
-                            Member::Method(md) => out.insert(md.name.name.clone()),
-                            Member::Field(f) => out.insert(f.name.name.clone()),
-                            _ => false,
-                        };
-                    }
-                }
+                out.extend(members(d));
             }
             Item::Stmt(_) => {}
         }
@@ -235,6 +241,12 @@ mod tests {
         assert!(names.contains("chunk") && names.contains("Pair"), "{names:?}");
         assert!(INTERNAL.iter().all(|n| !names.contains(n)), "{names:?}");
         assert!(public().any(|(n, text)| n == "chunk" && text.starts_with("// ") && text.contains("\nchunk<T>(")));
+    }
+
+    #[test]
+    fn a_member_called_like_a_helper_does_not_bring_it() {
+        let src = source(&BTreeSet::from(["EventEmitter".to_string()]), &HashSet::new());
+        assert!(src.contains("EventListener<T>(") && !src.contains("\nonce<"), "{src}");
     }
 
     #[test]

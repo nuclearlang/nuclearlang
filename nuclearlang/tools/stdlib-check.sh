@@ -7,6 +7,7 @@
 #   nuclearlang/tools/stdlib-check.sh [area...]        (UPDATE=1: the TypeScript output becomes the expected <area>.out)
 #   DIR=examples/semantics nuclearlang/tools/stdlib-check.sh
 #   DIR=examples/conformance nuclearlang/tools/stdlib-check.sh   (every feature of the language: testing.md)
+# A program with an <area>.in reads it as its standard input; one that writes files does it in $NUCLEAR_TEST_DIR.
 # Needs node, dart (FLUTTER_ROOT or PATH), TypeScript (TSC=<path to tsc>, or tsc in PATH) and nuclearlang/tools/python/.venv
 # (pyright there; PY=<python> to use another interpreter).
 set -uo pipefail
@@ -27,25 +28,29 @@ NUC=../target/debug/nuclear
 areas=("$@")
 [ ${#areas[@]} -gt 0 ] || areas=($(ls "$DIR"/*.out | xargs -n1 basename | sed 's/\.out$//'))
 fail=0
+export NUCLEAR_TEST_DIR="$OUT"
 for a in "${areas[@]}"; do
   want="$DIR/$a.out"
   src="$DIR/$a.nuc"
+  input="$PWD/$DIR/$a.in"
+  [ -f "$input" ] || input=/dev/null
   mkdir -p "$OUT/$a"
   if $NUC build "$src" --dialect typescript -o "$OUT/$a/$a.ts" \
     && printf 'import { main } from "./%s.js";\nawait main();\n' "$a" > "$OUT/$a/run.ts" \
     && node "$TSC" --strict --noUnusedLocals --noUnusedParameters --noImplicitReturns --noFallthroughCasesInSwitch \
          --target es2022 --module es2022 --moduleResolution bundler --lib esnext,dom \
+         --typeRoots tools/node/node_modules/@types --types node \
          --outDir "$OUT/$a/js" "$OUT/$a/run.ts" \
     && echo '{"type":"module"}' > "$OUT/$a/js/package.json" \
-    && { [ -z "${UPDATE:-}" ] || node "$OUT/$a/js/run.js" > "$want"; } \
-    && node "$OUT/$a/js/run.js" | diff "$want" - ; then
+    && { [ -z "${UPDATE:-}" ] || node "$OUT/$a/js/run.js" < "$input" > "$want"; } \
+    && node "$OUT/$a/js/run.js" < "$input" | diff "$want" - ; then
     echo "ok    $a typescript"
   else
     echo "FAIL  $a typescript"; fail=1
   fi
   if $NUC build "$src" --dialect dart -o "$OUT/$a/$a.dart" \
     && "$DART" analyze $PACKAGES --fatal-warnings "$OUT/$a/$a.dart" > "$OUT/$a/analyze.txt" 2>&1 \
-    && "$DART" run $PACKAGES "$OUT/$a/$a.dart" | diff "$want" - ; then
+    && "$DART" run $PACKAGES "$OUT/$a/$a.dart" < "$input" | diff "$want" - ; then
     echo "ok    $a dart"
   else
     grep -E '^ *(error|warning) -' "$OUT/$a/analyze.txt" 2>/dev/null
@@ -53,7 +58,7 @@ for a in "${areas[@]}"; do
   fi
   if $NUC build "$src" --dialect python -o "$OUT/$a/$a.py" \
     && (cd "$OUT/$a" && "$OLDPWD/$PYRIGHT" --pythonpath "$OLDPWD/$PY" "$a.py" | tail -1 | grep -q "^0 errors") \
-    && (cd "$OUT/$a" && "$OLDPWD/$PY" -I -c "import asyncio, inspect, importlib.util as u; s = u.spec_from_file_location('stdlib_$a', '$a.py'); m = u.module_from_spec(s); s.loader.exec_module(m); r = m.main(); asyncio.run(r) if inspect.isawaitable(r) else None" | diff "$OLDPWD/$want" -) ; then
+    && (cd "$OUT/$a" && "$OLDPWD/$PY" -I -c "import asyncio, inspect, importlib.util as u; s = u.spec_from_file_location('stdlib_$a', '$a.py'); m = u.module_from_spec(s); s.loader.exec_module(m); r = m.main(); asyncio.run(r) if inspect.isawaitable(r) else None" < "$input" | diff "$OLDPWD/$want" -) ; then
     echo "ok    $a python"
   else
     echo "FAIL  $a python"; fail=1

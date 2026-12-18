@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-16
+updated: 2026-12-17
 related: [../07-reference/dart.md, flutter.md, dependencies.md]
 ---
 # The `dart` dialect: how the base language is written in Dart
@@ -108,6 +108,9 @@ once per file) and `e.message` is `e.toString()`, which also works for any other
 place, `min`, `max`, `sortBy`, `groupBy`, `cbrt`, `hypot` and `Bytes.fromHex` are helpers written once per file.
 `string.length` counts UTF-16 code units; `chars()` gives the characters. The full account:
 [../07-reference/dart.md](../07-reference/dart.md) §5.
+
+`Console`, `Files` and `Program` (library.md §14) use the synchronous calls of `dart:io`, whose names are in
+`[names] written`. `readAll` takes the input a byte at a time: `dart:io` reads no block of stdin without `await`.
 
 ## Projects
 

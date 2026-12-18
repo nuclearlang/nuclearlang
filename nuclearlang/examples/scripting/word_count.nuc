@@ -1,0 +1,7 @@
+// How many times each word is in a sentence, in order of appearance; an apostrophe inside a word is part of it
+main() void
+  word = Regex(r"[a-z0-9]+('[a-z0-9]+)*")
+  for line in Console.readLines()
+    words = word.findAll(line.lower()).map((m) => m.text)
+    // not a map: in TypeScript its keys that look like numbers come first
+    print(words.unique().map((w) => "${w}: ${words.count((x) => x == w)}").join(", "))

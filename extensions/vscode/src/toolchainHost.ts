@@ -136,7 +136,7 @@ export async function handleToolchain(m: { type: string; [k: string]: unknown },
 export const TC_TEXTS = dictionary({
   en: {
     'tc.title': 'Toolchains',
-    'tc.intro': 'What builds and runs each platform. Only the platforms you build need theirs: none is needed to write, check and build Nuclear. NuclearLang finds the ones already on this machine (its setting, the environment, its own, the PATH, the usual folders); Python comes with NuclearLang.',
+    'tc.intro': 'What builds and runs each platform. Only the platforms you build need theirs: none is needed to write, check and build Nuclear. NuclearLang finds the ones already on this machine (its setting, the environment, its own; Flutter also in the PATH and the usual folders); Python and Node.js come with NuclearLang.',
     'tc.platforms': 'Which platforms will you build?',
     'tc.platformsHint': 'Only their toolchains are needed; the defaults come from the projects of this workspace. You can change it any time.',
     'tc.p.mobile': 'Mobile (Flutter)',
@@ -152,15 +152,16 @@ export const TC_TEXTS = dictionary({
     'tc.choose': 'Choose the platforms you will build: no toolchain is needed until then.',
     'tc.os.darwin': 'Mac',
     'tc.os.linux': 'Linux',
-    'tc.steps.flutter.darwin': 'Apple\'s command line tools: xcode-select --install\nFlutter: brew install --cask flutter (Homebrew), or the zip of docs.flutter.dev/get-started/install/macos unpacked in ~/development and its bin on your PATH\nCheck it in a new terminal: flutter doctor (iOS needs Xcode from the App Store; Android needs Android Studio)\nBack here: Check again',
-    'tc.steps.flutter.linux': 'sudo snap install flutter --classic, or the archive of docs.flutter.dev/get-started/install/linux unpacked in ~/development and its bin on your PATH\nCheck it in a new terminal: flutter doctor (Android needs Android Studio)\nBack here: Check again',
-    'tc.steps.flutter.win32': 'Follow docs.flutter.dev/get-started/install/windows (the SDK zip in C:\\src\\flutter, its bin on your Path)\nCheck it in a new terminal: flutter doctor\nBack here: Check again',
-    'tc.steps.node.darwin': 'brew install node (Homebrew), or the LTS installer of nodejs.org\nCheck it in a new terminal: node --version (20 or newer)\nBack here: Check again',
-    'tc.steps.node.linux': 'Your distribution\'s nodejs package (20 or newer), or the LTS of nodejs.org\nCheck it in a new terminal: node --version\nBack here: Check again',
-    'tc.steps.node.win32': 'winget install OpenJS.NodeJS.LTS, or the LTS installer of nodejs.org\nCheck it in a new terminal: node --version\nBack here: Check again',
-    'tc.steps.python.darwin': 'It comes with NuclearLang\'s AI services. Another one: brew install python@3.12, or python.org\nBack here: Check again',
-    'tc.steps.python.linux': 'It comes with NuclearLang\'s AI services. Another one: your distribution\'s python3 (3.12 or newer)\nBack here: Check again',
-    'tc.steps.python.win32': 'It comes with NuclearLang\'s AI services. Another one: winget install Python.Python.3.12, or python.org\nBack here: Check again',
+    'tc.os.win32': 'Windows',
+    'tc.steps.flutter.darwin': 'Install NuclearLang\'s own (the button): Flutter {0}, the version it supports, in a folder of its own. It asks for Apple\'s command line tools if they are missing\nOr by hand, that version: docs.flutter.dev/install/archive, then I\'ll install it myself\nBack here: Check again',
+    'tc.steps.flutter.linux': 'Install NuclearLang\'s own (the button): Flutter {0}, the version it supports, in a folder of its own\nOr by hand, that version: docs.flutter.dev/install/archive, then I\'ll install it myself\nBack here: Check again',
+    'tc.steps.flutter.win32': 'Install NuclearLang\'s own (the button): Flutter {0}, the version it supports, in a folder of its own. It needs Git for Windows\nOr by hand, that version: docs.flutter.dev/install/archive, then I\'ll install it myself\nBack here: Check again',
+    'tc.steps.node.darwin': 'It comes with NuclearLang: if it is missing, the installation is damaged. In a terminal: nuclear update --reinstall\nBack here: Check again',
+    'tc.steps.node.linux': 'It comes with NuclearLang: if it is missing, the installation is damaged. In a terminal: nuclear update --reinstall\nBack here: Check again',
+    'tc.steps.node.win32': 'It comes with NuclearLang: if it is missing, the installation is damaged. In a terminal: nuclear update --reinstall\nBack here: Check again',
+    'tc.steps.python.darwin': 'It comes with NuclearLang: if it is missing, the installation is damaged. In a terminal: nuclear update --reinstall\nBack here: Check again',
+    'tc.steps.python.linux': 'It comes with NuclearLang: if it is missing, the installation is damaged. In a terminal: nuclear update --reinstall\nBack here: Check again',
+    'tc.steps.python.win32': 'It comes with NuclearLang: if it is missing, the installation is damaged. In a terminal: nuclear update --reinstall\nBack here: Check again',
     'tc.where.setting': 'Your setting',
     'tc.where.env': 'The environment variable',
     'tc.where.nuclear': "NuclearLang's own",
@@ -169,6 +170,7 @@ export const TC_TEXTS = dictionary({
     'tc.where.missing': 'Not found',
     'tc.where.broken': 'Not found at your setting',
     'tc.where.fails': 'Found, but it does not run',
+    'tc.where.unsupported': 'Found, but NuclearLang supports {0}',
     'tc.browse': 'Browse…',
     'tc.install': "Install NuclearLang's own",
     'tc.usePath': 'Use the one on PATH',
@@ -182,7 +184,7 @@ export const TC_TEXTS = dictionary({
   },
   es: {
     'tc.title': 'Toolchains',
-    'tc.intro': 'Lo que construye y ejecuta cada plataforma. Solo las plataformas que construyes necesitan la suya: ninguna hace falta para escribir, revisar y compilar Nuclear. NuclearLang encuentra las que ya están en esta máquina (su ajuste, el entorno, la suya, el PATH, las carpetas habituales); Python viene con NuclearLang.',
+    'tc.intro': 'Lo que construye y ejecuta cada plataforma. Solo las plataformas que construyes necesitan la suya: ninguna hace falta para escribir, revisar y compilar Nuclear. NuclearLang encuentra las que ya están en esta máquina (su ajuste, el entorno, la suya; Flutter también en el PATH y las carpetas habituales); Python y Node.js vienen con NuclearLang.',
     'tc.platforms': '¿Qué plataformas vas a construir?',
     'tc.platformsHint': 'Solo hacen falta sus toolchains; los valores por defecto salen de los proyectos de este espacio de trabajo. Puedes cambiarlo cuando quieras.',
     'tc.p.mobile': 'Móvil (Flutter)',
@@ -198,15 +200,16 @@ export const TC_TEXTS = dictionary({
     'tc.choose': 'Elige las plataformas que vas a construir: ninguna toolchain hace falta hasta entonces.',
     'tc.os.darwin': 'Mac',
     'tc.os.linux': 'Linux',
-    'tc.steps.flutter.darwin': 'Las herramientas de línea de comandos de Apple: xcode-select --install\nFlutter: brew install --cask flutter (Homebrew), o el zip de docs.flutter.dev/get-started/install/macos descomprimido en ~/development y su bin en tu PATH\nCompruébalo en una terminal nueva: flutter doctor (iOS necesita Xcode de la App Store; Android, Android Studio)\nDe vuelta aquí: Comprobar de nuevo',
-    'tc.steps.flutter.linux': 'sudo snap install flutter --classic, o el archivo de docs.flutter.dev/get-started/install/linux descomprimido en ~/development y su bin en tu PATH\nCompruébalo en una terminal nueva: flutter doctor (Android necesita Android Studio)\nDe vuelta aquí: Comprobar de nuevo',
-    'tc.steps.flutter.win32': 'Sigue docs.flutter.dev/get-started/install/windows (el zip del SDK en C:\\src\\flutter, su bin en tu Path)\nCompruébalo en una terminal nueva: flutter doctor\nDe vuelta aquí: Comprobar de nuevo',
-    'tc.steps.node.darwin': 'brew install node (Homebrew), o el instalador LTS de nodejs.org\nCompruébalo en una terminal nueva: node --version (20 o más reciente)\nDe vuelta aquí: Comprobar de nuevo',
-    'tc.steps.node.linux': 'El paquete nodejs de tu distribución (20 o más reciente), o el LTS de nodejs.org\nCompruébalo en una terminal nueva: node --version\nDe vuelta aquí: Comprobar de nuevo',
-    'tc.steps.node.win32': 'winget install OpenJS.NodeJS.LTS, o el instalador LTS de nodejs.org\nCompruébalo en una terminal nueva: node --version\nDe vuelta aquí: Comprobar de nuevo',
-    'tc.steps.python.darwin': 'Viene con los servicios de IA de NuclearLang. Otro: brew install python@3.12, o python.org\nDe vuelta aquí: Comprobar de nuevo',
-    'tc.steps.python.linux': 'Viene con los servicios de IA de NuclearLang. Otro: el python3 de tu distribución (3.12 o más reciente)\nDe vuelta aquí: Comprobar de nuevo',
-    'tc.steps.python.win32': 'Viene con los servicios de IA de NuclearLang. Otro: winget install Python.Python.3.12, o python.org\nDe vuelta aquí: Comprobar de nuevo',
+    'tc.os.win32': 'Windows',
+    'tc.steps.flutter.darwin': 'Instala la de NuclearLang (el botón): Flutter {0}, la versión que soporta, en una carpeta propia. Pide las herramientas de línea de comandos de Apple si faltan\nO a mano, esa versión: docs.flutter.dev/install/archive, y luego Lo instalo yo\nDe vuelta aquí: Comprobar de nuevo',
+    'tc.steps.flutter.linux': 'Instala la de NuclearLang (el botón): Flutter {0}, la versión que soporta, en una carpeta propia\nO a mano, esa versión: docs.flutter.dev/install/archive, y luego Lo instalo yo\nDe vuelta aquí: Comprobar de nuevo',
+    'tc.steps.flutter.win32': 'Instala la de NuclearLang (el botón): Flutter {0}, la versión que soporta, en una carpeta propia. Necesita Git para Windows\nO a mano, esa versión: docs.flutter.dev/install/archive, y luego Lo instalo yo\nDe vuelta aquí: Comprobar de nuevo',
+    'tc.steps.node.darwin': 'Viene con NuclearLang: si falta, la instalación está dañada. En una terminal: nuclear update --reinstall\nDe vuelta aquí: Comprobar de nuevo',
+    'tc.steps.node.linux': 'Viene con NuclearLang: si falta, la instalación está dañada. En una terminal: nuclear update --reinstall\nDe vuelta aquí: Comprobar de nuevo',
+    'tc.steps.node.win32': 'Viene con NuclearLang: si falta, la instalación está dañada. En una terminal: nuclear update --reinstall\nDe vuelta aquí: Comprobar de nuevo',
+    'tc.steps.python.darwin': 'Viene con NuclearLang: si falta, la instalación está dañada. En una terminal: nuclear update --reinstall\nDe vuelta aquí: Comprobar de nuevo',
+    'tc.steps.python.linux': 'Viene con NuclearLang: si falta, la instalación está dañada. En una terminal: nuclear update --reinstall\nDe vuelta aquí: Comprobar de nuevo',
+    'tc.steps.python.win32': 'Viene con NuclearLang: si falta, la instalación está dañada. En una terminal: nuclear update --reinstall\nDe vuelta aquí: Comprobar de nuevo',
     'tc.where.setting': 'Tu ajuste',
     'tc.where.env': 'La variable de entorno',
     'tc.where.nuclear': 'La de NuclearLang',
@@ -215,6 +218,7 @@ export const TC_TEXTS = dictionary({
     'tc.where.missing': 'No encontrado',
     'tc.where.broken': 'No está donde dice tu ajuste',
     'tc.where.fails': 'Encontrado, pero no funciona',
+    'tc.where.unsupported': 'Encontrado, pero NuclearLang soporta la {0}',
     'tc.browse': 'Examinar…',
     'tc.install': 'Instalar la de NuclearLang',
     'tc.usePath': 'Usar la del PATH',
@@ -234,18 +238,19 @@ export const TC_JS = String.raw`
 const TC = [{ id: 'python', name: 'Python', platforms: ['backend'] }, { id: 'node', name: 'Node.js', platforms: ['backend', 'web'] }, { id: 'flutter', name: 'Flutter', platforms: ['mobile'] }];
 /** The platforms the user builds: the setting, else the workspace's projects, else none (nothing is needed yet). */
 const tcPlatforms = (tc) => tc.platforms.length ? tc.platforms : tc.workspace;
-/** \`nuclear setup <id>\` installs NuclearLang's own on Linux and macOS (tried on a clean Linux only: Flutter). */
-const tcCanInstall = (tc) => tc.os === 'linux' || tc.os === 'darwin';
+/** \`nuclear setup flutter\` (tried on a clean Linux only); Python and Node.js come with NuclearLang. */
+const tcCanInstall = (tc, x) => x.id === 'flutter';
 function tcWhere(s) {
   if (s.where === 'broken') return t('tc.where.fails');
+  if (s.supported === false) return t('tc.where.unsupported', s.tag);
   if (s.where === 'missing' && s.path) return t('tc.where.broken');
   if (s.where === 'missing') return t('tc.where.missing');
-  return t(s.id === 'python' && (s.where === 'included' || (s.where === 'nuclear' && /[\\/]ai[\\/]python[\\/]/.test(s.path || ''))) ? 'tc.where.included' : 'tc.where.' + s.where);
+  return t('tc.where.' + s.where);
 }
 /** How to install a toolchain on this system, in steps; and when NuclearLang can install its own, that it was not tried there. */
-function tcSteps(tc, x) {
-  const steps = t('tc.steps.' + x.id + '.' + (tc.os === 'darwin' || tc.os === 'win32' ? tc.os : 'linux')).split('\n');
-  const untested = tcCanInstall(tc) && x.id !== 'python' && !(x.id === 'flutter' && tc.os === 'linux') ? '<div class="muted">' + esc(t('tc.untested', t('tc.os.' + tc.os))) + '</div>' : '';
+function tcSteps(tc, x, s) {
+  const steps = t('tc.steps.' + x.id + '.' + (tc.os === 'darwin' || tc.os === 'win32' ? tc.os : 'linux'), s.tag || '').split('\n');
+  const untested = tcCanInstall(tc, x) && tc.os !== 'linux' ? '<div class="muted">' + esc(t('tc.untested', t('tc.os.' + tc.os))) + '</div>' : '';
   return '<details class="tc-how"><summary>' + esc(t('tc.how')) + '</summary><ol>' + steps.map((l) => '<li>' + esc(l) + '</li>').join('') + '</ol>' + untested + '</details>';
 }
 function toolchainCards(tc, onboarding, later) {
@@ -254,21 +259,21 @@ function toolchainCards(tc, onboarding, later) {
   const head = onboarding && !want.length ? '<div class="muted">' + esc(t('tc.choose')) + '</div>' : '';
   return head + list.map((x) => {
     const s = tc.statuses.find((y) => y.id === x.id) || { id: x.id, where: 'missing' };
-    const ok = s.where !== 'missing', set = !!(tc.paths[x.id] || '').trim();
+    const ok = s.where !== 'missing' && s.supported !== false, set = !!(tc.paths[x.id] || '').trim();
     const needed = x.platforms.filter((p) => want.includes(p));
     const plats = (ps) => ps.map((p) => t('tc.p.' + p)).join(', ');
     const waiting = !ok && needed.length && !(later || {})[x.id];
     const mark = ok ? '<span class="ok">✓</span>' : waiting ? '<span class="warn">!</span>' : '<span class="muted">○</span>';
     const btn = (type, label, primary) => '<button data-tc="' + type + '" data-tc-id="' + x.id + '"' + (primary ? ' class="primary"' : '') + '>' + esc(label) + '</button>';
-    const install = tcCanInstall(tc) && x.id !== 'python' ? btn('tcInstall', t('tc.install')) : '';
+    const install = tcCanInstall(tc, x) ? btn('tcInstall', t('tc.install'), !!waiting) : '';
     let buttons = '';
-    if (!ok) buttons = btn('tcBrowse', t('tc.myself'), !!waiting) + install + (onboarding ? btn('tcLater', t('tc.later')) : '') + (tc.onPath[x.id] ? btn('tcPath', t('tc.usePath')) : '');
-    else if (onboarding) buttons = x.id === 'python' ? '' : btn('tcBrowse', t('tc.browse'));
+    if (!ok) buttons = install + btn('tcBrowse', t('tc.myself'), !!waiting && !install) + (onboarding ? btn('tcLater', t('tc.later')) : '') + (tc.onPath[x.id] ? btn('tcPath', t('tc.usePath')) : '');
+    else if (onboarding) buttons = x.id !== 'flutter' ? '' : btn('tcBrowse', t('tc.browse'));
     else buttons = btn('tcBrowse', t('tc.browse')) + (tc.onPath[x.id] && tc.paths[x.id] !== tc.onPath[x.id] ? btn('tcPath', t('tc.usePath')) : '') + (set ? btn('tcClear', t('tc.default')) : '');
     const badge = needed.length ? ' <span class="badge' + (waiting ? ' warn' : '') + '">' + esc(t('tc.required', plats(needed))) + '</span>' : ' <span class="badge">' + esc(t('tc.optional', plats(x.platforms))) + '</span>';
     return '<div class="card plain tc-card"><div class="row">' + mark + '<div class="grow"><b>' + esc(x.name) + '</b> <span class="muted">' + esc(t('tc.for.' + x.id)) + '</span>' + badge
       + '<div class="' + (ok ? 'muted' : waiting ? 'warn' : 'muted') + '">' + esc(tcWhere(s)) + (s.version ? ' · ' + esc(s.version) : '') + '</div>' + (s.path ? '<div class="line">' + esc(s.path) + '</div>' : '')
-      + (ok ? '' : tcSteps(tc, x))
+      + (ok ? '' : tcSteps(tc, x, s))
       + ((later || {})[x.id] && !ok ? '<div class="muted">' + esc(t('tc.laterNote', x.id)) + '</div>' : '') + '</div><div class="tc-btns">' + buttons + '</div></div></div>';
   }).join('');
 }

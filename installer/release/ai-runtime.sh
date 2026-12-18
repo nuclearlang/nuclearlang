@@ -15,8 +15,6 @@ set -eu
 REPO=$(cd "$(dirname "$0")/../.." && { pwd -W 2>/dev/null || pwd; })
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$REPO/Cargo.toml" | head -n 1)
 NUCLEAR=${NUCLEAR:-nuclear}
-# the Python of the services: the newest every package of theirs publishes wheels for, on every system
-PYTHON_VERSION=3.13
 GRAPH="$REPO/nuclear-graph-storage"
 MCP="$REPO/tools/mcp"
 DEVELOPER="$REPO/nuclear-agents/nuclear_developer"
@@ -45,11 +43,8 @@ AI=${AI_STAGE:-$work/ai}
 rm -rf "$work" "$AI"
 mkdir -p "$AI/bin" "$work/tmp"
 
-# 1. the Python: python-build-standalone (relocatable, no system Python), as uv installs it
-uv python install --quiet --install-dir "$work/tmp/python" "$PYTHON_VERSION"
-src=$(find "$work/tmp/python" -mindepth 1 -maxdepth 1 -type d -name 'cpython-*' | head -n 1)
-[ -n "$src" ] || { echo "ai-runtime: uv installed no Python" >&2; exit 1; }
-cp -R "$src" "$AI/python"
+# 1. the Python: the exact build of runtimes.lock (relocatable, no system Python; ADR-platform-0018)
+"$REPO/installer/release/runtimes.sh" "$AI" "$os-$arch" python
 if [ "$os" = windows ]; then PY="$AI/python/python.exe"; else PY="$AI/python/bin/python3"; fi
 # it is ours alone: packages go into it (python-build-standalone marks itself as managed by the system)
 find "$AI/python" -name EXTERNALLY-MANAGED -delete
@@ -80,11 +75,12 @@ cp -R "$CHAT_SERVICE/build/app" "$AI/nuclear-chat/"
 # 4. the launchers: the console scripts of pip name the Python by an absolute path, these by their own place
 # `-X utf8`: the services print ✓ ◆ and box lines; without it a Windows Python writes a pipe (CI, a redirected output)
 # in cp1252 and fails on them (UnicodeEncodeError), as a Linux one does under the C locale
+# `-I`: nothing of the machine gets in (PYTHONPATH, PYTHONHOME, the user's site-packages, the current folder)
 launch() { # <name> <python code that runs it>
   if [ "$os" = windows ]; then
-    printf '@"%%~dp0..\\python\\python.exe" -X utf8 -c "%s" %%*\r\n' "$2" > "$AI/bin/$1.cmd"
+    printf '@"%%~dp0..\\python\\python.exe" -I -X utf8 -c "%s" %%*\r\n' "$2" > "$AI/bin/$1.cmd"
   else
-    printf '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/../python/bin/python3" -X utf8 -c "%s" "$@"\n' "$2" > "$AI/bin/$1"
+    printf '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/../python/bin/python3" -I -X utf8 -c "%s" "$@"\n' "$2" > "$AI/bin/$1"
     chmod +x "$AI/bin/$1"
   fi
 }

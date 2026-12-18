@@ -32,11 +32,13 @@ for d in ${*:-debian ubuntu fedora arch opensuse alpine}; do
   spec=$(image "$d") || { echo "unknown distribution: $d"; exit 2; }
   img=${spec%%|*}; prepare=${spec#*|}
   printf '%-9s ' "$d"
+  # its own Python and Node.js run too (ADR-platform-0018); they need glibc, which Alpine has not
+  runtimes='~/.local/bin/nuclear setup python && ~/.local/bin/nuclear setup node && '; [ "$d" = alpine ] && runtimes=''
   out=$(timeout 900 docker run --rm --memory 1g --cpus 1 -v "$DIST:/mirror:ro" -v "$ROOT/installer/release/install.sh:/install.sh:ro" \
     "$img" sh -c "$prepare && (useradd -m dev 2>/dev/null || adduser -D dev) && su dev -c '
       NUCLEAR_DOWNLOAD=file:///mirror sh /install.sh --no-ai --no-vscode > /tmp/install.log 2>&1
       ~/.local/bin/nuclear dialect list > /dev/null || { tail -n 15 /tmp/install.log; exit 1; }
-      cd ~ && ~/.local/bin/nuclear new demo -p backend > /dev/null && cd demo && ~/.local/bin/nuclear check . && echo INSTALLED-AND-CHECKED
+      cd ~ && ~/.local/bin/nuclear new demo -p backend > /dev/null && cd demo && ~/.local/bin/nuclear check . && $runtimes echo INSTALLED-AND-CHECKED
     '" 2>&1)
   if printf '%s' "$out" | grep -q INSTALLED-AND-CHECKED; then
     PASS=$((PASS + 1)); echo "✓ installed, nuclear new + check"

@@ -244,3 +244,38 @@ message = "({{recv}} as Error).message"
 
 [library.Error]
 new = "new Error({{arg0}})"
+
+# the terminal, the files and the environment of a program, with Node.js (library.md §14)
+[library.Console]
+readLine = { template = "_Stdin.get().line({{arg0}})", helper = { file = "templates/stdin.tpl" } }
+readLines = { template = "_Stdin.get().lines()", helper = { file = "templates/stdin.tpl" } }
+readAll = { template = "_Stdin.get().all()", helper = { file = "templates/stdin.tpl" } }
+write = "process.stdout.write({{arg0}})"
+error = "console.error({{arg0}})"
+
+[library.Files]
+read = "fs.readFileSync({{arg0}}, 'utf8')"
+readLines = { template = "_lines(fs.readFileSync({{arg0}}, 'utf8'))", helper = """
+function _lines(text: string): string[] {
+  const lines = text.split(/\\r?\\n/);
+  if (lines.at(-1) === '') lines.pop();
+  return lines;
+}""" }
+readBytes = "new Uint8Array(fs.readFileSync({{arg0}}))"
+write = "fs.writeFileSync({{arg0}}, {{arg1}})"
+writeBytes = "fs.writeFileSync({{arg0}}, {{arg1}})"
+append = "fs.appendFileSync({{arg0}}, {{arg1}})"
+exists = "fs.existsSync({{arg0}})"
+isFolder = "(fs.statSync({{arg0}}, { throwIfNoEntry: false })?.isDirectory() ?? false)"
+list = "fs.readdirSync({{arg0}}).sort()"
+makeFolder = "fs.mkdirSync({{arg0}}, { recursive: true })"
+rename = "fs.renameSync({{arg0}}, {{arg1}})"
+remove = { template = "_delete({{arg0}})", helper = """
+function _delete(path: string): void {
+  if (fs.lstatSync(path).isDirectory()) fs.rmdirSync(path);
+  else fs.unlinkSync(path);
+}""" }
+
+[library.Program]
+env = "(process.env[{{arg0}}] ?? null)"
+exit = "process.exit({{arg0}})"

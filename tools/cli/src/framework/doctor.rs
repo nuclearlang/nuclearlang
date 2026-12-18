@@ -149,7 +149,7 @@ fn flutter() -> Check {
             "Flutter SDK not found",
             vec![
                 "synapsis needs it to create, build and run apps (nuclear check works without it)".into(),
-                "install it step by step: nuclear setup".into(),
+                format!("install Flutter {}: nuclear setup flutter", super::setup::flutter_tags()[0]),
                 "already installed somewhere else? export FLUTTER_ROOT=/path/to/flutter".into(),
             ],
         );
@@ -159,6 +159,7 @@ fn flutter() -> Check {
         _ if std::env::var_os("FLUTTER_ROOT").is_some() => "from $FLUTTER_ROOT",
         _ if bin.to_string_lossy().contains(".fvm/flutter_sdk") => "the project's fvm version",
         _ if bin.to_string_lossy().contains("fvm/default") => "fvm's global version",
+        _ if super::setup::own_flutters().iter().any(|d| bin.starts_with(d)) => "NuclearLang's own",
         _ if in_path("flutter").is_some_and(|p| p == bin) => "from the PATH",
         _ => "a usual install folder",
     };
@@ -177,32 +178,16 @@ fn flutter() -> Check {
     let version = v["frameworkVersion"].as_str().unwrap_or("?").to_string();
     let mut details = vec![format!("{} ({source})", home_relative(&bin))];
     let mut status = Status::Ok;
-    // the dialect's type definitions name the Flutter version they were generated from
-    let (d, _) = super::loader().load("flutter");
-    let defs = d.and_then(|d| d.typedefs.packages.iter().find(|p| p.name == "flutter").map(|p| p.id()));
-    if let Some(defs) = defs.and_then(|id| id.split_once('@').map(|(_, v)| v.to_string())) {
-        let minor = |v: &str| v.split('.').take(2).collect::<Vec<_>>().join(".");
-        if minor(&defs) != minor(&version) {
-            status = Status::Warn;
-            details.push(format!(
-                "the type definitions are for Flutter {defs}: widgets added or changed since then may lack auto-imports"
-            ));
-        }
-    }
-    if in_path("flutter").is_none() {
+    if !super::setup::supports(&version) {
         status = Status::Warn;
-        // $HOME, not ~: the shell does not expand ~ inside quotes
-        let dir = bin.parent().map(home_relative).unwrap_or_default().replacen("~/", "$HOME/", 1);
-        details.push(format!(
-            "`flutter` is not in your PATH (synapsis finds it anyway): add export PATH=\"{dir}:$PATH\" to ~/.zshenv or ~/.bashrc"
-        ));
+        details.push(super::setup::unsupported(&version));
     }
     let dart = v["dartSdkVersion"].as_str().unwrap_or("?");
     check(status, format!("Flutter {version} (Dart {dart})"), details)
 }
 
 /// `nuclear doctor --json`: each toolchain, for the editor: `{"toolchains": {"python": {"found": "env" | "included" |
-/// "nuclear" | "path" | "missing" | "broken", "path": "...", "version": "..."}, "node": {...}, "flutter": {...}}}`
+/// "path" | "missing" | "broken", "path": "...", "version": "..."}, "node": {...}, "flutter": {..., "supported": bool, "tags": [...]}}}`
 /// (`broken`: found, but `--version` fails; `version` then holds why).
 pub fn json() -> String {
     use super::toolchain::Source;
@@ -217,7 +202,6 @@ pub fn json() -> String {
                 let found = match source {
                     Source::Env => "env",
                     Source::Included => "included",
-                    Source::Nuclear => "nuclear",
                     Source::Path => "path",
                 };
                 match super::toolchain::version(&exe) {
@@ -228,17 +212,22 @@ pub fn json() -> String {
         };
         toolchains.insert(t.name.into(), value);
     }
-    let flutter = match super::find_flutter() {
+    let mut flutter = match super::find_flutter() {
         None => entry("missing", None, String::new()),
         Some(bin) => {
             let found = match () {
                 _ if std::env::var_os("FLUTTER").is_some() || std::env::var_os("FLUTTER_ROOT").is_some() => "env",
-                _ if bin.to_string_lossy().contains("develop/flutter") => "nuclear",
+                _ if super::setup::own_flutters().iter().any(|d| bin.starts_with(d)) => "nuclear",
                 _ => "path",
             };
-            entry(found, Some(&bin), String::new())
+            let version = super::setup::flutter_version(&bin).unwrap_or_default();
+            entry(found, Some(&bin), version)
         }
     };
+    // a version it cannot read (a Flutter never run) is not called unsupported
+    let version = flutter["version"].as_str().unwrap_or_default().to_string();
+    flutter["supported"] = (version.is_empty() || super::setup::supports(&version)).into();
+    flutter["tags"] = super::setup::flutter_tags().into();
     toolchains.insert("flutter".into(), flutter);
     serde_json::json!({ "toolchains": toolchains }).to_string()
 }
@@ -253,18 +242,11 @@ fn toolchain(t: &super::toolchain::Tool) -> Check {
     };
     let version = match super::toolchain::version(&exe) {
         Ok(v) => v,
-        Err(e) => {
-            let mut details = vec![home_relative(&exe), e];
-            if details[1].contains("libatomic") {
-                details.push(format!("install the system library libatomic (nuclear setup {} offers it)", t.name));
-            }
-            return check(Status::Fail, format!("{} does not run", t.what), details);
-        }
+        Err(e) => return check(Status::Fail, format!("{} does not run", t.what), vec![home_relative(&exe), e]),
     };
     let from = match source {
         Source::Env => format!("from ${}", t.env),
         Source::Included => "included with NuclearLang".into(),
-        Source::Nuclear => format!("Nuclear's own (nuclear setup {})", t.name),
         Source::Path => "from the PATH".into(),
     };
     check(Status::Ok, format!("{} {}", t.what, version.trim_start_matches("Python ")), vec![format!("{} ({from})", home_relative(&exe))])

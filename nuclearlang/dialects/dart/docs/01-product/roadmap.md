@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-16
+updated: 2026-12-17
 related: [../02-architecture/flutter.md, ../05-standards/testing.md, ../06-runbooks/type-definitions.md]
 ---
 # Roadmap of the `dart` dialect
@@ -9,6 +9,11 @@ related: [../02-architecture/flutter.md, ../05-standards/testing.md, ../06-runbo
 The pending work of `dart` and of its framework dialect `flutter`: only what is about how the output is written in
 Dart. A done item is deleted. What is pending of the mobile platform itself (its kinds, its Dart package, its
 commands, its devices) is in that platform's roadmap.
+
+## Half done
+
+- **The library for scripts** (library.md §14): `docs/07-reference/dart.md` has no equivalences of `Console`, `Files`,
+  `Program` and `EventEmitter`. `Console.readAll` was not measured with an input of many MB.
 
 ## To decide with the user
 

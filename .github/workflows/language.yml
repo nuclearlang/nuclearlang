@@ -49,5 +49,8 @@ jobs:
       - name: "The conformance programs: every feature of the language"
         working-directory: nuclearlang
         run: DIR=examples/conformance tools/stdlib-check.sh
+      - name: "The exercises for scripts: standard input, files, events, algorithms"
+        working-directory: nuclearlang
+        run: DIR=examples/scripting tools/stdlib-check.sh
       - name: "The library of helpers (lodash in Nuclear): several files, the three targets"
         run: nuclear-synapsis-framework/lodash/check.sh
