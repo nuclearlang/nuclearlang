@@ -25,8 +25,7 @@ of the one project the task touches, then only the document whose line there mat
 | `extensions/` | The editors: `vscode/`, `jetbrains/`, `zed/`, and their tools in `tools/<tool>/` | [AGENTS.md](extensions/AGENTS.md) |
 | `nuclear-chat/` | Nuclear Chat, the factory's workplace: a Synapsis service, its system library, the GIF pack, the UI library | [AGENTS.md](nuclear-chat/AGENTS.md) |
 | `device-emulators/` | The devices (`nuclear device`, `nuclear terminal-device`): the crate `nuclear-devices` | [AGENTS.md](device-emulators/AGENTS.md) |
-| `nuclear-graph-storage/` | The Smart Graph: the knowledge base every agent reads | [AGENTS.md](nuclear-graph-storage/AGENTS.md) |
-| `nuclear-agents/` | The agents (`nuclear_developer/`) | [AGENTS.md](nuclear-agents/AGENTS.md) |
+| `nuclear-agents/` | The software factory's roles, the library of skills and agents | [AGENTS.md](nuclear-agents/AGENTS.md) |
 | `installer/` | The installers and the release | [AGENTS.md](installer/AGENTS.md) |
 | `website/` | The documentation site, written in Nuclear (web platform, `react`) | [AGENTS.md](website/AGENTS.md) |
 | `docs/` | Only what is about the whole platform | [README.md](docs/README.md) |
@@ -57,7 +56,7 @@ fast as an expert's, instant transpilation, minimal readable Nuclear.
 6. **Every new diagnostic code is documented** in `nuclearlang/docs/07-reference/diagnostics.md`; every dialect
    word in its `docs.toml`.
 7. **Each project documents itself, in short files.** A change is done when its tests are green and the documents
-   of the project it touches say it, in the same change, and the knowledge base follows
+   of the project it touches say it, in the same change, and the MCP server's manual follows
    ([docs/05-standards/coding.md](docs/05-standards/coding.md)). Pending work is the project's
    `docs/01-product/roadmap.md`: a done item is deleted, half-done work is recorded the moment it is left. No file
    lists the state of the whole platform, and no document describes another project.
@@ -92,9 +91,8 @@ fast as an expert's, instant transpilation, minimal readable Nuclear.
 
 15. **Every change is deployed, never only written.** A new feature, a change or an update of a tool, and always
     when it is published or written in a CHANGELOG, ends with everything that serves it at the new version: the
-    context files (`AGENTS.md`, `docs/`, the skill, the briefs), the Smart Graph and its Chroma
-    (`nuclear-graph knowledge build`, `knowledge check` clean, `ingest`), the MCP server (built, tested,
-    `uv tool install --reinstall tools/mcp`), and what the user runs installed again (`installer/install.sh`; an
+    context files (`AGENTS.md`, `docs/`, the skill), the MCP server's manual (its tests green: a page follows its sources), the
+    MCP server (built, tested, `uv tool install --reinstall tools/mcp`), and what the user runs installed again (`installer/install.sh`; an
     extension's version raised and installed) ([docs/05-standards/coding.md](docs/05-standards/coding.md)).
 
 16. **The same Nuclear means the same everywhere** ([ADR-platform-0014](docs/03-adr/0014-stability-and-parity.md)).
@@ -102,7 +100,7 @@ fast as an expert's, instant transpilation, minimal readable Nuclear.
     every test set first (`nuclearlang/docs/05-standards/testing.md`); generated code compiles with no warning of its
     target. What a client sees never depends on the dialect: a runtime converts what its framework answers to one
     output of Nuclear's, and where nothing is decided one mature tool is the rule for every dialect (TypeORM for
-    migrations). A capability of a project has its MCP tool, and the knowledge base its rows.
+    migrations). A capability of a project has its MCP tool, and the MCP server's manual its lines.
 
 17. **No agent changes Nuclear while it works on a product**
     ([ADR-platform-0016](docs/03-adr/0016-the-installation-is-sealed.md)): not the compiler, a dialect, a

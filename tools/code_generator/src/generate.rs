@@ -67,12 +67,13 @@ fn camel(name: &str) -> String {
     p[..1].to_lowercase() + &p[1..]
 }
 
-/// `id:int name:string origin:Origin species:string?` → fields (a trailing `?` is optional).
+/// `id:int name:string origin:Origin species:string?` → fields (a trailing `?` is optional, after the type or, as a
+/// Nuclear declaration writes it, after the name: `species?:string`).
 pub fn parse_fields(text: &str) -> Result<Vec<Field>, String> {
     text.split([' ', ',']).filter(|s| !s.is_empty()).map(|f| {
         let (name, ty) = f.split_once(':').ok_or_else(|| format!("'{f}' is not name:type (id:int, name:string, tags:string[], origin:Origin?)"))?;
-        let optional = ty.ends_with('?');
-        Ok(Field { name: camel(name), ty: ty.trim_end_matches('?').to_string(), optional, key: None })
+        let optional = ty.ends_with('?') || name.ends_with('?');
+        Ok(Field { name: camel(name.trim_end_matches('?')), ty: ty.trim_end_matches('?').to_string(), optional, key: None })
     }).collect()
 }
 
@@ -639,6 +640,8 @@ mod tests {
         assert_eq!(f[1].name, "airDate");
         assert!(f[2].optional && f[2].ty == "Origin");
         assert!(parse_fields("id").is_err());
+        let named = parse_fields("phone?:string").unwrap();
+        assert_eq!((named[0].name.as_str(), named[0].ty.as_str(), named[0].optional), ("phone", "string", true));
     }
 
     #[test]

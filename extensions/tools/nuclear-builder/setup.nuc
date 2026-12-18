@@ -3,14 +3,12 @@ use signal
 use sys
 use json
 use time
-use hashlib
 use shutil
 use socket
 use ntpath
 use platform
 use posixpath
 use subprocess
-use threading
 use httpx
 use pathlib{ Path }
 
@@ -37,13 +35,10 @@ profileFrom(d: <string, any>) Profile
 DATA = setupData()
 PROFILES: Profile[] = (DATA["profiles"] as <string, any>[]).map((d) => profileFrom(d))
 REQUIREMENTS: <string, any>[] = DATA["requirements"]!
-// the Smart Graph's model (the graph runs it itself) and what it downloads
-EMBEDDINGS: string = DATA["embeddings"]!
-GRAPH_MODEL_GB: double = DATA["embeddingsGb"]!
-// the small model the local chat answers with (the Developer's CHAT_MODEL), unless a profile names its own
+// the small model the local chat answers with, unless a profile names its own
 CHAT_MODEL: string = DATA["chat"]!
 
-// ADR-platform-0013: the local models (Ollama, the Nuclear Developer, the profiles lite, medium and hard, the `local`
+// ADR-platform-0013: the local models (Ollama, the profiles lite, medium and hard, the `local`
 // kind of the members, the local chat) are on standby while setup.json says `"localModels": false`: nothing local is
 // offered, installed, started or listed. Their code stays; turning the switch on again needs its own tests.
 localModels() boolean
@@ -88,14 +83,12 @@ binDir(env: <string, string>? = null, system: string = sys.platform) string
     return given
   system == "win32" ? ntpath.join(installDir(e, system), "bin") : posixpath.join(home(), ".local", "bin")
 
-// Where the services are under the AI root: the same folders as in the working tree, so what one names of the other
-// by a relative path (the Developer's `dependencies(nuclear_graph = ...)`) holds in an installation too.
-GRAPH = "nuclear-graph-storage"
-DEVELOPER = "nuclear-agents/nuclear_developer"
+// Where the services are under the AI root: the same folders as in the working tree.
 MCP = "tools/mcp"
+CHAT = "nuclear-chat/system"
 
 // The services' commands in the AI archive (ADR-installer-0003), the set-up's own with them.
-RUNTIME_COMMANDS = ["nuclear-graph", "nuclear-mcp", "nuclear-developer", "nuclear-builder", "nuclear-chat"]
+RUNTIME_COMMANDS = ["nuclear-mcp", "nuclear-builder", "nuclear-chat"]
 
 // Whether the services' folder is the AI archive of a release: a Python of its own with the services installed in it
 // and their launchers (`installer/release/ai-runtime.sh`). Then nothing is built, and neither uv nor a Python is needed.
@@ -112,7 +105,7 @@ aiRoot(env: <string, string>? = null) string?
   root = given.length > 0 ? given : "${Path(installDir(e), "ai")}"
   if hasRuntime(root)
     return root
-  Path(root, GRAPH, "pyproject.toml").exists() and Path(root, DEVELOPER, "config.nuc").exists() ? root : null
+  Path(root, MCP, "config.nuc").exists() and Path(root, CHAT, "nuclear.toml").exists() ? root : null
 
 // Puts the runtime's launchers on the PATH: links on Linux and macOS (each launcher finds its Python from its own
 // place), and on Windows a `.cmd` that calls the runtime's.
@@ -120,8 +113,7 @@ linkRuntime(root: string, bin: string? = null, system: string = sys.platform) st
   at = bin ?? binDir()
   Path(at).mkdir(parents = true, existOk = true)
   linked: string[] = []
-  // the Developer's launcher stays in the archive, inert, while the local models are on standby
-  for c in RUNTIME_COMMANDS.filter((x) => localModels() or x != "nuclear-developer")
+  for c in RUNTIME_COMMANDS
     if system == "win32"
       file = ntpath.join(at, "${c}.cmd")
       Path(file).writeText("@\"${ntpath.join(root, "bin", "${c}.cmd")}\" %*\r\n", encoding = "utf-8", newline = "")
@@ -210,7 +202,7 @@ capture(args: string[], cwd: string? = null) Ran
 // Runs a command and says every line it prints; a failure is thrown with its last line.
 runCommand(args: string[], say: (line: string) => void, cwd: string? = null, env: <string, string>? = null) void
   all = toolEnv()
-  // a Python it runs (the graph's ingest) says its progress as it goes, not when it ends
+  // a Python it runs says its progress as it goes, not when it ends
   all["PYTHONUNBUFFERED"] = "1"
   for k, v in env ?? {}
     all[k] = v
@@ -330,7 +322,7 @@ recommend(hw: Hardware, profiles: Profile[] = PROFILES) string
 // ---------- the ports ----------
 
 // The ports the services listen on (127.0.0.1) when nothing else holds them.
-PORTS: <string, int> = { "graph": 7878, "developer": 7879, "chat": 7880 }
+PORTS: <string, int> = { "chat": 7880 }
 
 // Whether a port of 127.0.0.1 can be listened on now: not held by another program and, on Windows, not in a range
 // the system keeps for itself (Hyper-V, WSL, Docker: `netsh interface ipv4 show excludedportrange protocol=tcp`). A
@@ -366,27 +358,21 @@ choosePort(preferred: int, ours: (port: int) => boolean, taken: int[] = []) int
 servicePorts(say: (line: string) => void) <string, string>
   m = readMachine()
   // a port is ours when our service answers there, or when it is the one written for our service and that service is
-  // loaded in the system's manager: it may still be starting (spec 018 F2: the graph's agent chooses the ports again at
-  // each start, maybe while Nuclear Chat starts; its port must not move under it)
+  // loaded in the system's manager: it may still be starting (spec 018 F2: its unit chooses the port again at each
+  // start; the port must not move under it)
   mine = (name: string, key: string, path: string) => (p: int) => up("http://127.0.0.1:${p}${path}") or ("${p}" == (m[key] ?? "") and loaded(name))
-  graph = choosePort((m["NUCLEAR_GRAPH_PORT"] ?? "").toInt() ?? PORTS["graph"]!, mine("graph", "NUCLEAR_GRAPH_PORT", "/v1/health"))
-  developer = choosePort((m["NUCLEAR_DEVELOPER_PORT"] ?? "").toInt() ?? PORTS["developer"]!, mine("developer", "NUCLEAR_DEVELOPER_PORT", "/docs"), [graph])
-  say(portLine("Smart Graph", graph, PORTS["graph"]!))
-  chat = choosePort((m["NUCLEAR_CHAT_PORT"] ?? "").toInt() ?? PORTS["chat"]!, mine("chat", "NUCLEAR_CHAT_PORT", "/workspaces"), [graph, developer])
-  say(portLine("Nuclear Developer", developer, PORTS["developer"]!))
+  chat = choosePort((m["NUCLEAR_CHAT_PORT"] ?? "").toInt() ?? PORTS["chat"]!, mine("chat", "NUCLEAR_CHAT_PORT", "/workspaces"))
   say(portLine("Nuclear Chat", chat, PORTS["chat"]!))
-  { "NUCLEAR_GRAPH_PORT": "${graph}", "NUCLEAR_DEVELOPER_PORT": "${developer}", "NUCLEAR_CHAT_PORT": "${chat}" }
+  { "NUCLEAR_CHAT_PORT": "${chat}" }
 
 portLine(name: string, port: int, usual: int) string
   port == usual ? "${name}: port ${port}" : "${name}: port ${port} (${usual} is held by another program)"
 
-// Where the graph, the Developer, Nuclear Chat and Ollama answer: the environment, else the machine's file, else the usual ports.
+// Where Nuclear Chat and Ollama answer: the environment, else the machine's file, else the usual ports.
 urls(env: <string, string>? = null) <string, string>
   e = env ?? dict(os.environ)
   m = readMachine()
   {
-    "graph": e["NUCLEAR_GRAPH_URL"] ?? "http://127.0.0.1:${m["NUCLEAR_GRAPH_PORT"] ?? PORTS["graph"]}",
-    "developer": e["NUCLEAR_DEVELOPER_URL"] ?? "http://127.0.0.1:${m["NUCLEAR_DEVELOPER_PORT"] ?? PORTS["developer"]}",
     "chat": e["NUCLEAR_CHAT_URL"] ?? "http://127.0.0.1:${m["NUCLEAR_CHAT_PORT"] ?? PORTS["chat"]}",
     "ollama": e["OLLAMA_URL"] ?? m["OLLAMA_URL"] ?? "http://localhost:11434"
   }
@@ -465,12 +451,10 @@ status(u: <string, string>? = null) <string, any>
   machine = readMachine()
   models = installedModels(at["ollama"]!)
   wanted = [machine["CODER_MODEL"] ?? "", machine["ASSISTANT_MODEL"] ?? "", machine["CHAT_MODEL"] ?? ""].filter((m) => m.length > 0).unique()
-  files = serviceFiles(services = machine["NUCLEAR_AI_MODE"] == "remote" ? SERVICES.filter((s) => s.name != "developer") : SERVICES)
+  files = serviceFiles()
   {
     "machine": machine,
     "file": machineFile(),
-    "graph": up("${at["graph"]}/v1/health"),
-    "developer": up("${at["developer"]}/docs"),
     // the chat answers 401 without its token: it answers
     "chat": up("${at["chat"]}/workspaces"),
     "ollama": up("${at["ollama"]}/api/tags"),
@@ -483,7 +467,12 @@ status(u: <string, string>? = null) <string, any>
 // A service of the set-up: its name, its title and the command that runs it.
 Service(name: string, title: string, args: string[])
 
-SERVICES = [Service("graph", "Nuclear Smart Graph", ["nuclear-graph", "serve"]), Service("developer", "Nuclear Developer", ["nuclear-developer"]), Service("chat", "Nuclear Chat", ["nuclear-chat", "serve"])]
+SERVICES = [Service("chat", "Nuclear Chat", ["nuclear-chat", "serve"])]
+
+// The services of older versions, which the step `retired` takes away: the Smart Graph (archived on 2026-12-18 with the
+// branch archive/smart-graph; the MCP server answers from its own manual) and the Nuclear Developer.
+RETIRED = [Service("graph", "Nuclear Smart Graph", ["nuclear-graph", "serve"]), Service("developer", "Nuclear Developer", ["nuclear-developer"])]
+RETIRED_COMMANDS = ["nuclear-graph", "nuclear-developer"]
 
 serviceOf(name: string) Service
   SERVICES.find((s) => s.name == name) ?? SERVICES[0]
@@ -500,9 +489,9 @@ ServiceFile(path: string, text: string)
 
 // The files that start the services when the user logs in: systemd user units (Linux), launch agents (macOS), a
 // script of the Startup folder (Windows). They start with the machine's file as their environment.
-// The services a profile runs: the Smart Graph and Nuclear Chat always, the Developer with the local agents.
+// The services a profile runs: Nuclear Chat, in every profile.
 servicesOf(p: Profile) Service[]
-  p.coder == null ? SERVICES.filter((s) => s.name != "developer") : SERVICES
+  SERVICES
 
 serviceFiles(system: string = sys.platform, at: string? = null, bin: string? = null, machine: string? = null, pathEnv: string? = null, services: Service[] = SERVICES) ServiceFile[]
   h = at ?? home()
@@ -514,26 +503,24 @@ serviceFiles(system: string = sys.platform, at: string? = null, bin: string? = n
   if system == "darwin"
     return services.map((s) => ServiceFile(posixpath.join(h, "Library", "LaunchAgents", "${label(s.name)}.plist"), agent(s, h, b, m, pathOf)))
   if system == "win32"
-    starts = services.map((s) => "start \"\" /min \"${ntpath.join(b, s.args[0] + (s.name == "developer" ? ".cmd" : ".exe"))}\"${s.args.skip(1).map((a) => " ${a}").join()}")
+    starts = services.map((s) => "start \"\" /min \"${ntpath.join(b, s.args[0] + ".exe")}\"${s.args.skip(1).map((a) => " ${a}").join()}")
     // the ports first (a program may hold one since the set-up), then the machine's file read with them
     ports = "call \"${ntpath.join(b, "nuclear-builder.cmd")}\" setup --ports >nul 2>&1"
     file = ntpath.join(h, "AppData", "Roaming", "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "nuclear-ai.cmd")
     return [ServiceFile(file, "@echo off\r\nrem The AI services of NuclearLang, started at login (written by their set-up).\r\n${ports}\r\nfor /f \"usebackq eol=# tokens=1,* delims==\" %%a in (\"${m}\") do set \"%%a=%%b\"\r\n${starts.join("\r\n")}\r\n")]
   []
 
-// The graph's unit chooses the ports again before it starts (a program may hold one since the set-up, spec 018
-// F2), and the others start after it, so each reads the ports of this login from the machine's file.
+// The chat's unit chooses the port again before it starts (a program may hold it since the set-up, spec 018 F2), so
+// it reads the port of this login from the machine's file.
 unit(s: Service, bin: string, machine: string, pathEnv: string) string
-  after = s.name == "graph" ? "" : "After=nuclear-graph.service\n"
-  ports = s.name == "graph" ? "ExecStartPre=-${posixpath.join(bin, "nuclear-builder")} setup --ports\n" : ""
+  ports = s.name == "chat" ? "ExecStartPre=-${posixpath.join(bin, "nuclear-builder")} setup --ports\n" : ""
   command = [posixpath.join(bin, s.args[0]), ...s.args.skip(1)].join(" ")
-  "[Unit]\nDescription=${s.title} (NuclearLang)\n${after}\n[Service]\nEnvironment=PATH=${pathEnv}\nEnvironmentFile=-${machine}\n${ports}ExecStart=${command}\nRestart=on-failure\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n"
+  "[Unit]\nDescription=${s.title} (NuclearLang)\n\n[Service]\nEnvironment=PATH=${pathEnv}\nEnvironmentFile=-${machine}\n${ports}ExecStart=${command}\nRestart=on-failure\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n"
 
 agent(s: Service, at: string, bin: string, machine: string, pathEnv: string) string
   command = "exec '${posixpath.join(bin, s.args[0])}'${s.args.skip(1).map((a) => " ${a}").join()}"
-  // the graph's agent chooses the ports again before the file is read (spec 018 F2); the others, kept alive, read it
-  // again when the port they had was taken
-  ports = s.name == "graph" ? "'${posixpath.join(bin, "nuclear-builder")}' setup --ports &gt;/dev/null 2&gt;&amp;1; " : ""
+  // the chat's agent chooses the port again before the file is read (spec 018 F2)
+  ports = s.name == "chat" ? "'${posixpath.join(bin, "nuclear-builder")}' setup --ports &gt;/dev/null 2&gt;&amp;1; " : ""
   log = posixpath.join(at, "Library", "Logs", "nuclear-${s.name}.log")
   """
   <?xml version="1.0" encoding="UTF-8"?>
@@ -623,7 +610,10 @@ loadAgent(s: Service, path: string, changed: boolean, say: (line: string) => voi
 // `services`: the ones taken away (every one by default; on Windows every one always: one script starts them all).
 removeServices(say: (line: string) => void, services: Service[] = SERVICES) void
   if sys.platform == "linux"
-    capture(["systemctl", "--user", "disable", "--now", ...services.map((s) => "nuclear-${s.name}")])
+    // one by one, and stopped apart: a unit whose file is already gone fails `disable` but still runs
+    for s in services
+      capture(["systemctl", "--user", "disable", "--now", "nuclear-${s.name}"])
+      capture(["systemctl", "--user", "stop", "nuclear-${s.name}"])
   if sys.platform == "darwin"
     for s in services
       capture(["launchctl", "bootout", "${gui()}/${label(s.name)}"])
@@ -654,7 +644,7 @@ startService(name: string, url: string, say: (line: string) => void) void
   else if sys.platform == "darwin"
     ours = capture(["launchctl", "print", "${gui()}/${label(name)}"]).code == 0
   if not ours and up(url)
-    stop = name == "developer" ? "pkill -f 'uvicorn app.main:app'" : "pkill -f '${s.args.join(" ")}'"
+    stop = "pkill -f '${s.args.join(" ")}'"
     throw RuntimeError("a ${s.title} started by hand already answers at ${url}: stop it (${stop}) and run the set-up again, so the service of this system takes its place")
   if not restartService(name)
     env = toolEnv()
@@ -679,7 +669,7 @@ startService(name: string, url: string, say: (line: string) => void) void
 
 // What marks a process as one of our services, whatever started it: the AI archive's launcher (`-c … <module>.cli`)
 // or a script of a source install (`nuclear-<name> serve`).
-SERVICE_MARKS: <string, string[]> = { "graph": ["nuclear_graph.cli", "nuclear-graph serve"], "chat": ["nuclear_chat_system.cli", "nuclear-chat serve"], "developer": ["uvicorn app.main:app"] }
+SERVICE_MARKS: <string, string[]> = { "chat": ["nuclear_chat_system.cli", "nuclear-chat serve"] }
 
 // The processes of this machine: `<pid> <command line>` each (none on Windows: its services stop with the install).
 psLines() string[]
@@ -711,8 +701,8 @@ strays(name: string, lines: string[], job: int) int[]
     at = row.indexOf(" ")
     pid = at > 0 ? row.substring(0, at).toInt() ?? 0 : 0
     command = pid > 0 ? row.substring(at + 1).trim() : ""
-    // the service itself (`… serve`), never a command of the same tool (`nuclear-graph ingest`) nor a shell around it
-    serving = name == "developer" or command.endsWith(" serve") or " serve " in command
+    // the service itself (`… serve`), never another command of the same tool (`nuclear-chat pack`) nor a shell around it
+    serving = command.endsWith(" serve") or " serve " in command
     if pid > 0 and pid != job and pid != os.getpid() and serving and marks.any((m) => m in command) and not ("/bin/sh -c" in command)
       found.add(pid)
   found
@@ -742,7 +732,7 @@ movePort(name: string, say: (line: string) => void) string?
   held = (m[key] ?? "").toInt() ?? PORTS[name]!
   if canListen(held)
     return null
-  others = ["graph", "developer", "chat"].filter((n) => n != name).map((n) => (m["NUCLEAR_${n.upper()}_PORT"] ?? "").toInt() ?? PORTS[n]!)
+  others = SERVICES.map((s) => s.name).filter((n) => n != name).map((n) => (m["NUCLEAR_${n.upper()}_PORT"] ?? "").toInt() ?? PORTS[n]!)
   port = choosePort(held + 1, (p) => false, others)
   values: <string, string> = {}
   values[key] = "${port}"
@@ -750,7 +740,7 @@ movePort(name: string, say: (line: string) => void) string?
   say("${serviceOf(name).title}: port ${port} (${held} is held by another program that does not answer)")
   enableServices(say, [serviceOf(name)])
   restartService(name)
-  "${urls()[name]}${name == "graph" ? "/v1/health" : name == "chat" ? "/workspaces" : "/docs"}"
+  "${urls()[name]}/workspaces"
 
 // The last lines the service wrote (macOS: its log in ~/Library/Logs; Linux: its journal), for the error it ends in.
 serviceLog(name: string) string
@@ -785,27 +775,6 @@ pythonDir(build: string, say: (line: string) => void) string
     dir.joinpath(n).symlinkTo(python)
   "${dir}"
 
-// `nuclear-developer` of a working tree: the built Developer with its environment, on the machine's models unless the
-// caller gives others (the editor does).
-launcher(root: string, machine: string? = null, system: string = sys.platform) ServiceFile
-  m = machine ?? machineFile()
-  if system == "win32"
-    build = ntpath.join(root, "nuclear-agents", "nuclear_developer", "build")
-    return ServiceFile("nuclear-developer.cmd", "@echo off\r\nrem The Nuclear Developer (ADR-platform-0003), built in ${build} by the AI set-up.\r\nfor /f \"usebackq eol=# tokens=1,* delims==\" %%a in (\"${m}\") do if not defined %%a set \"%%a=%%b\"\r\nif not defined NUCLEAR_DEVELOPER_PORT set NUCLEAR_DEVELOPER_PORT=7879\r\ncd /d \"${build}\" && .venv\\Scripts\\uvicorn app.main:app --host 127.0.0.1 --port %NUCLEAR_DEVELOPER_PORT% %*\r\n")
-  build = posixpath.join(root, DEVELOPER, "build")
-  ServiceFile("nuclear-developer", """
-    #!/bin/sh
-    # The Nuclear Developer (ADR-platform-0003), built in ${build} by the AI set-up.
-    # The machine's models (${m}), unless the caller already gave them.
-    if [ -f "${m}" ]; then
-      while IFS='=' read -r key value; do
-        case $key in [A-Z]*) eval "[ -n \\"\\\${$key+x}\\" ]" || export "$key=$value" ;; esac
-      done < "${m}"
-    fi
-    cd "${build}" && exec .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port "\${NUCLEAR_DEVELOPER_PORT:-7879}" "$@"
-
-    """)
-
 // ---------- the models ----------
 
 // Downloads a model through Ollama, saying how far it got.
@@ -834,8 +803,8 @@ pull(ollama: string, model: string, say: (line: string) => void) void
 // ---------- the AI clients ----------
 
 // The AI clients the set-up connects to the MCP server (spec 016): an agent opened in any of them on a machine the
-// installer set up finds Nuclear's MCP server with no step of its own, and the server's instructions send it to
-// `nuclear_start`. A client is connected only when it is on this machine (its command or its folder); what else its
+// installer set up finds Nuclear's MCP server with no step of its own, and the server's instructions tell it where to
+// begin. A client is connected only when it is on this machine (its command or its folder); what else its
 // files hold is kept, and a file that is not valid JSON is left as it is.
 
 // The MCP server's command: the installed one's full path (an editor started from the desktop may not have the
@@ -961,20 +930,15 @@ Step(id: string, title: string)
 
 // What a step does, in one line a user reads while it runs (the installer's and the set-up's terminal).
 STEP_ABOUT: <string, string> = {
-  "graph": "The commands of the Smart Graph and the MCP server, linked from the AI archive",
+  "retired": "The Smart Graph and the Nuclear Developer of an older version, which NuclearLang no longer uses, go",
+  "mcp": "The MCP server and the services' commands, linked from the AI archive",
   "clients": "Claude Code, Codex, Grok Build, Cursor, OpenCode and Gemini CLI get Nuclear's MCP server",
-  "graph-model": "EmbeddingGemma for ONNX Runtime, and the vectors this release computed for the knowledge base",
-  "developer": "The service of the local agents, which plan, write and review code",
-  "models": "The local agents' models, downloaded by Ollama",
-  "graph-service": "Started now and at every login, on 127.0.0.1 only",
-  "knowledge": "Every card of NuclearLang into the graph, with the release's vectors (without them, about ten minutes)",
-  "developer-service": "Started now and at every login, on 127.0.0.1 only",
+  "models": "The local models, downloaded by Ollama",
   "chat-service": "Nuclear Chat, where the editor's Builder and Atlas work with your agents, now and at every login",
   "standby": "What NuclearLang put here for the local models, which it no longer uses, goes"
 }
 
-// The Ollama models of a profile: the local agents' and the chat's; none without the local agents. The Smart Graph's
-// model is not Ollama's: the graph runs it itself (`nuclear-graph model`).
+// The Ollama models of a profile: the local agents' and the chat's; none without the local agents.
 modelsOf(p: Profile) string[]
   if p.coder == null
     return []
@@ -982,130 +946,47 @@ modelsOf(p: Profile) string[]
 
 // The steps that leave a profile installed and running, in order. Each can be run again: what is there is kept.
 // `standby`: something local of NuclearLang is still on this machine (`standbyPending`) and the local models are on
-// standby: a first step takes it away.
-steps(p: Profile, standby: boolean = false) Step[]
-  // the Smart Graph in every profile (the MCP server reads it), with its own model: no Ollama for it
-  first = standby and not localModels() ? [Step("standby", "Take away the local models NuclearLang no longer uses")] : ([] as Step[])
-  graph = [...first, Step("graph", "Install the Smart Graph and the MCP server"), Step("clients", "Add the MCP server to the AI clients of this machine"), Step("graph-model", "Download the Smart Graph's model (${EMBEDDINGS}, ${GRAPH_MODEL_GB} GB)")]
-  if p.coder == null
-    return [...graph, Step("graph-service", "Start the Smart Graph, now and at every login"), Step("knowledge", "Load the knowledge base into the graph"), Step("chat-service", "Start Nuclear Chat, now and at every login")]
-  [
-    ...graph,
-    Step("developer", "Build and install the Nuclear Developer"),
-    Step("models", "Download the models (${modelsOf(p).join(", ")})"),
-    Step("graph-service", "Start the Smart Graph, now and at every login"),
-    Step("knowledge", "Load the knowledge base into the graph"),
-    Step("developer-service", "Start the Nuclear Developer, now and at every login"),
-    Step("chat-service", "Start Nuclear Chat, now and at every login")
+// standby: a step takes it away. `retired`: the services of an older version are still here (`retiredPending`).
+steps(p: Profile, standby: boolean = false, retired: boolean = false) Step[]
+  first = [
+    ...(retired ? [Step("retired", "Take away the Smart Graph and the Nuclear Developer, which NuclearLang no longer uses")] : ([] as Step[])),
+    ...(standby and not localModels() ? [Step("standby", "Take away the local models NuclearLang no longer uses")] : ([] as Step[])),
   ]
-
-// The step `graph-model`: the Smart Graph's model, then the vectors of this release's knowledge base.
-graphModel(say: (line: string) => void) void
-  runCommand([joinOn(sys.platform, [binDir(), "nuclear-graph"]), "model"], say)
-  fetchVectors(say)
-
-// Where the graph reads the vectors computed ahead: its data folder's `models/embeddings.npz`.
-vectorsFile() Path
-  given = os.environ.get("NUCLEAR_GRAPH_HOME") ?? ""
-  (given.length > 0 ? Path(given) : dataFolder("nuclear-graph")).joinpath("models", "embeddings.npz")
-
-// The release's address of a file: `NUCLEAR_DOWNLOAD` (a mirror, as the installers read it), else the GitHub release
-// of `version` (`NUCLEAR_REPO`, default nuclearlang/nuclearlang).
-releaseUrl(version: string, name: string, env: <string, string>? = null) string
-  e = env ?? dict(os.environ)
-  base = e["NUCLEAR_DOWNLOAD"] ?? "https://github.com/${e["NUCLEAR_REPO"] ?? "nuclearlang/nuclearlang"}/releases/download/v${version}"
-  "${base}/${name}"
-
-// The vectors of this release's knowledge base (ADR-graph-0003), computed once by the release for every system: with
-// them the graph loads the knowledge base in seconds instead of running its model over every row. They go where the
-// graph reads them (its data folder's `models/embeddings.npz`), checked against their SHA-256. Without them (a
-// release that has none, no connection) the graph computes the vectors itself: slower, never failing.
-fetchVectors(say: (line: string) => void) void
-  root = aiRoot()
-  version = root != null and Path(root!, "VERSION").isFile() ? Path(root!, "VERSION").readText(encoding = "utf-8").trim() : ""
-  if version.length == 0
-    say("no release version here: the graph computes the vectors of the knowledge base itself")
-    return
-  name = "nuclearlang-embeddings-${version}.npz"
-  target = vectorsFile()
-  try
-    sum = httpx.get(releaseUrl(version, "${name}.sha256"), followRedirects = true, timeout = 30)
-    sum.raiseForStatus()
-    want = sum.text.trim().split()[0]
-    // the knowledge base did not change since the last install: the vectors here are the release's, kept
-    if sameVectors(target, want)
-      say("the vectors of the knowledge base did not change (SHA-256 checked): kept, nothing downloaded")
-      return
-    file = httpx.get(releaseUrl(version, name), followRedirects = true, timeout = 300)
-    file.raiseForStatus()
-    // typed: a member of the library (`length`) on a value the compiler does not know is written as it is
-    data: Bytes = file.content
-    if hashlib.sha256(data).hexdigest() != want
-      say("the vectors of ${version} did not match their SHA-256: the graph computes them itself")
-      return
-    target.parent.mkdir(parents = true, existOk = true)
-    target.writeBytes(data)
-    say("the vectors of the knowledge base, computed by the release (${(data.length / 1048576).toFixed(1)} MB): it loads in seconds")
-  catch e
-    if not isinstance(e, httpx.HTTPError)
-      throw e
-    say("the vectors of ${version} are not published (${e}): the graph computes them itself, about ten minutes")
-
-// The vectors at `target` are the file whose SHA-256 is `want` (a damaged or older file is not).
-sameVectors(target: Path, want: string) boolean
-  if not target.isFile()
-    return false
-  hashlib.sha256(target.readBytes()).hexdigest() == want
+  base = [...first, Step("mcp", "Install the MCP server"), Step("clients", "Add the MCP server to the AI clients of this machine")]
+  if p.coder == null
+    return [...base, Step("chat-service", "Start Nuclear Chat, now and at every login")]
+  [...base, Step("models", "Download the models (${modelsOf(p).join(", ")})"), Step("chat-service", "Start Nuclear Chat, now and at every login")]
 
 // Runs one step of a profile, with the services' folder `root`.
 runStep(id: string, p: Profile, root: string, say: (line: string) => void) void
   match id
-    "graph" -> installGraph(p, root, say)
+    "retired" -> retire(say)
+    "mcp" -> installMcp(root, say)
     "clients" -> connectClients(say)
     "machine" -> keepRemote(p, say)
-    "developer" -> installDeveloper(root, say)
     "models" -> downloadModels(p, say)
-    "graph-model" -> graphModel(say)
-    "graph-service" -> startGraph(p, say)
-    "knowledge" -> loadKnowledge(root, say)
-    "developer-service" -> startService("developer", "${urls()["developer"]}/docs", say)
     "chat-service" -> startChat(root, p, say)
     "standby" -> retireLocal(say)
     _ ->
       throw RuntimeError("no step ${id}")
 
-installGraph(p: Profile, root: string, say: (line: string) => void) void
+installMcp(root: string, say: (line: string) => void) void
   if hasRuntime(root)
     for at in linkRuntime(root)
       say("linked ${at}")
     return
-  // the graph is written in Nuclear: its Python package is what `nuclear build` writes, so it is built first
-  editable = Path(root, GRAPH).isSymlink()
-  tool = (target: string) => runCommand(["uv", "tool", "install", "--force", "--no-progress", ...(editable ? ["--editable"] : []), target], say, env = { "UV_TOOL_BIN_DIR": binDir() })
-  runCommand(["nuclear", "build", "${Path(root, GRAPH)}"], say)
-  // the graph's server and the MCP server (a project of its own) in every profile
-  tool("${Path(root, GRAPH)}[server]")
-  runCommand(["nuclear", "build", "${Path(root, MCP)}"], say)
-  tool("${Path(root, MCP)}")
+  // the MCP server is written in Nuclear: its Python package is what `nuclear build` writes, so it is built first
+  // from source `ai/tools` links to the working tree: the server is installed editable, as the tree changes
+  // (from its real place: its pyproject.toml finds the runtime of the fastapi dialect next to it in the tree)
+  editable = Path(root, MCP).resolve() != Path(root, MCP).absolute()
+  folder = Path(root, MCP).resolve()
+  runCommand(["nuclear", "build", "${folder}"], say)
+  runCommand(["uv", "tool", "install", "--force", "--no-progress", ...(editable ? ["--editable"] : []), "${folder}"], say, env = { "UV_TOOL_BIN_DIR": binDir() })
 
 keepRemote(p: Profile, say: (line: string) => void) void
   removeServices(say)
   writeMachine(machineOf(p))
   say("wrote ${machineFile()}")
-
-installDeveloper(root: string, say: (line: string) => void) void
-  if hasRuntime(root)
-    say("the Nuclear Developer is in the AI archive: nothing to build")
-    return
-  dev = Path(root, DEVELOPER)
-  python = pythonDir("${dev.joinpath("build")}", say)
-  runCommand(["nuclear", "install"], say, cwd = "${dev}", env = { "PATH": "${python}${os.pathsep}${toolEnv()["PATH"]}" })
-  l = launcher(root)
-  file = Path(binDir(), l.path)
-  file.parent.mkdir(parents = true, existOk = true)
-  file.writeText(l.text, encoding = "utf-8", newline = "")
-  file.chmod(493)
-  say("wrote ${file}")
 
 // Nuclear Chat's service (nuclear-chat/docs/02-architecture/overview.md): the AI archive brings it built; a working
 // tree builds it in place (`nuclear-chat install`, the command installer/install.sh installs). It makes its token
@@ -1114,13 +995,16 @@ startChat(root: string, p: Profile, say: (line: string) => void) void
   if not hasRuntime(root)
     if which("nuclear-chat") == null
       throw RuntimeError("`nuclear-chat` is not installed: run installer/install.sh again")
-    python = pythonDir("${Path(root, DEVELOPER, "build")}", say)
+    python = pythonDir("${Path(root, CHAT, "build")}", say)
     runCommand(["nuclear-chat", "install"], say, env = { "PATH": "${python}${os.pathsep}${toolEnv()["PATH"]}" })
-  // its port and its file at login, also when the set-up runs again from this step (`--from chat-service`)
+  // the profile and the port in the machine's file, also when the set-up runs again from this step (`--from chat-service`)
   choice = readMachine()
+  for k, v in machineOf(p)
+    choice[k] = v
   for k, v in servicePorts(say)
     choice[k] = v
   writeMachine(choice)
+  say("wrote ${machineFile()}")
   enableServices(say, servicesOf(p))
   startService("chat", "${urls()["chat"]}/workspaces", say)
 
@@ -1136,49 +1020,17 @@ downloadModels(p: Profile, say: (line: string) => void) void
       pulled = (readMachine()["NUCLEAR_PULLED_MODELS"] ?? "").split(",").filter((x) => x.length > 0)
       writeMachine({ "NUCLEAR_PULLED_MODELS": [...pulled, m].unique().join(",") })
 
-startGraph(p: Profile, say: (line: string) => void) void
-  choice = machineOf(p)
-  for k, v in servicePorts(say)
-    choice[k] = v
-  writeMachine(choice)
-  say("wrote ${machineFile()}")
-  // a profile without the local agents runs the graph alone: the others' services, left by an earlier profile, go
-  if p.coder == null
-    removeServices(say)
-  enableServices(say, servicesOf(p))
-  startService("graph", "${urls()["graph"]}/v1/health", say)
-
-loadKnowledge(root: string, say: (line: string) => void) void
-  tool = joinOn(sys.platform, [binDir(), "nuclear-graph"])
-  for client in ["nuclear-developer", "mcp"]
-    runCommand([tool, "connect", client, "--scopes", "read,write"], say)
-  // the ingest prints its report as JSON at the end: only its progress lines are said
-  progress = (line: string) => line[0] in "{}\"]" ? null : say(line)
-  // the graph answers only when every row is read: the user sees it is still at work, every minute
-  say(vectorsFile().isFile() ? "every row with the vectors the release computed: a few seconds" : "the first time the graph reads every row: about ten minutes on a processor (later only what changed)")
-  done = threading.Event()
-  started = time.time()
-  beat = () =>
-    while not done.wait(60)
-      say("still reading the knowledge base: ${((time.time() - started) / 60).round()} min")
-  threading.Thread(target = beat, daemon = true).start()
-  try
-    runCommand([tool, "ingest", "${Path(root, GRAPH, "data")}"], progress)
-  finally
-    done.set()
-  say("the graph holds the knowledge base (${((time.time() - started) / 60).round()} min)")
-
-// Takes the services away: what starts them, the graph's tool, the links to the AI archive, the Developer's launcher
-// and the machine's file. The models and Ollama stay (they are the user's), and so does the graph's data.
+// Takes the services away: what starts them, the MCP server's tool, the links to the AI archive (an older version's
+// too) and the machine's file. The models and Ollama stay (they are the user's), and so does the chat's data.
 // `all`: also everything else the set-up made (`purge`): what an uninstall of NuclearLang asks for.
 remove(say: (line: string) => void, all: boolean = false) void
   // read before the machine's file goes: what the set-up itself installed
   machine = readMachine()
   removeServices(say)
+  retire(say)
   disconnectClients(say)
   if which("uv") != null
-    for tool in ["nuclear-graph", "nuclear-mcp"]
-      capture(["uv", "tool", "uninstall", tool])
+    capture(["uv", "tool", "uninstall", "nuclear-mcp"])
   // the links to the AI archive's launchers (the archive itself goes with the installation)
   inside = joinOn(sys.platform, ["ai", "bin"])
   for c in RUNTIME_COMMANDS
@@ -1191,17 +1043,16 @@ remove(say: (line: string) => void, all: boolean = false) void
     if ours
       at.unlink()
       say("removed ${at}")
-  for file in [Path(binDir(), launcher("").path), Path(machineFile())]
-    if file.exists()
-      say("removed ${file}")
-    file.unlink(missingOk = true)
+  file = Path(machineFile())
+  if file.exists()
+    say("removed ${file}")
+  file.unlink(missingOk = true)
   if all
     purge(machine, say)
 
 // ---------- everything else the set-up left ----------
 
-// The folder of a service's data: `$XDG_DATA_HOME/<name>`, else `~/.local/share/<name>` (as the graph and the chat
-// name theirs).
+// The folder of a service's data: `$XDG_DATA_HOME/<name>`, else `~/.local/share/<name>` (as the chat names its own).
 dataFolder(name: string, env: <string, string>? = null) Path
   e = env ?? dict(os.environ)
   given = e["XDG_DATA_HOME"] ?? ""
@@ -1229,7 +1080,8 @@ ollamaRemoval(system: string = sys.platform) string[]
 
 // Everything else the set-up made, taken away with the services (ADR-installer-0005): the models it downloaded
 // (`NUCLEAR_PULLED_MODELS`), Ollama when it installed it (`NUCLEAR_INSTALLED_OLLAMA`), the data and the secrets of
-// the graph and the chat, and the folder of the machine's choices (Nuclear Builder's teams, keys and runs with it).
+// the chat (and of the Smart Graph an older version installed), and the folder of the machine's choices (Nuclear
+// Builder's teams, keys and runs with it).
 // What was on the machine before the set-up stays.
 // `secrets` false leaves the keyring alone (the tests: the developer's machine has its own).
 purge(machine: <string, string>, say: (line: string) => void, secrets: boolean = true) void
@@ -1238,7 +1090,7 @@ purge(machine: <string, string>, say: (line: string) => void, secrets: boolean =
   for name in ["nuclear-graph", "nuclear-chat"]
     if secrets
       forgetSecrets(name)
-    folder = name == "nuclear-graph" and (os.environ.get("NUCLEAR_GRAPH_HOME") ?? "").length > 0 ? Path(os.environ.get("NUCLEAR_GRAPH_HOME")!) : dataFolder(name)
+    folder = dataFolder(name)
     if folder.exists()
       shutil.rmtree(folder, ignoreErrors = true)
       say("removed ${folder}")
@@ -1309,30 +1161,50 @@ removeOllama(machine: <string, string>, say: (line: string) => void) boolean
 
 // ---------- the local models on standby (ADR-platform-0013) ----------
 
-// What NuclearLang left here for the local models: the Developer's file at login and its launcher.
-developerLeft() Path[]
-  files = sys.platform == "win32" ? ([] as ServiceFile[]) : serviceFiles(services = SERVICES.filter((s) => s.name == "developer"))
-  [...files.map((f) => Path(f.path)), Path(binDir(), launcher("").path)].filter((f) => f.exists() or f.isSymlink())
-
 // Whether this machine still has something local of NuclearLang: a local profile, models or an Ollama the set-up
-// installed, the Developer's files.
+// installed.
 standbyPending(machine: <string, string>? = null) boolean
   m = machine ?? readMachine()
-  m["NUCLEAR_AI_MODE"] == "local" or not (m["NUCLEAR_PULLED_MODELS"] ?? "").isEmpty or m["NUCLEAR_INSTALLED_OLLAMA"] != null or not developerLeft().isEmpty
+  m["NUCLEAR_AI_MODE"] == "local" or not (m["NUCLEAR_PULLED_MODELS"] ?? "").isEmpty or m["NUCLEAR_INSTALLED_OLLAMA"] != null
 
 // The step `standby`: everything local NuclearLang put on this machine taken away (what was here before stays,
-// ADR-installer-0005): the Developer's service and launcher, the models it downloaded, Ollama when it installed it;
-// the machine's file is `remote` from now on. It says what it removed and the GB freed.
+// ADR-installer-0005): the models it downloaded, Ollama when it installed it; the machine's file is `remote` from now
+// on. It says what it removed and the GB freed.
 retireLocal(say: (line: string) => void) void
   machine = readMachine()
-  if sys.platform != "win32"
-    removeServices(say, SERVICES.filter((s) => s.name == "developer"))
-  // on Windows the one script at login is written again by the next steps, without the Developer
-  for f in developerLeft()
-    f.unlink(missingOk = true)
-    say("removed ${f}")
   models = removeModels(machine, say)
   ollama = removeOllama(machine, say)
   writeMachine({ "NUCLEAR_AI_MODE": "remote", "NUCLEAR_AI_PROFILE": "remote", ...(models.left.isEmpty ? ({} as <string, string>) : { "NUCLEAR_PULLED_MODELS": models.left.join(",") }) }, drop = ["CODER_MODEL", "ASSISTANT_MODEL", "CHAT_MODEL", ...(models.left.isEmpty ? ["NUCLEAR_PULLED_MODELS"] : ([] as string[])), ...(ollama ? ["NUCLEAR_INSTALLED_OLLAMA"] : ([] as string[]))])
   say("wrote ${machineFile()}: profile remote")
   say("freed ${models.gb.toFixed(1)} GB")
+
+// ---------- the services of an older version ----------
+
+// What an older version left of the retired services (`RETIRED`): their files at login and their links to the AI
+// archive. Windows has none of its own: the one script at login is written again by the step `chat-service`.
+retiredLeft() Path[]
+  files = sys.platform == "win32" ? ([] as ServiceFile[]) : serviceFiles(services = RETIRED)
+  links = RETIRED_COMMANDS.map((c) => Path(binDir(), sys.platform == "win32" ? "${c}.cmd" : c))
+  [...files.map((f) => Path(f.path)), ...links].filter((f) => f.exists() or f.isSymlink())
+
+// Whether an older version's Smart Graph or Nuclear Developer is still on this machine.
+retiredPending(machine: <string, string>? = null) boolean
+  m = machine ?? readMachine()
+  not retiredLeft().isEmpty or m["NUCLEAR_GRAPH_PORT"] != null or m["NUCLEAR_DEVELOPER_PORT"] != null
+
+// The step `retired`: the Smart Graph and the Nuclear Developer of an older version taken away: their services, their
+// launchers, the graph's tool and their ports in the machine's file. The graph's data stays (the user's): it is said
+// where, to delete it when it is no longer needed.
+retire(say: (line: string) => void) void
+  if sys.platform != "win32"
+    removeServices(say, RETIRED)
+  for f in retiredLeft()
+    f.unlink(missingOk = true)
+    say("removed ${f}")
+  if which("uv") != null and capture(["uv", "tool", "uninstall", "nuclear-graph"]).code == 0
+    say("removed the tool nuclear-graph")
+  if Path(machineFile()).exists()
+    writeMachine({}, drop = ["NUCLEAR_GRAPH_PORT", "NUCLEAR_DEVELOPER_PORT"])
+  data = dataFolder("nuclear-graph")
+  if data.exists()
+    say("the Smart Graph's data stays in ${data}: delete it when you no longer need it")

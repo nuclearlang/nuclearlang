@@ -1,0 +1,5 @@
+// The manual of NuclearLang, packaged with the server.
+appcomponent ManualAppComponent
+  page() = ReadPage.exec
+  rules() = ReadRules.exec
+  startBuild() = StartBuild.exec

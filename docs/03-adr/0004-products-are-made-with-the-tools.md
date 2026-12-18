@@ -43,4 +43,4 @@ agent reading the MCP server) follows it:
 
 ## References
 - The root `AGENTS.md`, hard rule 13; the agents' instructions: `tools/cli/agent-files/` (the project section and
-  the skill), `tools/mcp/server.nuc`, `nuclear-agents/nuclear_developer/AGENTS.md`.
+  the skill), the MCP server's instructions (`tools/mcp/components/server/mcp/nuclear_server.nuc`).

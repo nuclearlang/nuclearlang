@@ -392,6 +392,10 @@ names = ["Chroma"]
 [project.files."app/main.py"]
 template = { file = "templates/main.tpl" }
 
+# only in a project with an `mcp`: its servers without the web app (`python -m synapsis.mcp` over stdio)
+[project.files."app/mcp_servers.py"]
+template = { file = "templates/mcp_servers.tpl" }
+
 [project.files."pyproject.toml"]
 template = { file = "templates/pyproject.tpl" }
 

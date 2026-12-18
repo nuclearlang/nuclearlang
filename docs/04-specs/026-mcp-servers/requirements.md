@@ -103,4 +103,4 @@ are FastMCP 3 (3.4.16), chosen by the user for the advisories of FastMCP 2; the 
     generators (rule 9 of the MCP server).
 24. THE SYSTEM SHALL document every word in each dialect's `docs.toml`, every new diagnostic in
     `nuclearlang/docs/07-reference/diagnostics.md`, the kind in the backend's reference, a guide, the website and
-    the knowledge base, and deploy it (root rule 15).
+    the MCP server's manual, and deploy it (root rule 15).

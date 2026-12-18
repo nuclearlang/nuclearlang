@@ -1,0 +1,6 @@
+// The platforms: a name that is not one is a dialect.
+PLATFORMS = ["backend", "mobile", "web"]
+
+// `--platform p` for a platform, `--dialect d` for a dialect.
+targetArgs(name: string) string[]
+  name in PLATFORMS ? ["--platform", name] : ["--dialect", name]

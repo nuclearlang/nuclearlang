@@ -28,21 +28,6 @@ export function readMachine(file = machineFile()): Record<string, string> {
   }
 }
 
-/** The ports the services listen on (127.0.0.1) when nothing else holds them. */
-export const PORTS = { graph: 7878 };
-
-export interface Urls {
-  graph: string;
-}
-
-/** Where the services answer: the environment, else the ports the set-up chose, else the usual ones. */
-export function urls(env: NodeJS.ProcessEnv = process.env): Urls {
-  const m = readMachine();
-  return {
-    graph: env.NUCLEAR_GRAPH_URL || `http://127.0.0.1:${m.NUCLEAR_GRAPH_PORT || PORTS.graph}`,
-  };
-}
-
 /** The set-up's command: the AI archive's own (it runs before the set-up linked it onto the PATH), else the PATH's. */
 export function builderCommand(env: NodeJS.ProcessEnv = process.env): string {
   const own = path.join(installDir(env), 'ai', 'bin', process.platform === 'win32' ? 'nuclear-builder.cmd' : 'nuclear-builder');

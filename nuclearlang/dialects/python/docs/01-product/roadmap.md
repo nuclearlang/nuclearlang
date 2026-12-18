@@ -31,11 +31,11 @@ package, its commands) is in that platform's roadmap.
   2026-12-17 that code returns an `Err` (a tool, a hook, a use case); wanted: N-code for a `throw` of `Error` in
   `fastapi`, or `AppError` raised with its status.
 - **`fastapi` has no `[toolchain] analyze`.** `nuclear analyze` in a fastapi project answers "the fastapi dialect
-  has no toolchain.analyze" (found in `nuclear-agents/nuclear_developer/`). The `AGENTS.md` that
+  has no toolchain.analyze" (found in the Nuclear Developer, archived in the branch `archive/smart-graph`). The `AGENTS.md` that
   `nuclear agent init` writes tells every agent to run it after `nuclear check`.
 - **A map field of a graph's state gets no default.** `frameworks/fastapi/templates/state_field.tpl` gives one to
   lists, texts, numbers and booleans; the emitter's `tinfo` has no `map` flag. `strategy: <string, string>` in the
-  Developer's `PieceState` (`nuclear-agents/nuclear_developer/components/developer/ai/states/piece_state.nuc`) is
+  Developer's `PieceState` (archived: `components/developer/ai/states/piece_state.nuc`) is
   written with `= {}` by hand. Generic fix: `tinfo.map` in `nuclearlang/crates/nuclear-transpile/src/emit.rs` and
   the template, for both backend dialects.
 - **Found writing Nuclear Chat's service (spec 013, 2026-11-18):**

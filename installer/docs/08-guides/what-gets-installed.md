@@ -6,10 +6,11 @@ related: [installer/docs/03-adr/0006-only-nuclearlang-is-required.md, installer/
 ---
 # What the installer installs, what is yours to choose, and what it never installs
 
-NuclearLang, the Smart Graph and the MCP server are required and always installed, without a question: they are
-what lets your AI agents know Nuclear. The editor extension is added when an editor is there. The local models are on
-standby ([ADR-platform-0013](../../../docs/03-adr/0013-local-models-on-standby.md)): no Ollama, no local model and no
-Nuclear Developer is installed, and an update takes away the ones an earlier install put here. What could not be added is listed at the end with how to add it.
+NuclearLang and the MCP server are required and always installed, without a question: they are what lets your AI
+agents know Nuclear. The editor extension is added when an editor is there. The local models are on standby
+([ADR-platform-0013](../../../docs/03-adr/0013-local-models-on-standby.md)): no Ollama and no local model is
+installed, and an update takes away what an older install put here (the local models, the Smart Graph, the Nuclear
+Developer). What could not be added is listed at the end with how to add it.
 Running the installer again is safe: what is already there is kept, what is missing is added
 ([ADR-installer-0006](../03-adr/0006-only-nuclearlang-is-required.md)).
 
@@ -22,13 +23,12 @@ goes on from there.
 |---|---|---|
 | NuclearLang: `nuclear`, `nuclear-lsp`, the dialects, the standard library, on your PATH | writes, checks and builds Nuclear for every platform | Linux x86_64, macOS Apple silicon, Windows x64 and ARM64 |
 | Python 3.13.18 and Node.js 26.15.1, inside the installation | run the `fastapi`, `nestjs` and `react` projects; the machine's are never used and never changed ([ADR-platform-0018](../../../docs/03-adr/0018-nuclear-is-standalone.md)) | Linux x86_64 (Debian, Ubuntu, openSUSE, Arch) |
-| The Smart Graph, with its own embeddings model (about 300 MB, no Ollama) and the release's vectors, started at every login | what agents know of NuclearLang, searched by meaning | Linux, macOS Apple silicon, Windows x64; Windows ARM64 (the x64 archive) by the release's Windows test |
-| The MCP server (`nuclear-mcp`), given to every AI client found: Claude Code, Codex, Grok Build, Cursor, OpenCode, Gemini CLI | the generators, the compiler and the graph, for your agent | Claude Code and Cursor; Grok Build not yet |
+| The MCP server (`nuclear-mcp`), given to every AI client found: Claude Code, Codex, Grok Build, Cursor, OpenCode, Gemini CLI | Nuclear's manual, the generators and the compiler, for your agent | Claude Code, OpenCode and Cursor; Grok Build not yet |
+| Nuclear Chat, started at every login | the workplace of Nuclear Builder's teams and Nuclear Atlas | Linux, macOS Apple silicon, Windows x64; Windows ARM64 (the x64 archive) by the release's Windows test |
 | The `nuclear` skill | what Nuclear is, for your agent | Claude Code |
 
-Linux aarch64 and macOS Intel get NuclearLang's own build; neither was tried on a machine yet. **An Intel Mac
-cannot complete the install yet**: the Smart Graph's model runtime (onnxruntime) is not published for it, so the
-installer installs NuclearLang and says the rest is missing.
+Linux aarch64 and macOS Intel get NuclearLang's own build and their own AI archive; neither was tried on a machine
+yet.
 
 ## Added when possible (never stops the install)
 
@@ -60,7 +60,7 @@ command, `nuclear setup flutter`, which you can run at any time.
 
 ## Never installed (named, with steps, when a platform needs them)
 
-`--no-ai` (`-NoAi`) exists for tests only: it skips the Smart Graph and the MCP server, and the install ends
+`--no-ai` (`-NoAi`) exists for tests only: it skips the MCP server and Nuclear Chat, and the install ends
 incomplete.
 
 
@@ -88,4 +88,4 @@ on), and when there is one it is installed once you stop working (30 minutes wit
 background; VS Code then offers to reload. `nuclear update --auto off` (or the setting `nuclear.update.auto`, or
 `NUCLEAR_AUTO_UPDATE=0`) turns it off; never in CI or under `sudo`. A `nuclear` built from source is never updated
 this way. One install runs at a time: a second one says so and stops. The set-up of the AI services runs at a low priority, so a
-busy machine stays usable while the knowledge base loads.
+busy machine stays usable while it runs.

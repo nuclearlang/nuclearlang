@@ -239,3 +239,43 @@ async def test_the_test_client_answers_what_the_server_asks() -> None:
     result = await client.call_tool("ask", {})
     assert result.data == "re: Hi|decline|2"
     assert seen == ["hello?", (1, 2, "half")]
+
+
+def test_an_mcp_over_stdio_starts_without_the_web_app() -> None:
+    # what `python -m synapsis.mcp` loads before it answers: a client waits for it (FastMCP's own imports are its floor)
+    import subprocess
+    import sys
+
+    code = "import sys, synapsis.mcp, synapsis.lifecycle; from synapsis import Result, AppError, inject; print(sorted(m for m in ('fastapi', 'sqlalchemy', 'synapsis.app', 'synapsis.orm') if m in sys.modules)); print(callable(inject))"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.split()
+    assert out == ["[]", "True"], out
+
+
+class _SetServer(Mcp):
+    pass
+
+
+class _RootServer(Mcp):
+    def __init__(self, tools: _SetServer) -> None:
+        self.tools = tools
+
+
+def test_without_a_name_stdio_serves_the_server_no_other_takes_as_a_dependency() -> None:
+    from synapsis.mcp import _roots
+
+    assert _roots([_SetServer, _RootServer]) == [_RootServer]
+    assert _roots([_SetServer]) == [_SetServer]
+
+
+def test_an_option_of_the_server_is_never_taken_for_its_name(monkeypatch) -> None:
+    import synapsis.mcp as mcp
+
+    named: list[str | None] = []
+
+    async def stdio(name: str | None) -> None:
+        named.append(name)
+
+    monkeypatch.setattr(mcp, "_stdio", stdio)
+    mcp.main(["--informs"])
+    mcp.main(["--informs", "Notebook"])
+    assert named == [None, "Notebook"]

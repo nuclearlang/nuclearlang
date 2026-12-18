@@ -68,6 +68,7 @@ A folder with `config.nuc` (`synapsis(platform = "backend", dialect = "fastapi")
 | File | Template | Holds |
 |---|---|---|
 | `app/main.py` | `main.tpl` | the FastAPI `app`: `create_app` with the project config, every component config, controller, listener and entity |
+| `app/mcp_servers.py` | `mcp_servers.tpl` | only with an `mcp`: the project config, component configs, listeners, entities and MCP servers, and the `mcp(...)` settings; what `python -m synapsis.mcp` serves over stdio without the web app |
 | `tests/conftest.py` | `conftest.tpl` | a fixture that runs every test with the project's connections, the databases replaced by a fresh in-memory SQLite and the listeners created |
 | `pyproject.toml` | `pyproject.tpl` | name, version and description of `app(...)`; `requires-python = ">=3.12"`; `synapsis-py`, `uvicorn` and the packages of the enabled plugins and of `dependencies(...)`; pytest (`asyncio_mode = "auto"`) and pyright strict settings |
 

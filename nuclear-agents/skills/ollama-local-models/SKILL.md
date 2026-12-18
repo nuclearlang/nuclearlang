@@ -13,8 +13,8 @@ tags: [ollama, local models, ai, llm, agent, embeddings, setup, langgraph]
 
 Two different jobs share Ollama:
 
-- **The platform's AI services** on the developer's machine: the Smart Graph and the Nuclear Developer, whose local
-  agents run on models of at most 3B parameters.
+- **The platform's AI set-up** on the developer's machine: the MCP server, the AI clients and, on a local profile,
+  Ollama with models of at most 3B parameters.
 - **A product's own AI feature**: a backend with an agent, tools or a graph over an `Ollama` connection.
 
 Read `nuclear help ai-setup` for the first and `nuclear help backend` §2.8, §2.10–2.12 for the second.
@@ -24,12 +24,10 @@ Read `nuclear help ai-setup` for the first and `nuclear help backend` §2.8, §2
 1. `nuclear-builder setup --plan --json`: the machine, the profiles and how each sits on it.
 2. `nuclear-builder setup` asks step by step; without questions: `nuclear-builder setup --profile medium --yes`.
    Profiles: `lite` (`qwen2.5-coder:1.5b`), `medium` (`qwen2.5-coder:3b`), `hard` (`qwen2.5-coder:3b` +
-   `gemma4:e2b`), `remote` (no local model: the Smart Graph and the MCP server). The Smart Graph runs its own model
-   (EmbeddingGemma in ONNX), not an Ollama one. Ollama is installed for you when a local profile needs it.
-3. `nuclear-builder setup --status` says what is installed and running; `nuclear-builder setup --restart developer`
-   restarts a service; `nuclear-builder setup --clients` adds the MCP server to a client installed later.
-4. Agents then reach the graph and the local developer through the MCP server (`graph_strategy`, `graph_search`,
-   `developer_task`, `developer_review`).
+   `gemma4:e2b`), `remote` (no local model: the MCP server and the clients). Ollama is installed for you when a local
+   profile needs it.
+3. `nuclear-builder setup --status` says what is installed and running; `nuclear-builder setup --clients` adds the
+   MCP server to a client installed later.
 
 ## Steps: AI in a backend
 
@@ -70,7 +68,7 @@ Read `nuclear help ai-setup` for the first and `nuclear help backend` §2.8, §2
 
 ## Checklist
 
-- [ ] `nuclear-builder setup --status` shows the graph and the developer running (for the local agents).
+- [ ] `nuclear-builder setup --status` shows the MCP server registered and, on a local profile, the models.
 - [ ] The backend enables `ai` and `ollama`; the model and URL come from `env(...)`.
 - [ ] Every tool has a doc comment and calls the facade.
 - [ ] Agents and graphs are tested with `FakeModel`, offline.

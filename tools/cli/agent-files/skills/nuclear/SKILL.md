@@ -19,8 +19,8 @@ when strictly necessary, and then say so: the tool that should have done it is m
 
 **Migrating a project of another technology** (React, Express, NestJS, Dart, Flutter, Python...) is a task of its
 own: read the original as the specification, then rewrite it in Nuclear with the tools, never line by line. MCP
-`migration_inspect(folder)` first (each app, its Nuclear platform and dialect, its database, its dependencies), then
-`graph_strategy("migrate a project into Nuclear")` and its plan. Express is a source like any other.
+`migration_inspect` first (each app, its Nuclear platform and dialect, its database, its dependencies), then
+`start_build` with the plan `migrate-project`. Express is a source like any other.
 
 **Never change Nuclear.** Not the compiler, a dialect, a template, a generator, a runtime, the installation or the
 MCP server, and never a `dialects/` folder in a project to replace an installed dialect. The installation is
@@ -28,10 +28,11 @@ sealed: a changed one builds nothing (N0226). A limit of Nuclear is said to the 
 
 ## 1. Load the sheet (once per task, ~3k tokens)
 
-New to Nuclear: `nuclear help start` (MCP `nuclear_start`) first: what it is, the rules, the cycle; then
+New to Nuclear: `nuclear help start` (MCP `nuclear_intro`) first: what it is, the rules, the cycle; then
 `nuclear help atlas` lists every topic (the platforms, the dialects, the tools, `example/<name>`). The MCP server is
-the oracle: ask it before you open a file (a project's map is `project_inspect`); a project's `docs/` hold its own
-architecture and decisions, never Nuclear itself.
+the oracle: ask it before you open a file (`start_build` plans a request, `rules` gives the rules of the kinds you
+write, a project's map is `tool_run("gen_inspect")`); a project's `docs/` hold its own architecture and decisions,
+never Nuclear itself.
 
 ```sh
 nuclear spec --brief --dialect flutter     # Synapsis app (config.nuc + main.nuc, no nuclear.toml)
@@ -58,9 +59,9 @@ It says only what changes from TypeScript/Dart. Do not load the full spec (`nucl
    --from-json <url|file> | --from-spec <spec.md> | --fields "id:int name:string"` (ADR-codegen-0001). Write by hand only
    what is left. A use case you wrote is wired by `nuclear gen usecase <component> <Name> [--route "POST
    orders/{id}/cancel"]` (its alias in the facade; backend: its route); one that only calls a repository method is
-   written by it too (`--calls <Repository>.<method>`). With the Nuclear MCP server, call `graph_strategy` first with
-   the request: it answers which kind of request it is (a resource, one screen, a rename, a failing test...) and the
-   plan of that kind. Create each other piece with its generator, so it lands in
+   written by it too (`--calls <Repository>.<method>`). With the Nuclear MCP server, call `start_build` first with
+   the request and its plan (a resource, one screen, a change, a fix, a refactor...): it answers how to work, the
+   platform's architecture and the steps of that plan. Create each other piece with its generator, so it lands in
    the right folder with the right kind:
    `nuclear make component|screen|usecase|repository|model|event|guard|widget|page|test ...` (`nuclear help`).
 2. Write the code following the sheet. Copy the style of the project's existing `.nuc` files.

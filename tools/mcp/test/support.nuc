@@ -1,0 +1,20 @@
+use os
+use tempfile
+use pathlib{ Path }
+
+// The manual of this checkout, made known to the server (the tests run in build/): its folder.
+theManual() Path
+  here = Path.cwd()
+  for d in [here, ...here.parents]
+    if d.joinpath("manual", "intro.md").isFile()
+      os.environ["NUCLEAR_MCP_MANUAL"] = "${d.joinpath("manual")}"
+      return d.joinpath("manual")
+  throw Error("no manual/ above ${here}")
+
+// A new empty folder of its own.
+scratch() Path
+  Path(tempfile.mkdtemp())
+
+// The length of a tool's listing as a client reads it: its name, description and parameters.
+listed(tool: any) int
+  "${tool.name}".length + "${tool.description ?? ""}".length + Json.encode(tool.inputSchema).length

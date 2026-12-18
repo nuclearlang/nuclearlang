@@ -22,20 +22,10 @@ from {{import}} import {{name}}
 from {{import}} import {{name}}
 {{/kinds.entity}}
 {{#kinds.mcp}}
-from {{import}} import {{name}}
-{{/kinds.mcp}}
-{{#options.mcp}}
 {{#@first}}
-from synapsis.mcp import configure as configure_mcp
-
-# mcp(...) of config.nuc: the settings of the platform's MCP middleware
-configure_mcp(
+from app.mcp_servers import SERVERS
 {{/@first}}
-    {{name|snake}}={{#text}}"{{value|json}}"{{/text}}{{#bool}}{{#on}}True{{/on}}{{^on}}False{{/on}}{{/bool}}{{^text}}{{^bool}}{{value}}{{/bool}}{{/text}},
-{{#@last}}
-)
-{{/@last}}
-{{/options.mcp}}
+{{/kinds.mcp}}
 
 
 def create() -> FastAPI:
@@ -46,7 +36,7 @@ def create() -> FastAPI:
         listeners=[{{#kinds.listener}}{{name}}{{^@last}}, {{/@last}}{{/kinds.listener}}],
         title="{{project}}",
         entities=[{{#kinds.entity}}{{name}}{{^@last}}, {{/@last}}{{/kinds.entity}}],{{#kinds.mcp}}{{#@first}}
-        mcp=[{{/@first}}{{name}}{{^@last}}, {{/@last}}{{#@last}}],{{/@last}}{{/kinds.mcp}}
+        mcp=SERVERS,{{/@first}}{{/kinds.mcp}}
     )
 
 

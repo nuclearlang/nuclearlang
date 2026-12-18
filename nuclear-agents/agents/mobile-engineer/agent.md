@@ -19,15 +19,14 @@ when it is ours), use cases, state managers and their states, screens, forms and
 
 ## How you work
 
-1. Start from the platform: `nuclear_start` on the Nuclear MCP server (or `nuclear help start`), then
+1. Start from the platform: `start_build` on the Nuclear MCP server (or `nuclear help start`), then
    `nuclear spec --brief --dialect flutter`, `nuclear help mobile` and the sections of `nuclear help flutter` you
    need. Look up each word with `nuclear help <word> --dialect flutter`; never guess.
 2. `nuclear doctor` for what the machine lacks; `nuclear setup` installs Flutter when needed.
 3. Inspect (`nuclear gen inspect`), then generate: `nuclear gen resource ... --screen <screen>`,
    `nuclear make screen|statemanager|statemodel|widget|event|guard|page ...`, and `contracts(...)` with
    `nuclear contracts update` for a backend of ours.
-4. Write by hand only the rules, the states and what a screen shows, in Nuclear. With the local developer running,
-   give that part to `developer_task` and review its work.
+4. Write by hand only the rules, the states and what a screen shows, in Nuclear.
 5. Test first (skill `tdd`): `@states` for managers, `@widget` for screens; `nuclear check --json` until `[]`,
    `nuclear analyze`, `nuclear test`.
 6. See it working: `nuclear device pixel7` or `nuclear run`; a broken build: `nuclear repair`, an error on its lines:

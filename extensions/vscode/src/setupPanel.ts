@@ -1,6 +1,6 @@
 // The welcome (spec 011, requirement 14): the first-run onboarding, *Next, Next*, over every setting of the platform,
-// each step with its defaults. 1 the AI services of this machine (the profile `remote`: the Smart Graph and the MCP
-// server; the local models are on standby, ADR-platform-0013, so no profile is chosen and no model is downloaded),
+// each step with its defaults. 1 the AI services of this machine (the profile `remote`: the MCP server and Nuclear
+// Chat; the local models are on standby, ADR-platform-0013, so no profile is chosen and no model is downloaded),
 // 2 what is needed (found by itself once installed, or installed in a terminal), 3 the installation with its progress
 // (ADR-installer-0002), 4 the toolchains of the platforms the user builds (toolchainHost.ts: Python included, Flutter
 // and Node.js installed by the user or by `nuclear setup`), 5 the providers (the agents found on the PATH, the API keys
@@ -108,7 +108,7 @@ export class SetupPanel {
     const pick = await vscode.window.showInformationMessage(
       readMachine().NUCLEAR_AI_MODE
         ? l10n.t('NuclearLang: the welcome has new steps (the providers, the team, the spending, the settings of each tool). Walk through them? Every step has its default.')
-        : l10n.t('Welcome to NuclearLang: set it up step by step? The welcome sets up the Smart Graph and the MCP server for your agents, proposes a default for every setting, and you choose.'),
+        : l10n.t('Welcome to NuclearLang: set it up step by step? The welcome sets up the MCP server for your agents, proposes a default for every setting, and you choose.'),
       start, later, never,
     );
     if (pick === start) SetupPanel.show(context);
@@ -265,7 +265,7 @@ export function html(webview: vscode.Webview): string {
 <script nonce="${nonce}">
 ${pageI18n(SETUP, SQUAD, TC_TEXTS)}
 // a text the set-up computed, in the page's language: its kind's text (prefix + key), else its English (an older
-// set-up); the remote profile's graph step installs only the MCP server (it has no models)
+// set-up)
 const said = (prefix, key, args, english) => key && T[prefix + key] ? t(prefix + key, ...(args ?? [])) : english;
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 ${FORM_JS}
@@ -277,7 +277,7 @@ const PAGES = ['machine', 'requirements', 'install', 'toolchains', 'providers', 
 const at = (id) => PAGES.indexOf(id);
 // the step shown survives a re-render (a change of language)
 let S = null, missing = '', page = Math.max(0, Math.min(PAGES.length - 1, Math.floor(Number(vscode.getState()?.page)) || 0)), run = null, timer = null, sections = [], prov = null, summary = null, squad = false, teamView = null, tc = null, later = {};
-// the local models are on standby (ADR-platform-0013): the one profile is remote, the Smart Graph and the MCP server
+// the local models are on standby (ADR-platform-0013): the one profile is remote, the MCP server and Nuclear Chat
 const chosen = () => S.profiles.find((p) => p.id === 'remote');
 const needs = () => S.requirements.remote;
 const sectionOf = (id) => sections.find((s) => s.id === id);
@@ -313,13 +313,9 @@ function machinePages() {
     + run.titles.map((x, i) => { const st = run.status[i]; return '<div class="card plain"><div class="row"><span class="' + (st === 'done' ? 'ok' : st === 'failed' ? 'bad' : '') + '">' + (mark[st] || '·') + '</span><div class="grow"><b>' + esc(stepTitle(run, i, x)) + '</b><div class="line ' + (st === 'failed' ? 'bad' : '') + '">' + esc(run.line[i] || '') + '</div></div>' + (st === 'failed' ? '<button class="primary" data-run="' + i + '">' + esc(t('tryAgain')) + '</button>' : '') + '</div></div>'; }).join('')
     + (run.done ? '<div>' + esc(t('installedRemote')) + '</div>' : ''), nav: navBtns(1, run.done ? 3 : null) };
 }
-/** A step's title in the page's language: the graph's step installs only the MCP server on an older set-up whose
- * remote profile had no graph's model; the graph model's step says the model and size its English title names. */
+/** A step's title in the page's language; a step this page has no text for keeps its English title. */
 function stepTitle(run, i, english) {
-  const id = run.ids[i];
-  if (id === 'graph' && !run.ids.includes('graph-model')) return said('setupStep.', 'graphRemote', [], english);
-  if (id === 'graph-model') return said('setupStep.', id, [(/\\(([^)]*)\\)\\s*$/.exec(english) || [])[1] || run.models], english);
-  return said('setupStep.', id, [run.models], english);
+  return said('setupStep.', run.ids[i], [run.models], english);
 }
 function providersPage() {
   if (!prov) return { out: '<h2>' + esc(t('step.providers')) + '</h2><div class="muted">' + esc(t('lookingProviders')) + '</div>', nav: navBtns(at('toolchains'), at('team')) };

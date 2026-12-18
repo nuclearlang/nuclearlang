@@ -1,0 +1,93 @@
+use os
+use hashlib
+use tomllib
+use pathlib{ Path }
+
+// The dialects a page's code is checked with, by its folder (a page of client/ is both platforms').
+DIALECTS: <string, string[]> = { "mobile": ["flutter"], "web": ["react"], "client": ["flutter", "react"], "dialects": [] }
+
+// The values of a page's front matter.
+frontOf(file: Path) <string, string>
+  text: string = file.readText()
+  values: <string, string> = {}
+  for line in text.substring(4, text.indexOf("\n---\n", 4)).split("\n")
+    cut = line.indexOf(": ")
+    if cut > 0
+      values[line.substring(0, cut)] = line.substring(cut + 2)
+  values
+
+// A page's text after its front matter.
+bodyOf(file: Path) string
+  text: string = file.readText()
+  text.substring(text.indexOf("\n---\n", 4) + 5)
+
+// The ```nuclear blocks of a text.
+blocksOf(text: string) string[]
+  Regex(r"(?s)```nuclear\n(.*?)```").findAll(text).map((m) => m[1] ?? "")
+
+tests Manual
+  @test("every page has an id that is its path, a title and a budget it keeps")
+  budgets() void
+    folder = theManual()
+    for file in folder.rglob("*.md")
+      front = frontOf(file)
+      body = bodyOf(file)
+      id = "${file.relativeTo(folder)}".replaceAll(".md", "")
+      expect(front["id"] == id, "${file}: id ${front["id"]}")
+      expect(not (front["title"] ?? "").isEmpty, "${id}: no title")
+      budget = (front["budget"] ?? "0").toInt() ?? 0
+      expect(budget > 0 and body.length <= budget, "${id}: ${body.length} characters, budget ${budget}")
+
+  @test("every manual(\"page/...\") a page names exists, and every rules(...) kind has its page")
+  references() void
+    theManual()
+    pages = inject<ManualAppComponent>()
+    folder = theManual()
+    for file in folder.rglob("*.md")
+      text = file.readText()
+      for m in Regex(r'manual\("([a-z-]+/[a-z-]+)"\)').findAll(text)
+        if not ("${m[1]}".startsWith("example/"))
+          expect(pages.page("${m[1]}").isOk, "${file.name}: manual(\"${m[1]}\")")
+      for m in Regex(r'rules\("([a-z]+)", \[("[^\]]*)\]\)').findAll(text)
+        kinds = Regex(r'"([a-z]+)"').findAll("${m[2]}").map((k) => "${k[1]}")
+        said = "${pages.rules("${m[1]}", kinds).value}"
+        expect(not ("No page for" in said), "${file.name}: rules(${m[1]}, ${kinds.join(", ")})")
+
+  @test("every block of Nuclear compiles for its platform's dialects, but for the codes its page allows")
+  blocks() void
+    folder = theManual()
+    toolchain = inject<ToolchainAppComponent>()
+    for file in folder.rglob("*.md")
+      front = frontOf(file)
+      body = bodyOf(file)
+      top = "${file.relativeTo(folder)}".split("/")[0]
+      dialects: string[] = DIALECTS[top] ?? ["fastapi"]
+      allowed = Regex(r"N\d{4}").findAll(front["allow"] ?? "").map((m) => "${m[0]}")
+      for block in blocksOf(body)
+        for dialect in dialects
+          ran = (~toolchain.check(block, dialect)).value
+          found = diagnosticsOf(ran.out) ?? []
+          wrong = found.filter((d) => d["severity"] == "error" and not ("${d["code"]}" in allowed))
+          expect(wrong.isEmpty, "${file.relativeTo(folder)} (${dialect}): ${describe(wrong)}")
+
+  @test("no source of a page changed since the page was checked against it (NUCLEAR_MCP_SOURCES=update records them)")
+  sources() void
+    folder = theManual()
+    tree = folder.parent.parent.parent
+    lock = folder.parent.joinpath("manual-sources.toml")
+    recorded: <string, any> = tomllib.loads(lock.readText())
+    update = os.environ.get("NUCLEAR_MCP_SOURCES") == "update"
+    text = lock.readText()
+    for id, entry in recorded
+      expect(folder.joinpath("${id}.md").isFile(), "manual-sources.toml names ${id}, which is not a page")
+      given: string[] = entry["sources"]
+      digest = hashlib.sha256()
+      for source in given
+        digest.update(tree.joinpath(source).readBytes())
+      now: string = digest.hexdigest()
+      if update
+        text = text.replace("${entry["sha256"]}", now)
+      else
+        expect(now == entry["sha256"], "${id}: a source changed (${given.join(", ")}): read it, update the page, then NUCLEAR_MCP_SOURCES=update")
+    if update
+      lock.writeText(text)

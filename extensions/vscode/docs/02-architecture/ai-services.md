@@ -6,8 +6,8 @@ related: [workspace.md, ../../../tools/nuclear-builder/AGENTS.md, ../../../tools
 ---
 # The AI services in the editor: set-up, settings, connections, notifications
 
-What Nuclear Builder and Nuclear Atlas need around them. The services themselves (the Smart Graph, the MCP server, Nuclear
-Chat) are other projects; what a user does is in
+What Nuclear Builder and Nuclear Atlas need around them. The services themselves (the MCP server, Nuclear Chat) are other
+projects; what a user does is in
 [Set up the AI services](../../../../installer/docs/08-guides/ai-setup.md).
 
 **The local models are on standby** ([ADR-platform-0013](../../../../docs/03-adr/0013-local-models-on-standby.md)):
@@ -26,19 +26,19 @@ extension runs it as a process, one call per action, and keeps no process of it 
 | the page's state | `--plan --json --lang <en\|es>` | the profiles, the machine's choice, the AI root, `localModels`, the requirements (a `detail` with its `detailKey`); the texts in the language asked (setup.json's `<field>_es` beside each English field). The page keeps only the profile `remote` and its requirements. `--events` gives the steps' `ids` and `models` beside their English `titles`, said by the page in its language |
 | the steps | `--events --profile remote --from <step>` | one JSON line per event: `steps`, `step` (running with a line, done, failed), `done`; the page's messages as they are |
 | whether the services start at login | `--status --json` | `atLogin`, what runs |
-| the Smart Graph again | `--restart graph` | exit 0 when the system's manager restarted it |
+| Nuclear Chat again | `--restart chat` | exit 0 when the system's manager restarted it |
 
 - `aiMachine.ts` is what the extension reads itself, with no process: `machineFile()` / `readMachine()`
-  (`~/.config/nuclearlang/ai.env`), `urls()` (the Smart Graph's port chosen there) and `builder(args)`, which runs the AI
+  (`~/.config/nuclearlang/ai.env`) and `builder(args)`, which runs the AI
   archive's `<installation>/ai/bin/nuclear-builder` (it runs before the set-up linked it onto the PATH), else the
   PATH's.
-- The steps of the profile `remote`, in order, each can run again (an installation of before ADR-platform-0013
-  first gets `standby`: what NuclearLang put there for the local models goes): the graph and the MCP server (the archive's launchers linked onto the
-  PATH; from source `uv tool install`, editable), the AI clients (the MCP server added to every client found:
-  Claude Code, Codex and Grok Build with their `mcp add`, Cursor, OpenCode and Gemini CLI in their JSON files, the rest of each file
-  kept; spec 016), the graph's model, the ports (each service keeps its port when it already runs there, else the
-  first one from 7878 / 7880 (Nuclear Chat) upward it can listen on, written to `ai.env`; ADR-installer-0003 §5) and
-  the graph's service, the knowledge base (`connect` twice, `ingest`), Nuclear Chat's service (from source `nuclear-chat install`; `nuclear-chat serve` at login).
+- The steps of the profile `remote`, in order, each can run again (an installation of an older version first gets
+  `retired`, which takes its Smart Graph and Nuclear Developer away, and `standby`, which takes away what NuclearLang
+  put there for the local models): the MCP server (the archive's launchers linked onto the PATH; from source
+  `uv tool install`), the AI clients (the MCP server added to every client found: Claude Code, Codex and Grok Build
+  with their `mcp add`, Cursor, OpenCode and Gemini CLI in their JSON files, the rest of each file kept; spec 016) and
+  Nuclear Chat's service (its port kept when it already runs there, else the first one from 7880 upward it can listen
+  on, written to `ai.env`, ADR-installer-0003 §5; from source `nuclear-chat install`; `nuclear-chat serve` at login).
 - `setupPanel.ts` is the welcome (*Nuclear: Welcome and Set-Up*, spec 011 requirement 14), *Next, Next* with a
   default on every step (`PAGES`; the buttons find a step by its id, `at(id)`): 1 the AI services (the profile
   `remote`: what it sets up and what it leaves out), 2 what it needs (polled every three seconds, a new plan), 3 the
@@ -90,18 +90,14 @@ The tool `settings` of the strip (`Ctrl+Alt+S`).
 
 - `aiSettings()` reads `nuclear.ai.*` (`contributes.configuration` of `package.json`). `machineConfig()` is passed
   to `readConfig(root, platform, machine)`: defaults < settings < the project's `.nuclear/builder.json`, which is
-  shared with CI. `serviceEnv()` is the environment the graph and the Builder's engine are started with (the graph's
-  url and port). The graph's embeddings model is its own (no setting).
+  shared with CI. `serviceEnv()` is the environment the Builder's engine is started with.
 - The page:
-  - **services**: the Smart Graph's health url; *Start* / *Restart* go through the system's service first, else
-    spawn `<graphCommand> serve` (an owned process, stopped on deactivate);
+  - **services**: whether the set-up ran and its services start at login, and the set-up again;
   - **MCP**: registers `nuclear.ai.mcpCommand` (default `nuclear-mcp`, the server of
     [`tools/mcp/`](../../../../tools/mcp/AGENTS.md), started with no argument) in Claude Code
     (`claude mcp get|add --scope user`), Codex (`codex mcp list|add`), Cursor (`~/.cursor/mcp.json` merged) and
     OpenCode;
-  - **connections**: `nuclear.ai.graphCommand` (default `nuclear-graph`)
-    `requests|allow|deny|revoke|connect mcp`, Jira in the secret storage
-    (`jiraAuth`), `gh auth status`;
+  - **connections**: Jira in the secret storage (`jiraAuth`), `gh auth status`;
   - **the toolchains** follow it: the cards above and the paths' form;
   - **the language** is the first section (as it is the onboarding's first step): `nuclear.language`, *Automatic*
     with what it resolves to here (`autoResolved`: *Español (from the editor)*), English, Español;
@@ -171,8 +167,8 @@ only today.
 
 ## Checked connections (`connections.ts`; ADR-platform-0003)
 
-Every external connection of the extension: the Smart Graph and each integration enabled in the settings (Claude
-Code, Codex, OpenCode, GitHub, Jira). No check of Ollama nor of the Developer (ADR-platform-0013).
+Every external connection of the extension: each integration enabled in the settings (Claude Code, Codex, OpenCode,
+GitHub, Jira). No check of Ollama nor of the Developer (ADR-platform-0013).
 
 - `checkAll`: all of them. A Nuclear Builder run checks its own (`preflight` of the engine).
 - `watchConnections`: every `nuclear.ai.checkEveryMinutes`; a connection that stops answering, or answers again, is

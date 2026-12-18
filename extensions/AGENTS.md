@@ -58,7 +58,7 @@ Each extension has its own; they are in its `AGENTS.md`.
 | [zed/](zed/AGENTS.md) | the Zed extension |
 | [tools/nuclear-builder/](tools/nuclear-builder/AGENTS.md) | Nuclear Builder: the pipeline tool and the `nuclear-builder` command |
 | [tools/nuclear-http-connections/](tools/nuclear-http-connections/AGENTS.md) | HTTP Connections: the tool like Postman (HTTP/REST and WebSockets) |
-| [tools/nuclear-atlas/](tools/nuclear-atlas/AGENTS.md) | Nuclear Atlas: the general agent over the RAG (a chat answered by the agent or provider you pick, over the Nuclear Smart Graph) |
+| [tools/nuclear-atlas/](tools/nuclear-atlas/AGENTS.md) | Nuclear Atlas: the general agent (a chat answered by the agent or provider you pick, from Nuclear's manual through the MCP server) |
 | [tools/nuclear-monitor/](tools/nuclear-monitor/AGENTS.md) | Nuclear Monitor: each Nuclear function's time, calls, connections and memory as an accordion of bars (VS Code) |
 | [tools/nuclear-environments/](tools/nuclear-environments/AGENTS.md) | Environments: a project's variables by environment (`.env` files, the keyring), edited through `nuclear env` (VS Code, spec 021) |
 | [tools/nuclear-device-manager/](tools/nuclear-device-manager/AGENTS.md) | the devices inside the editor: the Synapsis device and the web device |

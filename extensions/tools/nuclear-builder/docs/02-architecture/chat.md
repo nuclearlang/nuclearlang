@@ -41,12 +41,12 @@ run in the team's channel, and does what its buttons ask.
   are on standby, ADR-platform-0013: the local one asked is that choice too, and with none the command refuses with
   `NO_PROVIDER`; the local Nuclear Developer with them on).
 - **A task is sized first** (spec 024 requirement 1, `leadSection` and `ATLAS_ROLE` of `member.nuc`): the tech lead
-  counts the files and lines and whether a feature is added (`nuclear_doc("task-size")`); small or medium (≤ 10
+  counts the files and lines and whether a feature is added (`manual("task-size")`); small or medium (≤ 10
   files, ≤ 400 lines, no new feature) is no run: the lead does it or one member does, saying which files changed; a
   large one is the plan, a spec and a run of the factory, with the size as the reason. Atlas says the size when it
   sends the user to a tech lead.
 - **Nuclear Atlas only informs** (spec 023 requirement 1): its prompt (`ATLAS_ROLE` of `member.nuc`) explains
-  Nuclear, the workspace and the projects from the Smart Graph and the project's map; asked for a task it sends the
+  Nuclear, the workspace and the projects from the MCP server's manual and the project's map; asked for a task it sends the
   user to a team's tech lead, naming the free teams with their lead (its prompt's *The teams*, from `teamsAtWork`: a
   team with a run of the project running or waiting is busy), and with none free offers to make one with the Nuclear
   MCP server's team tools (each change asked first). Its tools are only those that read and teach: both MCP servers
@@ -115,7 +115,7 @@ run in the team's channel, and does what its buttons ask.
   window is small (the Developer's `CHAT_MODEL`, 4096 tokens), so its prompt describes the tools a chat calls most
   (`LOCAL_CHAT_TOOLS`: `project_read`, the specs' `new`, `list` and `show`, `run_start`, `runs`, `run_file`,
   `run_answer`, `team_list`, `team_show`) and names the rest; and the body gives the Developer the user's last
-  words as `query`, what it searches its graph and the project's files with (not the whole prompt).
+  words as `query`, what it searches the project's files with (not the whole prompt).
   `spec_draft` (`id`, `text`: the spec's whole new markdown) writes `spec.draft.md` beside the spec, never over it.
 - **What is the user's is asked in the chat**: a tool's `needsUser` (accept or discard a draft, delete a spec or a
   team, restart a run, the delivery gate, the line's gates, commands or forceConfirm, a CI file replaced) is an

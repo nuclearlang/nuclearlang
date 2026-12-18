@@ -1,0 +1,4 @@
+// The inventory of an original project in another technology, before it is rewritten in Nuclear.
+usecase InspectOriginal(originals: Originals)
+  exec(folder: string) Result<Error, string>
+    Ok(~originals.inventory(folder))

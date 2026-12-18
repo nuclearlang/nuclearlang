@@ -1,0 +1,4 @@
+// The text of a public page, without its code blocks.
+usecase ReadWeb(web: Web)
+  exec(url: string) Result<Error, string>
+    Ok(~web.read(url))

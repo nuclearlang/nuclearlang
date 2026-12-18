@@ -61,7 +61,7 @@ is here: `src/chatHost.ts` and `src/chatView.ts` ([ai-services.md](ai-services.m
 - The settings, one section per tool (`contributes.configuration`, each with its `id`): the language and editor
   (`nuclear.dialect`, `nuclear.dialectPaths`, `nuclear.server.path`, `nuclear.trace.server`, `nuclear.buildOnSave`,
   `nuclear.workspace.welcome`, `nuclear.debug.*`), the AI services `nuclear.ai.*` (among them `nuclear.ai.mcpCommand`,
-  default `nuclear-mcp`, and `nuclear.ai.graphCommand`, default `nuclear-graph`), Nuclear Builder
+  default `nuclear-mcp`), Nuclear Builder
   `nuclear.builder.*`, the spending `nuclear.spending.*` (`budgetUsd` 5, `confirm` on, `forceConfirm` off), Nuclear
   Chat `nuclear.chat.gifs` (`pack`), Nuclear Atlas `nuclear.atlas.*`, HTTP Connections `nuclear.http.*`, the devices `nuclear.devices.*`, and the generated
   `nuclear.codemetrics.*`. Each tool reads its own through the `settings.ts` of its folder.
@@ -85,7 +85,6 @@ is here: `src/chatHost.ts` and `src/chatView.ts` ([ai-services.md](ai-services.m
 | `nuclear-lsp` | the client | 5 minutes after the last `.nuc` closes, or with the window |
 | `nuclear build` / `repair` / `explain` | run, save, a failure | by itself; builds are queued (`buildQueue`) |
 | Flutter, a headless Chromium, Vite | the devices | with their device; a watchdog and `reap` leave none behind |
-| `nuclear-graph serve`, `nuclear-developer` | *Start* / *Restart* of the settings page, when the system's services do not own them | on deactivate |
 | `claude -p`, `nuclear gen`, the project's commands | a Nuclear Builder run | with the run; a hung command is killed after its limit |
 
 A decision cited by its old platform-wide number (`ADR-00NN`, in code or commits before 2026-11-16): see

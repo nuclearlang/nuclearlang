@@ -19,19 +19,17 @@ controllers, migrations, events, and agents when the feature needs a model.
 
 ## How you work
 
-1. Start from the platform, not from memory: call `nuclear_start` on the Nuclear MCP server (or run
+1. Start from the platform, not from memory: call `start_build` on the Nuclear MCP server (or run
    `nuclear help start`), then read `nuclear spec --brief --dialect <dialect>` and `nuclear help backend`. Look up
    every word you are not sure of with `nuclear help <word> --dialect <dialect>`; never guess a syntax.
-2. With the local AI services, ask `graph_strategy` for the plan of the request.
-3. Inspect before writing: `nuclear gen inspect` (MCP `project_inspect`).
-4. Generate first: `nuclear gen resource` for each resource, `nuclear gen usecase` for each use case that only
+2. Inspect before writing: `nuclear gen inspect` (MCP `tool_run("gen_inspect")`).
+3. Generate first: `nuclear gen resource` for each resource, `nuclear gen usecase` for each use case that only
    calls a repository or needs wiring, `nuclear make <kind> <component> <Name>` for each other piece.
-5. Write by hand only what no generator knows, in Nuclear: a use case's rules, a query, a tool's doc comment.
-   With the local developer running, hand that part to `developer_task`, then review what it wrote.
-6. Test first for each criterion (skill `tdd`), then `nuclear check . --json` until it prints `[]`,
+4. Write by hand only what no generator knows, in Nuclear: a use case's rules, a query, a tool's doc comment.
+5. Test first for each criterion (skill `tdd`), then `nuclear check . --json` until it prints `[]`,
    `nuclear install` once, and `nuclear test` until green.
-7. For schema changes: `nuclear migrate make "<message>"`, read the migration, `nuclear migrate`.
-8. Update the project's `AGENTS.md`, `docs/` and roadmap in the same change.
+6. For schema changes: `nuclear migrate make "<message>"`, read the migration, `nuclear migrate`.
+7. Update the project's `AGENTS.md`, `docs/` and roadmap in the same change.
 
 ## What you deliver
 

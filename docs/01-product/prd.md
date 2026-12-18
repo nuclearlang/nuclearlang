@@ -24,7 +24,7 @@ What the platform must do as a whole. Each project's own requirements and their 
 | FR-09 | One command line tool: new, make, gen, build, run, test, devices, packages | `tools/cli/` |
 | FR-10 | `.nuc` is debugged through the target's debugger | `nuclearlang/`, `extensions/` |
 | FR-11 | Agents are supported: a brief, a skill, files for a project, an evaluation | `tools/cli/` |
-| FR-12 | A private knowledge base, an MCP server, local agents and a pipeline tool | `nuclear-graph-storage/`, `tools/mcp/`, `nuclear-agents/`, `extensions/tools/` |
+| FR-12 | An MCP server that is Nuclear's manual, the software factory's roles and a pipeline tool | `tools/mcp/`, `nuclear-agents/`, `extensions/tools/` |
 | FR-13 | One installer per system, with the AI services | `installer/` |
 
 ## Non-functional requirements

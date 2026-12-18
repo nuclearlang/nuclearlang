@@ -1,0 +1,9 @@
+// A page of the manual: its front matter and its text.
+Page
+  id: string
+  title: string
+  // the kinds whose rules it holds (rules(platform, kinds))
+  kinds: string[] = []
+  // the platforms of a page shared by several (client/*); else the page's folder
+  platforms: string[] = []
+  body: string = ""

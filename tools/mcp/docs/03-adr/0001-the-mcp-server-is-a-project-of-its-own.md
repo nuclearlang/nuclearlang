@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-mcp-0002
 date: 2026-11-16
 deciders: Julian Molina
 ---

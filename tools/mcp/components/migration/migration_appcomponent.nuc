@@ -1,0 +1,3 @@
+// The migration of a project of another technology into Nuclear.
+appcomponent MigrationAppComponent
+  inspect() = InspectOriginal.exec

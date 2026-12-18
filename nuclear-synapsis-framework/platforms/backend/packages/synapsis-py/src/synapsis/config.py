@@ -238,7 +238,7 @@ class Chroma(Connection):
         import chromadb
         from langchain_chroma import Chroma as Store
 
-        from .app import connection
+        from .lifecycle import connection
 
         model = connection(Embeddings, self.embeddings).client
         parsed = urlparse(self.url)

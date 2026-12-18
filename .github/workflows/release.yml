@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 jobs:
-  # every project at the tag's version and the knowledge base built at it, or nothing is built nor published
+  # every project at the tag's version, or nothing is built nor published
   snapshot:
     runs-on: ubuntu-latest
     steps:
@@ -121,8 +121,8 @@ jobs:
           if [ -n "$OVSX_PAT" ]; then npx --yes ovsx@1.4.0 publish --packagePath dist/*.vsix --skip-duplicate
           else env -u OVSX_PAT npx --yes ovsx@1.4.0 publish --trusted-publishing --packagePath dist/*.vsix --skip-duplicate; fi
 
-  # the AI services' archive (ADR-installer-0003): a Python of their own with the Smart Graph, the MCP server and the
-  # Nuclear Developer, built and tried on a runner of each system (glibc Linux: onnxruntime has no musl wheel)
+  # the AI services' archive (ADR-installer-0003): a Python of their own with the MCP server, Nuclear Builder and Nuclear
+  # Chat, built and tried on a runner of each system (glibc Linux: the Python of runtimes.lock is a glibc build)
   ai:
     needs: snapshot
     strategy:
@@ -131,7 +131,7 @@ jobs:
         include:
           - { runner: ubuntu-latest }
           - { runner: ubuntu-24.04-arm }
-          # no macos-15-intel: onnxruntime (chromadb's) publishes no wheel for an Intel Mac; the installer says so there
+          - { runner: macos-15-intel }
           - { runner: macos-15 }
           - { runner: windows-latest }
     runs-on: ${{ matrix.runner }}
@@ -169,57 +169,8 @@ jobs:
             installer/dist/nuclearlang-ai-*.zip
             installer/dist/nuclearlang-ai-*.sha256
 
-  # The vectors of the knowledge base, once for every system (ADR-graph-0003): a vector depends only on the text and
-  # the model, so one file serves Linux, macOS and Windows; the set-up downloads it and the graph loads the base in
-  # seconds instead of running its model over every row.
-  embeddings:
-    needs: snapshot
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0
-        with:
-          version: '0.13.8'
-      - name: nuclear, to build the graph from its .nuc
-        run: cargo build --release --quiet -p nuclear-cli
-      # the latest published release is the previous one (this one publishes at the end): its vectors serve every text
-      # that did not change, so a release of code or UI computes none and takes seconds
-      - name: The previous release's vectors
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'nuclearlang-embeddings-*.npz' --dir "$RUNNER_TEMP/previous" \
-            || echo "no previous vectors: every one is computed"
-      - name: The vectors of the knowledge base
-        working-directory: nuclear-graph-storage
-        run: |
-          v=$(sed -n 's/^version = "\(.*\)"/\1/p' ../Cargo.toml | head -n 1)
-          ../target/release/nuclear build .
-          uv sync --quiet --extra server
-          mkdir -p ../installer/dist
-          NUCLEAR_GRAPH_HOME="$RUNNER_TEMP/graph" NUCLEAR_GRAPH_NO_KEYRING=1 NUCLEAR_ROOT="$GITHUB_WORKSPACE" \
-            .venv/bin/python -c 'import sys; from nuclear_graph.cli import main; main(sys.argv[1:])' embeddings "../installer/dist/nuclearlang-embeddings-$v.npz" \
-            --reuse "$(ls "$RUNNER_TEMP"/previous/*.npz 2>/dev/null | head -n 1)"
-          cd ../installer/dist && sha256sum "nuclearlang-embeddings-$v.npz" > "nuclearlang-embeddings-$v.npz.sha256"
-      # the model itself, so a set-up needs nothing but this release (ADR-platform-0018); its SHA-256 are in store.nuc
-      - name: The embeddings model
-        working-directory: nuclear-graph-storage
-        run: |
-          NUCLEAR_GRAPH_HOME="$RUNNER_TEMP/graph" .venv/bin/python -c 'import sys; from nuclear_graph.cli import main; main(sys.argv[1:])' model
-          m="$RUNNER_TEMP/graph/models/embeddinggemma-300m-onnx"
-          for f in tokenizer.json onnx/model_quantized.onnx onnx/model_quantized.onnx_data; do
-            cp "$m/$f" "../installer/dist/nuclearlang-model-$(basename "$f")"
-          done
-          cp ../installer/release/model-NOTICE.txt ../installer/dist/nuclearlang-model-NOTICE.txt
-      - uses: actions/upload-artifact@v7
-        with:
-          name: embeddings
-          path: |
-            installer/dist/nuclearlang-embeddings-*
-            installer/dist/nuclearlang-model-*
-
   publish:
-    needs: [archive, ai, vscode, embeddings]
+    needs: [archive, ai, vscode]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

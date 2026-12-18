@@ -1,8 +1,0 @@
----
-description: NuclearLang (.nuc) code
-globs: **/*.nuc
-alwaysApply: false
----
-
-The `.nuc` files are NuclearLang, not TypeScript nor Dart. Follow AGENTS.md: read
-`nuclear spec --brief --dialect fastapi` before writing, and run `nuclear check --json` after each change.

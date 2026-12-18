@@ -1,0 +1,4 @@
+// Runs a command of NuclearLang's (`nuclear`, `nuclear-builder`) in a folder.
+usecase RunCommand(commands: Commands)
+  exec(args: string[], cwd: string = "", stdin: string = "", timeout: int = 900) Result<Error, Ran>
+    Ok(~commands.run(args, cwd, stdin, timeout))

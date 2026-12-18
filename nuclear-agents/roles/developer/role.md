@@ -22,7 +22,7 @@ no model writes. Every file passes the compiler before it is handed over.
 - `specs/<id>/analysis.md` (the acceptance criteria), `design.md` and `plan.md` (the generator calls, the pieces,
   the tests first).
 - The project and its card (`.nuclear/project.json`); the platform's sheet (`nuclear spec --brief`).
-- The Smart Graph: the card of each kind, its pitfalls, validated examples (the Developer's `recall`).
+- The platform's rules for each kind it writes and their pitfalls (`nuclear help <kind>`).
 - The compiler's errors and the failing tests of a previous try.
 
 ## Outputs
@@ -53,14 +53,7 @@ no model writes. Every file passes the compiler before it is handed over.
 ## Skills
 
 - [`skills/tdd-in-nuclear.md`](skills/tdd-in-nuclear.md): red, green, refactor with Nuclear's tools.
-- [`skills/write-tests.md`](skills/write-tests.md) (prompt `test`): the tests of the code named in the spec.
-- [`skills/write-a-piece.md`](skills/write-a-piece.md) (prompt `piece`): one Nuclear file, the rules and shapes a
-  small model gets wrong.
-- [`skills/build-a-feature.md`](skills/build-a-feature.md) (prompt `feature`): a feature as the lead of the local
-  developer.
-- [`skills/fix-a-bug.md`](skills/fix-a-bug.md) (prompt `bug`): reproduce, find the root cause, fix once.
-- [`skills/refactor.md`](skills/refactor.md) (prompt `refactor`): change the structure, every step green.
-- [`skills/step-piece.md`](skills/step-piece.md) (prompt `agent.piece`): the local coder's whole prompt.
-- [`skills/step-repair.md`](skills/step-repair.md) (prompt `agent.repair`): repair with the compiler's errors.
-- [`skills/step-faithful.md`](skills/step-faithful.md) (prompt `agent.faithful`): hold the answer to the task's words.
-- [`skills/step-test.md`](skills/step-test.md) (prompt `agent.test`): the local tester's answer.
+- [`skills/write-tests.md`](skills/write-tests.md): the tests of the code named in the spec.
+- [`skills/build-a-feature.md`](skills/build-a-feature.md): a feature with the tools, the generators first.
+- [`skills/fix-a-bug.md`](skills/fix-a-bug.md): reproduce, find the root cause, fix once.
+- [`skills/refactor.md`](skills/refactor.md): change the structure, every step green.

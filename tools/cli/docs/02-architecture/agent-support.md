@@ -14,7 +14,7 @@ Why it is built this way: [ADR-cli-0002](../03-adr/0002-agents-learn-nuclear-fro
 |---|---|---|
 | The brief: the short sheet of what changes from TypeScript / Dart / Python | `docs/07-reference/brief/` of the language, of each language dialect and of each platform | Written by hand; printed by `nuclear spec --brief` ([nuclear-command.md](nuclear-command.md)) |
 | The `nuclear` skill | `tools/cli/agent-files/skills/nuclear/SKILL.md` → `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` | [The installers](../../../../installer/AGENTS.md) (`--no-agent` skips it); the installation keeps it in `agents/skills/` |
-| The onboarding (`start`) and the atlas of every topic | `agent-files/start.md` and the topics of [nuclear-command.md](nuclear-command.md) | `nuclear help start`, `nuclear help atlas`; the MCP server's `nuclear_start` and `nuclear_doc` |
+| The onboarding (`start`) and the atlas of every topic | `agent-files/start.md` and the topics of [nuclear-command.md](nuclear-command.md) | `nuclear help start`, `nuclear help atlas`; the MCP server's `nuclear_intro` and `manual` |
 | The project's context documents (`AGENTS.md`, `CLAUDE.md`, `docs/`) | the code generator's `context/` templates | `nuclear new` (`new_agent_files`), once: the user's from then on |
 | The project's `AGENTS.md` section and the Cursor rule | `tools/cli/agent-files/project/AGENTS.md`, `nuclear.mdc`, embedded in the binary | `nuclear agent init` |
 | The check hook | `.claude/settings.json` of the project | `nuclear agent init`; it runs `nuclear agent hook` |
@@ -35,7 +35,7 @@ First the context documents of the project (spec 016; [the code generator](../..
 `AGENTS.md`, `CLAUDE.md` and `docs/` in layers, filled with its name, platform, dialect, commands, folders and
 layout; a file that exists is kept. Then `agent::init` below, which appends the marked NuclearLang section to that
 `AGENTS.md`. The section tells an agent that nothing about Nuclear is in its training, to call the MCP server's
-`nuclear_start` first (`nuclear help start` without it), and that the project's own `docs/README.md` wins over the
+`start_build` before any change (`nuclear help start` without it), and that the project's own `docs/README.md` wins over the
 default way of documenting.
 
 ## `nuclear agent init [--dialect <d>]` (`agent::init`)

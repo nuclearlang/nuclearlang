@@ -1,0 +1,78 @@
+use os
+use signal
+use asyncio
+use pathlib{ Path }
+
+// The apps this server started, by their project's folder (`project_run`): stopped by `project_stop`.
+RUNNING: <string, any> = {}
+
+// The set `run`: an app running on this machine, as the editor's ▷ Run does, and the requests to it.
+mcp RunTools(toolchain: ToolchainAppComponent, research: ResearchAppComponent)
+  instructions: string = "Run an app in the background, stop it, its devices, requests to it."
+
+  // Starts the app of a project in the background (`nuclear run`: a backend's server, a web app's development
+  // server, a mobile app on device) and answers its first lines: where it serves, or why it failed (run_log reads
+  // the rest). monitor: measure each function (then monitor). device: a mobile app's device (devices_list).
+  @tool
+  projectRun(project: string, monitor: boolean = false, device: string = "", env: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    key = "${root}"
+    if key in RUNNING and RUNNING[key].returncode == null
+      return "already running (project_stop stops it); its log: run_log"
+    bad = optionLike([device, env])
+    if bad != null
+      return refused("'${bad}' is not a device or an environment (it starts with -)")
+    args = ["nuclear", "run"]
+    if monitor
+      args.add("--monitor")
+    if not env.isEmpty
+      args.addAll(["--env", env])
+    if not device.isEmpty
+      args.addAll(["--", "-d", device])
+    log = root!.joinpath(".nuclear", "logs", "run.log")
+    p = ~asyncio.createSubprocessExec(...args, cwd = key, stdin = asyncio.subprocess.DEVNULL, stdout = asyncio.subprocess.DEVNULL, stderr = asyncio.subprocess.DEVNULL, startNewSession = true)
+    RUNNING[key] = p
+    // the first lines say where it serves or why it failed
+    for second in 0..30
+      ~asyncio.sleep(1)
+      if p.returncode != null
+        break
+      said = log.isFile() ? log.readText(errors = "replace") : ""
+      if Regex(r"https?://|failed:|Uvicorn running|ready in|Flutter run key commands").test(said)
+        break
+    said = log.isFile() ? log.readText(errors = "replace") : ""
+    state = p.returncode == null ? "running (project_stop stops it)" : "exited ${p.returncode}"
+    "${state}\n${compact(said, 2500)}"
+
+  // Stops the app project_run started for this project.
+  @tool
+  projectStop(project: string) string
+    root = projectOf(project)
+    key = root == null ? project : "${root}"
+    p = RUNNING.remove(key)
+    if p == null or p.returncode != null
+      return "not running from this server"
+    try
+      os.killpg(p.pid, signal.SIGTERM)
+      ~asyncio.waitFor(p.wait(), 10)
+    catch e
+      p.kill()
+    "stopped"
+
+  // The devices a mobile app can run on (Flutter's devices and emulators) and the test devices of Nuclear.
+  @tool
+  devicesList(project: string) string
+    phones = ranText(~runIn(toolchain, ["nuclear", "devices"], project))
+    tests = ranText(~runIn(toolchain, ["nuclear", "device", "list"], project))
+    "${phones}\n\n${tests}"
+
+  // A request to an app running on this machine (localhost, 127.0.0.1 or [::1] only), as the editor's HTTP
+  // Connections sends it: method (GET, POST...), url ("http://127.0.0.1:8000/users/1"), body (JSON), headers.
+  // Answers the status and the body: the end-to-end test of a backend.
+  @tool
+  httpRequest(method: string, url: string, body: any = null, headers: <string, string> = {}) string
+    match ~research.callLocal(method, url, body, headers)
+      Ok(text) -> compact(text)
+      Err(e) -> refused(e.message)

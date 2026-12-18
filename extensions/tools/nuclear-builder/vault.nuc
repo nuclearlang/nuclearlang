@@ -8,8 +8,8 @@ use pathlib{ Path }
 
 // The vault of the software factory (spec 011, design.md "The vault"): the API keys of the `api` providers, in the
 // system's keyring under the service `nuclear-factory` (libsecret's `secret-tool` on Linux, the Keychain's
-// `security` on macOS, the Credential Manager's password vault on Windows). The rules are the Smart Graph's
-// (`nuclear-graph-storage/secrets_store.nuc`): the providers the keyring keeps are noted (`factory/vault.json`, no
+// `security` on macOS, the Credential Manager's password vault on Windows). The providers the keyring keeps are
+// noted (`factory/vault.json`, no
 // key in it), and one noted that the keyring does not answer for is a closed keyring: it is waited for, never
 // replaced by a file. A key is read from stdin, never from the command line, and never written to a log or a run.
 

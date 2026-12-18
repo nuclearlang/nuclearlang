@@ -1,0 +1,247 @@
+use sys
+
+// What the handshake tells every client (at most 1.5k characters: it is in the context of every turn).
+INSTRUCTIONS = "NuclearLang (.nuc): one minimal language transpiled to Python, TypeScript or Dart; Synapsis, its framework, builds backends (FastAPI, NestJS), mobile apps (Flutter) and web apps (React) from the same Nuclear. None of it is in your training: never guess its syntax. If the user did not ask for NuclearLang, ask them once whether to use it before any of these tools. To build or change anything: start_build first (it plans the work; the tools that write refuse until then), rules(platform, kinds) before writing each kind, then check and test. To learn: nuclear_intro, manual. Every other tool is in a set: tool_finder lists them, tool_run calls one. Never write target code (Python, TypeScript, Dart) for a feature, never edit build/, never change the installation: a limit is reported, not patched."
+
+// The tools that write a project: they refuse until start_build planned the work.
+WRITERS = ["project_new", "gen_component", "gen_resource", "gen_usecase", "gen_screen", "make", "install_dependency", "remove_dependency", "contracts_update", "fix", "migrate"]
+
+// What an agent that only informs (Nuclear Atlas, spec 023; `nuclear-mcp --informs`) may run of the sets: what reads
+// and teaches, and the team tools that ask the user first; nothing that does the work.
+INFORM_TOOLS = ["gen_inspect", "api_inspect", "defs_show", "defs_search", "kind_help", "explain", "run_log", "monitor", "mcp_inspect", "devices_list", "web_search", "web_read", "migration_inspect", "projects_list", "workspace_show", "spec_list", "spec_show", "runs", "run_file", "run_journal", "checks", "line_show", "metrics", "team_list", "team_show", "team_create", "team_edit", "member_add", "member_edit", "team_suggest", "team_name_suggest", "team_runnable", "team_roster", "team_temperaments", "skills_list", "skills_show", "agents_list", "models_list"]
+
+// Whether this process serves an agent that only informs.
+informing() boolean
+  "--informs" in sys.argv
+
+// The size under which a topic of `nuclear help` is answered whole; a longer one answers its index first.
+DOC_WHOLE = 4000
+
+// The MCP server of NuclearLang (ADR-platform-0019): a manual on demand and the tools, in sets. Eight tools are
+// always listed; the others are reached with tool_finder and tool_run, so a client reads only what it uses.
+mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendTools, run: RunTools, research: ResearchTools, workspace: WorkspaceTools, builder: BuilderTools, teams: TeamTools, pages: ManualAppComponent, toolchain: ToolchainAppComponent)
+  name: string = "nuclear"
+  instructions: string = INSTRUCTIONS
+  // set → its tools as the client would list them (read once)
+  catalog: <string, any[]> = {}
+
+  // What NuclearLang is, its capabilities and how to work with this server. Read it first.
+  @tool(outputSchema = null)
+  nuclearIntro() Result<Error, string>
+    pages.page("intro")
+
+  // The same as nuclear_intro, as a resource.
+  @resource("nuclear://intro")
+  intro() Result<Error, string>
+    pages.page("intro")
+
+  // CALL FIRST to build or change anything with NuclearLang, once per request: how to work, the architecture and the
+  // plan's calls. plan: system, resource-db, resource-api, client-of-backend, screen, usecase, change, configuration,
+  // fix, refactor, migrate-project, tests, prototype, other. user_chose_nuclear: true only if the user asked for
+  // NuclearLang or said yes to it.
+  @tool(outputSchema = null)
+  startBuild(request: string, platforms: string[], plan: string, userChoseNuclear: boolean, ctx: McpContext) Result<Error, string>
+    if not userChoseNuclear
+      return Ok("Nothing planned: ask the user once whether to build this with NuclearLang. Call start_build again with user_chose_nuclear = true only on their yes; else do not use these tools.")
+    answer = pages.startBuild(request, platforms, plan)
+    ~ctx.setState("plan", plan)
+    // the signatures of the tools the plan names, so it needs no tool_finder to start
+    named: string[] = []
+    for name, tools in ~catalogOf()
+      for t in tools
+        // a tool the plan writes as code: `gen_resource {...}`, `project_new`
+        if Regex("`${t.name}\\b").test(answer)
+          named.add(signature(t))
+    Ok(named.isEmpty ? answer : "${answer}\n\n# The tools this plan names (tool_run)\n\n${named.join("\n")}")
+
+  // The other tools, by set: without set, every set and its tools; with set, their parameters; with tool, it whole.
+  @tool(outputSchema = null)
+  toolFinder(set: string = "", tool: string = "") string
+    sets = ~catalogOf()
+    if set.isEmpty
+      lines = ["Call a tool with tool_run(tool, args); its parameters: tool_finder(set).", ""]
+      for name, tools in sets
+        lines.add("${name}: ${tools.map((t) => "${t.name}").join(", ")}")
+      return lines.join("\n")
+    found: any[] = sets[set] ?? []
+    if found.isEmpty
+      return refused("no set '${set}': ${[...sets.keys].join(", ")}")
+    if not tool.isEmpty
+      one = found.find((t) => "${t.name}" == tool)
+      return one == null ? refused("no tool '${tool}' in ${set}") : "${signature(one)}\n${one.description ?? ""}"
+    found.map((t) => "${signature(t)} — ${firstSentence("${t.description ?? ""}")}").join("\n")
+
+  // Runs a tool of a set with its arguments (tool_finder gives them). A change asks the user; a tool that writes a
+  // project needs start_build first.
+  @tool(outputSchema = null)
+  toolRun(tool: string, args: <string, any>, ctx: McpContext) string
+    sets = ~catalogOf()
+    owner = ""
+    for name, tools in sets
+      if tools.any((t) => "${t.name}" == tool)
+        owner = name
+    if owner.isEmpty
+      return refused("no tool '${tool}': tool_finder lists them")
+    if informing() and not (tool in INFORM_TOOLS)
+      return refused("${tool} does the work: this agent only informs")
+    if tool in WRITERS
+      plan = ~ctx.getState("plan")
+      if plan == null
+        return refused("${tool} writes the project: call start_build first (it plans the work), then this")
+    client = mcpClient(setsByName()[owner]!, onElicitation = (message, params) => forward(message, ctx))
+    result = ~client.callTool(tool, args)
+    content: any[] = result.content
+    text = content.isEmpty ? "" : "${content[0].text ?? ""}"
+    result.isError ? "error: ${text}" : text
+
+  // A page of the manual; manual() lists them. A topic of `nuclear help` answers its sections; section: one of them.
+  @tool(outputSchema = null)
+  manual(topic: string = "", section: string = "") string
+    if section.isEmpty
+      page: string = match pages.page(topic)
+        Ok(text) -> text
+        Err(e) -> ""
+      if not page.isEmpty
+        return page
+    ran = ~runIn(toolchain, ["nuclear", "help", topic])
+    if ran.code == 0
+      return docPart(topic, compact(ran.out, 1000000), section)
+    // a page's name alone (`repository`): the page that has it, or which pages do
+    match pages.page(topic, true)
+      Ok(text) -> text
+      Err(e) -> refused("no page or topic '${topic}': manual() lists the pages")
+
+  // The rules of only the kinds you write now: rules("backend", ["entity", "usecase"]); platform: backend, mobile,
+  // web. An unknown kind answers the platform's kinds.
+  @tool(outputSchema = null)
+  rules(platform: string, kinds: string[]) Result<Error, string>
+    pages.rules(platform, kinds)
+
+  // The errors of a project (its folder) or of a piece of Nuclear (code, for target: a platform or a dialect), each
+  // with its fix; `ok` when none.
+  @tool(outputSchema = null)
+  check(project: string = "", code: string = "", target: string = "backend") string
+    if not project.isEmpty
+      root = projectOf(project)
+      if root == null
+        return refused("${project} is not inside a Synapsis project (no config.nuc)")
+      ran = ~runIn(toolchain, ["nuclear", "check", "${root}", "--json"])
+      found = diagnosticsOf(ran.out)
+      return found == null ? ranText(ran) : compact(describe(found!), 4000)
+    match ~toolchain.check(code, target)
+      Ok(ran) -> diagnosticsOf(ran.out) == null ? ranText(ran) : describe(diagnosticsOf(ran.out)!.map((d) => { ...d, "file": "" }))
+      Err(e) -> refused(e.message)
+
+  // Builds and runs a project's tests: {ok, passed, failed, failures (on the .nuc), hint, output}. After every change.
+  @tool(outputSchema = null)
+  test(project: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    ran = ~runIn(toolchain, ["nuclear", "test"], "${root}")
+    counts = countsOfTests(ran.out)
+    failures: any[] = []
+    hint = ""
+    if ran.code != 0
+      explained = ~runIn(toolchain, ["nuclear", "explain", "--json"], "${root}", ran.out)
+      found = jsonOf(explained.out)
+      if found != null
+        frames: any[] = found!["frames"] ?? []
+        failures = frames.map((f) => { "file": "${f["source"]}", "line": f["line"], "name": "${f["name"]}" })
+        hint = "${found!["hint"] ?? ""}"
+    Json.encode({ "ok": ran.code == 0, "passed": counts[0], "failed": counts[1], "failures": failures, "hint": hint, "output": ran.code == 0 ? "" : compact(ran.out, 3000) })
+
+  // The sets by name.
+  setsByName() <string, any>
+    { "cli": cli, "generators": generators, "backend": backend, "run": run, "research": research, "workspace": workspace, "builder": builder, "teams": teams }
+
+  // Each set's tools as the client would list them, read once.
+  catalogOf() <string, any[]>
+    if catalog.isEmpty
+      for name, server in setsByName()
+        catalog[name] = ~mcpClient(server).listTools()
+    catalog
+
+  // What the user answers a set's question, asked of the real client; a client that cannot ask leaves it unanswered
+  // (the tool then gives a preview and its confirm token).
+  forward(message: string, ctx: McpContext) any
+    action = "cancel"
+    try
+      answer = ~ctx.elicit(message, responseType = null)
+      action = answer.action
+    catch e
+      action = "cancel"
+    action == "accept" ? {} : McpElicitResult(action = action)
+
+// A tool as `name(a: string, b?: int = 1)`: its parameters by their JSON schema, the optional ones with `?`.
+signature(tool: any) string
+  schema: <string, any> = tool.inputSchema ?? {}
+  props: <string, any> = schema["properties"] ?? {}
+  required: string[] = schema["required"] ?? []
+  params: string[] = []
+  for name, p in props
+    kind = typeOf(p)
+    params.add(name in required ? "${name}: ${kind}" : "${name}?: ${kind}${p["default"] != null ? " = ${Json.encode(p["default"])}" : ""}")
+  "${tool.name}(${params.join(", ")})"
+
+// A JSON schema's type in Nuclear's words.
+typeOf(p: <string, any>) string
+  kinds: <string, string> = { "string": "string", "integer": "int", "number": "double", "boolean": "boolean", "array": "list", "object": "map" }
+  given = p["type"]
+  if given is string
+    return kinds[given] ?? "${given}"
+  options: any[] = p["anyOf"] ?? []
+  shown = options.map((o) => "${o["type"] ?? "any"}").filter((t) => t != "null").map((t) => kinds[t] ?? t)
+  shown.isEmpty ? "any" : shown.join(" | ")
+
+// The first sentence of a description.
+firstSentence(text: string) string
+  cut = text.indexOf(". ")
+  one = cut < 0 ? text : text.substring(0, cut + 1)
+  one.replaceAll(Regex(r"\s+"), " ").trim()
+
+// The headings of a document (`#` to `###`, outside code blocks): their line, level and text.
+headings(lines: string[]) <string, any>[]
+  out: <string, any>[] = []
+  fenced = false
+  for at in 0..lines.length
+    line = lines[at]
+    if line.startsWith("```")
+      fenced = not fenced
+    else if not fenced
+      m = Regex(r"^(#{1,3}) (.+)$").find(line)
+      if m != null
+        out.add({ "at": at, "level": "${m![1] ?? ""}".length, "text": "${m![2] ?? ""}".trim() })
+  out
+
+// Where the section of a heading ends: the next heading of its level or higher, else the end.
+sectionEnd(heads: <string, any>[], index: int, total: int) int
+  level: int = heads[index]["level"]
+  for later in heads.slice(index + 1, heads.length)
+    other: int = later["level"]
+    if other <= level
+      return later["at"]
+  total
+
+// A topic as an agent reads it: whole when short; else its opening and the index of its sections with their sizes.
+// section: the first section whose heading holds those words, whole.
+docPart(topic: string, text: string, section: string = "") string
+  lines = text.split("\n")
+  heads = headings(lines)
+  index: string[] = []
+  for i in 0..heads.length
+    head = heads[i]
+    level: int = head["level"]
+    size = lines.slice(head["at"], sectionEnd(heads, i, lines.length)).join("\n").length
+    index.add("${"  ".repeat(Math.max(0, level - 2))}- ${head["text"]} (${Math.max(1, (size / 1000).round())}k)")
+  wanted = section.trim().lower()
+  if wanted.length > 0
+    for i in 0..heads.length
+      if wanted in "${heads[i]["text"]}".lower()
+        return lines.slice(heads[i]["at"], sectionEnd(heads, i, lines.length)).join("\n").trim()
+    return "${topic} has no section with \"${section}\". Its sections:\n\n${index.join("\n")}"
+  if text.length <= DOC_WHOLE or heads.length < 3
+    return text
+  first: int = heads[1]["at"]
+  opening = lines.slice(0, first).join("\n").trim()
+  "${opening}\n\n## The sections of ${topic} (${(text.length / 1000).round()}k chars whole)\n\nRead only the one you need: manual(topic = \"${topic}\", section = \"<words of its heading>\").\n\n${index.slice(1, index.length).join("\n")}"

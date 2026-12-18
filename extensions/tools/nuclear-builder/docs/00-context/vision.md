@@ -19,8 +19,8 @@ example, so the junior gets it right next time.
 
 | Piece | What it is | Project |
 |---|---|---|
-| Nuclear Smart Graph | A private library of the whole ecosystem, as cards on shelves: what it is for, how each thing is written, every kind, tool and error, what can and cannot be done, how each task is done, validated code. Plus the MCP server of NuclearLang for Claude Code, Codex or Cursor | `nuclear-graph-storage/`, `tools/mcp/` |
-| Nuclear Developer | Local agents on 3B models: a coder, a tester, a security reviewer and a planner. They search the graph and check their answers with the compiler | `nuclear-agents/nuclear_developer/` |
+| Nuclear MCP server | Nuclear's manual, read on demand (what each thing is for, how it is written, every kind, tool and error, how each task is planned), and the tools: the generators, the compiler, the command line, the workspace, the specs and the teams. For Claude Code, Codex, Cursor, OpenCode or Gemini CLI | `tools/mcp/` |
+| Nuclear Developer | Local agents on 3B models (archived with the local models on standby, ADR-platform-0013, in the branch `archive/smart-graph`) | — |
 | Nuclear Builder | The pipeline: a spec goes through its stages, and every step shows who did it | this project |
 
 ## Users

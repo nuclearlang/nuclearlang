@@ -20,9 +20,8 @@ Stated as it is, so you can judge the risk (the full list is
 - **Downloads are checked by a SHA-256 checksum** published in the same GitHub release. The release archives are
   **not signed** yet, and the Windows and macOS binaries are **not code-signed** yet (Windows SmartScreen and macOS
   Gatekeeper may warn).
-- **Everything runs on your machine.** The Smart Graph listens on `127.0.0.1` with a token on every route and
-  encrypts what it stores; the local agents' service (Nuclear Developer, port 7879) has **no token yet**. Nothing
-  is sent anywhere except the AI provider you choose and the daily update check (the URL of the latest release
+- **Everything runs on your machine.** Nuclear Chat listens on `127.0.0.1` with a token kept in your keyring; the MCP
+  server talks to your agent over its standard input and output and opens no port. Nothing is sent anywhere except the AI provider you choose and the daily update check (the URL of the latest release
   only; `nuclear update --auto off` or `NUCLEAR_AUTO_UPDATE=0` turns it off, with the automatic update).
 - **No telemetry** is collected.
 - The installers need **no administrator rights**: everything goes into your user's folders.

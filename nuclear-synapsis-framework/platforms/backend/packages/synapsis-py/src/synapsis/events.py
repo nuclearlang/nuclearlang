@@ -12,7 +12,7 @@ from typing import Any, Self
 
 from pydantic import BaseModel
 
-from .app import connection, connections
+from .lifecycle import connection, connections
 from .config import Kafka, Redis
 
 __all__ = ["consumer", "publish", "consume", "cache_get", "cache_set", "Listener"]

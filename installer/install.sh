@@ -2,9 +2,9 @@
 # Installs NuclearLang from this repository: the `nuclear` command with its dialects, type
 # definitions, specs and the Synapsis runtime packages, the language server (nuclear-lsp, used by Zed), `nuclear-builder` (the
 # Builder without the editor, ADR-platform-0003, with the set-up of the AI services: needs uv from source), plus the VS Code extension (which bundles its own copy of the LSP) and the Zed
-# extension. With --ai also the AI services, step by step (ADR-installer-0002): the Smart Graph and Nuclear Chat, profile
-# remote (the local models, Ollama and the Nuclear Developer are on standby, ADR-platform-0013: an earlier set-up's are
-# taken away).
+# extension. With --ai also the AI services, step by step (ADR-installer-0002): the MCP server and Nuclear Chat, profile
+# remote (the local models and Ollama are on standby, ADR-platform-0013; an older version's Smart Graph and Nuclear
+# Developer are taken away).
 #
 #   installer/install.sh                  install into ~/.local (PREFIX=/usr/local for another prefix)
 #   installer/install.sh --no-vscode      without the VS Code extension
@@ -13,7 +13,7 @@
 #   installer/install.sh --ai             then `nuclear-builder setup --profile remote --yes`: the services at every login
 #   installer/install.sh --ai-runtime     the AI services as a release brings them (ADR-installer-0003): a Python of their own
 #                                         built from this tree (installer/release/ai-runtime.sh, needs uv), then the set-up;
-#                                         without it they are this tree's folders, the graph installed editable
+#                                         without it they are this tree's folders, the MCP server installed editable
 #   installer/install.sh --uninstall      remove what an install created
 #
 # Layout: $PREFIX/share/nuclearlang/{bin,dialects,platforms,docs,packages/{synapsis,synapsis_genkit,synapsis-py,synapsis-nest,synapsis-web},tools/defs} (release/stage.sh) and links in $PREFIX/bin.
@@ -42,12 +42,12 @@ for arg in "$@"; do
     --ai) AI=1 ;;
     --ai-runtime) AI=1; RUNTIME=1 ;;
     --uninstall)
-      # the AI services first (what starts them at login, the graph's tool): their set-up takes them away
+      # the AI services first (what starts them at login, the MCP server's tool): their set-up takes them away
       [ -x "$BIN_DIR/nuclear-builder" ] && NUCLEAR_INSTALL="$HOME_DIR" NUCLEAR_BIN="$BIN_DIR" "$BIN_DIR/nuclear-builder" setup --remove >/dev/null 2>&1 || true
       command -v uv >/dev/null 2>&1 && uv tool uninstall nuclear-builder >/dev/null 2>&1 || true
       command -v uv >/dev/null 2>&1 && uv tool uninstall nuclear-chat-system >/dev/null 2>&1 || true
-      rm -f "$BIN_DIR/nuclear" "$BIN_DIR/nuclear-lsp" "$BIN_DIR/nuclear-builder" "$BIN_DIR/nuclear-developer" "$BIN_DIR/nuclear-chat"
-      command -v uv >/dev/null 2>&1 && { uv tool uninstall nuclear-graph; uv tool uninstall nuclear-mcp; } >/dev/null 2>&1 || true
+      rm -f "$BIN_DIR/nuclear" "$BIN_DIR/nuclear-lsp" "$BIN_DIR/nuclear-builder" "$BIN_DIR/nuclear-chat"
+      command -v uv >/dev/null 2>&1 && uv tool uninstall nuclear-mcp >/dev/null 2>&1 || true
       rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/installed/nuclearlang"
       [ -d "$HOME_DIR" ] && chmod -R u+w "$HOME_DIR"
       rm -rf "$HOME_DIR"
@@ -80,20 +80,19 @@ export UV_PYTHON
 # the seal (ADR-platform-0016): what was installed, read-only; a build refuses a changed compiler (N0226)
 "$HOME_DIR/bin/nuclear$EXE" doctor --seal >/dev/null
 
-# from source the AI services are the working tree's own folders (stage.sh copied them): their set-up installs the
-# graph editable (the Developer is on standby: not built); the set-up itself (Nuclear, the python dialect) is this tree's
-# extensions/tools/nuclear-builder, installed editable with uv (its line runs the software factory, in Nuclear too)
+# from source the AI services are the working tree's own folders, linked under ai/: their set-up installs the MCP
+# server editable; the set-up itself (Nuclear, the python dialect) is this tree's extensions/tools/nuclear-builder,
+# installed editable with uv (its line runs the software factory, in Nuclear too)
 BUILDER="$BIN_DIR/nuclear-builder"
 if [ "$RUNTIME" = 1 ]; then
   echo "building the AI runtime (installer/release/ai-runtime.sh)..."
   NUCLEAR="$HOME_DIR/bin/nuclear$EXE" AI_STAGE="$HOME_DIR/ai" "$REPO/installer/release/ai-runtime.sh" >/dev/null
   BUILDER="$HOME_DIR/ai/bin/nuclear-builder"
 else
-  if [ -d "$HOME_DIR/ai" ]; then
-    for d in nuclear-graph-storage nuclear-agents tools; do
-      rm -rf "$HOME_DIR/ai/$d" && ln -s "$REPO/$d" "$HOME_DIR/ai/$d"
-    done
-  fi
+  mkdir -p "$HOME_DIR/ai"
+  for d in nuclear-agents tools nuclear-chat; do
+    rm -rf "$HOME_DIR/ai/$d" && ln -s "$REPO/$d" "$HOME_DIR/ai/$d"
+  done
   if command -v uv >/dev/null 2>&1; then
     "$HOME_DIR/bin/nuclear$EXE" build "$REPO/extensions/tools/nuclear-builder" >/dev/null
     UV_TOOL_BIN_DIR="$BIN_DIR" uv tool install --quiet --force --editable "$REPO/extensions/tools/nuclear-builder"

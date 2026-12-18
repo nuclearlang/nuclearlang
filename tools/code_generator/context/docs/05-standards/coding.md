@@ -8,7 +8,7 @@ related: []
 
 ## NuclearLang
 
-- The syntax and the rules: `nuclear spec --brief --dialect {{dialect}}` (MCP `nuclear_brief`), `nuclear help atlas`.
+- The syntax and the rules: `nuclear spec --brief --dialect {{dialect}}` (MCP `rules(platform, kinds)`), `nuclear help atlas`.
 - Names: `PascalCase` for types and constructors, `camelCase` for the rest, files in `snake_case`.
 - Every piece is made with its generator (`nuclear make`, `nuclear gen`) where the platform puts it.
 - Only Nuclear's standard library on strings, lists and maps (`nuclear help library`).

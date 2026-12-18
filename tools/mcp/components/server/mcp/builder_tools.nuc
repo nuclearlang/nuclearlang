@@ -1,0 +1,368 @@
+use pathlib{ Path }
+
+// The set `builder`: Nuclear Builder's specs, runs, checks, production line and metrics (`nuclear-builder`), what the
+// editor's Builder page does. Every change is asked to the user first.
+mcp BuilderTools(toolchain: ToolchainAppComponent)
+  instructions: string = "Nuclear Builder: specs, runs, checks, the production line, metrics."
+
+  // Write a new spec of a project where Nuclear Builder reads it (it shows in the Builder at once): its title, its
+  // business component (a folder of components/, or _global for the whole project), its acceptance criteria (each
+  // one checkable: ask the user for them when they are not given), and optionally its layer (presentation, domain or
+  // data), its use case (feature, refactor, bug, test, security, docs, diagram) and its description; or text: the
+  // spec's whole markdown, from its `# title`. language: the language the project's specs are written in (en, es...):
+  // the first spec of a project asks the user for it (offer the editor's language, else the one they write in) and it
+  // is kept; later specs leave it empty. Asks the user first (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  specCreate(project: string, component: string, title: string, ctx: McpContext, criteria: string[]? = null, layer: string = "", useCase: string = "feature", description: string = "", text: string = "", language: string = "", confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    kept = (criteria ?? []).map((c: string) => c.trim()).filter((c: string) => not c.isEmpty)
+    if kept.isEmpty and text.trim().isEmpty
+      return refused("a spec needs its acceptance criteria (each one checkable): ask the user for them")
+    bad = optionLike([component, title, layer, useCase, language])
+    if bad != null or title.trim().isEmpty or component.trim().isEmpty
+      return refused("a spec needs a title and a component (neither starts with -)")
+    if [description, ...kept].any((w) => w.startsWith("--"))
+      return refused("a description or a criterion never starts with --")
+    folder = layer.isEmpty ? "specs/${component}/<id>" : "specs/${component}/${layer}/<id>"
+    items = kept.isEmpty ? "the criteria of its text" : kept.map((c) => "- ${c}").join("\n")
+    change = "Write the spec \"${title}\" (${useCase}) in the project ${root}: ${folder}/spec.md, shown in Nuclear Builder at once. Its acceptance criteria:\n${items}"
+    no = ~confirmed(ctx, "spec_create", { "project": "${root}", "component": component, "title": title, "criteria": kept, "layer": layer, "useCase": useCase, "description": description, "text": text, "language": language }, change, confirm)
+    if no != null
+      return no!
+    args = ["spec", "new", "--title", title, "--component", component, "--use-case", useCase]
+    if not layer.isEmpty
+      args = [...args, "--layer", layer]
+    if not description.isEmpty
+      args = [...args, "--description", description]
+    for c in kept
+      args = [...args, "--criteria", c]
+    if not language.trim().isEmpty
+      args = [...args, "--language", language.trim()]
+    if not text.trim().isEmpty
+      args.add("--stdin")
+    ~builderRun(toolchain, [...args, "--json"], "${root}", text)
+
+  // The specs of a project, by component and layer, with their runs.
+  @tool
+  specList(project: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    ~builderRun(toolchain, ["spec", "list", "--json"], "${root}")
+
+  // One spec of a project: its markdown, what it says (title, criteria...), its draft when it has one, its run's status.
+  @tool
+  specShow(project: string, id: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-")
+      return refused("'${id}' is not a spec's id")
+    ~builderRun(toolchain, ["spec", "show", id, "--json"], "${root}")
+
+  // Replace the text of a spec (its whole markdown, from its `# title`; spec_show gives the current one). Asks the
+  // user first (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  specEdit(project: string, id: string, text: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a spec's id")
+    if not text.trim().startsWith("# ")
+      return refused("a spec's text is its whole markdown, from its `# title`")
+    said = ~builderRun(toolchain, ["spec", "show", id, "--json"], "${root}")
+    shown = jsonOf(said)
+    if shown == null or shown!["path"] == null
+      return said
+    title = text.trim().split("\n")[0].substring(2)
+    change = "Replace the text of the spec `${id}` (${shown!["path"]}/spec.md in ${root}) with the new one (${text.trim().split("\n").length} lines, titled \"${title}\")."
+    no = ~confirmed(ctx, "spec_edit", { "project": "${root}", "id": id, "text": text }, change, confirm)
+    if no != null
+      return no!
+    ~builderRun(toolchain, ["spec", "update", id, "--stdin", "--json"], "${root}", text)
+
+  // Move a spec to another business component (and layer: presentation, domain or data); its run follows. Asks the
+  // user first (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  specMove(project: string, id: string, component: string, ctx: McpContext, layer: string = "", confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    bad = optionLike([id, component, layer])
+    if bad != null or id.isEmpty or component.isEmpty
+      return refused("a spec's id and a component are needed (neither starts with -)")
+    args = ["spec", "move", id, "--component", component, ...(layer.isEmpty ? [] as string[] : ["--layer", layer]), "--json"]
+    ~builderChange(toolchain, ctx, "spec_move", { "project": "${root}", "id": id, "component": component, "layer": layer }, "Move the spec `${id}` of ${root} to specs/${component}/${layer.isEmpty ? "" : "${layer}/"}${id} (its run follows).", confirm, args, "${root}")
+
+  // Move the specs of the old flat layout (specs/<id>/) to their component. Asks the user first (confirm: the token of
+  // a preview, when the client cannot ask).
+  @tool
+  specMigrate(project: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    ~builderChange(toolchain, ctx, "spec_migrate", { "project": "${root}" }, "Move every spec of the flat specs/<id>/ of ${root} to its component's folder.", confirm, ["spec", "migrate", "--json"], "${root}")
+
+  // Delete a spec: its folder goes to .nuclear/builder/deleted/ (it can be brought back by hand). Asks the user first
+  // (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  specDelete(project: string, id: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a spec's id")
+    ~builderChange(toolchain, ctx, "spec_delete", { "project": "${root}", "id": id }, "Delete the spec `${id}` of ${root}: its folder goes to .nuclear/builder/deleted/.", confirm, ["spec", "delete", id, "--json"], "${root}")
+
+  // Accept a spec's draft (spec.draft.md, written by a member in Nuclear Chat) over the spec. Asks the user first
+  // (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  specAccept(project: string, id: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a spec's id")
+    ~builderChange(toolchain, ctx, "spec_accept", { "project": "${root}", "id": id }, "Accept the draft of the spec `${id}` of ${root}: spec.draft.md replaces its spec.md.", confirm, ["spec", "accept", id, "--json"], "${root}")
+
+  // Throw away a spec's draft (spec.draft.md); the spec stays as it is. Asks the user first (confirm: the token of a
+  // preview, when the client cannot ask).
+  @tool
+  specDiscard(project: string, id: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a spec's id")
+    ~builderChange(toolchain, ctx, "spec_discard", { "project": "${root}", "id": id }, "Throw away the draft of the spec `${id}` of ${root} (spec.draft.md); the spec stays.", confirm, ["spec", "discard", id, "--json"], "${root}")
+
+  // Start the run of a spec, or of several in one run (specs: their ids, spec_list names them; a big feature in pieces,
+  // a sprint): each spec through every station before the next, one bill. Its stations are worked by the team (empty:
+  // the project's) in a process of its own; it stops at the gates for an answer (run_answer). assign is the tech lead's
+  // choice of who works a role (developer=dev-017,qa=qa-002). A paid provider's spending is confirmed by the user twice
+  // in the editor (`waiting: spending`), never here. Asks the user first (confirm: the token of a preview, when the
+  // client cannot ask). The factory is for big work: a small or medium task is the agent's own (nuclear_doc("task-size")).
+  @tool
+  runStart(project: string, ctx: McpContext, spec: string = "", team: string = "", assign: string = "", specs: string[]? = null, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    ids: string[] = [...(spec.isEmpty ? [] as string[] : [spec]), ...(specs ?? [])].filter((s: string) => not s.trim().isEmpty)
+    bad = optionLike([...ids, team, assign])
+    if bad != null or ids.isEmpty
+      return refused("a spec's id is needed, or several in specs (no value starts with -)")
+    files: string[] = []
+    for id in ids
+      said = ~builderRun(toolchain, ["spec", "show", id, "--json"], "${root}")
+      shown = jsonOf(said)
+      if shown == null or shown!["path"] == null
+        return said
+      files.add("${Path(root, "${shown!["path"]}", "spec.md")}")
+    args = ["run", ...files, "--detach", ...(team.isEmpty ? [] as string[] : ["--team", team]), ...(assign.isEmpty ? [] as string[] : ["--assign", assign])]
+    listed = ids.join("`, `")
+    named = ids.length == 1 ? "the spec `${ids[0]}`" : "the specs `${listed}` in one run"
+    change = "Start the run of ${named} in ${root}${team.isEmpty ? " by the project's team" : " by the team ${team}"}${assign.isEmpty ? "" : " (${assign})"}: the factory's stations work it and stop at each gate for an answer."
+    ~builderChange(toolchain, ctx, "run_start", { "project": "${root}", "specs": ids, "team": team, "assign": assign }, change, confirm, args, "${root}")
+
+  // The runs of a project: id, title, status, cost, each station's status.
+  @tool
+  runs(project: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    ~builderRun(toolchain, ["runs", "--json"], "${root}")
+
+  // A run's file: every station and step, who did it, its decisions, the files it wrote, the cost; `waiting` is the
+  // question it waits on.
+  @tool
+  runFile(project: string, id: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a run's id")
+    ~builderRun(toolchain, ["run", "show", id, "--json"], "${root}")
+
+  // A run's journal (markdown): everything the roles did, station by station.
+  @tool
+  runJournal(project: string, id: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a run's id")
+    ~builderRun(toolchain, ["run", "journal", id], "${root}")
+
+  // Answer the question a run waits on, with the user's own answer: approve (go on), change (text: what should
+  // change; the station works again), stop (the run waits), or yes / no for QA's plan. The spending and the delivery
+  // are answered in the editor. Asks the user first (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  runAnswer(project: string, id: string, answer: string, ctx: McpContext, text: string = "", confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if not (answer in ["approve", "change", "stop", "yes", "no"])
+      return refused("'${answer}' is not an answer: approve, change, stop, yes or no")
+    if id.startsWith("-") or id.isEmpty or text.startsWith("--")
+      return refused("'${id}' is not a run's id (and a text never starts with --)")
+    args = ["run", "answer", id, "--answer", answer, ...(text.isEmpty ? [] as string[] : ["--text", text]), "--detach"]
+    ~builderChange(toolchain, ctx, "run_answer", { "project": "${root}", "id": id, "answer": answer, "text": text }, "Answer the run `${id}` of ${root}: ${answer}${text.isEmpty ? "" : " (\"${text}\")"}.", confirm, args, "${root}")
+
+  // Go on with a run that stopped (interrupted, or waiting with nothing to answer), in a process of its own. Asks the
+  // user first (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  runResume(project: string, id: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a run's id")
+    ~builderChange(toolchain, ctx, "run_resume", { "project": "${root}", "id": id }, "Go on with the run `${id}` of ${root} from where it stopped.", confirm, ["run", "--resume", id, "--detach"], "${root}")
+
+  // Run a run again from the station that failed (or from station, or from one step and every step after it),
+  // optionally by another team: what those stations wrote is undone first. Asks the user first (confirm: the token of
+  // a preview, when the client cannot ask).
+  @tool
+  runRetry(project: string, id: string, ctx: McpContext, station: string = "", step: string = "", team: string = "", confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    bad = optionLike([id, station, step, team])
+    if bad != null or id.isEmpty
+      return refused("a run's id is needed (no value starts with -)")
+    args = ["retry", id, ...(station.isEmpty ? [] as string[] : ["--from", station]), ...(step.isEmpty ? [] as string[] : ["--step", step]), ...(team.isEmpty ? [] as string[] : ["--team", team]), "--detach"]
+    start = step.isEmpty ? (station.isEmpty ? "the station that failed" : "the station ${station}") : "the step ${step}"
+    ~builderChange(toolchain, ctx, "run_retry", { "project": "${root}", "id": id, "station": station, "step": step, "team": team }, "Run `${id}` of ${root} again from ${start}${team.isEmpty ? "" : " by the team ${team}"}: what it wrote from there is undone first.", confirm, args, "${root}")
+
+  // Run a run again from the start: every file it wrote goes back first. Asks the user first (confirm: the token of a
+  // preview, when the client cannot ask).
+  @tool
+  runRestart(project: string, id: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a run's id")
+    ~builderChange(toolchain, ctx, "run_restart", { "project": "${root}", "id": id }, "Run `${id}` of ${root} again from the start: every file it wrote goes back first.", confirm, ["restart", id, "--detach"], "${root}")
+
+  // Stop a run's process (a run that asks a question just waits). Asks the user first (confirm: the token of a
+  // preview, when the client cannot ask).
+  @tool
+  runStop(project: string, id: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a run's id")
+    ~builderChange(toolchain, ctx, "run_stop", { "project": "${root}", "id": id }, "Stop the run `${id}` of ${root}.", confirm, ["run", "stop", id, "--json"], "${root}")
+
+  // A run's checks (checks.json of its spec): QA's plan and the user's, each one's station, who runs it, its state.
+  @tool
+  checks(project: string, id: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if id.startsWith("-") or id.isEmpty
+      return refused("'${id}' is not a run's id")
+    ~builderRun(toolchain, ["checks", id, "list", "--json"], "${root}")
+
+  // Switch a check of a run on (on true) or off. Asks the user first (confirm: the token of a preview, when the client
+  // cannot ask).
+  @tool
+  checkSwitch(project: string, id: string, check: string, on: boolean, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    bad = optionLike([id, check])
+    if bad != null or id.isEmpty or check.isEmpty
+      return refused("a run's id and a check are needed (neither starts with -)")
+    ~builderChange(toolchain, ctx, "check_switch", { "project": "${root}", "id": id, "check": check, "on": on }, "Switch the check `${check}` of the run `${id}` ${on ? "on" : "off"}.", confirm, ["checks", id, on ? "on" : "off", check, "--json"], "${root}")
+
+  // Add a check to a run's plan: its title, its station, who runs it (user, or role: the station's role with prompt).
+  // Asks the user first (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  checkAdd(project: string, id: string, title: string, ctx: McpContext, station: string = "quality", by: string = "user", prompt: string = "", confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if not (by in ["user", "role"])
+      return refused("'${by}' is not who runs a check: user or role")
+    bad = optionLike([id, title, station, prompt])
+    if bad != null or id.isEmpty or title.isEmpty
+      return refused("a run's id and a title are needed (no value starts with -)")
+    args = ["checks", id, "add", "--title", title, "--station", station, "--by", by, ...(prompt.isEmpty ? [] as string[] : ["--prompt", prompt]), "--json"]
+    ~builderChange(toolchain, ctx, "check_add", { "project": "${root}", "id": id, "title": title, "station": station, "by": by, "prompt": prompt }, "Add the check \"${title}\" to the run `${id}` (station ${station}, run by the ${by}).", confirm, args, "${root}")
+
+  // Mark a check of a run passed, failed or skipped. Asks the user first (confirm: the token of a preview, when the
+  // client cannot ask).
+  @tool
+  checkMark(project: string, id: string, check: string, status: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if not (status in ["passed", "failed", "skipped"])
+      return refused("'${status}' is not a check's state: passed, failed or skipped")
+    bad = optionLike([id, check])
+    if bad != null or id.isEmpty or check.isEmpty
+      return refused("a run's id and a check are needed (neither starts with -)")
+    ~builderChange(toolchain, ctx, "check_mark", { "project": "${root}", "id": id, "check": check, "status": status }, "Mark the check `${check}` of the run `${id}` ${status}.", confirm, ["checks", id, "mark", check, status, "--json"], "${root}")
+
+  // A project's line (.nuclear/builder.json) with its defaults: {line, own (the file's own keys), keys}.
+  @tool
+  lineShow(project: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    ~builderRun(toolchain, ["line", "show", "--json"], "${root}")
+
+  // Set keys of a project's line (values: {key: its JSON value}; line_show lists the keys). Asks the user first
+  // (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  lineSet(project: string, values: <string, any>, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if values.isEmpty or values.keys.any((k: string) => k.startsWith("-") or "=" in k)
+      return refused("say which keys change: {key: value}")
+    pairs = values.keys.map((k: string) => "${k}=${Json.encode(values[k])}")
+    ~builderChange(toolchain, ctx, "line_set", { "project": "${root}", "values": values }, "Set the line of ${root}: ${pairs.join("; ")}.", confirm, ["line", "set", ...pairs, "--json"], "${root}")
+
+  // Write the CI file of a project that runs its line (host: github, gitlab or bitbucket). Asks the user first
+  // (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  ciExport(project: string, host: string, ctx: McpContext, confirm: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if not (host in ["github", "gitlab", "bitbucket"])
+      return refused("'${host}' is not a CI host: github, gitlab or bitbucket")
+    ~builderChange(toolchain, ctx, "ci_export", { "project": "${root}", "host": host }, "Write the ${host} CI file of ${root}, which runs nuclear-builder ci.", confirm, ["export", host, "--json"], "${root}")
+
+  // Check the connections of a team (empty: the project's): each member's agent or provider answers.
+  @tool
+  connectionsCheck(project: string, team: string = "") string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if team.startsWith("-")
+      return refused("'${team}' is not a team's id")
+    ~builderRun(toolchain, ["connections", ...(team.isEmpty ? [] as string[] : ["--team", team]), "--json"], "${root}")
+
+  // The factory's reports from its ledger, every project of this machine: view one of bill, throughput, cycle,
+  // burndown, flow, waiting, quality, people, indicators, context (each step's turns, tool calls and reads by hand)
+  // (empty: all); project a name or folder, team and member ids;
+  // since and until dates YYYY-MM-DD; by day or week.
+  @tool
+  metrics(view: string = "", project: string = "", team: string = "", member: string = "", since: string = "", until: string = "", by: string = "day") string
+    flags: <string, string> = { "--view": view, "--project": project, "--team": team, "--member": member, "--from": since, "--to": until, "--by": by }
+    given = flags.keys.filter((k) => not flags[k]!.isEmpty)
+    bad = optionLike(given.map((k) => flags[k]!))
+    if bad != null
+      return refused("'${bad}' starts with -")
+    args = ["metrics"]
+    for k in given
+      args = [...args, k, flags[k]!]
+    ~builderRun(toolchain, [...args, "--json"])

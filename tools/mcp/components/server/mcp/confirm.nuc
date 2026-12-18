@@ -1,0 +1,51 @@
+use secrets
+
+// Every tool that changes the user's work asks the user first (ADR-mcp-0001 rule 7): MCP elicitation when the client
+// can ask its user, else a preview with a `confirm` token bound to the tool and its exact arguments, valid 5 minutes
+// and once, kept in this process only.
+
+// How long a preview's token is valid (milliseconds).
+CONFIRM_MS = 300000
+// The previews waiting for the user's yes: token → {key, until}.
+PENDING: <string, <string, any>> = {}
+
+// The key a token is bound to: the tool and its exact arguments.
+changeKey(tool: string, args: <string, any>) string
+  "${tool} ${Json.encode(args)}"
+
+// The user's yes to a change, asked before it is made: null when the user said yes (the tool goes on), else what the
+// tool answers instead, having changed nothing. `change` says exactly what will change. An answer of no is a no; a
+// question nobody answered (the client cannot ask, or the user closed it) gives the preview and its token.
+confirmed(ctx: McpContext, tool: string, args: <string, any>, change: string, confirm: string) string?
+  now = DateTime.now().millis
+  for token in [...PENDING.keys]
+    if (PENDING[token]!["until"] as int) < now
+      PENDING.remove(token)
+  key = changeKey(tool, args)
+  if not confirm.isEmpty
+    held = PENDING.remove(confirm)
+    if held == null
+      return refused("nothing changed: the confirm token is unknown, expired or used; call ${tool} again without confirm for a new preview")
+    if "${held!["key"]}" != key
+      return refused("nothing changed: the confirm token is for another change (another tool or other arguments); call ${tool} again without confirm for a preview of this one")
+    return null
+  action = "cancel"
+  try
+    answer = ~ctx.elicit("${change}\n\nDo it?", responseType = null)
+    action = answer.action
+  catch e
+    action = "cancel"
+  if action == "accept"
+    return null
+  if action == "decline"
+    return Json.encode({ "declined": change, "changed": "nothing: the user said no" })
+  token = secrets.tokenUrlsafe(12)
+  PENDING[token] = { "key": key, "until": now + CONFIRM_MS }
+  Json.encode({ "preview": change, "changed": "nothing yet", "confirm": token, "next": "show this preview to the user; only on their yes, call ${tool} again with the same arguments and confirm=\"${token}\" (valid once, for 5 minutes)" })
+
+// A change of Nuclear Builder asked first: `nuclear-builder <args>` in `folder` only on the user's yes.
+builderChange(toolchain: ToolchainAppComponent, ctx: McpContext, tool: string, key: <string, any>, change: string, confirm: string, args: string[], folder: string? = null, stdin: string = "") string
+  no = ~confirmed(ctx, tool, key, change, confirm)
+  if no != null
+    return no!
+  ~builderRun(toolchain, args, folder, stdin)

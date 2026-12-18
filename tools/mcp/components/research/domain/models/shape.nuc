@@ -1,0 +1,33 @@
+// What a JSON value is, in Nuclear's words.
+shapeKind(value: any) string
+  if value == null
+    return "null (optional)"
+  if value is boolean
+    return "boolean"
+  if value is int
+    return "int"
+  if value is double
+    return "double"
+  if value is string
+    return "string"
+  if value is any[]
+    return "empty list"
+  "empty object"
+
+// The shape of a JSON value, one key per line: `name: string`, a nested object indented, a list by its first item.
+shape(value: any, depth: int = 0) string
+  pad = "  ".repeat(depth)
+  if value is <string, any>
+    lines: string[] = []
+    held: <string, any> = value
+    for key, v in held
+      if (v is <string, any> or v is any[]) and v
+        what = (v is <string, any>) ? "object" : "list of"
+        lines.add("${pad}${key}: ${what}")
+        lines.add(shape(v, depth + 1))
+      else
+        lines.add("${pad}${key}: ${shapeKind(v)}")
+    return lines.join("\n")
+  if value is any[] and value
+    return shape(value[0], depth)
+  "${pad}${shapeKind(value)}"

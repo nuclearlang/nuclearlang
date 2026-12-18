@@ -63,11 +63,11 @@ only for it (its routes, the lead after it, no repair, no check by prompt) asks 
 | `api` | `google` | `api_google.nuc` | `models/<model>:generateContent` (schemas without `$schema` and `additionalProperties`) | `systemInstruction`; function declarations | tokens × the project's `prices` |
 | `api` | `openrouter` | `api_openrouter.nuc` | Chat Completions at OpenRouter with `usage.include` | as OpenAI | what OpenRouter reports |
 
-- **Two MCP servers for every agent**: `nuclear-mcp` (`nuclear`: the generators, the compiler, the graph, the local
-  developer) and the Builder's, `nuclear-builder mcp --root <project>` (`nuclear_builder`: every action of the
-  Builder's pages, [actions.md](actions.md)), from `mcpServers(command, root)` (`adapter.nuc`). `nuclear-mcp` is
-  started with `--skip` and the Builder's own tools' names (`builderToolNames`; Atlas: `INFORM_TOOLS`), so each tool
-  is in the agent's context once (spec 025). The Builder's command is
+- **Two MCP servers for every agent**: `nuclear-mcp` (`nuclear`: the manual, the generators, the compiler, the
+  command line; eight tools listed, the others reached with `tool_run`, so none is twice in the agent's context, spec
+  025) and the Builder's, `nuclear-builder mcp --root <project>` (`nuclear_builder`: every action of the Builder's
+  pages, [actions.md](actions.md)), from `mcpServers(command, root)` (`adapter.nuc`). Atlas starts both with
+  `--informs`: only what reads and teaches. The Builder's command is
   `NUCLEAR_BUILDER_COMMAND`, else `nuclear-builder`. OpenCode gets both in its `mcp` table, Codex as `-c
   mcp_servers.*`, Gemini CLI in its settings, Cursor in a plugin, Grok Build in a `GROK_HOME` of its own, the API loop as two clients (each call goes to the server that has the
   tool).

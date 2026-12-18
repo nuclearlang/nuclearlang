@@ -4,6 +4,23 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **The MCP server is Nuclear's manual, read on demand** (ADR-platform-0019): an agent building with Nuclear spent
+  about four times the tokens of the same app written directly. Now `nuclear-mcp` lists eight tools (`nuclear_intro`,
+  `start_build`, `tool_finder`, `tool_run`, `manual`, `rules`, `check`, `test`) in 3.3k characters instead of 92 in
+  23.6k; the others are in sets found with `tool_finder` and run with `tool_run`. The agent asks the user before
+  using NuclearLang, plans with `start_build` (the tools that write refuse until then) and reads only the rules of
+  the kinds each step writes, from 49 short pages packaged with the server. New tools: `project_new`, `make` (any kind
+  of the platform), `install_dependency`, `remove_dependency`, `contracts_update`, `fix`, `defs_search`,
+  `project_run`, `project_stop`, `devices_list`, `http_request` (a backend tested end to end), `mcp_inspect`. The
+  server is written in Nuclear as a Synapsis backend with the `mcp` kind; `nuclear make mcp` writes an MCP server's
+  skeleton. `nuclear-mcp tools` and `--skip` are gone.
+- **Fixed, found by the agents that measured it**: `nuclear gen resource --fields "phone?:string"` wrote
+  `phone? = input.phone?`, which does not compile; a `?` after the name is now an optional field, as after the type.
+  `nuclear make` offers only the kinds the project's dialect has (`mcp` is not in `nestjs` yet).
+- **The Smart Graph and the Nuclear Developer are archived** (branch `archive/smart-graph`): no embeddings model,
+  vector store or service at login for the agents; an update stops and removes the old ones and says where the
+  graph's data stays.
+
 - **An enum prints the same in every dialect**: its value (`low("Low")` prints `Low`), or its item's name when its items
   have none (`green`), in `print` and in `"${x}"`; before, TypeScript printed a number and Dart and Python
   `Color.green`. A member or an element of an `any` prints `true`, `false` and `null` as Nuclear does. A type of the
@@ -11,7 +28,7 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 - **NuclearLang is standalone.** Every version carries its own Python 3.13.18 and Node.js 26.15.1, on every system:
   `fastapi`, `nestjs` and `react` projects run on a machine with neither, and the ones of the machine are never used in
   their place (`NUCLEAR_PYTHON` and `NUCLEAR_NODE` still name yours). `nuclear setup node|python` no longer downloads
-  anything. The Smart Graph's model comes from the release too, checked by SHA-256.
+  anything.
 - **The installer suggests the Flutter that NuclearLang supports** (3.47.8; 3.47.9 too) when none is on the machine, and
   installs it only if you say yes. `nuclear setup flutter` installs that exact version, not the latest, in a folder of
   its own: your Flutter and your PATH stay as they are (`--dir` is gone). `nuclear doctor` and the editor say when your

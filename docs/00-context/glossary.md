@@ -21,9 +21,9 @@ Use these words, with this meaning, in code, documents and the chat.
 | Type definitions (defs) | The public API of a target's library, by package and version, so names are known and imports are written. | | `nuclearlang/dialects/<language>/defs/` |
 | Reference | The normative text of a project (`docs/07-reference/`): a language's rules, a dialect's equivalences. | "spec" (a spec is a change being built: `docs/04-specs/`) | each project |
 | Brief | The short sheet an agent reads before writing Nuclear for a dialect or a platform. | | `docs/07-reference/brief/` |
-| The Smart Graph | The local, private knowledge base every agent reads. | "the RAG" in documents | `nuclear-graph-storage/` |
+| The manual | What the MCP server gives an agent about Nuclear: compact files read on demand (ADR-platform-0019). | the knowledge base, the Smart Graph (archived) | `tools/mcp/` |
 | Shelf, row, card | The graph's storage: a shelf holds typed rows; a card is what a search gives back. | | the graph |
-| The Developer | The local agents (coder, tester, planner...). | | `nuclear-agents/nuclear_developer/` |
+| The Developer | The local agents (coder, tester, planner...), archived with the Smart Graph (ADR-platform-0019). | | branch `archive/smart-graph` |
 | `nuclear` | The one command line tool: the compiler's commands and the framework's (`new`, `make`, `gen`, `run`, `test`...). | "the `synapsis` command" | `tools/cli/` |
 | Nuclear Builder | The pipeline tool of the editors: command `nuclear-builder`, runs in `.nuclear/builder/`. | | `extensions/tools/nuclear-builder/` |
 | HTTP Connections | The editors' protocol client (HTTP/REST today). | | `extensions/tools/nuclear-http-connections/` |

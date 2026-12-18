@@ -1,5 +1,5 @@
 // The onboarding of a platform (/start/web), two ways: with an agent (the set-up that gives it the context: the MCP
-// server, the Smart Graph, the project's agent files; then what to ask it), or by hand (the commands that make the
+// server, the project's agent files; then what to ask it), or by hand (the commands that make the
 // example app, each with the output it gave when this site was built: the site runs them again on every build).
 @screen(route = "/start/:name", providers = [PlatformsManager, SiteManager, SearchManager])
 stateless StartScreen(name: string)
@@ -111,8 +111,8 @@ stateless Prompts(platform: Platform)
       className = "block",
       children = [
         h2(children = "Ask for an app"),
-        p(className = "block-text", children = "A few starting points. Say what you want; the agent reads AGENTS.md, asks the Smart Graph through the MCP server, runs the generators and checks every file."),
+        p(className = "block-text", children = "A few starting points. Say what you want; the agent reads AGENTS.md, plans it with the MCP server, runs the generators and checks every file."),
         ul(className = "prompts", children = platform.prompts.map((t) => li(key = t, children = t))),
-        div(className = "actions", children = [a(className = "button", href = "/tools/mcp", children = "The MCP server"), a(className = "button", href = "/tools/graph", children = "The Smart Graph"), a(className = "button", href = "/tools/atlas", children = "Nuclear Atlas")]),
+        div(className = "actions", children = [a(className = "button", href = "/tools/mcp", children = "The MCP server"), a(className = "button", href = "/tools/atlas", children = "Nuclear Atlas")]),
       ],
     )

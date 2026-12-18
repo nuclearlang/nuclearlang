@@ -14,7 +14,7 @@ roleFolder(tmpPath: Path) Path
   at.joinpath("templates").mkdir()
   at.joinpath("role.md").writeText("---\nid: analyst\ntitle: Analyst\nstations: [analysis]\n---\nYou find what the client needs.\n")
   at.joinpath("skills", "ask-the-client.md").writeText("Ask one question at a time.")
-  at.joinpath("skills", "read-the-graph.md").writeText("Search the graph first.")
+  at.joinpath("skills", "read-the-docs.md").writeText("Search the docs first.")
   at.joinpath("templates", "analysis.md").writeText("# Analysis\n\n## Needs\n")
   at.joinpath("checks.toml").writeText("[[check]]\nid = \"criteria\"\ntitle = \"Every need has a criterion\"\nstation = \"analysis\"\non = true\nby = \"role\"\n")
   tmpPath.joinpath("roles")
@@ -31,7 +31,7 @@ testARoleIsItsFolderWithTheSkillsTheTeamSwitchedOnAndItsInstructions(tmpPath: Pa
   expect(role.title == "Analyst" and role.stations == ["analysis"] and role.employee == "ana-001")
   expect(role.skills.keys == ["ask-the-client", "house-style"])
   text = role.text()
-  expect("You find what the client needs." in text and "Be brief." in text and "Short lines." in text and not ("Search the graph" in text))
+  expect("You find what the client needs." in text and "Be brief." in text and "Short lines." in text and not ("Search the docs" in text))
   expect(role.templates["analysis"] == "# Analysis\n\n## Needs\n")
   expect(role.checks[0]["id"] == "criteria")
   // no skills named: every skill of the role
@@ -41,7 +41,7 @@ testARoleIsItsFolderWithTheSkillsTheTeamSwitchedOnAndItsInstructions(tmpPath: Pa
   // a role without its folder still runs, and says so
   missing = composeRole("qa", {}, dir)
   expect("missing" in missing.mission and missing.stations == ["quality"])
-  expect(roleSkills("analyst", dir) == ["ask-the-client", "read-the-graph"])
+  expect(roleSkills("analyst", dir) == ["ask-the-client", "read-the-docs"])
 
 testTheDocumentsOfAnAnswerAreFoundByTheirMarks() void
   two = documentsOf("intro\n--- document: design.md ---\n# Design\n--- document: plan.md ---\n# Plan\n", ["design.md", "plan.md"])
@@ -135,5 +135,5 @@ testAStepsPromptSaysTheOracleFirstAndWhereEachDocumentIs(tmpPath: Path) void
   root = tmpPath.joinpath("app")
   work = Work("${root}", "${root.joinpath("specs", "books", "b1")}", "Count the books", { "analysis.md": "# Analysis" }, [], "", 0.0)
   prompt = stationPrompt(composeRole("architect", {}, tmpPath), "design", work, false)
-  expect(ORACLE_NOTE in prompt and "`project_inspect`" in prompt, prompt)
+  expect(ORACLE_NOTE in prompt and "`rules`" in prompt, prompt)
   expect("## analysis.md (from the stations before: `specs/books/b1/analysis.md` as it is now, already here)\n\n# Analysis" in prompt, prompt)

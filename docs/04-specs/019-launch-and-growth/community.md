@@ -13,7 +13,7 @@ maintainer.
 ## Who it is for
 
 1. **Developers who build with AI agents** and pay for tokens: the main audience (the benchmark speaks to them).
-2. **People who run local models** (r/LocalLLaMA): the 3B local agents and the private Smart Graph speak to them.
+2. **People who run local models** (r/LocalLLaMA): the 3B local models of Nuclear Builder speak to them.
 3. **Flutter, FastAPI, NestJS and React developers**: one codebase for their stack and the others.
 4. **Language and compiler people**: dialects as data, a transpiler in Rust; future dialect authors.
 5. **The Spanish-speaking community** (Latin America and Spain): the founder speaks it, the docs and the editor

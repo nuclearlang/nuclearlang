@@ -1202,7 +1202,7 @@ details.more > :not(summary) { margin-top: 6px; }
 const SCRIPT = String.raw`
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// who each actor is: you, the factory's five roles, the shell and the Smart Graph; the texts are the page's
+// who each actor is: you, the factory's five roles, the shell and the Smart Graph (in the runs of an older version); the texts are the page's
 // (t('actor.<id>.role' | '.does' | '.not')); an older run's actors are drawn as the role that does that work now
 const ACTORS = {
   you: { icon: '★', color: '#6b7280', look: [4, 0, '#3b2a1a'] },

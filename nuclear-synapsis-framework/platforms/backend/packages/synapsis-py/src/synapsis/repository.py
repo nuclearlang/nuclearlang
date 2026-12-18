@@ -103,7 +103,7 @@ def transactional[**P, R](fn: Callable[P, Awaitable[R]]) -> Callable[P, Awaitabl
     async def run(*args: P.args, **kwargs: P.kwargs) -> R:
         if _tx.get() is not None:
             return await fn(*args, **kwargs)
-        from .app import connection
+        from .lifecycle import connection
         from .config import Database
 
         db = connection(Database)
@@ -225,7 +225,7 @@ class Repository[T: Entity]:
                 cls.entity = get_args(base)[0]
 
     def session(self, write: bool = True) -> AsyncSession:
-        from .app import connection
+        from .lifecycle import connection
         from .config import Database
 
         db = connection(Database, self.database)

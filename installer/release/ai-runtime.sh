@@ -1,23 +1,21 @@
 #!/bin/sh
-# The AI archive of NuclearLang for this machine (ADR-installer-0003): a Python of its own with the Smart Graph, the MCP
-# server, the Nuclear Developer, Nuclear Builder's set-up and Nuclear Chat's command installed in it, their launchers, and the knowledge base. Unpacked at
+# The AI archive of NuclearLang for this machine (ADR-installer-0003): a Python of its own with the MCP server, Nuclear
+# Builder's set-up and Nuclear Chat's command installed in it, their launchers, and the teams' roles. Unpacked at
 # <installation>/ai/, it needs nothing on the user's machine: no Python, no uv.
 #   installer/dist/nuclearlang-ai-<version>-<os>-<arch>.tar.gz   (.zip on Windows)   and its .sha256
 #
-#   installer/release/ai-runtime.sh                 builds it, then tries it (the launchers, the graph's health)
+#   installer/release/ai-runtime.sh                 builds it, then tries it (each launcher)
 #   NUCLEAR=<path to nuclear> installer/release/ai-runtime.sh     a nuclear other than the one on the PATH
 #   AI_STAGE=<folder> installer/release/ai-runtime.sh             only stages it there (installer/install.sh --ai)
 #
 # It builds for the machine it runs on (the release runs it on a runner of each system). It needs uv and nuclear; the
-# services' code is what `nuclear build` writes from their .nuc, the packages are installed from the graph's uv.lock.
+# services' code is what `nuclear build` writes from their .nuc, the packages are installed from the MCP server's uv.lock.
 set -eu
 # Git Bash on Windows: the native path (D:/a/...), which uv reads; elsewhere `pwd -W` fails and `pwd` answers
 REPO=$(cd "$(dirname "$0")/../.." && { pwd -W 2>/dev/null || pwd; })
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$REPO/Cargo.toml" | head -n 1)
 NUCLEAR=${NUCLEAR:-nuclear}
-GRAPH="$REPO/nuclear-graph-storage"
 MCP="$REPO/tools/mcp"
-DEVELOPER="$REPO/nuclear-agents/nuclear_developer"
 RUNTIME="$REPO/nuclear-synapsis-framework/platforms/backend/packages/synapsis-py"
 BUILDER="$REPO/extensions/tools/nuclear-builder"
 CHAT="$REPO/nuclear-chat/system"
@@ -54,20 +52,23 @@ find "$AI/python" -name EXTERNALLY-MANAGED -delete
 build() {
   out=$(cd "$1" && "$NUCLEAR" build . 2>&1) || { echo "$out" >&2; echo "ai-runtime: nuclear build $1 failed" >&2; exit 1; }
 }
-build "$GRAPH"
 build "$MCP"
-build "$DEVELOPER"
 build "$BUILDER"
 build "$CHAT"
 build "$CHAT_SERVICE"
 
-# 3. the packages: the versions the graph's tests ran with (its uv.lock) bind the whole resolution; --no-sources, or
-# the MCP server's editable source of the graph would install a link to this checkout instead of the graph itself
-uv export --quiet --project "$GRAPH" --frozen --extra server --no-dev --no-emit-project --no-hashes \
+# 3. the packages: the versions the MCP server's tests ran with (its uv.lock) bind the whole resolution; --no-sources,
+# or an editable source of the server would install a link to this checkout instead of the package itself
+uv export --quiet --project "$MCP" --frozen --no-dev --no-emit-project --no-hashes \
   --output-file "$work/tmp/constraints.txt"
 uv pip install --quiet --no-sources --python "$PY" --constraints "$work/tmp/constraints.txt" \
-  "$GRAPH[server]" "$MCP" "$RUNTIME" "$DEVELOPER/build" "$BUILDER" "$CHAT" "websockets>=13"
-# Nuclear Chat's service is a Synapsis app too (its package is `app`, as the Developer's): its code goes in a folder of
+  "$RUNTIME[mcp]" "$BUILDER" "$CHAT" "websockets>=13" "httpx>=0.28"
+# the MCP server is a Synapsis app too (its package is `app`, as Nuclear Chat's): its code and its manual go in a
+# folder of their own, which its launcher puts first on the path
+mkdir -p "$AI/nuclear-mcp"
+cp -R "$MCP/build/app" "$AI/nuclear-mcp/"
+cp -R "$MCP/manual" "$AI/nuclear-mcp/app/manual"
+# Nuclear Chat's service is a Synapsis app too (its package is `app`): its code goes in a folder of
 # its own, which `nuclear-chat serve` gives uvicorn (`--app-dir`); its packages are the ones above
 mkdir -p "$AI/nuclear-chat"
 cp -R "$CHAT_SERVICE/build/app" "$AI/nuclear-chat/"
@@ -84,19 +85,11 @@ launch() { # <name> <python code that runs it>
     chmod +x "$AI/bin/$1"
   fi
 }
-launch nuclear-graph 'import sys; from nuclear_graph.cli import main; sys.argv[0] = \"nuclear-graph\"; sys.exit(main())'
-launch nuclear-mcp 'import sys; from nuclear_mcp.cli import main; sys.argv[0] = \"nuclear-mcp\"; sys.exit(main())'
+launch nuclear-mcp 'import os, sys; sys.path.insert(0, os.path.join(sys.prefix, \"..\", \"nuclear-mcp\")); from synapsis.mcp import main; sys.argv[0] = \"nuclear-mcp\"; sys.exit(main())'
 launch nuclear-builder 'import sys; from nuclear_builder.cli import main; sys.argv[0] = \"nuclear-builder\"; sys.exit(main())'
 launch nuclear-chat 'import os, sys; os.environ.setdefault(\"NUCLEAR_CHAT_SERVICE\", os.path.join(sys.prefix, \"..\", \"nuclear-chat\")); from nuclear_chat_system.cli import main; sys.argv[0] = \"nuclear-chat\"; sys.exit(main())'
-# the Developer: its port is the machine's (ai.env, read by the set-up's service files), else 7879. Inert while the local
-# models are on standby (ADR-platform-0013): its code and launcher stay in the archive (Nuclear Builder's `hasRuntime`
-# looks for every launcher), but the set-up neither links nor starts it, and nothing here runs it
-launch nuclear-developer 'import os, sys, uvicorn; sys.exit(uvicorn.run(\"app.main:app\", host=\"127.0.0.1\", port=int(os.environ.get(\"NUCLEAR_DEVELOPER_PORT\") or 7879)))'
 
-# 5. the knowledge base the set-up ingests (the prompts, the roles' skills, are inside the graph's package)
-mkdir -p "$AI/nuclear-graph-storage"
-cp -R "$GRAPH/data" "$AI/nuclear-graph-storage/"
-# the software factory's roles (rosters with their portraits, temperaments, team names) and the library of skills and
+# 5. the software factory's roles (rosters with their portraits, temperaments, team names) and the library of skills and
 # agents: Nuclear Builder reads them from <ai>/nuclear-agents (rolesDir, libraryDir); without them the editor's teams
 # have no members and no skills to choose
 mkdir -p "$AI/nuclear-agents"
@@ -106,8 +99,7 @@ cp "$REPO/LICENSE" "$AI/"
 echo "$VERSION" > "$AI/VERSION"
 find "$AI" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-# 6. try it before it is packed: nothing in it points into this checkout, each launcher starts, the graph answers on a
-# free port of 127.0.0.1
+# 6. try it before it is packed: nothing in it points into this checkout, each launcher starts
 # (direct_url.json only records where a package was installed from: the builder's paths do not travel)
 find "$AI/python" -name direct_url.json -path '*.dist-info/*' -delete
 if grep -rlsF "$REPO" "$AI/python" --include='*.pth' | grep .; then
@@ -117,8 +109,9 @@ run() { # <launcher> <args>: a .cmd is run by cmd.exe
   l=$1; shift
   if [ "$os" = windows ]; then cmd.exe //c "$(cygpath -w "$AI/bin/$l.cmd")" "$@"; else "$AI/bin/$l" "$@"; fi
 }
-run nuclear-graph --help >/dev/null
-run nuclear-mcp tools >/dev/null
+# the MCP server answers a client's handshake with its name (stdin closes after it)
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ai-runtime","version":"1"}}}' \
+  | (cd / && run nuclear-mcp) | grep -q '"name":"nuclear"' || { echo "ai-runtime: nuclear-mcp does not answer a handshake" >&2; exit 1; }
 run nuclear-builder setup --plan --json >/dev/null
 # the teams' roster and library come from the archive itself, not from this checkout (NUCLEAR_ROLES unset, run from /)
 roster=$(cd / && env -u NUCLEAR_ROLES -u NUCLEAR_LIBRARY NUCLEAR_AI_ROOT="$AI" "$PY" -X utf8 -c 'import sys; from nuclear_builder.cli import main; sys.argv = ["nuclear-builder", "team", "screen", "--lang", "en", "--json"]; sys.exit(main())' 2>/dev/null) || roster=""
@@ -126,21 +119,6 @@ printf '%s' "$roster" | "$PY" -c 'import json, sys; d = json.load(sys.stdin); r 
   || { echo "ai-runtime: nuclear-builder finds no roster, library or portraits in $AI/nuclear-agents" >&2; exit 1; }
 run nuclear-chat pack >/dev/null
 (cd "$AI/nuclear-chat" && "$PY" -c "import app.main") >/dev/null
-# the Developer's package imports (it is never started: on standby)
-"$PY" -c "import app.main" >/dev/null
-port=$("$PY" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-# the server by the Python itself, so the process stopped below is the server and not a cmd.exe in front of it
-NUCLEAR_GRAPH_HOME="$work/tmp/graph" NUCLEAR_GRAPH_NO_KEYRING=1 NUCLEAR_GRAPH_PORT=$port \
-  "$PY" -c 'import sys; from nuclear_graph.cli import main; sys.argv = ["nuclear-graph", "serve"]; sys.exit(main())' &
-pid=$!
-ok=0
-for _ in $(seq 1 60); do
-  if "$PY" -c "import urllib.request, sys; urllib.request.urlopen('http://127.0.0.1:$port/v1/health', timeout=1)" 2>/dev/null; then ok=1; break; fi
-  sleep 1
-done
-kill "$pid" 2>/dev/null || true
-wait "$pid" 2>/dev/null || true
-[ "$ok" = 1 ] || { echo "ai-runtime: the graph of the runtime does not answer on 127.0.0.1:$port" >&2; exit 1; }
 rm -rf "$work/tmp"
 
 if [ -n "${AI_STAGE:-}" ]; then

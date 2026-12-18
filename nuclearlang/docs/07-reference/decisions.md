@@ -122,15 +122,8 @@ An accepted decision is not edited: a new one replaces it. This page is the inde
 | [ADR-extensions-0001](../../../extensions/docs/03-adr/0001-one-base-extension-per-editor.md) | One language server and one base extension per editor; a framework's tools go in an extension of that framework |
 | [ADR-extensions-0002](../../../extensions/docs/03-adr/0002-the-nuclear-workspace.md) | The Nuclear workspace in the editor: projects and tools as tabs, one thing on screen, keyboard first |
 
-## The Smart Graph (`graph`)
+## The agents (`developer`)
 
 | ADR | Decision |
 |---|---|
-| [ADR-graph-0001](../../../nuclear-graph-storage/docs/03-adr/0001-a-library-of-typed-linked-versioned-rows.md) | The Smart Graph is a library of typed, linked, versioned rows |
-| [ADR-graph-0002](../../../nuclear-graph-storage/docs/03-adr/0002-exact-facts-a-query-planner-and-the-graph-in-nuclear.md) | Questions with one right answer are answered from exact facts by a query planner; the Smart Graph is written in Nuclear |
-
-## The Nuclear Developer (`developer`)
-
-| ADR | Decision |
-|---|---|
-| [ADR-developer-0001](../../../nuclear-agents/nuclear_developer/docs/03-adr/0001-a-strategy-for-each-kind-of-request.md) | A strategy for each kind of request: the agent recognises what it is asked and follows the plan of that kind |
+| [ADR-developer-0001](../../../nuclear-agents/docs/03-adr/0001-a-strategy-for-each-kind-of-request.md) | A strategy for each kind of request: the agent recognises what it is asked and follows the plan of that kind |

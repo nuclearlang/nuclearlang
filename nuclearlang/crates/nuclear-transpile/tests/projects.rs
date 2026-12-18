@@ -1201,6 +1201,8 @@ fn the_mcp_settings_are_a_section_of_fastapi_only() {
         std::fs::create_dir_all(root.join("config")).unwrap();
         std::fs::write(root.join("config.nuc"), config).unwrap();
         std::fs::write(root.join("config/project_config.nuc"), "appConfig ProjectConfig\n  connections: Connection[] = []\n").unwrap();
+        std::fs::create_dir_all(root.join("components/demo/mcp")).unwrap();
+        std::fs::write(root.join("components/demo/mcp/demo_server.nuc"), "mcp DemoServer\n  // Answers pong.\n  @tool\n  ping() string\n    \"pong\"\n").unwrap();
         let d = loader(None).load(dialect).0.unwrap();
         let out = project::build(&root, &Manifest::read(&root).unwrap(), &d);
         let config = out.files.iter().find(|f| f.source_path.ends_with("config.nuc")).unwrap();
@@ -1212,8 +1214,12 @@ fn the_mcp_settings_are_a_section_of_fastapi_only() {
             assert!(found[0].contains("'rateLimt' is not a setting of mcp(...)"), "{found:?}");
             assert!(found[1].contains("mcp(errorsTraceback = true) or false"), "{found:?}");
             assert!(found[2].contains("mcp(cacheTtl = ...) is a number"), "{found:?}");
+            // the settings and the servers are app/mcp_servers.py, which app/main.py imports and the stdio command reads
+            let servers = &out.generated.iter().find(|(path, _)| path == "app/mcp_servers.py").unwrap().1;
+            assert!(servers.contains("configure_mcp(\n    rate_limit=5,\n    rate_limit_global=True,\n)"), "{servers}");
+            assert!(servers.contains("SERVERS: list[type] = [\n    DemoServer,\n]"), "{servers}");
             let main = &out.generated.iter().find(|(path, _)| path == "app/main.py").unwrap().1;
-            assert!(main.contains("configure_mcp(\n    rate_limit=5,\n    rate_limit_global=True,\n)"), "{main}");
+            assert!(main.contains("from app.mcp_servers import SERVERS") && main.contains("mcp=SERVERS,"), "{main}");
             let conftest = &out.generated.iter().find(|(path, _)| path == "tests/conftest.py").unwrap().1;
             assert!(conftest.contains("configure_mcp("), "{conftest}");
         }

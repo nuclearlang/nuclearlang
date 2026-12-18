@@ -7,7 +7,7 @@ description_es: Leer las decisiones que el proyecto ya tomó (sus ADR) antes de 
 # Follow the ADRs
 
 1. Read the index of the project's decisions (`docs/03-adr/README.md`) and every ADR whose title touches the
-   request; search the Smart Graph for the platform's decisions on the same subject (`graph_search`).
+   request; read the platform's decisions on the same subject (`nuclear help <topic>`).
 2. In `design.md`, list the ADRs the design follows, each with the line of the design that follows it. A project ADR
    is cited by its number only when its file is in `docs/03-adr/`; a rule of the platform (a framework rule, a
    diagnostic code such as N0301, a decision of NuclearLang such as ADR-synapsis-0004) is cited by its own name as

@@ -114,8 +114,8 @@ The templates are Nuclear, the same for every dialect of the platform: nothing h
 ## Who calls it
 
 - A person or an agent in a shell: `nuclear gen`, `nuclear make` ([the CLI](../../../cli/AGENTS.md)).
-- The MCP server: `project_inspect`, `generate_component`, `generate_resource`, `generate_usecase`,
-  `generate_screen` and `api_inspect` run these commands ([the MCP server](../../../mcp/AGENTS.md)).
+- The MCP server: `gen_inspect`, `gen_component`, `gen_resource`, `gen_usecase`, `gen_screen`, `make` and
+  `api_inspect` (its set `generators`) run these commands ([the MCP server](../../../mcp/AGENTS.md)).
 - The Nuclear Builder's *Generate* stage: `nuclear gen resource` for each resource a spec names, before any agent works
   ([the Nuclear Builder](../../../../extensions/tools/nuclear-builder/AGENTS.md)).
 

@@ -73,7 +73,7 @@ leads to something that works in minutes:
    that use it read the real Nuclear instead of guessing.
 5. A `nuclear` page on the agents' own skill or rule galleries where they exist (Claude Code skills, Cursor rules,
    the `AGENTS.md` convention): the skill the installer copies, published.
-6. The knowledge base answers "where do I learn Nuclear" and "how do I install it" for an agent with no context
+6. The MCP server's manual answers "where do I learn Nuclear" and "how do I install it" for an agent with no context
    (it does: `faq:install`, `nuclear_start`); measured by a sandboxed run of an agent that only has a web search.
 
 ### R3 — The repository and the organization are ready for visitors and contributors

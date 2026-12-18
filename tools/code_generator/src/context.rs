@@ -162,7 +162,7 @@ mod tests {
     fn the_oracle_section_is_the_readmes_between_its_markers() {
         let s = oracle_section();
         assert!(s.starts_with("<!-- nuclearlang -->") && s.ends_with("<!-- /nuclearlang -->"), "{s}");
-        assert!(s.contains("MCP server") && s.contains("its architecture") && s.contains("project_inspect"), "{s}");
+        assert!(s.contains("MCP server") && s.contains("its architecture") && s.contains("start_build"), "{s}");
     }
 
     #[test]

@@ -11,7 +11,7 @@ updated: {{date}}
 
 {{request}}
 
-The kind of request (the Smart Graph's strategy): `{{strategy}}`. Platform: `{{platform}}`.
+The kind of request (its strategy): `{{strategy}}`. Platform: `{{platform}}`.
 
 ## The facts
 

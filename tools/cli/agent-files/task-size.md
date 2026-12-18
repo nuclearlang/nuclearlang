@@ -6,7 +6,7 @@ knowledge base and the MCP server.
 
 ## Measure
 
-Read the code the request touches (`project_inspect`, `nuclear_project` with `analyze`, the files) and count:
+Read the code the request touches (`nuclear gen inspect`, `nuclear analyze`, the files) and count:
 
 - **files**: how many files it would change or create (`.nuc` files and the project's own documents);
 - **lines**: about how many lines it would add or change;

@@ -1,0 +1,178 @@
+use sys
+use pathlib{ Path }
+
+tests Handshake
+  @test("the instructions fit in 1.5k characters and say to ask before using NuclearLang")
+  instructions() void
+    theManual()
+    said = ~mcpClient(inject<NuclearServer>()).initialize()
+    text = "${said.instructions}"
+    expect(text.length <= 1500, "instructions: ${text.length} characters")
+    expect("ask them once" in text)
+
+  @test("eight tools are listed, in less than 3.5k characters")
+  eightTools() void
+    theManual()
+    tools: any[] = ~mcpClient(inject<NuclearServer>()).listTools()
+    names = tools.map((t) => "${t.name}")
+    expect(names.sorted() == ["check", "manual", "nuclear_intro", "rules", "start_build", "test", "tool_finder", "tool_run"], names.join(", "))
+    size = tools.map((t) => listed(t)).sum()
+    expect(size <= 3500, "the listing: ${size} characters")
+
+  @test("nuclear_intro fits in 2.5k characters and the resource says the same")
+  intro() void
+    theManual()
+    client = mcpClient(inject<NuclearServer>())
+    said = ~client.callTool("nuclear_intro", {})
+    text = "${said.content[0].text}"
+    expect(text.length <= 2600, "intro: ${text.length}")
+    read = ~client.readResource("nuclear://intro")
+    expect(read[0].text == text)
+
+tests Plan
+  @test("start_build plans nothing until the user chose NuclearLang")
+  asksFirst() void
+    theManual()
+    said = ~mcpClient(inject<NuclearServer>()).callTool("start_build", { "request": "a users API", "platforms": ["backend"], "plan": "resource-db", "user_chose_nuclear": false })
+    expect("ask the user once" in "${said.content[0].text}")
+
+  @test("start_build answers how to work, the architecture and the plan; an unknown plan is refused")
+  plans() void
+    theManual()
+    client = mcpClient(inject<NuclearServer>())
+    said = ~client.callTool("start_build", { "request": "a users API", "platforms": ["backend"], "plan": "resource-db", "user_chose_nuclear": true })
+    text = "${said.content[0].text}"
+    expect("# Build with Nuclear" in text and "# Backend" in text and "# Plan: a stored resource" in text)
+    expect("# The tools this plan names" in text and "\ngen_resource(project: string" in text, text.substring(text.length - 600))
+    expect(text.length <= 9000, "start_build: ${text.length}")
+    wrong = ~client.callTool("start_build", { "request": "x", "platforms": ["backend"], "plan": "everything", "user_chose_nuclear": true })
+    expect(wrong.isError)
+
+  @test("a tool that writes a project refuses until start_build")
+  gate() void
+    theManual()
+    folder = scratch()
+    said = ~mcpClient(inject<NuclearServer>()).callTool("tool_run", { "tool": "make", "args": { "project": "${folder}", "kind": "entity", "component": "x", "name": "Y" } })
+    expect("call start_build first" in "${said.content[0].text}")
+    expect([...folder.iterdir()].isEmpty)
+
+tests Sets
+  @test("tool_finder lists every set; each tool of a set has a description and a signature")
+  finder() void
+    theManual()
+    client = mcpClient(inject<NuclearServer>())
+    all = "${(~client.callTool("tool_finder", {})).content[0].text}"
+    for set in ["cli", "generators", "backend", "run", "research", "workspace", "builder", "teams"]
+      expect("${set}: " in all, set)
+      lines = "${(~client.callTool("tool_finder", { "set": set })).content[0].text}".split("\n")
+      for line in lines
+        expect(" — " in line and not line.endsWith(" — "), line)
+    one = "${(~client.callTool("tool_finder", { "set": "generators", "tool": "gen_resource" })).content[0].text}"
+    expect(one.startsWith("gen_resource(project: string"), one)
+
+  @test("tool_run reaches a tool of a set, and an unknown tool is named")
+  run() void
+    theManual()
+    client = mcpClient(inject<NuclearServer>())
+    found = "${(~client.callTool("tool_run", { "tool": "build_code", "args": { "code": "x: int = 1" } })).content[0].text}"
+    expect("x" in found, found)
+    unknown = "${(~client.callTool("tool_run", { "tool": "graph_search", "args": {} })).content[0].text}"
+    expect("no tool 'graph_search'" in unknown)
+
+tests Confirmation
+  @test("a change is made only on the user's yes, asked through the real client")
+  yes() void
+    theManual()
+    folder = scratch().joinpath("shop")
+    asks: string[] = []
+    client = mcpClient(inject<NuclearServer>(), onElicitation = (message, params) => asks.add(message))
+    ~client.callTool("tool_run", { "tool": "workspace_create", "args": { "path": "${folder}", "name": "shop" } })
+    expect(asks.length == 1 and "Create the workspace `shop`" in asks[0])
+    expect(folder.joinpath(".workspace", "workspace.nuc").isFile())
+
+  @test("a no changes nothing")
+  no() void
+    theManual()
+    folder = scratch().joinpath("shop")
+    client = mcpClient(inject<NuclearServer>(), onElicitation = (message, params) => McpElicitResult(action = "decline"))
+    said = "${(~client.callTool("tool_run", { "tool": "workspace_create", "args": { "path": "${folder}" } })).content[0].text}"
+    expect("declined" in said)
+    expect(not folder.exists())
+
+  @test("a client that cannot ask gets a preview, and its token once is the yes")
+  token() void
+    theManual()
+    folder = scratch().joinpath("shop")
+    client = mcpClient(inject<NuclearServer>(), onElicitation = (message, params) => McpElicitResult(action = "cancel"))
+    preview = jsonOf("${(~client.callTool("tool_run", { "tool": "workspace_create", "args": { "path": "${folder}" } })).content[0].text}")!
+    expect(not folder.exists())
+    args = { "path": "${folder}", "confirm": "${preview["confirm"]}" }
+    ~client.callTool("tool_run", { "tool": "workspace_create", "args": args })
+    expect(folder.joinpath(".workspace", "workspace.nuc").isFile())
+    again = "${(~client.callTool("tool_run", { "tool": "workspace_create", "args": args })).content[0].text}"
+    expect("unknown, expired or used" in again)
+
+tests Answers
+  @test("rules answers only the kinds asked, and names the platform's kinds for an unknown one")
+  rules() void
+    theManual()
+    client = mcpClient(inject<NuclearServer>())
+    text = "${(~client.callTool("rules", { "platform": "mobile", "kinds": ["forms", "nothing"] })).content[0].text}"
+    expect("# Forms" in text and not ("# statemanager" in text))
+    expect("No page for: nothing" in text and "screen" in text)
+
+  @test("manual() is the index of every page, and a page comes whole")
+  manual() void
+    theManual()
+    client = mcpClient(inject<NuclearServer>())
+    index = "${(~client.callTool("manual", {})).content[0].text}"
+    expect("plans/system: " in index and "backend/entity: " in index)
+    expect(index.length <= 4000, "the index: ${index.length}")
+    page = "${(~client.callTool("manual", { "topic": "backend/entity" })).content[0].text}"
+    expect(page.startsWith("# entity"))
+
+  @test("check answers each error with its line and code; a compact output keeps its ends")
+  check() void
+    theManual()
+    said = "${(~mcpClient(inject<NuclearServer>()).callTool("check", { "code": "x: int = \"a\"" })).content[0].text}"
+    expect(said.startsWith("1:10 N0117"), said)
+    long = [...0..400].map((i) => "line ${i}").join("\n")
+    cut = compact("\u{1b}[31mred\u{1b}[0m\n${long}", 300)
+    expect(cut.startsWith("red") and cut.endsWith("line 399") and "characters cut" in cut)
+    expect(compact("a\na\na\nb") == "a\n  (the line above 2 more times)\nb")
+
+tests Informs
+  @test("an agent that only informs runs what reads, never what does the work")
+  informs() void
+    theManual()
+    argv: string[] = sys.argv
+    argv.add("--informs")
+    client = mcpClient(inject<NuclearServer>())
+    refused = "${(~client.callTool("tool_run", { "tool": "spec_create", "args": { "title": "x" } })).content[0].text}"
+    read = "${(~client.callTool("tool_run", { "tool": "defs_search", "args": { "text": "Regex", "dialect": "fastapi" } })).content[0].text}"
+    argv.remove("--informs")
+    expect("only informs" in refused, refused)
+    expect(not ("only informs" in read), read)
+
+tests ByName
+  @test("a page's name alone answers the page that has it, or which pages do")
+  byName() void
+    theManual()
+    client = mcpClient(inject<NuclearServer>())
+    two = "${(~client.callTool("manual", { "topic": "repository" })).content[0].text}"
+    expect("backend/repository" in two and "client/repository" in two, two)
+    one = "${(~client.callTool("manual", { "topic": "forms" })).content[0].text}"
+    expect(one.startsWith("# Forms"), one.substring(0, 80))
+
+tests Guide
+  @test("the guide names every tool, listed or in a set")
+  everyTool() void
+    guide = theManual().parent.joinpath("docs", "08-guides", "mcp.md").readText()
+    client = mcpClient(inject<NuclearServer>())
+    tools: any[] = ~client.listTools()
+    names = tools.map((t) => "${t.name}")
+    for set in ["cli", "generators", "backend", "run", "research", "workspace", "builder", "teams"]
+      for line in "${(~client.callTool("tool_finder", { "set": set })).content[0].text}".split("\n")
+        names.add(line.substring(0, line.indexOf("(")))
+    missing = names.filter((n) => not ("`${n}" in guide))
+    expect(missing.isEmpty, "not in docs/08-guides/mcp.md: ${missing.join(", ")}")

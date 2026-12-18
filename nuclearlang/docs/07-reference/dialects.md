@@ -78,7 +78,7 @@ appcomponent = "components/{component}/{component}_appcomponent.nuc"
 ```
 
 `[layout]` gives every kind of the platform its place (a kind it does not declare is an error): `nuclear help layout
---dialect <d>` prints it, and agents (the Nuclear Developer's planner) build a piece's path from it instead of
+--dialect <d>` prints it, and agents build a piece's path from it instead of
 guessing a folder.
 
 What `nuclear make` and `nuclear gen` write for a platform is not in its contract: it is the code generator's
@@ -499,8 +499,7 @@ usecase GetPageUseCase
 - **An entry is Nuclear only**: what the word means in the platform, never the framework underneath (no
   "a SQLAlchemy table", "a Cubit", "pytest"), because the local agents read these texts and write only Nuclear.
   What the dialect writes under a word goes to `[underneath.<section>]` of the same file (`entity = "a SQLAlchemy 2
-  mapped class"`): `nuclear help` and the editor show it after the entry as **Underneath (dialect):**, the
-  Smart Graph's agent collection leaves it out.
+  mapped class"`): `nuclear help` and the editor show it after the entry as **Underneath (dialect):**.
 - A dialect inherits its parent's entries and can replace them.
 - Every kind, decorator (`[decorators]`, `[decorators.args]`, `[decorators.provide]`), modifier and clause of
   the dialect has its entry; the test `every_dialect_word_has_editor_docs` checks it for the shipped dialects.

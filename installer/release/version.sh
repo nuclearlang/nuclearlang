@@ -1,13 +1,12 @@
 #!/bin/sh
 # One version for the whole platform (ADR-platform-0011): the compiler, the language server, the devices, the
-# dialects' runtimes, the Smart Graph, the MCP server, the Builder, the chat, the agents, the editors' extensions.
+# dialects' runtimes, the MCP server, the Builder, the chat, the agents, the editors' extensions.
 # A release is one snapshot: every project carries the version of Cargo.toml [workspace.package], and a change to
 # any of them raises it for all.
 #
 #   installer/release/version.sh                 print the version
 #   installer/release/version.sh 0.81.0          write it into every project (and its lock files)
-#   installer/release/version.sh --check         exit 1 when a project carries another version, or the knowledge base
-#                                                (nuclear-graph-storage/data) was not built at this version
+#   installer/release/version.sh --check         exit 1 when a project carries another version
 #   installer/release/version.sh --check v0.81.0 the same, and the tag must be that version (the release workflow)
 set -eu
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -21,9 +20,7 @@ toml extensions/tools/nuclear-builder/pyproject.toml
 toml nuclear-agents/roles/nuclear.toml
 toml nuclear-chat/system/nuclear.toml
 toml nuclear-chat/system/pyproject.toml
-toml nuclear-graph-storage/nuclear.toml
-toml nuclear-graph-storage/pyproject.toml
-toml tools/mcp/nuclear.toml
+nuc tools/mcp/config.nuc
 toml tools/mcp/pyproject.toml
 toml nuclear-synapsis-framework/platforms/backend/packages/synapsis-py/pyproject.toml
 json nuclear-synapsis-framework/platforms/backend/packages/synapsis-nest/package.json
@@ -32,7 +29,6 @@ json extensions/vscode/package.json
 xml extensions/jetbrains/resources/META-INF/plugin.xml
 toml extensions/zed/extension.toml
 toml extensions/zed/Cargo.toml
-nuc nuclear-agents/nuclear_developer/config.nuc
 nuc nuclear-chat/nuclear_chat/config.nuc
 nuc nuclear-chat/ui/config.nuc
 yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis/pubspec.yaml
@@ -40,10 +36,9 @@ yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis_genkit/pubspe
 
 # the lock files that hold a project of the platform at its version (an editable or path dependency)
 LOCKS='extensions/tools/nuclear-builder/uv.lock
-nuclear-graph-storage/uv.lock
 tools/mcp/uv.lock
 extensions/zed/Cargo.lock'
-OURS='nuclear-builder nuclear-graph nuclear-mcp nuclear-chat-system synapsis-py zed-nuclearlang'
+OURS='nuclear-builder nuclear-mcp nuclear-chat-system synapsis-py zed-nuclearlang'
 
 workspace() { sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1; }
 
@@ -100,11 +95,6 @@ case "${1:-}" in
     done >"${TMPDIR:-/tmp}/nuclear-version-check.$$"
     echo "$LOCKS" | while read -r file; do
       lock "$file" | while read -r name got; do [ "$got" = "$V" ] || echo "$file ($name): $got"; done
-    done >>"${TMPDIR:-/tmp}/nuclear-version-check.$$"
-    # the Smart Graph's base names each component's version (assets/tools/components.json): built at another one,
-    # it is not this snapshot's (`nuclear-graph knowledge build` after the version changed)
-    sed -n 's/^ *"version": "\(.*\)"/\1/p' nuclear-graph-storage/data/assets/tools/components.json | sort -u | while read -r got; do
-      [ "$got" = "$V" ] || echo "nuclear-graph-storage/data (the knowledge base, built at $got): nuclear-graph knowledge build"
     done >>"${TMPDIR:-/tmp}/nuclear-version-check.$$"
     if [ -s "${TMPDIR:-/tmp}/nuclear-version-check.$$" ]; then
       echo "not at $V (run installer/release/version.sh $V):"; sed 's/^/  /' "${TMPDIR:-/tmp}/nuclear-version-check.$$"; bad=1

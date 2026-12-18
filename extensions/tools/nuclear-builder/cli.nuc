@@ -12,24 +12,24 @@ use pathlib{ Path }
 
 USAGE = """
   nuclear-builder setup [--profile remote] [--yes]
-                                  the AI services of this machine, step by step: the Smart Graph and its model, the
-                                  MCP server in your AI clients, the knowledge base and Nuclear Chat, started now and
-                                  at every login (--yes: no questions). NuclearLang no longer runs local models:
-                                  the profiles lite, medium and hard are refused, and a machine that has them loses
-                                  what NuclearLang put there (the Developer's service, the models
-                                  it downloaded, Ollama when it installed it), told with the GB freed
+                                  the AI services of this machine, step by step: the MCP server in your AI
+                                  clients and Nuclear Chat, started now and at every login (--yes: no questions).
+                                  NuclearLang no longer runs local models: the profiles lite, medium and hard are
+                                  refused, and a machine that has them loses what NuclearLang put there (the models
+                                  it downloaded, Ollama when it installed it), told with the GB freed; an older
+                                  version's Smart Graph and Nuclear Developer go too (the graph's data stays)
   nuclear-builder setup --status [--json]      what is installed and running
   nuclear-builder setup --clients              adds the MCP server to every AI client of this machine (Claude Code,
                                   Codex, Grok Build, Cursor, OpenCode, Gemini CLI): after installing a client
-  nuclear-builder setup --remove               takes the services away (Ollama, its models and the graph's data stay)
+  nuclear-builder setup --remove               takes the services away (Ollama, its models and the chat's data stay)
   nuclear-builder setup --remove --all         also what the set-up installed and made: its models, Ollama when it
-                                               installed it, the graph's and the chat's data and secrets, its folder
+                                               installed it, the chat's data and secrets, its folder
   nuclear-builder setup --plan --json          this machine, the profiles and how each sits on it, the requirements
   nuclear-builder setup --events --profile <id> [--from <step>]
                                   the steps of a profile, one JSON line per event (what the editors draw)
-  nuclear-builder setup --restart graph|chat   a service again, through the system's manager
+  nuclear-builder setup --restart chat        the service again, through the system's manager
   nuclear-builder setup --set KEY=value ...    writes the machine's choice (ai.env)
-  nuclear-builder setup --ports                chooses the services' ports again (at each login, before they start)
+  nuclear-builder setup --ports                chooses the chat's port again (at each login, before it starts)
 
   nuclear-builder team list|show <id>|save|delete <id>|default <id>|export <id> <file>|import <file>|roster [--lang en|es]|temperaments [--json]
                                   the teams of the software factory (~/.config/nuclearlang/factory/teams): JSON on
@@ -165,7 +165,7 @@ event(value: <string, any>) void
 showStatus(asJson: boolean) int
   st = status()
   machine: <string, string> = st["machine"]!
-  ready = st["graph"] == true and st["developer"] == true and st["ollama"] == true and (st["missingModels"] as string[]).isEmpty
+  ready = st["chat"] == true and st["ollama"] == true and (st["missingModels"] as string[]).isEmpty
   if asJson
     print(json.dumps(st, indent = 1))
     return 0
@@ -178,8 +178,7 @@ showStatus(asJson: boolean) int
     return 0
   on = (ok: any) => ok == true ? "running" : "not running"
   missing: string[] = st["missingModels"]!
-  print("Smart Graph        ${on(st["graph"])}")
-  print("Nuclear Developer  ${on(st["developer"])}")
+  print("Nuclear Chat       ${on(st["chat"])}")
   print("Ollama             ${on(st["ollama"])}")
   print("models             ${missing.isEmpty ? "installed" : "missing ${missing.join(", ")}"}")
   print("at login           ${st["atLogin"] == true ? "yes" : "no"}")
@@ -224,7 +223,7 @@ setupEvents(args: string[]) int
     event({ "type": "failed", "line": p == null ? "no such profile" : standby ?? "NuclearLang is installed without the AI services: run its installer again" })
     return 2
   first = (option(args, "--from") ?? "0").toInt() ?? 0
-  all = steps(p, standbyPending())
+  all = steps(p, standbyPending(), retiredPending())
   // `ids`: each step's kind, said by the editors in their language (`models`: what the `models` step downloads)
   event({ "type": "steps", "titles": all.map((s) => s.title), "ids": all.map((s) => s.id), "models": modelsOf(p).join(", "), "from": first })
   for i in 0..all.length
@@ -321,9 +320,9 @@ haveModels(p: Profile, always: boolean) boolean
   print("Nothing is downloaded. Run `nuclear-builder setup` again when you want the models, or choose the profile `remote`.")
   false
 
-// The profile `remote`, said: the local agents are left out, the Smart Graph and the MCP server go on.
+// The profile `remote`, said: the local agents are left out, the MCP server and Nuclear Chat go on.
 withoutLocalAgents() Profile?
-  print("  ${paint("○", "dim")} No local agents: the Smart Graph and the MCP server are installed with the profile ${paint("remote", "bold")} (the local agents later: nuclear-builder setup).")
+  print("  ${paint("○", "dim")} No local agents: the MCP server and Nuclear Chat are installed with the profile ${paint("remote", "bold")} (the local agents later: nuclear-builder setup).")
   profileOf("remote")
 
 // The AI services of this machine, in a terminal: the same steps as the editors' set-up page.
@@ -334,7 +333,7 @@ setup(args: string[]) int
   if "--remove" in args
     everything = "--all" in args
     remove((line) => print(line), everything)
-    print(everything ? "The AI services are removed, with everything their set-up installed and made. What was on this machine before stays." : "The AI services are removed. Ollama, its models and the graph's data stay (--all takes them away too).")
+    print(everything ? "The AI services are removed, with everything their set-up installed and made. What was on this machine before stays." : "The AI services are removed. Ollama, its models and the chat's data stay (--all takes them away too).")
     return 0
   if "--clients" in args
     connectClients((line) => print(line))
@@ -376,7 +375,7 @@ setup(args: string[]) int
     describeProfiles(hw, suggested)
   names = offeredProfiles().map((x) => x.id).join(", ")
   // the local agents are optional and asked (ADR-installer-0006): the answer by default is `remote`, no local model;
-  // the Smart Graph and the MCP server are installed in every profile
+  // the MCP server and Nuclear Chat are installed in every profile
   if localModels()
     print("  ${paint("Local agents", "bold")} are optional: ${paint("remote", "bold")} adds no local model (${suggested} suits this machine).")
   // on standby there is nothing to choose: `remote`
@@ -398,7 +397,7 @@ setup(args: string[]) int
   if root == null
     print("NuclearLang is installed without the AI services: run its installer again (without --no-ai).", file = sys.stderr)
     return 1
-  all = steps(p!, standbyPending())
+  all = steps(p!, standbyPending(), retiredPending())
   log = setupLog()
   log.parent.mkdir(parents = true, existOk = true)
   log.writeText("# nuclear-builder setup, profile ${p.id}\n", encoding = "utf-8")
@@ -422,13 +421,13 @@ setup(args: string[]) int
       box("Could not finish: ${step.title}", [...said.slice(Math.max(0, said.length - 5)), "", "${e}", "", "Run nuclear-builder setup again: what is done stays, it goes on from this step. Everything it said is in ${log}."], "red")
       return 1
   m = readMachine()
-  graph = "127.0.0.1:${m["NUCLEAR_GRAPH_PORT"] ?? "7878"}"
+  chat = "127.0.0.1:${m["NUCLEAR_CHAT_PORT"] ?? "7880"}"
   print("")
   if p.coder != null
-    box("The AI services are running", ["${paint("Profile", "dim")}        ${p.id} · ${modelsOf(p).join(", ")}", "${paint("Smart Graph", "dim")}    ${graph}", "${paint("Developer", "dim")}      127.0.0.1:${m["NUCLEAR_DEVELOPER_PORT"] ?? "7879"}", "", clientsLine(), "", "${paint("nuclear-builder setup --status", "yellow")}  what runs · ${paint("--remove", "yellow")}  takes them away"], "green")
+    box("The AI services are running", ["${paint("Profile", "dim")}        ${p.id} · ${modelsOf(p).join(", ")}", "${paint("Nuclear Chat", "dim")}   ${chat}", "", clientsLine(), "", "${paint("nuclear-builder setup --status", "yellow")}  what runs · ${paint("--remove", "yellow")}  takes them away"], "green")
   else
     later: string[] = localModels() ? ["", "The local agents later: nuclear-builder setup again, with a local profile."] : []
-    box("The Smart Graph and Nuclear Chat are running", ["${paint("Smart Graph", "dim")}    ${graph}", "${paint("Nuclear Chat", "dim")}   127.0.0.1:${m["NUCLEAR_CHAT_PORT"] ?? "7880"}", "", clientsLine(), ...later], "green")
+    box("The MCP server and Nuclear Chat are ready", ["${paint("Nuclear Chat", "dim")}   ${chat}", "", clientsLine(), ...later], "green")
   0
 
 // Where the set-up writes everything its steps say: `~/.local/state/nuclearlang/setup.log` (`%LOCALAPPDATA%` on

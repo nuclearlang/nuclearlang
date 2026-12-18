@@ -1,0 +1,5 @@
+// The shape of the JSON a public API answers.
+usecase InspectApi(web: Web)
+  exec(url: string) Result<Error, string>
+    got = ~web.json(url)
+    got.second == null ? Ok(got.first) : Ok("${got.first}\n\n${shape(got.second)}")

@@ -1,6 +1,6 @@
 /**
  * A release is one snapshot of the whole platform (ADR-platform-0011): this extension, `nuclear`, the language server,
- * the Smart Graph, the MCP server and the local agents carry one version. The stores update the extension by
+ * the MCP server and Nuclear Builder carry one version. The stores update the extension by
  * themselves; at start it compares its version with the installation's and offers what makes them one again.
  * Nothing is blocked.
  */

@@ -36,9 +36,9 @@ sheet of the platform with `nuclear spec --platform backend --brief` (or `mobile
   extend projects (`nuclear new`, `nuclear gen`, `nuclear make`, `nuclear migrate`), libraries (`nuclear add`,
   `nuclear remove`, `nuclear defs`), contracts between apps (`nuclear contracts`), tests and runs (`nuclear test`,
   `nuclear run`, `nuclear device`, `nuclear monitor`), the documentation (`nuclear help`, `nuclear spec`).
-- MCP server `nuclear`: `nuclear_start`, `nuclear_doc`, `nuclear_check`, `nuclear_build`, `generate_*`,
-  `nuclear_project`, `graph_strategy`. What the editor does and the MCP server does not is listed in
-  `nuclear_doc("mcp")`, section 4.
+- MCP server `nuclear`: `start_build`, `rules`, `manual`, `check`, `test`; the generators and the command line
+  through `tool_finder` and `tool_run`. What the editor does and the MCP server does not is listed in
+  `nuclear help mcp`, section 4.
 
 ## Pitfalls
 

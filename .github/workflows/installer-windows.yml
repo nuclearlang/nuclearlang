@@ -1,6 +1,5 @@
 # The public Windows installer (installer/release/install.ps1) on a real Windows: Windows PowerShell 5.1 and 7 on x64,
-# 5.1 on arm64, each with the required Smart Graph and MCP server (profile `remote`: the graph's own model, no
-# Ollama); then a second run (kept), -Reinstall while the services run, and the uninstall, which must leave nothing. It runs after every release (`workflow_run`: a release made by
+# 5.1 on arm64, each with the required MCP server and Nuclear Chat (profile `remote`: no model, no Ollama); then a second run (kept), -Reinstall while the services run, and the uninstall, which must leave nothing. It runs after every release (`workflow_run`: a release made by
 # the release workflow's token triggers no `release` event) and by hand:
 #   gh workflow run installer-windows -R nuclearlang/nuclearlang [-f version=0.1.5]
 name: installer-windows
@@ -52,13 +51,13 @@ jobs:
           $nuclear = Join-Path $env:LOCALAPPDATA 'nuclearlang\bin\nuclear.exe'
           & $nuclear dialect list
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: "The AI services: the Smart Graph runs"
+      - name: "The AI services: Nuclear Chat runs"
         if: matrix.ai != ''
         run: |
           $builder = Join-Path $env:LOCALAPPDATA 'nuclearlang\ai\bin\nuclear-builder.cmd'
           $status = & $builder setup --status --json | Out-String | ConvertFrom-Json
           $status | ConvertTo-Json -Depth 4
-          if (-not $status.graph) { Write-Error 'the Smart Graph does not answer'; exit 1 }
+          if (-not $status.chat) { Write-Error 'Nuclear Chat does not answer'; exit 1 }
       # run again: what is there is kept (nothing downloaded); then -Reinstall replaces it while the services run
       - name: Run again, then reinstall
         run: |
@@ -75,7 +74,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if ('${{ matrix.ai }}') {
             $status = & (Join-Path $env:LOCALAPPDATA 'nuclearlang\ai\bin\nuclear-builder.cmd') setup --status --json | Out-String | ConvertFrom-Json
-            if (-not $status.graph) { Write-Error 'the Smart Graph does not answer after -Reinstall'; exit 1 }
+            if (-not $status.chat) { Write-Error 'Nuclear Chat does not answer after -Reinstall'; exit 1 }
           }
       - name: Uninstall
         run: |

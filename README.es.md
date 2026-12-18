@@ -26,7 +26,7 @@ irm https://nuclearlang.github.io/install.ps1 | iex          # Windows (PowerShe
 ```
 
 Un comando instala el compilador, el servidor de lenguaje, la extensión del editor (VS Code, Cursor, VSCodium,
-Windsurf, Zed), el servidor MCP y el Smart Graph para tus agentes de IA. `nuclear update` mantiene todas las piezas
+Windsurf, Zed) y el servidor MCP para tus agentes de IA. `nuclear update` mantiene todas las piezas
 en una misma versión.
 
 ## Treinta segundos
@@ -58,8 +58,8 @@ con `-p web`.
   los imports, el código repetitivo y el cableado los pone el dialecto.
 - **Una sola forma de escribir cada cosa**, errores que traen su arreglo y definiciones de tipos de cada librería,
   para que un agente compruebe los nombres en vez de inventarlos.
-- **Hecho para agentes desde el principio:** un servidor MCP, una skill para Claude Code, Codex y Cursor,
-  `llms.txt` y una base de conocimiento local (el Smart Graph) que responde qué es Nuclear y cómo usarlo.
+- **Hecho para agentes desde el principio:** un servidor MCP que es el manual de Nuclear (un plan para cada pedido,
+  y luego solo las reglas que necesita cada paso), una skill para Claude Code, Codex y Cursor, y `llms.txt`.
 - **El resultado es lo que escribiría un experto**: FastAPI, NestJS, Flutter o React normales, legibles y rápidos;
   Nuclear nunca reemplaza las herramientas propias del lenguaje destino.
 
@@ -72,7 +72,7 @@ con `-p web`.
 | [tools/](tools/README.md) | el comando `nuclear`, el generador de código, el servidor MCP |
 | [extensions/](extensions/README.md) | los editores (VS Code, Cursor, Android Studio, IntelliJ, Zed) y sus herramientas |
 | [device-emulators/](device-emulators/README.md) | los dispositivos que ejecutan tu app dentro del editor |
-| [nuclear-graph-storage/](nuclear-graph-storage/README.md) · [nuclear-agents/](nuclear-agents/README.md) | la base de conocimiento privada y los agentes locales |
+| [nuclear-agents/](nuclear-agents/README.md) | los roles, las skills y los agentes de la fábrica de software |
 | [installer/](installer/README.md) · [website/](website/README.md) | los instaladores y el sitio web |
 
 ## Aprender

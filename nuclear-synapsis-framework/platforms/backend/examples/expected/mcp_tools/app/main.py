@@ -7,17 +7,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from synapsis import create_app
 from app.config.project_config import ProjectConfig
-from app.components.calculator.mcp.calculator_server import CalculatorServer
-from app.components.calculator.mcp.units_server import UnitsServer
-from app.components.notebook.mcp.notebook_server import NotebookServer
-from synapsis.mcp import configure as configure_mcp
-
-# mcp(...) of config.nuc: the settings of the platform's MCP middleware
-configure_mcp(
-    rate_limit=50,
-    rate_limit_burst=100,
-    errors_traceback=False,
-)
+from app.mcp_servers import SERVERS
 
 
 def create() -> FastAPI:
@@ -28,7 +18,7 @@ def create() -> FastAPI:
         listeners=[],
         title="mcp_tools",
         entities=[],
-        mcp=[CalculatorServer, UnitsServer, NotebookServer],
+        mcp=SERVERS,
     )
 
 

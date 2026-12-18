@@ -1,4 +1,4 @@
-// The marks of NuclearLang's own tools (the MCP server, the Smart Graph, HTTP Connections, Nuclear Atlas) and the
+// The marks of NuclearLang's own tools (the MCP server, HTTP Connections, Nuclear Atlas) and the
 // orbit of the workspaces: SVG built on the trefoil of the logo, coloured for each theme (an <img> SVG reads
 // prefers-color-scheme) and still for a reader who asks for less motion.
 const ACCENT = ['#3d7a00', '#a7ff00']
@@ -45,13 +45,6 @@ const mcp = () => svg(64, [
   }),
   trefoil(32, 32, 14),
 ].join(''))
-
-// The Smart Graph (the RAG): a database whose front carries the trefoil
-const graph = () => svg(64, `
-<path class="bg as" stroke-width="3" d="M12 14v36c0 4.4 9 8 20 8s20-3.6 20-8V14"/>
-<ellipse class="bg as" stroke-width="3" cx="32" cy="14" rx="20" ry="8"/>
-<path class="ln" fill="none" stroke-width="2" d="M12 25c0 4.4 9 8 20 8s20-3.6 20-8"/>
-${trefoil(32, 45, 10, 'c')}`)
 
 // HTTP Connections: the trefoil between a request that goes and an answer that comes back
 const http = () => svg(64, `
@@ -141,5 +134,5 @@ const install = () => svg(64, `
 <g class="drop">${trefoil(32, 22, 11)}<path class="as" ${R} stroke-width="3" d="M26 38l6 5 6-5"/></g>`,
 `.drop{animation:drop 2.2s cubic-bezier(.5,0,.5,1) infinite}@keyframes drop{0%{transform:translateY(-10px);opacity:0}25%{opacity:1}70%{transform:translateY(4px);opacity:1}100%{transform:translateY(8px);opacity:0}}`)
 
-export const marks = { install, mcp, graph, http, atlas, 'hook-ai': hookAi, 'hook-logic': hookLogic, 'hook-read': hookRead, 'hook-tools': hookTools, 'hook-fast': hookFast, 'hook-local': hookLocal }
+export const marks = { install, mcp, http, atlas, 'hook-ai': hookAi, 'hook-logic': hookLogic, 'hook-read': hookRead, 'hook-tools': hookTools, 'hook-fast': hookFast, 'hook-local': hookLocal }
 export { orbit }

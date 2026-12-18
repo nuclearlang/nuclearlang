@@ -110,7 +110,7 @@ that date cite the old number: this table gives the decision that stands for it 
 | ADR-0102 | [ADR-platform-0003](../../docs/03-adr/0003-the-ai-loop.md) |
 | ADR-0103 | [ADR-codegen-0001](../../tools/code_generator/docs/03-adr/0001-the-generators-write-finished-code-the-agent-only-what-is-not-standard.md) |
 | ADR-0104 | [ADR-graph-0001](../../nuclear-graph-storage/docs/03-adr/0001-a-library-of-typed-linked-versioned-rows.md) |
-| ADR-0105 | [ADR-developer-0001](../../nuclear-agents/nuclear_developer/docs/03-adr/0001-a-strategy-for-each-kind-of-request.md) |
+| ADR-0105 | [ADR-developer-0001](../../nuclear-agents/docs/03-adr/0001-a-strategy-for-each-kind-of-request.md) |
 | ADR-0106 | [ADR-installer-0002](../../installer/docs/03-adr/0002-the-ai-services-come-with-the-installer.md) |
 | ADR-0107 | [ADR-graph-0002](../../nuclear-graph-storage/docs/03-adr/0002-exact-facts-a-query-planner-and-the-graph-in-nuclear.md) |
 | ADR-0108 | [ADR-lang-0008](../../nuclearlang/docs/03-adr/0008-type-definitions-and-target-packages.md) |

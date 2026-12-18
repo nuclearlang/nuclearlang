@@ -1973,6 +1973,12 @@ fn make(root: &Path, rest: Vec<String>) -> Result<(), String> {
 
 /// `nuclear make <kind> <component> <Name> [--screen <s>]` in a backend or web project: the platform's skeleton of
 /// the kind (`[skeletons]` of platform.toml) at its place (`[layout]`), the same for every dialect of the platform.
+/// The kinds `nuclear make` offers in a dialect: the platform's skeletons whose kind the dialect has (a kind a dialect
+/// has not yet, as `mcp` in `nestjs`, would write a file it cannot build).
+fn skeleton_kinds(d: &nuclear_dialect::Dialect) -> Vec<&String> {
+    d.skeletons.keys().filter(|k| d.kinds.contains_key(d.skeleton_places.get(*k).unwrap_or(k))).collect()
+}
+
 fn make_from_layout(root: &Path, m: &Manifest, rest: Vec<String>) -> Result<(), String> {
     let mut rest = rest;
     let given = take_option(&mut rest, "--screen").map(|s| scaffold::snake(&s));
@@ -1981,7 +1987,7 @@ fn make_from_layout(root: &Path, m: &Manifest, rest: Vec<String>) -> Result<(), 
     let (dialect, _) = loader().load(&m.dialect);
     let d = dialect.ok_or_else(|| format!("dialect '{}' could not be loaded", m.dialect))?;
     let platform = m.platform.clone().unwrap_or_default();
-    let kinds: Vec<&String> = d.skeletons.keys().collect();
+    let kinds = skeleton_kinds(&d);
     let usage = || {
         format!(
             "usage: nuclear make <kind> <component> <Name> [--screen <screen>]\nkinds of the {platform} platform: {}",
@@ -1990,6 +1996,9 @@ fn make_from_layout(root: &Path, m: &Manifest, rest: Vec<String>) -> Result<(), 
     };
     let [kind, component, name] = rest.as_slice() else { return Err(usage()) };
     let kind = generator(kind).filter(|k| d.skeletons.contains_key(*k)).map(str::to_string).unwrap_or_else(|| kind.clone());
+    if !kinds.contains(&&kind) {
+        return Err(usage());
+    }
     // a skeleton may go where another kind does (`[skeletons] screen = { place = "stateless", ... }`)
     let placed = d.skeleton_places.get(&kind).unwrap_or(&kind);
     let (Some(skeleton), Some(place)) = (d.skeletons.get(&kind), d.layout.get(placed)) else { return Err(usage()) };
@@ -2551,7 +2560,7 @@ mod tests {
             let files = if platform == "web" { scaffold::web_project("demo", dialect, "http://localhost:8000", &Default::default()) } else { scaffold::backend_project("demo", dialect, &Default::default()) };
             scaffold::write(&root, &files).unwrap();
             let m = Manifest::read(&root).unwrap();
-            for kind in d.skeletons.keys() {
+            for kind in skeleton_kinds(&d) {
                 let name = format!("Demo{}", scaffold::pascal(kind));
                 make_from_layout(&root, &m, vec![kind.clone(), "shelf".into(), name, "--screen".into(), "list".into()]).unwrap();
             }

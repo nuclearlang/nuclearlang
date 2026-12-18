@@ -1,0 +1,4 @@
+// What a command gave: its exit code and what it printed.
+Ran
+  code: int
+  out: string

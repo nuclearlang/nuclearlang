@@ -43,7 +43,6 @@ first red test.
 - `nuclear check --json`, `nuclear fix .`, `nuclear fmt .`, `nuclear explain` (a failure on its `.nuc` lines).
 - `nuclear make <kind> ...`: the skeleton a red test needs to compile.
 - Backend: `inject<X>()`, `appClient()`, `FakeModel([...])`; mobile and web: `@mock`, `@states`, `@widget`.
-- MCP: `developer_task` runs the same cycle with the local agents (plan, tests first, code, verification, review).
 - The software factory's *Tests first* station (`nuclear-builder run`) writes the red tests before *Code*; QA's
   plan of the run is `nuclear-builder checks <id>`.
 

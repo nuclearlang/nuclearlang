@@ -127,10 +127,10 @@ The tools act on the last project you were in.
 
 Every setting of the AI services on one page, saved as the `nuclear.ai.*` settings:
 
-- **Services**: the Smart Graph, with its state, and *Start* / *Restart*. The local models are on standby
+- **Services**: whether the AI services are set up, and the set-up again. The local models are on standby
   (ADR-platform-0013): the AI work is done by the agents and providers you choose, so there is no local model here.
 - **MCP**: adds the Nuclear MCP server (`nuclear-mcp`) to Claude Code, Codex, Cursor or OpenCode in one click.
-- **Connections**: the Smart Graph's clients and access requests (*Allow*, *Deny*, *Revoke*), Jira (its token is
+- **Connections**: Jira (its token is
   kept in VS Code's secret storage) and GitHub (`gh auth status`).
 - **Pipeline**: Claude's model and the retry policy of Nuclear Builder.
 - **Toolchains**: Python (included), Node.js and Flutter, each with where it was found (your setting, NuclearLang's

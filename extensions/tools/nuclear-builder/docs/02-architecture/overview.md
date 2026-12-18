@@ -68,8 +68,8 @@ the right column and the chat foldable (to a rail) and resizable (the gutters), 
 everywhere, `<employee> · <role> · <provider> · <model>` (`whoLabel`: *Neo · Developer · Claude Code · haiku*; a
 local one *… · Nuclear Developer · qwen2.5-coder:3b*), from the step's `provider` and `model` (else the station's)
 and the member's name (the team file's `name`, else the roster's employee); what the role does only as a tooltip.
-The Smart Graph and the shell appear only in a step they took part in (the diagram's context draws the graph only
-when a step of its own or a local agent's ran).
+The shell appears only in a step it took part in; the Smart Graph only in the runs of an older version that a step of
+its own or a local agent's took part in.
 
 - **The Workspace's column** (requirement 25): the specs' tree and the runs' accordion are not on this page; they are
   in the Nuclear Workspace's column while the Builder is the open tool (`vscode/src/workspace.ts`, pane `builder`).

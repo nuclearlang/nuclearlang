@@ -1,0 +1,10 @@
+// The rules of the kinds an agent is about to write on a platform, and nothing else.
+usecase ReadRules(pages: Pages)
+  exec(platform: string, kinds: string[]) Result<Error, string>
+    if not (platform in PLATFORMS)
+      return Err(Error("'${platform}' is not a platform (backend, mobile, web)"))
+    found = pages.rulesOf(platform, kinds)
+    parts = found.first.map((p) => p.body)
+    if not found.second.isEmpty
+      parts.add("No page for: ${found.second.join(", ")}. The kinds of ${platform}: ${pages.kindsOf(platform).join(", ")}.")
+    Ok(parts.join("\n\n---\n\n"))

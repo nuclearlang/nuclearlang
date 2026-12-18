@@ -7,7 +7,7 @@ related: [../02-architecture/overview.md, ../../../nuclear-builder/docs/08-guide
 # Nuclear Atlas
 
 **Nuclear Atlas** is your direct message with the general agent of the factory in Nuclear Chat: ask about your
-project, or give an order, answered by the agent or provider you pick over the Nuclear Smart Graph. It is the tool **Nuclear
+project, or give an order, answered by the agent or provider you pick from Nuclear's manual. It is the tool **Nuclear
 Atlas** of the Nuclear workspace (`Ctrl+Alt+A`), in VS Code only, on the last project you were in.
 
 TODO(human): Nuclear Atlas was never opened in a running VS Code. Check this guide against it once.
@@ -15,7 +15,7 @@ TODO(human): Nuclear Atlas was never opened in a running VS Code. Check this gui
 ## What it needs
 
 The AI services of *Nuclear: Set Up the AI Services* ([Set up the AI services](../../../../../installer/docs/08-guides/ai-setup.md)):
-Nuclear Chat (the service `nuclear-chat`) and the Smart Graph, and an agent or a provider to answer. When the chat
+Nuclear Chat (the service `nuclear-chat`) and the MCP server, and an agent or a provider to answer. When the chat
 does not answer, the page says so and how to fix it (`nuclear-builder setup`). Who answers is the setting
 `nuclear.builder.chat`: Claude Code's agent by default, or Codex, Gemini CLI, Cursor, OpenCode, Grok Build, or a
 model through an API with its key in the vault; an API paid by use asks twice before it spends (an agent's subscription does not, unless `nuclear.spending.forceConfirm`). When none of them can

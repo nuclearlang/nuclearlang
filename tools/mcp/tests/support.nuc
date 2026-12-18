@@ -1,4 +1,0 @@
-// What a test holds true: it fails at the line that says it when it is not (with why, when given).
-expect(held: boolean, why: string = "it does not hold") void
-  if not held
-    throw AssertionError(why)

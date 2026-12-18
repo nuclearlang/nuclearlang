@@ -58,6 +58,8 @@ nuclear gen resource users User --from-json users.json          # an example ans
 nuclear gen resource episodes Episode --from-spec episodes.md    # the spec's Key | Type | Description table
 ```
 
+In `--fields`, an optional field ends its type or its name with `?` (`author:string?` or `author?:string`).
+
 From `--from-spec`, a `GET https://...` line gives the API, and a snake_case key keeps its name with `@key`:
 
 ```nuc
@@ -165,7 +167,7 @@ project's platform; `nuclear help layout --platform <p>` prints where each one g
 
 | Platform | Kinds |
 |---|---|
-| backend | agent, aggregate, appcomponent, config, controller, entity, listener, model, repository, service, state, tests, tools, usecase |
+| backend | agent, aggregate, appcomponent, config, controller, entity, listener, mcp, model, repository, service, state, tests, tools, usecase |
 | web | appcomponent, event, model, repository, service, stateful, stateless, statemodel, tests, usecase (`--screen <screen>` for the screen's pieces) |
 | mobile | component, screen, statemanager, statemodel, stateful, usecase, repository, model, service, aggregate, config, test, event, widget, guard, global, page, integration (`nuclear help` lists their aliases and options) |
 

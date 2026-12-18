@@ -7,11 +7,11 @@
 # It downloads the release of this architecture (x86_64 or arm64) from
 # GitHub, checks its SHA-256, installs it in %LOCALAPPDATA%\nuclearlang, puts its bin folder in your user PATH, gives the
 # AI agents the `nuclear` skill and installs the editor extension in every VS Code family editor on the PATH. No administrator rights. Then
-# the required Smart Graph and MCP server: their archive (a Python of their own with the Smart Graph, the MCP server
-# and Nuclear Chat; nothing is needed on the machine) and their set-up (`nuclear-builder setup --profile remote --yes`:
-# the graph's own embeddings model, the MCP server in the AI clients, the Smart Graph and Nuclear Chat at every login).
-# The local models are on standby (ADR-platform-0013): no Ollama, no local model and no Nuclear Developer is offered
-# or installed, and an update takes away the ones an earlier install put here. -AiProfile lite|medium|hard (or one an
+# the required MCP server: its archive (a Python of its own with the MCP server, Nuclear Builder and Nuclear Chat;
+# nothing is needed on the machine) and its set-up (`nuclear-builder setup --profile remote --yes`: the MCP server in
+# the AI clients, Nuclear Chat at every login). The local models are on standby (ADR-platform-0013): no Ollama and no
+# local model is offered or installed, and an update takes away what an earlier install put here (the local models,
+# the Smart Graph and the Nuclear Developer of an older version). -AiProfile lite|medium|hard (or one an
 # earlier install kept) becomes remote; -NoAi (tests only) skips the required services and
 # the install ends incomplete. Run it again at any time: what the same version installed is kept (-Reinstall
 # replaces it). The version's own Python and Node.js come in its archive (ADR-platform-0018); Flutter, for
@@ -215,7 +215,7 @@ $env:NUCLEAR_INSTALL = $Install
 if ($Uninstall) {
   Banner 'UNINSTALL' 'Takes away everything NuclearLang installed and made'
   Section 'Uninstalling'
-  # the AI services first (what starts them at login, the graph's tool): their set-up takes them away
+  # the AI services first (what starts them at login, the MCP server's tool): their set-up takes them away
   if (Test-Path $Builder) { & $Builder setup --remove --all | Out-Null; Ok 'The AI services, with the models and data their set-up made' }
   Stop-Under $Install
   Remove-Item -Recurse -Force $Install, "$Install-flutter" -ErrorAction SilentlyContinue
@@ -334,15 +334,15 @@ if (-not $NoModifyPath -and -not ($UserPath -contains $Bin)) {
   Ok "$Bin in your user PATH (a new terminal sees it)"
 }
 
-# --- the Smart Graph and the MCP server: required (ADR-installer-0006, ADR-installer-0003) ---
+# --- the MCP server: required (ADR-installer-0006, ADR-installer-0003) ---
 # Always installed, no question, with the profile `remote`: the local models are on standby (ADR-platform-0013), and a
 # profile of an earlier install (lite, medium, hard in ai.env) or one asked becomes `remote`; its set-up takes away
-# what was local. -NoAi (tests) skips them and the install ends incomplete.
+# what was local. -NoAi (tests) skips it and the install ends incomplete.
 $AiProfile = 'remote'
 $AiNote = ''
-if ($NoAi) { $AiNote = '-NoAi: the Smart Graph and the MCP server, which are required, were not installed. Run the installer without it.' }
+if ($NoAi) { $AiNote = '-NoAi: the MCP server, which is required, was not installed. Run the installer without it.' }
 else {
-  Section 'The Smart Graph and the MCP server'
+  Section 'The MCP server'
 }
 $AiDir = Join-Path $Install 'ai'
 if (-not $NoAi -and (Same-Version $AiDir) -and (Test-Path $Builder)) {
@@ -358,12 +358,12 @@ if (-not $NoAi -and (Same-Version $AiDir) -and (Test-Path $Builder)) {
     $AiZip = Join-Path $Tmp $AiName
     $Want = ''
     try {
-      Save-Url "$Base/$AiName" $AiZip 'Downloading the AI services' 'A Python of their own with the Smart Graph, the MCP server and Nuclear Chat'
+      Save-Url "$Base/$AiName" $AiZip 'Downloading the AI services' 'A Python of their own with the MCP server, Nuclear Builder and Nuclear Chat'
       Ok 'Downloaded the AI services'
       $Want = (Get-Sum "$Base/$AiName.sha256")
     } catch {
       $NoAi = $true
-      $AiNote = "The Smart Graph and the MCP server of $Version could not be downloaded for Windows $Arch`: check the connection and run the installer again."
+      $AiNote = "The MCP server of $Version could not be downloaded for Windows $Arch`: check the connection and run the installer again."
     }
     if (-not $NoAi) {
       if ($Want -ne (Get-FileHash $AiZip -Algorithm SHA256).Hash.ToLower()) { Fail 'Verifying the AI services' 'The file does not match the release''s checksum (SHA-256).' 'Run the installer again: the file is downloaded anew.' }
@@ -388,7 +388,7 @@ if (-not $NoAi) {
   } else {
     Section "Set-up $Dot profile remote"
     & $Builder setup --profile remote --yes
-    if ($LASTEXITCODE -ne 0) { $AiNote = 'The Smart Graph and the MCP server are not fully set up: run the installer again; it goes on from the step that failed.' }
+    if ($LASTEXITCODE -ne 0) { $AiNote = 'The MCP server is not fully set up: run the installer again; it goes on from the step that failed.' }
   }
 }
 
@@ -411,8 +411,8 @@ if ($FlutterTag -and -not (Flutter-Ok $Tools) -and $env:NUCLEAR_UPDATE -ne '1' -
 # --- the end: the summary (the header already showed the sign: once is enough) ---
 Write-Host ''
 $Summary = @("Command       $NuclearExe", '', 'Required', "  $Tick NuclearLang (the compiler, the language server, the standard library)")
-if (-not $NoAi -and -not $AiNote) { $Summary += @("  $Tick The Smart Graph (started at every login)", "  $Tick The MCP server in your AI clients") }
-else { $Summary += '  x The Smart Graph and the MCP server (below)' }
+if (-not $NoAi -and -not $AiNote) { $Summary += "  $Tick The MCP server in your AI clients" }
+else { $Summary += '  x The MCP server (below)' }
 if (-not $NoAgent) { $Summary += "  $Tick The nuclear skill for your AI agents" }
 $Summary += 'Added when possible'
 if ($Installed) { $Summary += "  $Tick The editor extension: $($Installed -join ', ')" }

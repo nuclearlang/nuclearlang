@@ -20,13 +20,12 @@ call, not to be asked more often.
 | `extensions/tools/nuclear-builder` | the adapters start the servers with the station's profile; the ledger's new fields and `metrics`; the station prompt; reads of `build/`, `node_modules`, `dist` denied; OpenCode isolated from the user's agent files and unused built-in tools; Anthropic's prompt cache; the context preflight | 3-4, 6, 12-14, 18-19 |
 | `tools/cli` | the NuclearLang section of `AGENTS.md` (`agent-files/project/AGENTS.md`) says the oracle's rule; `nuclear agent init` refreshes old projects | 15, 17 |
 | `tools/code_generator` | the context documents: `docs/README.md` holds the oracle's rule; `02-architecture/overview.md` keeps the project's architecture (layers, layout, C4, flows) | 15-16 |
-| `nuclear-graph-storage` | the rows of the new tools and options; the knowledge base's guide for agents says the same rule | 15 |
 
 ## The profiles
 
 A profile is data, not code: `tools/mcp` holds one list per station (`analysis`, `design`, `tests`, `code`,
 `quality`, `delivery`) and one for the chat, made from the ledger's counts and reviewed at each round of the
-benchmark. The core tools (`nuclear_start`, `nuclear_doc`, `nuclear_help`, `graph_search`, `nuclear_project`,
+benchmark. The core tools (`nuclear_start`, `nuclear_doc`, `nuclear_help`, `nuclear_project`,
 `project_inspect`, `nuclear_tools`) are in every profile. `--informs` (Atlas) stays as it is: a profile of its own.
 
 ## The catalog without repeats

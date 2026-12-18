@@ -93,8 +93,7 @@ pub const TOPICS: &[Topic] = &[
     topic!("cli", "tools", "the nuclear command: a quick start, the commands by job, how agents use it", "tools/cli/docs/08-guides/README.md"),
     topic!("commands", "tools", "every command and option of nuclear", "tools/cli/docs/08-guides/commands.md"),
     topic!("mcp", "tools", "the MCP server: set-up of each client, how a model works with it, every tool", "tools/mcp/docs/08-guides/mcp.md"),
-    topic!("ai-setup", "tools", "the AI services (Smart Graph, Chat; the local models on standby): set-up, profiles, remove", "installer/docs/08-guides/ai-setup.md"),
-    topic!("graph", "tools", "the Smart Graph: the knowledge base the agents read", "nuclear-graph-storage/docs/08-guides/README.md"),
+    topic!("ai-setup", "tools", "the AI services (the MCP server, Nuclear Chat; the local models on standby): set-up, remove", "installer/docs/08-guides/ai-setup.md"),
     topic!("editors", "tools", "the editor extensions (VS Code, JetBrains, Zed) and their tools", "extensions/docs/08-guides/README.md"),
     topic!("vscode", "tools", "the VS Code extension: what it does and its settings", "extensions/vscode/docs/08-guides/README.md"),
     topic!("workspace", "tools", "a workspace: the folder of a business project and its apps (nuclear workspace)", "tools/cli/docs/08-guides/workspace.md"),
@@ -106,7 +105,7 @@ pub const TOPICS: &[Topic] = &[
     topic!("builder-run", "tools", "Nuclear Builder: following a run", "extensions/tools/nuclear-builder/docs/08-guides/follow-a-run.md"),
     topic!("builder-commands", "tools", "Nuclear Builder: its commands", "extensions/tools/nuclear-builder/docs/08-guides/pipeline-commands.md"),
     topic!("ask-the-team", "tools", "Nuclear Builder: asking the team", "extensions/tools/nuclear-builder/docs/08-guides/ask-the-team.md"),
-    topic!("nuclear-atlas", "tools", "Nuclear Atlas: the knowledge base in the editor", "extensions/tools/nuclear-atlas/docs/08-guides/README.md"),
+    topic!("nuclear-atlas", "tools", "Nuclear Atlas: the general agent's chat in the editor", "extensions/tools/nuclear-atlas/docs/08-guides/README.md"),
     topic!("monitor", "tools", "Nuclear Monitor: each function's time, calls, connections and memory", "extensions/tools/nuclear-monitor/docs/08-guides/README.md"),
     topic!("device-manager", "tools", "the device manager of the editor", "extensions/tools/nuclear-device-manager/docs/08-guides/README.md"),
     topic!("http-connections", "tools", "HTTP Connections: the requests of a project in the editor", "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"),
@@ -357,7 +356,7 @@ pub fn all() -> Vec<(String, &'static str, String)> {
 /// `nuclear help atlas`: every topic by group, one line each.
 pub fn atlas() -> String {
     let topics = all();
-    let mut out = String::from("The atlas: every topic, by group. Read one: nuclear help <topic> (MCP: nuclear_doc).\n");
+    let mut out = String::from("The atlas: every topic, by group. Read one: nuclear help <topic> (MCP: manual).\n");
     for (group, what) in GROUPS {
         out.push_str(&format!("\n{group}: {what}\n"));
         for (name, _, line) in topics.iter().filter(|(_, g, _)| g == group) {

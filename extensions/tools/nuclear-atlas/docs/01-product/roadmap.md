@@ -6,7 +6,7 @@ related: [../02-architecture/overview.md, ../../../../vscode/docs/01-product/roa
 ---
 # Roadmap of Nuclear Atlas
 
-What the assistant answers is the pending work of `nuclear-graph-storage/` and the Builder's general agent
+What the assistant answers is the pending work of the MCP server's manual (`tools/mcp/`) and the Builder's general agent
 (`nuclear-builder member --role chat`). The local models are on standby (ADR-platform-0013): Atlas is answered by an
 external agent or provider.
 

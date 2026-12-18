@@ -83,7 +83,7 @@ pages = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/mobile",
 
 [[sidebar]]
 title = "Tools"
-pages = ["tools/cli/docs/08-guides/README", "tools/cli/docs/08-guides/commands", "tools/code_generator/docs/08-guides/README", "tools/mcp/docs/08-guides/mcp", "installer/docs/08-guides/ai-setup", "nuclear-graph-storage/docs/08-guides/README", "nuclear-agents/nuclear_developer/docs/08-guides/README", "device-emulators/docs/08-guides/README"]
+pages = ["tools/cli/docs/08-guides/README", "tools/cli/docs/08-guides/commands", "tools/code_generator/docs/08-guides/README", "tools/mcp/docs/08-guides/mcp", "installer/docs/08-guides/ai-setup", "device-emulators/docs/08-guides/README"]
 
 [[sidebar]]
 title = "Editors"
@@ -144,7 +144,7 @@ text = "The output passes tsc --strict, flutter analyze and pyright --strict, an
 [[home.hooks]]
 title = "Free, open and local"
 icon = "brand:hook-local"
-text = "Apache-2.0. The knowledge base and the small agents run on your machine; your code never has to leave it."
+text = "Apache-2.0. The compiler, the generators and the MCP server run on your machine, with their own runtimes; nothing of yours leaves it but what your agent sends."
 
 # the samples of the first interactive block: the same Nuclear, built by the real compiler to each target
 [home.samples]
@@ -345,15 +345,14 @@ logos = ["claude", "cursor"]
 name = "MCP server"
 group = "AI"
 tagline = "NuclearLang inside Claude Code, Codex, Cursor and OpenCode."
-pitch = "nuclear-mcp speaks the Model Context Protocol. It gives a frontier model the generators that write the standard code, the local developer that writes what is left, the Smart Graph to look things up instead of guessing, and the compiler to check everything. Its instructions make every client work the same way."
+pitch = "nuclear-mcp speaks the Model Context Protocol. It is Nuclear's manual and its tools: your agent plans a request with start_build, reads only the rules each step needs, lets the generators write the standard code and checks everything with the compiler and the tests. A few tools are always there; the rest are found when a step needs them."
 highlights = [
-  { title = "Generate first", text = "generate_resource and generate_usecase are the generators, as tools." },
-  { title = "Validate always", text = "nuclear_check and the project's tests decide when a change is done." },
-  { title = "Local or remote", text = "With the local services it delegates to the small agents; without them the model writes what is left." },
+  { title = "Plan first", text = "start_build answers the plan, the project's architecture and the exact calls of each step." },
+  { title = "Read on demand", text = "manual and rules give one topic or the rules of the kinds a step writes, never everything." },
+  { title = "Validate always", text = "check and test decide when a change is done." },
 ]
 demo = '''
 claude mcp add --scope user nuclear -- nuclear-mcp
-nuclear-mcp tools          # its instructions and every tool, as JSON
 '''
 project = "tools/mcp"
 pages = ["tools/mcp/docs/08-guides/mcp", "installer/docs/08-guides/ai-setup"]
@@ -439,14 +438,14 @@ pages = ["device-emulators/docs/08-guides/README", "extensions/tools/nuclear-dev
 [[tools]]
 key = "atlas"
 icon = "brand:atlas"
-logos = ["ollama"]
+logos = ["claude"]
 shots = ["atlas"]
 name = "Nuclear Atlas"
 group = "AI"
-tagline = "Ask the whole ecosystem, without leaving your machine."
-pitch = "Nuclear Atlas is the chat with the local agent inside the editor. It answers from the Smart Graph, the 100% local knowledge base your agents also read through the MCP, with small local models: free, private, no account."
+tagline = "Ask about your project and the whole ecosystem, inside the editor."
+pitch = "Nuclear Atlas is the chat with the factory's general agent inside the editor, answered by the agent or provider you pick (Claude Code by default) from your project's map and Nuclear's manual, the one your agents also read through the MCP."
 highlights = [
-  { title = "Local RAG", text = "Every answer comes from the Smart Graph's rows, on your machine." },
+  { title = "Your project and Nuclear", text = "Every answer comes from the project's map and the MCP server's manual." },
   { title = "The same knowledge as your agents", text = "What Atlas reads is what Claude, Codex or Cursor read through the MCP." },
   { title = "In the workspace", text = "Ctrl+Alt+A opens it beside the code." },
 ]
@@ -455,44 +454,6 @@ Ctrl+Alt+A                 # VS Code: Nuclear Atlas
 '''
 project = "extensions/tools/nuclear-atlas"
 pages = ["extensions/tools/nuclear-atlas/docs/08-guides/README"]
-
-[[tools]]
-key = "graph"
-icon = "brand:graph"
-logos = ["ollama"]
-name = "Smart Graph"
-group = "AI"
-tagline = "A private knowledge base every agent reads."
-pitch = "The Smart Graph holds what the tree knows (the tools, every error and its fix, the platforms, the documents, the playbooks) as rows an agent can ask. It runs on your machine: agents look things up instead of guessing, and nothing leaves it."
-highlights = [
-  { title = "Ask instead of guess", text = "nuclear-graph answer \"how do I create a screen\" gives the cards that answer it." },
-  { title = "Always current", text = "It is rebuilt from the tree: a document or a tool that changes changes its rows." },
-  { title = "Yours", text = "Local-first, with tokens per client: you decide who reads it." },
-]
-demo = '''
-nuclear-graph answer "how do I add a database to a backend"
-'''
-project = "nuclear-graph-storage"
-pages = ["nuclear-graph-storage/docs/08-guides/README", "installer/docs/08-guides/ai-setup"]
-
-[[tools]]
-key = "developer"
-icon = "bot"
-logos = ["ollama", "langchain"]
-name = "Nuclear Developer"
-group = "AI"
-tagline = "Small local agents that write what the generators leave."
-pitch = "The Nuclear Developer is a team of small models (3B parameters or less) on your machine. A frontier model leads through the MCP server; the local agents plan, write the tests first, write the code, run it and review it, and return a journal."
-highlights = [
-  { title = "Cheap and private", text = "Small models on your hardware do the long work." },
-  { title = "Tests first", text = "Every task starts from its acceptance criteria." },
-  { title = "A journal of everything", text = "What it did, why, and what failed, for the lead to review." },
-]
-demo = '''
-# from an MCP client: developer_task(project, title, description, criteria)
-'''
-project = "nuclear-agents/nuclear_developer"
-pages = ["nuclear-agents/nuclear_developer/docs/08-guides/README"]
 
 [[tools]]
 key = "vscode"
@@ -522,7 +483,7 @@ logos = ["cursor"]
 name = "Cursor"
 group = "Editors"
 tagline = "The same extension as VS Code, with Cursor's agent on NuclearLang."
-pitch = "Cursor runs the VS Code extension: the same language features, workspace and tools. Its agent reads the rule nuclear agent init writes (.cursor/rules/nuclear.mdc) and calls the Nuclear MCP server, so it generates, checks and asks the Smart Graph like Claude Code does."
+pitch = "Cursor runs the VS Code extension: the same language features, workspace and tools. Its agent reads the rule nuclear agent init writes (.cursor/rules/nuclear.mdc) and calls the Nuclear MCP server, so it plans, generates and checks like Claude Code does."
 highlights = [
   { title = "The VS Code extension", text = "The same .vsix: the language server, the workspace, the tools." },
   { title = "A rule for its agent", text = "nuclear agent init writes .cursor/rules/nuclear.mdc in every project." },
@@ -744,13 +705,13 @@ text = "The compiler, the generators, the language server and the MCP server, in
 command = "curl -fsSL {{site}}/install.sh | sh"
 
 [[agent_onboarding]]
-title = "Give your agent the knowledge"
-text = "The AI set-up installs the Smart Graph, the local RAG of the whole ecosystem (every kind, rule, error and solved task), and the small local agents your machine can run. Pick remote agents only to install nothing but the MCP server."
+title = "Give your agent the manual"
+text = "The AI set-up installs the MCP server, Nuclear's manual and tools for your agent, adds it to every AI client on your machine and starts Nuclear Chat. The installer runs it for you."
 command = "nuclear-builder setup"
 
 [[agent_onboarding]]
 title = "Connect it through MCP"
-text = "nuclear-mcp gives your agent the generators, the compiler, the tests, the Smart Graph and the local developer as tools. One line in Claude Code or Codex; Cursor and OpenCode take it in their MCP config, which the set-up writes for you."
+text = "nuclear-mcp gives your agent Nuclear's manual, the plan of each request, the generators, the compiler and the tests as tools. One line in Claude Code or Codex; Cursor and OpenCode take it in their MCP config, which the set-up writes for you."
 command = """
 claude mcp add --scope user nuclear -- nuclear-mcp
 codex mcp add nuclear -- nuclear-mcp
@@ -763,7 +724,7 @@ command = "nuclear new {{app}} -p {{platform}}"
 
 [[agent_onboarding]]
 title = "Ask for the app"
-text = "Say what you want in your words. The agent reads the platform's sheet (nuclear spec --brief), asks the Smart Graph instead of guessing, lets the generators write the standard code, writes only the logic that is new, and stops when nuclear check and the tests pass."
+text = "Say what you want in your words. The agent asks you whether to use Nuclear, plans it with start_build, reads only the rules each step needs instead of guessing, lets the generators write the standard code, writes only the logic that is new, and stops when nuclear check and the tests pass."
 command = "claude \"{{prompt}}\""
 
 [[onboarding]]
@@ -848,25 +809,25 @@ title = "Spec-driven development, from the spec to the deploy"
 points = [
   "A spec assistant: pick the work, write it or bring it from Jira or a GitHub issue, list what must be true at the end.",
   "Loop engineering: specification, generate, plan, tests, code, verify, security, artifacts and deploy, every step with who did it and why.",
-  "Claude leads and the local Nuclear Developer writes; Codex, Cursor and OpenCode get the same tools through the MCP.",
+  "Each role of the team is the agent or provider you hire (Claude Code, Codex, Cursor, OpenCode...); all of them get the same tools through the MCP.",
 ]
 keys = [{ key = "Ctrl+Alt+P", label = "VS Code" }, { key = "Alt+Shift+P", label = "Android Studio / IntelliJ" }]
-logos = ["claude", "cursor", "ollama"]
+logos = ["claude", "cursor"]
 shots = ["specs", "loop"]
 tool = "builder"
 
 [[modules]]
 id = "mcp"
-name = "MCP & Smart Graph"
+name = "MCP server"
 icon = "brand:mcp"
 title = "Your AI client looks it up instead of guessing"
 points = [
-  "nuclear-mcp gives Claude Code, Codex, Cursor and OpenCode the generators, the compiler, the tests and the local agents as tools.",
-  "The Smart Graph is its RAG: every kind, rule, error and solved task of the ecosystem, private, on your machine.",
+  "nuclear-mcp gives Claude Code, Codex, Cursor, OpenCode and Gemini CLI Nuclear's manual, the generators, the compiler and the tests as tools.",
+  "Read on demand: a plan for each request, then only the rules each step needs, so a turn carries no more than it uses.",
   "Generate first, validate always: nuclear check and the tests decide when a change is done.",
 ]
 keys = [{ key = "claude mcp add --scope user nuclear -- nuclear-mcp", label = "Claude Code; one line in each client" }]
-marks = [{ icon = "brand:mcp", label = "nuclear-mcp" }, { icon = "brand:graph", label = "Smart Graph, the RAG" }]
+marks = [{ icon = "brand:mcp", label = "nuclear-mcp" }]
 logos = ["claude", "cursor"]
 tool = "mcp"
 
@@ -874,14 +835,14 @@ tool = "mcp"
 id = "atlas"
 name = "Nuclear Atlas"
 icon = "brand:atlas"
-title = "Ask the whole ecosystem, without leaving your machine"
+title = "Ask about your project and the whole ecosystem, inside the editor"
 points = [
-  "The chat with the local agent, inside the editor.",
-  "It answers from the Smart Graph, 100% local: the same knowledge your agents read through the MCP.",
-  "Free and private: small local models, no account.",
+  "The chat with the factory's general agent, inside the editor.",
+  "It answers from your project's map and Nuclear's manual: the same your agents read through the MCP.",
+  "Answered by the agent or provider you pick: Claude Code by default.",
 ]
 keys = [{ key = "Ctrl+Alt+A", label = "VS Code" }]
-logos = ["ollama"]
+logos = ["claude"]
 shots = ["atlas"]
 tool = "atlas"
 
@@ -981,11 +942,11 @@ spots = [
 [[shots]]
 id = "atlas"
 image = "/shots/atlas.webp"
-alt = "Nuclear Atlas: a question about the ecosystem answered by the local agent from the Smart Graph"
+alt = "Nuclear Atlas: a question about the ecosystem answered by the general agent"
 caption = "Nuclear Atlas"
 spots = [
-  { x = 0.34, y = 0.27, label = "answered locally" },
-  { x = 0.24, y = 0.55, label = "from the Smart Graph" },
+  { x = 0.34, y = 0.27, label = "the general agent" },
+  { x = 0.24, y = 0.55, label = "from Nuclear's manual" },
 ]
 
 [[shots]]

@@ -17,7 +17,7 @@ title_es = "Cada hecho nombra su fuente; no se inventa nada"
 station = "analysis"
 on = true
 by = "role"
-prompt = "Read specs/{{id}}/analysis.md. List every fact without a source (the user's words, a URL, a row of the Smart Graph) and either give its source or move it to questions.md."
+prompt = "Read specs/{{id}}/analysis.md. List every fact without a source (the user's words, a URL, a page of the manual) and either give its source or move it to questions.md."
 
 [[check]]
 id = "analyst.user-approves"
