@@ -1,0 +1,4 @@
+// A piece of Nuclear in the canonical layout.
+usecase FormatCode(commands: Commands)
+  exec(code: string) Result<Error, Ran>
+    Ok(~commands.onPiece(code, ["fmt", "{file}"], keep = true))

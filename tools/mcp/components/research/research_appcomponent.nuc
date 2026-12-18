@@ -1,0 +1,6 @@
+// The internet and the app running on this machine, for the server's tools.
+appcomponent ResearchAppComponent
+  search() = SearchWeb.exec
+  read() = ReadWeb.exec
+  inspectApi() = InspectApi.exec
+  callLocal() = CallLocal.exec

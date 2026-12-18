@@ -1,0 +1,75 @@
+use importlib/resources{ files }
+use pathlib{ Path }
+
+// The manual (ADR-platform-0019): short Markdown pages packaged with the server, read on demand. Its folder is
+// `NUCLEAR_MCP_MANUAL`, else the `manual/` packaged next to the server's code.
+service Pages()
+  loaded: <string, Page> = {}
+
+  // Every page by its id, read once.
+  all() <string, Page>
+    if loaded.isEmpty
+      root = Path(Program.env("NUCLEAR_MCP_MANUAL") ?? "${files("app").joinpath("manual")}")
+      for file in root.rglob("*.md")
+        page = pageOf(file.readText())
+        if page != null
+          loaded[page!.id] = page!
+    loaded
+
+  // A page by its id, or null.
+  find(id: string) Page?
+    key = id.trim()
+    all()[key.endsWith(".md") ? key.substring(0, key.length - 3) : key]
+
+  // The pages whose name, the last part of their id, is this one (`repository`: backend/repository, client/repository).
+  named(name: string) Page[]
+    all().values.filter((p) => p.id.split("/").last == name.trim()).sortedBy((p) => p.id)
+
+  // One line per page, `id: title`, in the order an agent reads them.
+  index() string
+    order = ["intro", "work", "lang", "arch", "backend", "client", "mobile", "web", "plans", "dialects", "troubleshoot"]
+    pages = all().values.sortedBy((p) => "${rank(p.id, order) + 10}:${p.id}")
+    pages.map((p) => "${p.id}: ${p.title}").join("\n")
+
+  // The pages of a platform that hold these kinds' rules, and the kinds no page holds.
+  rulesOf(platform: string, kinds: string[]) Pair<Page[], string[]>
+    mine = all().values.filter((p) => p.id.startsWith("${platform}/") or platform in p.platforms)
+    wanted = kinds.map((k) => k.trim().lower())
+    found = mine.filter((p) => holds(p, wanted))
+    missing = wanted.filter((k) => not found.any((p) => holds(p, [k])))
+    Pair(found, missing)
+
+  // Every kind the pages of a platform hold.
+  kindsOf(platform: string) string[]
+    all().values.filter((p) => p.id.startsWith("${platform}/") or platform in p.platforms).map((p) => p.kinds).flatten().unique().sorted()
+
+// Whether a page holds the rules of one of these kinds: one of its kinds, or its own name (`forms`, `global`).
+holds(page: Page, kinds: string[]) boolean
+  page.kinds.any((k) => k.lower() in kinds) or page.id.split("/").last in kinds
+
+// Where an id's first part is in `order` (pages of other folders last).
+rank(id: string, order: string[]) int
+  at = order.indexOf(id.split("/")[0])
+  at < 0 ? order.length : at
+
+// A page from its file's text: the front matter between the first two `---` lines, then the body; null without an id.
+pageOf(text: string) Page?
+  if not text.startsWith("---\n")
+    return null
+  end = text.indexOf("\n---\n", 4)
+  if end < 0
+    return null
+  values: <string, string> = {}
+  for line in text.substring(4, end).split("\n")
+    cut = line.indexOf(": ")
+    if cut > 0
+      values[line.substring(0, cut).trim()] = line.substring(cut + 2).trim()
+  id = values["id"] ?? ""
+  if id.isEmpty
+    return null
+  Page(id = id, title = (values["title"] ?? id).replaceAll("\"", ""), kinds = listOf(values["kinds"] ?? ""), platforms = listOf(values["platforms"] ?? ""), body = text.substring(end + 5).trim())
+
+// `[a, b]` as a list.
+listOf(value: string) string[]
+  inner = value.trim().replaceAll(Regex(r"^\[|\]$"), "")
+  inner.split(",").map((v) => v.trim()).filter((v) => not v.isEmpty)

@@ -1,0 +1,340 @@
+use pathlib{ Path }
+
+// The set `teams`: the teams of the software factory, their members and skills, the agents and the models
+// (`nuclear-builder team …`), what the editor's company screen does. Every change is asked to the user first.
+mcp TeamTools(toolchain: ToolchainAppComponent)
+  instructions: string = "The teams of the software factory: members, skills, agents, models."
+
+  // The teams: id, name, members, the default one.
+  @tool
+  teamList() string
+    ~builderRun(toolchain, ["team", "list", "--json"])
+
+  // One team: its members (each its id, role, employee, who works it), purpose, skills, tech lead, budget.
+  @tool
+  teamShow(team: string) string
+    if team.startsWith("-") or team.isEmpty
+      return refused("'${team}' is not a team's id")
+    ~builderRun(toolchain, ["team", "show", team])
+
+  // Create a team: its name, purpose, description, skills (library ids), budget_usd and members: a list of {role
+  // (analyst, architect, developer, qa, devops), employee, kind (agent or api), provider, model, name}; who works a
+  // member not said: the team's model (kind agent or api, provider, model: who works every member without its own),
+  // else the default external agent. method is how the team works (empty: Scrum), instructions what every member
+  // follows. Members are never of the local kind (the local models are on standby). Asks the user first (confirm:
+  // the token of a preview, when the client cannot ask).
+  @tool
+  teamCreate(name: string, ctx: McpContext, purpose: string = "", description: string = "", skills: string[]? = null, members: <string, any>[]? = null, budgetUsd: double? = null, method: string = "", instructions: string = "", kind: string = "", provider: string = "", model: string = "", confirm: string = "") string
+    if name.trim().isEmpty
+      return refused("a team needs a name")
+    hired: <string, any>[] = members ?? []
+    if kind == "local" or hired.any((m) => m["kind"] == "local")
+      return refused(LOCAL_STANDBY)
+    draft: <string, any> = { "name": name, "purpose": purpose, "description": description, "skills": skills ?? [], "members": hired, "method": method, "instructions": instructions }
+    if budgetUsd != null
+      draft["budgetUsd"] = budgetUsd
+    if not kind.isEmpty or not provider.isEmpty
+      brain: <string, any> = { "model": model }
+      if not kind.isEmpty
+        brain["kind"] = kind
+      if not provider.isEmpty
+        brain["provider"] = provider
+      draft["brain"] = brain
+    who = hired.map((m) => "${m["role"]}${m["name"] != null ? " ${m["name"]}" : ""}${m["provider"] != null ? " (${m["provider"]}${m["model"] != null ? " ${m["model"]}" : ""})" : ""}")
+    brainSaid = draft["brain"] == null ? "" : "; every member worked by ${provider.isEmpty ? kind : provider}${model.isEmpty ? "" : " ${model}"} unless it has its own"
+    change = "Create the team `${name}` with ${hired.length} member(s)${who.isEmpty ? "" : ": ${who.join(", ")}"}${budgetUsd != null ? "; budget ${budgetUsd} USD" : ""}${method.isEmpty ? "" : "; method: ${method}"}${instructions.isEmpty ? "" : "; instructions: ${instructions}"}${brainSaid}."
+    no = ~confirmed(ctx, "team_create", draft, change, confirm)
+    if no != null
+      return no!
+    ~builderRun(toolchain, ["team", "create", "--json"], null, Json.encode(draft))
+
+  // Change a team: its name, description, purpose, skills (library ids, the whole list), lead (a member's id: the tech
+  // lead), budget_usd, method (how it works; empty: Scrum stays), instructions (what every member follows) or the
+  // team's model (kind agent or api, provider, model: it works every member from then on; a member's own set after
+  // it wins). Asks the user first (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  teamEdit(team: string, ctx: McpContext, name: string = "", description: string = "", purpose: string = "", skills: string[]? = null, lead: string = "", budgetUsd: double? = null, method: string = "", instructions: string = "", kind: string = "", provider: string = "", model: string = "", confirm: string = "") string
+    if kind == "local"
+      return refused(LOCAL_STANDBY)
+    flags: <string, string> = { "--name": name, "--description": description, "--purpose": purpose, "--lead": lead, "--method": method, "--instructions": instructions, "--kind": kind, "--provider": provider, "--model": model }
+    if skills != null
+      flags["--skills"] = skills!.join(",")
+    if budgetUsd != null
+      flags["--budget"] = "${budgetUsd}"
+    given = flags.keys.filter((k) => not flags[k]!.isEmpty or k == "--skills")
+    if team.startsWith("-") or team.isEmpty
+      return refused("'${team}' is not a team's id")
+    if given.isEmpty
+      return refused("say what changes: name, description, purpose, skills, lead, budget_usd, method, instructions, kind, provider or model")
+    bad = optionLike(given.map((k) => flags[k]!))
+    if bad != null
+      return refused("'${bad}' starts with -")
+    change = "Change the team `${team}`: ${given.map((k) => "${k.substring(2)} → ${flags[k]}").join("; ")}."
+    no = ~confirmed(ctx, "team_edit", { "team": team, "flags": flags }, change, confirm)
+    if no != null
+      return no!
+    args = ["team", "update", team]
+    for k in given
+      args = [...args, k, flags[k]!]
+    ~builderRun(toolchain, [...args, "--json"])
+
+  // Delete a team (its file is kept as <id>.json.bak). Asks the user first (confirm: the token of a preview, when the
+  // client cannot ask).
+  @tool
+  teamDelete(team: string, ctx: McpContext, confirm: string = "") string
+    if team.startsWith("-") or team.isEmpty
+      return refused("'${team}' is not a team's id")
+    no = ~confirmed(ctx, "team_delete", { "team": team }, "Delete the team `${team}` (its file is kept as ${team}.json.bak).", confirm)
+    if no != null
+      return no!
+    ~builderRun(toolchain, ["team", "delete", team, "--json"])
+
+  // Hire members into a team: role (analyst, architect, developer, qa, devops), and optionally employee (of the
+  // roster), kind (agent or api), provider, model (one this machine has), name, count. Never the local kind (the
+  // local models are on standby). Asks the user first (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  memberAdd(team: string, role: string, ctx: McpContext, employee: string = "", kind: string = "", provider: string = "", model: string = "", name: string = "", count: int = 1, confirm: string = "") string
+    if kind == "local"
+      return refused(LOCAL_STANDBY)
+    flags: <string, string> = { "--role": role, "--employee": employee, "--kind": kind, "--provider": provider, "--model": model, "--name": name }
+    given = flags.keys.filter((k) => not flags[k]!.isEmpty)
+    bad = optionLike([team, ...given.map((k) => flags[k]!)])
+    if bad != null or team.isEmpty or role.isEmpty
+      return refused("a team and a role are needed (no value starts with -)")
+    who = provider.isEmpty ? "the default agent" : "${provider}${model.isEmpty ? "" : " ${model}"}"
+    named = name.isEmpty ? "" : " named ${name}"
+    change = "Hire ${count} ${role}${named} into the team `${team}`, worked by ${who}."
+    no = ~confirmed(ctx, "member_add", { "team": team, "flags": flags, "count": count }, change, confirm)
+    if no != null
+      return no!
+    args = ["team", "member", "add", team]
+    for k in given
+      args = [...args, k, flags[k]!]
+    ~builderRun(toolchain, [...args, "--count", "${Math.max(1, count)}", "--json"])
+
+  // Change a member of a team (member: its id in the team), as its card in the editor does: who works it (kind agent
+  // or api, provider, model; team_brain true: the team's model instead), its employee, name, instructions,
+  // temperament, skills (the whole list), extra_skills (its own skills, a list of objects), gifs (its GIF habit:
+  // never, sometimes, often), note, agent (a library agent it is based on). Never the local kind (the local models are
+  // on standby). Asks the user first (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  memberEdit(team: string, member: string, ctx: McpContext, kind: string = "", provider: string = "", model: string = "", employee: string = "", name: string = "", instructions: string = "", temperament: string = "", skills: string[]? = null, extraSkills: <string, any>[]? = null, gifs: string = "", note: string = "", agent: string = "", teamBrain: boolean = false, confirm: string = "") string
+    if kind == "local"
+      return refused(LOCAL_STANDBY)
+    flags: <string, string> = { "--kind": kind, "--provider": provider, "--model": model, "--employee": employee, "--name": name, "--instructions": instructions, "--temperament": temperament, "--gifs": gifs, "--note": note, "--agent": agent }
+    if skills != null
+      flags["--skills"] = skills!.join(",")
+    if extraSkills != null
+      flags["--extra-skills"] = Json.encode(extraSkills)
+    given = flags.keys.filter((k) => not flags[k]!.isEmpty or k == "--skills")
+    bad = optionLike([team, member, ...given.map((k) => flags[k]!)])
+    if bad != null or team.isEmpty or member.isEmpty
+      return refused("a team and a member are needed (no value starts with -)")
+    if given.isEmpty and not teamBrain
+      return refused("say what changes of the member")
+    said = given.map((k) => "${k.substring(2)} → ${flags[k]}")
+    if teamBrain
+      said.add("worked by the team's model")
+    change = "Change the member `${member}` of the team `${team}`: ${said.join("; ")}."
+    no = ~confirmed(ctx, "member_edit", { "team": team, "member": member, "flags": flags, "teamBrain": teamBrain }, change, confirm)
+    if no != null
+      return no!
+    args = ["team", "member", "update", team, member]
+    for k in given
+      args = [...args, k, flags[k]!]
+    if teamBrain
+      args.add("--team-brain")
+    ~builderRun(toolchain, [...args, "--json"])
+
+  // Let a member go (member: its id in the team). Asks the user first (confirm: the token of a preview, when the
+  // client cannot ask).
+  @tool
+  memberRemove(team: string, member: string, ctx: McpContext, confirm: string = "") string
+    bad = optionLike([team, member])
+    if bad != null or team.isEmpty or member.isEmpty
+      return refused("a team and a member are needed (neither starts with -)")
+    no = ~confirmed(ctx, "member_remove", { "team": team, "member": member }, "Remove the member `${member}` from the team `${team}`.", confirm)
+    if no != null
+      return no!
+    ~builderRun(toolchain, ["team", "member", "remove", team, member, "--json"])
+
+  // Set the library skills of a team (every member inherits them) or, with member, of one member: skills is the whole
+  // list of skill ids (Nuclear Builder's `skills list` names them). Asks the user first (confirm: the token of a
+  // preview, when the client cannot ask).
+  @tool
+  skillsSet(team: string, skills: string[], ctx: McpContext, member: string = "", confirm: string = "") string
+    bad = optionLike([team, member, ...skills])
+    if bad != null or team.isEmpty
+      return refused("a team is needed (no value starts with -)")
+    whose = member.isEmpty ? "the team `${team}` (every member inherits them)" : "the member `${member}` of the team `${team}`"
+    change = "Set the skills of ${whose} to: ${skills.isEmpty ? "none" : skills.join(", ")}."
+    no = ~confirmed(ctx, "skills_set", { "team": team, "skills": skills, "member": member }, change, confirm)
+    if no != null
+      return no!
+    args = ["team", "skills", "set", team, "--skills", skills.join(",")]
+    if not member.isEmpty
+      args = [...args, "--member", member]
+    ~builderRun(toolchain, [...args, "--json"])
+
+  // Copy a team under a new name (name: empty, the next free one). Asks the user first (confirm: the token of a
+  // preview, when the client cannot ask).
+  @tool
+  teamDuplicate(team: string, ctx: McpContext, name: string = "", confirm: string = "") string
+    bad = optionLike([team, name])
+    if bad != null or team.isEmpty
+      return refused("'${team}' is not a team's id")
+    named = name.isEmpty ? "" : " as ${name}"
+    ~builderChange(toolchain, ctx, "team_duplicate", { "team": team, "name": name }, "Copy the team `${team}`${named}.", confirm, ["team", "duplicate", team, ...(name.isEmpty ? [] as string[] : ["--name", name]), "--json"])
+
+  // Make a team the default one (the team of a project that names none). Asks the user first (confirm: the token of a
+  // preview, when the client cannot ask).
+  @tool
+  teamDefault(team: string, ctx: McpContext, confirm: string = "") string
+    if team.startsWith("-") or team.isEmpty
+      return refused("'${team}' is not a team's id")
+    ~builderChange(toolchain, ctx, "team_default", { "team": team }, "Make `${team}` the default team.", confirm, ["team", "default", team])
+
+  // Export a team to a JSON file (file: its path). Asks the user first (confirm: the token of a preview, when the
+  // client cannot ask).
+  @tool
+  teamExport(team: string, file: string, ctx: McpContext, confirm: string = "") string
+    bad = optionLike([team, file])
+    if bad != null or team.isEmpty or file.isEmpty
+      return refused("a team's id and a file are needed (neither starts with -)")
+    target = Path(file).expanduser().resolve()
+    ~builderChange(toolchain, ctx, "team_export", { "team": team, "file": "${target}" }, "Export the team `${team}` to ${target}.", confirm, ["team", "export", team, "${target}"])
+
+  // Import a team from a JSON file (an id in use gets the next free one). Asks the user first (confirm: the token of a
+  // preview, when the client cannot ask).
+  @tool
+  teamImport(file: string, ctx: McpContext, confirm: string = "") string
+    if file.startsWith("-") or not Path(file).expanduser().isFile()
+      return refused("${file} is not a file")
+    source = Path(file).expanduser().resolve()
+    ~builderChange(toolchain, ctx, "team_import", { "file": "${source}" }, "Import the team of ${source}.", confirm, ["team", "import", "${source}"])
+
+  // Give a team a logo (image: a .png, .svg or .jpg of 1 MB at most) or take it away (clear true). Asks the user first
+  // (confirm: the token of a preview, when the client cannot ask).
+  @tool
+  teamLogo(team: string, ctx: McpContext, image: string = "", clear: boolean = false, confirm: string = "") string
+    if team.startsWith("-") or team.isEmpty
+      return refused("'${team}' is not a team's id")
+    if not clear and (image.startsWith("-") or not Path(image).expanduser().isFile())
+      return refused("'${image}' is not an image file (or say clear)")
+    picture = clear ? "" : "${Path(image).expanduser().resolve()}"
+    change = clear ? "Take the logo of the team `${team}` away." : "Give the team `${team}` the logo ${picture}."
+    ~builderChange(toolchain, ctx, "team_logo", { "team": team, "image": picture, "clear": clear }, change, confirm, ["team", "logo", team, ...(clear ? ["--clear"] : [picture]), "--json"])
+
+  // The employees of each role that fit a purpose and skills (library ids), each with why: who to hire.
+  @tool
+  teamSuggest(purpose: string = "", skills: string[]? = null, lang: string = "en", limit: int = 0) string
+    bad = optionLike([purpose, lang, ...(skills ?? [])])
+    if bad != null
+      return refused("'${bad}' starts with -")
+    ~builderRun(toolchain, ["team", "suggest", ...(purpose.isEmpty ? [] as string[] : ["--purpose", purpose]), ...(skills == null ? [] as string[] : ["--skills", skills!.join(",")]), "--lang", lang, ...(limit > 0 ? ["--limit", "${limit}"] : [] as string[]), "--json"])
+
+  // Five satirical names for a team with that purpose.
+  @tool
+  teamNameSuggest(purpose: string = "", lang: string = "en") string
+    bad = optionLike([purpose, lang])
+    if bad != null
+      return refused("'${bad}' starts with -")
+    ~builderRun(toolchain, ["team", "name-suggest", ...(purpose.isEmpty ? [] as string[] : ["--purpose", purpose]), "--lang", lang, "--json"])
+
+  // Whether a team has a member of each role a project's stations need.
+  @tool
+  teamRunnable(project: string, team: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    if team.startsWith("-") or team.isEmpty
+      return refused("'${team}' is not a team's id")
+    ~builderRun(toolchain, ["team", "runnable", team, "--json"], "${root}")
+
+  // The roster: the employees of each role a member can be (their names, portraits, personalities).
+  @tool
+  teamRoster(lang: string = "en") string
+    if lang.startsWith("-")
+      return refused("'${lang}' is not a language")
+    ~builderRun(toolchain, ["team", "roster", "--lang", lang])
+
+  // The temperaments a member can have (how it talks).
+  @tool
+  teamTemperaments() string
+    ~builderRun(toolchain, ["team", "temperaments", "--json"])
+
+  // The library of skills and agents; with team, its skills and its own; with member, every skill it gets and where
+  // each comes from.
+  @tool
+  skillsList(team: string = "", member: string = "", lang: string = "en") string
+    bad = optionLike([team, member, lang])
+    if bad != null
+      return refused("'${bad}' starts with -")
+    ~builderRun(toolchain, ["skills", "list", ...(team.isEmpty ? [] as string[] : ["--team", team]), ...(member.isEmpty ? [] as string[] : ["--member", member]), "--lang", lang, "--json"])
+
+  // A skill's SKILL.md as that place sees it (the member's own, the team's own, the library's), where it comes from
+  // and whether it can be changed there.
+  @tool
+  skillsShow(id: string, team: string = "", member: string = "", lang: string = "en") string
+    bad = optionLike([id, team, member, lang])
+    if bad != null or id.isEmpty
+      return refused("a skill's id is needed (no value starts with -)")
+    ~builderRun(toolchain, ["skills", "show", id, ...(team.isEmpty ? [] as string[] : ["--team", team]), ...(member.isEmpty ? [] as string[] : ["--member", member]), "--lang", lang, "--json"])
+
+  // Copy a skill as the team's own (every member inherits it) or the member's, with the same id: it wins over the one
+  // it came from (a library skill is read-only: clone it to change it). Asks the user first (confirm: the token of a
+  // preview, when the client cannot ask).
+  @tool
+  skillsClone(id: string, team: string, ctx: McpContext, member: string = "", confirm: string = "") string
+    bad = optionLike([id, team, member])
+    if bad != null or id.isEmpty or team.isEmpty
+      return refused("a skill's id and a team are needed (no value starts with -)")
+    whose = member.isEmpty ? "the team `${team}`" : "the member `${member}` of the team `${team}`"
+    ~builderChange(toolchain, ctx, "skills_clone", { "id": id, "team": team, "member": member }, "Copy the skill `${id}` as ${whose}'s own.", confirm, ["skills", "clone", id, "--team", team, ...(member.isEmpty ? [] as string[] : ["--member", member]), "--json"])
+
+  // Write a new own skill of a team (or of a member): text is its whole SKILL.md, with its front matter (name, title,
+  // description, title_es, description_es, kind, tags). Asks the user first (confirm: the token of a preview, when the
+  // client cannot ask).
+  @tool
+  skillsCreate(team: string, text: string, ctx: McpContext, member: string = "", confirm: string = "") string
+    bad = optionLike([team, member])
+    if bad != null or team.isEmpty or not text.trim().startsWith("---")
+      return refused("a team is needed and text is a whole SKILL.md, from its front matter (---)")
+    whose = member.isEmpty ? "the team `${team}`" : "the member `${member}` of the team `${team}`"
+    ~builderChange(toolchain, ctx, "skills_create", { "team": team, "text": text, "member": member }, "Write a new skill of ${whose} (${text.trim().split("\n").length} lines).", confirm, ["skills", "create", "--team", team, ...(member.isEmpty ? [] as string[] : ["--member", member]), "--json"], null, text)
+
+  // Replace an own skill of a team (or of a member): text is its whole SKILL.md. Asks the user first (confirm: the
+  // token of a preview, when the client cannot ask).
+  @tool
+  skillsUpdate(id: string, team: string, text: string, ctx: McpContext, member: string = "", confirm: string = "") string
+    bad = optionLike([id, team, member])
+    if bad != null or id.isEmpty or team.isEmpty or not text.trim().startsWith("---")
+      return refused("a skill's id and a team are needed, and text is a whole SKILL.md, from its front matter (---)")
+    whose = member.isEmpty ? "the team `${team}`" : "the member `${member}` of the team `${team}`"
+    ~builderChange(toolchain, ctx, "skills_update", { "id": id, "team": team, "text": text, "member": member }, "Replace the skill `${id}` of ${whose} (${text.trim().split("\n").length} lines).", confirm, ["skills", "update", id, "--team", team, ...(member.isEmpty ? [] as string[] : ["--member", member]), "--json"], null, text)
+
+  // Delete an own skill of a team (or of a member). Asks the user first (confirm: the token of a preview, when the
+  // client cannot ask).
+  @tool
+  skillsDelete(id: string, team: string, ctx: McpContext, member: string = "", confirm: string = "") string
+    bad = optionLike([id, team, member])
+    if bad != null or id.isEmpty or team.isEmpty
+      return refused("a skill's id and a team are needed (no value starts with -)")
+    whose = member.isEmpty ? "the team `${team}`" : "the member `${member}` of the team `${team}`"
+    ~builderChange(toolchain, ctx, "skills_delete", { "id": id, "team": team, "member": member }, "Delete the skill `${id}` of ${whose}.", confirm, ["skills", "delete", id, "--team", team, ...(member.isEmpty ? [] as string[] : ["--member", member]), "--json"])
+
+  // The agents that can work a member or answer a conversation on this machine ({id, kind, provider, label, models,
+  // defaultModel, available, why}).
+  @tool
+  agentsList(project: string = "") string
+    if project.startsWith("-")
+      return refused("'${project}' is not a folder")
+    ~builderRun(toolchain, ["agents", "--json", ...(project.isEmpty ? [] as string[] : ["--root", project])])
+
+  // The models of each provider that can work here (provider: only one's).
+  @tool
+  modelsList(provider: string = "", project: string = "") string
+    bad = optionLike([provider, project])
+    if bad != null
+      return refused("'${bad}' starts with -")
+    ~builderRun(toolchain, ["models", ...(provider.isEmpty ? [] as string[] : ["--provider", provider]), "--json", ...(project.isEmpty ? [] as string[] : ["--root", project])])

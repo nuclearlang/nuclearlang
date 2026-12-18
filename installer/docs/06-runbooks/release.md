@@ -19,8 +19,7 @@ is called done; that check is being built into the delivery gate (`installer/doc
    manifest), raised by Semantic Versioning: a fix
    PATCH, a new feature MINOR, a breaking change MAJOR (MINOR while it is `0.x`) ([coding.md](../../../docs/05-standards/coding.md#git)).
    A release is one snapshot ([ADR-platform-0011](../../../docs/03-adr/0011-one-version-one-release.md)):
-   `installer/release/version.sh <version>` writes it into every project and lock file, then
-   `nuclear-graph knowledge build` (the knowledge base names each component's version), `knowledge check`, `ingest`;
+   `installer/release/version.sh <version>` writes it into every project and lock file;
    `installer/release/version.sh --check v<version>` must say *every project is at <version>*. The CI checks it on
    every push and the job `snapshot` of the release before anything is built.
 2. **The delivery gate**: `installer/release/delivery.sh <version>` must pass; no tag before it. It runs, in order and
@@ -32,7 +31,7 @@ is called done; that check is being built into the delivery gate (`installer/doc
    Docker, every pair at the same time (`database-check/check.sh --parallel`; Docker must be running); the website
    exactly as `.github/workflows/website.yml` (`node tools/content.mjs` without `UPDATE_EXAMPLES`, so an onboarding
    example that is no longer what `nuclear new` writes fails here, then `nuclear build`, `install`, `test`, the bundle);
-   `nuclear-graph knowledge check` clean; `package.sh` and every case of `installer/tests/run.sh`. Among them `OUT1`,
+   `package.sh` and every case of `installer/tests/run.sh`. Among them `OUT1`,
    what the user reads (the installer in a pseudo-terminal of 80 and 60 columns with colors, rendered by
    `installer/tests/screen.py`: no `ADR-`, `spec 0`, `standby` or `TODO`, the motto once, no `nuclear intro`, every
    box's right border at its column or absent, no box line wrapped, no frame of the turning sign left), and `UPD1`, an
@@ -47,9 +46,7 @@ is called done; that check is being built into the delivery gate (`installer/doc
    internal text and cut boxes in the installer's output, `nuclear update` broken on macOS by the installer's link,
    `nuclear run` failing on every backend project 0.95 had installed (`No module named synapsis.server`).
 3. Push the tag `v<version>`. `.github/workflows/release.yml` builds the six archives, the AI archives, the VS Code
-   extension and the vectors of the knowledge base (`nuclearlang-embeddings-<version>.npz`, one file for every system:
-   the job `embeddings` runs `nuclear-graph embeddings --reuse` with the previous release's file, so only the texts
-   that changed are computed, ADR-graph-0003), and publishes them, with `install.sh` and
+   extension, and publishes them, with `install.sh` and
    `install.ps1`, in the GitHub release of that tag. It can also be started
    by hand (`workflow_dispatch`).
 4. The job `marketplaces` publishes the same `.vsix` on the Visual Studio Marketplace (Trusted Publishing: no token;
@@ -61,24 +58,24 @@ is called done; that check is being built into the delivery gate (`installer/doc
    stop the GitHub release.
 5. The public one-liners download from that release: without a release they fail with a clear error.
 6. Once the release is published, `.github/workflows/installer-windows.yml` installs it on a real Windows (Windows
-   PowerShell 5.1 with the AI services' profile `remote`, PowerShell 7, and arm64), checks that `nuclear` runs and the
-   Smart Graph answers, and uninstalls it leaving nothing. By hand: `gh workflow run installer-windows -R
+   PowerShell 5.1 with the AI services' profile `remote`, PowerShell 7, and arm64), checks that `nuclear` runs and
+   Nuclear Chat answers, and uninstalls it leaving nothing. By hand: `gh workflow run installer-windows -R
    nuclearlang/nuclearlang -f version=<version>`.
 
 7. **After the tag**: `installer/release/after-release.sh <version>` waits for every workflow of the tag and its
    commit (release, ci, website, platform-*, the extensions') and fails when one did not succeed (a run with a job
    GitHub never gave a runner, cancelled with no step, as macOS runners short of capacity do, is run again once
    first); says which store the extension did not reach (the job `marketplaces` never fails a release); checks that the
-   GitHub release has every asset `release.yml` publishes (the six archives, the four AI archives, each `.sha256`, the
-   `.vsix` and its `.sha256` (the extension checks a copy it downloads against it), the vectors, `install.sh`, `install.ps1`); that `https://nuclearlang.github.io/install.sh` and `install.ps1`
+   GitHub release has every asset `release.yml` publishes (the six archives, the five AI archives, each `.sha256`, the
+   `.vsix` and its `.sha256` (the extension checks a copy it downloads against it), `install.sh`, `install.ps1`); that `https://nuclearlang.github.io/install.sh` and `install.ps1`
    are byte-identical to the tag's (retried for 10 minutes: the site publishes after the website workflow); and runs
    the user's path in a fake `HOME`: the public one-liner, and the previous release installed by its own installer and
    updated as `nuclear update` does. The release is done only when it passes; a failure is fixed by a PATCH release.
    `AFTER_RELEASE_WAIT` and `AFTER_RELEASE_SITE` change the minutes it waits.
 8. **On a real Mac and a real Linux** (the services cannot start in a fake `HOME`): the public one-liner on a machine
    that never had NuclearLang, again on the same machine, and an update over the previous release; after each,
-   `installer/tests/stack.sh` must pass: one job and one process of each service (the Smart Graph, Nuclear Chat), each
-   answering on the port of `ai.env`, the MCP server in an AI client, the editor extension installed.
+   `installer/tests/stack.sh` must pass: one job and one process of each service (Nuclear Chat), each answering on the port
+   of `ai.env`, nothing left of an older version's Smart Graph and Developer, the MCP server in an AI client, the editor extension installed.
 
 The workflow `installer-windows.yml` has never run ([roadmap](../01-product/roadmap.md)).
 
@@ -144,5 +141,4 @@ build: a plain `package.sh` links this machine's glibc and does not run on an ol
 
 `installer/install.sh` again: the user runs the installed binaries (`~/.local/bin/{nuclear,nuclear-lsp,nuclear-builder}`,
 files in `~/.local/share/nuclearlang`). `cargo install` puts binaries in `~/.cargo/bin`, which is not on the user's
-PATH. After a change to a service's code on Linux: `systemctl --user restart nuclear-chat` (or
-`nuclear-graph`); its output: `journalctl --user -u nuclear-chat -n 50`.
+PATH. After a change to a service's code on Linux: `systemctl --user restart nuclear-chat`; its output: `journalctl --user -u nuclear-chat -n 50`.

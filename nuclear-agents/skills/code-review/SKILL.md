@@ -51,7 +51,7 @@ agent's output. Read the connected code, not only the diff.
 - `nuclear check . --json`, `nuclear fmt --check .`, `nuclear test`, `nuclear gen inspect`.
 - `nuclear help <word> --dialect <d>` to confirm a word exists before accepting it.
 - `nuclear-builder run show <id>`, `nuclear-builder run journal <id>`, `nuclear-builder checks <id>` for a factory run.
-- MCP: `nuclear_check`, `developer_review` (keeps the lead's corrections as examples for the local developer).
+- MCP: `check`.
 
 ## Pitfalls
 

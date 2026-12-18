@@ -1,0 +1,6 @@
+// The command line tools of NuclearLang, for the server's tools.
+appcomponent ToolchainAppComponent
+  run() = RunCommand.exec
+  check() = CheckCode.exec
+  build() = BuildCode.exec
+  format() = FormatCode.exec

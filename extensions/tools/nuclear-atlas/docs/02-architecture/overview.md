@@ -42,7 +42,7 @@ on the direct message with the general agent, `dm-atlas`.
 ## A question
 
 A message in `dm-atlas` is answered by the member `atlas` (`nuclear-builder member --role chat`, the provider of
-`nuclear.builder.chat`: an external agent or provider, Claude Code by default, which reads the Smart Graph through
+`nuclear.builder.chat`: an external agent or provider, Claude Code by default, which reads Nuclear's manual through
 the MCP server; the local models are on standby, ADR-platform-0013). When `agents --json` (the Builder's
 `agentsHere`) has no agent available, the page shows a line over the chat that says how to pick one, and its link
 opens Settings and integrations on Nuclear Builder. An agent (a subscription) answers without the two spending

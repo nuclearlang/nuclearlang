@@ -3,7 +3,6 @@ name: write-tests
 description: Write the tests of the code named in the spec, in Nuclear, before the code.
 title_es: Escribir los tests
 description_es: Escribir los tests del código que nombra la spec, en Nuclear, antes del código.
-prompt: test
 ---
 # Use case: tests
 

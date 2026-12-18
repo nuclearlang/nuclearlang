@@ -2,7 +2,7 @@
 status: accepted
 owner: Julian Molina
 updated: 2026-11-18
-related: [../02-architecture/api.md, ../02-architecture/responders.md, ../../../nuclear-graph-storage/docs/05-standards/security.md]
+related: [../02-architecture/api.md, ../02-architecture/responders.md]
 ---
 # Security
 
@@ -13,7 +13,7 @@ Never weaken one of these rules to make something easier.
   `X-Chat-Token` must carry the service's token (401), and a request with an `Origin` header (a web page) is refused
   (403). Never a query parameter, which reaches the access log. An unset token refuses every request.
 - **The service's token** is made once (`secrets`, 32 bytes) by `nuclear-chat serve` and kept in the system's
-  keyring (service `nuclear-chat`, account `token`), as the Smart Graph keeps its owner token. A machine without a
+  keyring (service `nuclear-chat`, account `token`). A machine without a
   keyring tool (`secret-tool`, `security`, PowerShell; a server, a container) keeps it in a file only the owner reads:
   `$XDG_DATA_HOME/nuclear-chat/.token` (`~/.local/share/nuclear-chat/`, folder `0700`, file `0600`).
   `~/.config/nuclearlang/nuclear-chat.json` notes that the keyring keeps it (no secret in it): a keyring closed at

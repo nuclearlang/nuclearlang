@@ -1,0 +1,118 @@
+use pathlib{ Path }
+
+// The commands `nuclear` may run for an agent in a project (`project_cmd`): none changes a database, a machine or a
+// package (those have their tools).
+PROJECT_COMMANDS = ["build", "install", "analyze", "doctor", "clean", "repair"]
+
+// The set `cli`: the command line of NuclearLang on pieces of code and on projects.
+mcp CliTools(toolchain: ToolchainAppComponent)
+  instructions: string = "The command line: build, format and fix Nuclear, type definitions, environments, logs."
+
+  // What a piece of Nuclear becomes in a platform's (backend, mobile, web) or a dialect's language.
+  @tool
+  buildCode(code: string, target: string = "backend") string
+    match ~toolchain.build(code, target)
+      Ok(ran) -> compact(ran.out)
+      Err(e) -> refused(e.message)
+
+  // A piece of Nuclear in the canonical layout.
+  @tool
+  fmt(code: string) string
+    match ~toolchain.format(code)
+      Ok(ran) -> ran.out
+      Err(e) -> refused(e.message)
+
+  // Applies every exact fix of a project's errors (the editor's quick fixes), then says what is left.
+  @tool
+  fix(project: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    ranText(~runIn(toolchain, ["nuclear", "fix", "${root}"]))
+
+  // A declaration of the type definitions: a class or Class.member of a library of the dialect (fastapi, nestjs,
+  // react, flutter); with project, also of a package the project added.
+  @tool
+  defsShow(name: string, dialect: string, project: string = "") string
+    ranText(~runIn(toolchain, ["nuclear", "defs", "show", name, "--dialect", dialect], project.isEmpty ? null : project))
+
+  // The declarations of the type definitions whose name holds this text (the real name of a class).
+  @tool
+  defsSearch(text: string, dialect: string) string
+    ran = ~runIn(toolchain, ["nuclear", "defs", "search", text, "--dialect", dialect])
+    ran.code == 0 and ran.out.trim().isEmpty ? "no declaration of ${dialect}'s definitions holds '${text}'" : ranText(ran)
+
+  // The documentation of a kind, a decorator or a header word, for a platform or a dialect.
+  @tool
+  kindHelp(word: string, target: string = "backend") string
+    ranText(~runIn(toolchain, ["nuclear", "help", word, ...targetArgs(target)]), 4000)
+
+  // A run-time error or a test's output at its .nuc lines, explained.
+  @tool
+  explain(project: string, output: string) string
+    root = projectOf(project)
+    if root == null
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    ranText(~runIn(toolchain, ["nuclear", "explain"], "${root}", output))
+
+  // The environments of a project: every env("NAME", "default") of its code and its values. action: list, envs
+  // (the environments and the active one), set (name, value; env: that environment, else .env; local: the .local
+  // file), unset (name), use (env: the active one). A secret never passes through here: ask the user to run
+  // `nuclear env set NAME --secret --env <environment>` in a terminal.
+  @tool
+  env(project: string, action: string, name: string = "", value: string = "", env: string = "", local: boolean = false) string
+    if not (action in ["list", "envs", "set", "unset", "use"])
+      return refused("'${action}' is not an action of env (list, envs, set, unset, use)")
+    bad = optionLike([name, value, env])
+    if bad != null
+      return refused("'${bad}' is not a name or a value (it starts with -)")
+    args: string[] = ["nuclear", "env", action]
+    if action == "use"
+      if env.isEmpty
+        return refused("use needs env: the environment to make active")
+      args.add(env)
+    else
+      if action == "set" or action == "unset"
+        if name.isEmpty
+          return refused("${action} needs name")
+        args.add(name)
+      if action == "set"
+        args.add(value)
+      if not env.isEmpty
+        args = [...args, "--env", env]
+    if local
+      args.add("--local")
+    if action == "list" or action == "envs"
+      args.add("--json")
+    ranText(~runIn(toolchain, args, project))
+
+  // The tail of a project's run log (.nuclear/logs/run.log: each step of a run, the build's errors, the server's
+  // output, `failed:`): why the app failed. lines: 1 to 2000.
+  @tool
+  runLog(project: string, lines: int = 120) string
+    root: Path = projectOf(project) ?? Path(project).resolve()
+    log: Path = root.joinpath(".nuclear", "logs", "run.log").resolve()
+    if not (root in log.parents)
+      return refused("the run log of ${root} resolves outside the project")
+    if not log.isFile()
+      return "no run log yet in ${root}: run the app once (project_run), then read it again"
+    all: string[] = log.readText(errors = "replace").split("\n").filter((l) => l.length > 0)
+    count = Math.max(1, Math.min(2000, lines))
+    compact(all.slice(Math.max(0, all.length - count), all.length).join("\n"), 6000)
+
+  // What the app is doing and where it is slow: its last run (state, requests, errors with their stack) and, after
+  // a run with monitor, its hot spots and each function's time, on their .nuc lines.
+  @tool
+  monitor(project: string) string
+    ranText(~runIn(toolchain, ["nuclear", "monitor"], project), 4000)
+
+  // A `nuclear` command in a project: build, install (the runtime and the packages: once, and after config.nuc
+  // changes), analyze (the target's analyzer on build/), doctor (what the machine lacks), clean, repair.
+  @tool
+  projectCmd(project: string, command: string) string
+    if not (command in PROJECT_COMMANDS)
+      return refused("'${command}' is not allowed here (${PROJECT_COMMANDS.join(", ")}); the others have their tools")
+    root = projectOf(project)
+    if root == null and command != "doctor"
+      return refused("${project} is not inside a Synapsis project (no config.nuc)")
+    ranText(~runIn(toolchain, ["nuclear", command], root == null ? project : "${root}"))

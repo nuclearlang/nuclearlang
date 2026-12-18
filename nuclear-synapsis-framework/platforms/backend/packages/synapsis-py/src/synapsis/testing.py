@@ -16,7 +16,7 @@ from .errors import AppError
 from .result import Err, Ok, Result
 
 from .inject import inject, reset
-from .app import start, stop
+from .lifecycle import start, stop
 from .config import AppConfig, ChatModel, Connection, Database
 
 __all__ = ["FakeModel", "memory_database", "running", "client", "app_client", "AppClient", "AppSocket", "HttpAnswer", "SocketEvent"]

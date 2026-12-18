@@ -22,7 +22,7 @@ How the projects fit together. What is inside each is in that project's `docs/02
  dialects     nuclearlang/dialects/<language>/  and their frameworks/<dialect>/
                     │ implement
  framework    nuclear-synapsis-framework/platforms/<platform>/: the contract, the runtime packages
- AI           nuclear-graph-storage (what every agent reads)  ←  nuclear-agents/nuclear_developer
+ AI           tools/mcp (the manual every agent reads), nuclear-agents (the factory's roles)
  delivery     installer/, website/ (the documentation site)
 ```
 
@@ -71,5 +71,5 @@ Each stage knows only the one before. Diagnostics accumulate in all of them and 
 |---|---|
 | The same Nuclear on every dialect of a platform | the platform's contract, checked by the loader |
 | Generated code as an expert writes it | the references' equivalences are the transpiler's real output (`spec-check`), the targets' analyzers in strict mode |
-| Agents do not invent | type definitions, diagnostics with fixes, the briefs, the Smart Graph |
+| Agents do not invent | type definitions, diagnostics with fixes, the MCP server's manual |
 | Fast builds | data is read only when needed; a project build is incremental |

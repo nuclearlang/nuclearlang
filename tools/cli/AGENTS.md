@@ -40,7 +40,7 @@ nuclear new shop_app && cd shop_app && nuclear code
   `dependencies.rs`, `doctor.rs`, `explain.rs`, `landing.rs`, `packages.rs`, `setup.rs`, `toolchain.rs` (Python and Node.js: NuclearLang's own, ADR-platform-0018), `vscode.rs`, `watch.rs`,
   `workspace.rs`: `nuclear workspace` and the marker `.workspace/workspace.nuc`, spec 022)
   ([code map](docs/02-architecture/overview.md)).
-- `agent-files/start.md`: the `start` topic, the onboarding of an agent with no context (MCP `nuclear_start`).
+- `agent-files/start.md`: the `start` topic, the onboarding of an agent with no context (the MCP server teaches from its own manual).
 - `agent-files/project/`: what `agent init` writes into a project (`AGENTS.md` section, the Cursor rule).
 - `agent-files/skills/nuclear/`: the `nuclear` skill the installer copies into the agents' folders.
 - `tests/build.rs`: `nuclear build` and `nuclear fix` through the binary; `tests/workspace.rs`: `nuclear workspace`

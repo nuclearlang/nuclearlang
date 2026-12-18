@@ -54,7 +54,7 @@ the Nuclear never changes with it.
 - Packages the framework does not bring: `nuclear add <package>[@version]`, `nuclear remove <package>`.
 - The build writes `.nuclear/contract.json` and `.nuclear/openapi.json` for the apps (skill `rest-contracts`).
 - `nuclear explain` puts a run-time error or a test's output (stdin) on its `.nuc` lines.
-- MCP: `project_inspect`, `generate_resource`, `generate_usecase`, `nuclear_check`, `nuclear_project`.
+- MCP: `start_build`, `rules`, `check`, `test`; `gen_inspect`, `gen_resource`, `gen_usecase`, `project_cmd` through `tool_run`.
 - Examples: `nuclear help example/todos_api`, `example/tasks_api`, `example/rick_api`.
 
 ## Pitfalls

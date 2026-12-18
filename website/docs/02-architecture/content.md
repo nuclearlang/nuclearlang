@@ -38,7 +38,7 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 | `content/platforms.json` | every platform: its levels (boxes and flows), its pages, and its onboarding run again: the app, the steps with their real output, the shown file and what each dialect writes from it, the numbers |
 | `logos/<name>.svg` | the logo of each `[logos]` entry, from `simple-icons` (CC0) or `devicon` (MIT), its brand colour per theme: a colour too dark for the dark theme (luminance under 0.08) or too light for the light one (over 0.7) takes the theme's text colour (an `<img>` SVG reads `prefers-color-scheme`) |
 | `icons/<name>.svg` | each icon the site names, from `lucide-static` (ISC), stroked in the theme's accent the same way |
-| `brand/<mark>.svg` | the animated marks of the hooks (`hook-*`) and of the install, the marks of NuclearLang's own tools (`mcp`, `graph`, `http`, `atlas`: the logo's trefoil with a hub, a database, two arrows, a globe) and `orbit.svg`, the animated orbit of the three platforms around Nuclear (the first dialect's logo of each), from `tools/marks.mjs` |
+| `brand/<mark>.svg` | the animated marks of the hooks (`hook-*`) and of the install, the marks of NuclearLang's own tools (`mcp`, `http`, `atlas`: the logo's trefoil with a hub, a database, two arrows, a globe) and `orbit.svg`, the animated orbit of the three platforms around Nuclear (the first dialect's logo of each), from `tools/marks.mjs` |
 | `static/<path>.html` | the plain page, with a canonical link to its route |
 | `llms.txt`, `llms-full.txt` | the briefs (`07-reference/brief/`) first, then the side menu's sections; the full file carries the briefs and `nuclearlang/docs/08-guides/reference.md` |
 | `sitemap.xml`, `robots.txt` | every route |

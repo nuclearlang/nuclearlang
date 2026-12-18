@@ -1,18 +1,17 @@
 // The Settings and integrations tool (Ctrl+Alt+S): every setting of the platform, one section per tool (spec 011,
-// settings by component), the same sections as VS Code's settings. *AI services*: the Smart Graph with its state and
-// Start / Restart (the local models are on standby, ADR-platform-0013: no Developer, no Ollama, no local model), the
-// MCP server in Claude Code, Codex, Cursor and OpenCode, the connections
-// (the graph's clients and pending access requests, Jira, GitHub), the retries (`nuclear.ai.*`, aiSettings.ts). The
+// settings by component), the same sections as VS Code's settings. *AI services*: the set-up's state (the local
+// models are on standby, ADR-platform-0013: no Ollama, no local model), the MCP server in Claude Code, Codex, Cursor
+// and OpenCode, the connections (Jira, GitHub), the retries (`nuclear.ai.*`, aiSettings.ts). The
 // Builder (its default team and the squad screen), the spending, Nuclear Atlas, HTTP Connections, the devices and the
 // language are drawn from their contributed settings (settingsForm.ts). The welcome can be run again from here.
 // Plain HTML and script, no framework; its texts are settingsL10n.ts.
-import { ChildProcess, execFile, spawn } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { aiSettings, JIRA_SECRET, jiraAuth, serviceEnv } from './aiSettings';
-import { builder, builderJson, readMachine } from './aiMachine';
+import { builderJson, readMachine } from './aiMachine';
 import { checkAll } from './connections';
 import { notices } from './notifications';
 import { lang, localize, pageI18n, l10n } from './i18n';
@@ -26,15 +25,9 @@ import { handleToolchain, TC_CSS, TC_JS, TC_TEXTS, toolchainState } from './tool
 type Message =
   | { type: 'ready' }
   | { type: 'set'; key: string; value: unknown }
-  | { type: 'start'; service: 'graph' }
   | { type: 'mcp'; client: 'claude' | 'codex' | 'cursor' | 'opencode' }
-  | { type: 'allow' | 'deny'; id: string }
-  | { type: 'revoke'; client: string }
-  | { type: 'connectMcp' }
   | { type: 'setSetting'; key: string; value: unknown }
   | { type: 'jira' | 'jiraOff' | 'openSettings' | 'setup' | 'teams' | 'gifKey' };
-
-const own = new Map<string, ChildProcess>(); // services started from the editor
 
 function run(cmd: string, args: string[], cwd?: string): Promise<{ code: number; out: string }> {
   return new Promise((resolve) => {
@@ -97,12 +90,6 @@ export class SettingsPanel {
     SettingsPanel.current?.panel.dispose();
   }
 
-  /** Stops the services the editor started (on deactivation). */
-  static stopServices(): void {
-    for (const p of own.values()) p.kill();
-    own.clear();
-  }
-
   private post(m: unknown): void {
     void this.panel.webview.postMessage(m);
   }
@@ -131,13 +118,6 @@ export class SettingsPanel {
 
   private async state(): Promise<void> {
     const s = aiSettings();
-    const access = await run(s.graphCommand, ['requests']);
-    let graphAccess: { requests: Record<string, { client: string; scopes: string[]; reason: string; status: string }>; clients: Record<string, { scopes: string[] }> } | null = null;
-    try {
-      graphAccess = JSON.parse(access.out.slice(access.out.indexOf('{')));
-    } catch {
-      graphAccess = null;
-    }
     const c = vscode.workspace.getConfiguration('nuclear.ai');
     const integrations = {
       claude: { command: c.get('claude.command', 'claude') },
@@ -149,9 +129,8 @@ export class SettingsPanel {
       watch: { callTimeoutMinutes: c.get('watch.callTimeoutMinutes', 15) },
       checkEveryMinutes: c.get('checkEveryMinutes', 5),
     };
-    const [checks, graph, mcp, gh, machine] = await Promise.all([
+    const [checks, mcp, gh, machine] = await Promise.all([
       checkAll(this.context),
-      up(s.graphUrl + '/v1/health'),
       this.mcpState(),
       run('gh', ['auth', 'status']),
       builderJson<{ atLogin: boolean }>(['--status', '--json']),
@@ -161,10 +140,9 @@ export class SettingsPanel {
     this.post({
       type: 'state',
       settings: s,
-      services: { graph, own: [...own.keys()], atLogin: machine?.atLogin ?? false },
+      services: { atLogin: machine?.atLogin ?? false },
       profile: readMachine().NUCLEAR_AI_PROFILE ?? '',
       mcp,
-      graphAccess,
       jira: !!(await this.context.secrets.get(JIRA_SECRET)),
       github: gh.code === 0,
       checks,
@@ -189,28 +167,8 @@ export class SettingsPanel {
         return TeamsPanel.show(this.context);
       case 'gifKey':
         return chatGifKey();
-      case 'start':
-        return this.start(m.service);
       case 'mcp':
         return this.addMcp(m.client);
-      case 'connectMcp': {
-        const r = await run(aiSettings().graphCommand, ['connect', 'mcp', '--scopes', 'read,write']);
-        void vscode.window.showInformationMessage(r.out.trim() || l10n.t('done'));
-        return this.state();
-      }
-      case 'allow':
-      case 'deny': {
-        const r = await run(aiSettings().graphCommand, [m.type, m.id]);
-        void vscode.window.showInformationMessage(r.out.trim());
-        return this.state();
-      }
-      case 'revoke': {
-        const revoke = l10n.t('Revoke');
-        const ok = await vscode.window.showWarningMessage(l10n.t("Take the graph's access away from '{0}'?", m.client), { modal: true }, revoke);
-        if (ok !== revoke) return;
-        await run(aiSettings().graphCommand, ['revoke', m.client]);
-        return this.state();
-      }
       case 'jira':
         await jiraAuth(this.context, true);
         return this.state();
@@ -224,39 +182,6 @@ export class SettingsPanel {
         await vscode.commands.executeCommand('nuclear.ai.setup');
         return;
     }
-  }
-
-  /** Starts (or restarts, when the editor started it) the Smart Graph. */
-  private async start(service: 'graph'): Promise<void> {
-    const s = aiSettings();
-    const [cmd, args, url] = [s.graphCommand, ['serve'], s.graphUrl + '/v1/health'];
-    // the service the set-up left in this system (ADR-installer-0002): the system's manager starts it again
-    if (!own.has(service) && (await builder(['setup', '--restart', service])).code === 0) {
-      for (let i = 0; i < 40 && !(await up(url)); i++) await new Promise((r) => setTimeout(r, 500));
-      return this.state();
-    }
-    const mine = own.get(service);
-    if (mine) {
-      mine.kill();
-      own.delete(service);
-      await new Promise((r) => setTimeout(r, 800));
-    } else if (await up(url)) {
-      void vscode.window.showWarningMessage(l10n.t('The {0} is already running, started outside the editor: stop it there to restart it with these settings.', 'Smart Graph'));
-      return;
-    }
-    if ((await run('sh', ['-c', 'command -v "$1"', 'sh', cmd])).code !== 0) {
-      const go = await vscode.window.showErrorMessage(l10n.t('{0} is not installed.', cmd), l10n.t('Set up the AI services'));
-      if (go) await vscode.commands.executeCommand('nuclear.ai.setup');
-      return;
-    }
-    const p = spawn(cmd, args, { env: serviceEnv(), stdio: 'ignore' });
-    own.set(service, p);
-    p.on('exit', () => {
-      if (own.get(service) === p) own.delete(service);
-      void this.state();
-    });
-    for (let i = 0; i < 20 && !(await up(url)); i++) await new Promise((r) => setTimeout(r, 500));
-    return this.state();
   }
 
   private async addMcp(client: 'claude' | 'codex' | 'cursor' | 'opencode'): Promise<void> {
@@ -336,9 +261,6 @@ let S = null, section = vscode.getState()?.section ?? 'ai';
 function field(key, label, value, help, type) {
   return '<label>' + esc(label) + '<div class="muted">' + esc(help) + '</div></label><input data-key="' + key + '" type="' + (type || 'text') + '" value="' + esc(value) + '">';
 }
-function service(id, name, on, what, startable) {
-  return '<div class="card"><span class="dot ' + (on ? 'on' : 'off') + '"></span><div class="grow"><b>' + esc(name) + '</b> <span class="muted">' + esc(what) + '</span></div>' + (startable ? '<button data-start="' + id + '">' + esc(S.services.own.includes(id) || (S.services.atLogin && on) ? t('restart') : on ? t('running') : t('start')) + '</button>' : '') + '</div>';
-}
 const sectionOf = (id) => (S.sections || []).find((s) => s.id === id);
 function drawNav() {
   document.getElementById('nav').innerHTML = SECTIONS.map((id) => '<a data-section="' + id + '" class="' + (id === section ? 'sel' : '') + '" tabindex="0">' + esc(sectionOf(id)?.title ?? t('nav.' + id)) + '</a>').join('')
@@ -347,7 +269,6 @@ function drawNav() {
 }
 function drawAi() {
   const s = S.settings;
-  const access = S.graphAccess;
   const mcpName = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', opencode: 'OpenCode' };
   const I = S.integrations;
   const check = (c) => '<div class="card"><span class="dot ' + (c.ok ? 'on' : 'off') + '"></span><div class="grow"><b>' + esc(c.name) + '</b> <span class="muted">' + esc(c.detail) + '</span></div></div>';
@@ -355,15 +276,10 @@ function drawAi() {
   return '<h2>' + esc(t('checkedNow')) + '</h2><div class="muted">' + esc(t('checkedNowHint', I.checkEveryMinutes)) + '</div>'
     + S.checks.map(check).join('')
     + '<h2>' + esc(t('services')) + '</h2><div class="muted" style="margin-bottom:8px">' + (S.profile ? esc(t('setUpDone')) + (S.services.atLogin ? esc(t('atLogin')) : '') + '. ' : esc(t('notSetUp')) + ' ') + '<button data-act="setup">' + esc(t('setUp')) + '</button></div>'
-    + service('graph', 'Nuclear Smart Graph', S.services.graph, s.graphUrl + ' · ' + t('graphWhat'), true)
-    + '<div class="grid">' + field('graphUrl', t('graphUrl'), s.graphUrl, 'nuclear-graph serve') + '</div>'
     + '<h2>' + esc(t('mcp')) + '</h2><div class="muted">' + esc(t('mcpHint', s.mcpCommand)) + '</div>'
     + Object.keys(mcpName).map((c) => '<div class="card"><span class="dot ' + (S.mcp[c] === 'added' ? 'on' : 'off') + '"></span><div class="grow"><b>' + mcpName[c] + '</b> <span class="muted">' + esc(t('mcp.' + S.mcp[c])) + '</span></div>' + (S.mcp[c] === 'not added' ? '<button class="primary" data-mcp="' + c + '">' + esc(t('add')) + '</button>' : '') + '</div>').join('')
-    + '<div class="grid">' + field('mcpCommand', t('mcpCommand'), s.mcpCommand, t('mcpCommandHint')) + field('graphCommand', t('graphCommand'), s.graphCommand, t('graphCommandHint')) + '</div>'
+    + '<div class="grid">' + field('mcpCommand', t('mcpCommand'), s.mcpCommand, t('mcpCommandHint')) + '</div>'
     + '<h2>' + esc(t('connections')) + '</h2>'
-    + '<div class="card"><div class="grow"><b>' + esc(t('graphClients')) + '</b> <span class="muted">' + esc(t('graphClientsHint')) + '</span></div>' + (access && !access.clients.mcp ? '<button data-act="connectMcp">' + esc(t('allowMcp')) + '</button>' : '') + '</div>'
-    + (access ? '<table>' + Object.entries(access.clients).map(([name, c]) => '<tr><td>' + esc(name) + '</td><td>' + esc(c.scopes.join(', ')) + '</td><td><button data-revoke="' + esc(name) + '">' + esc(t('revoke')) + '</button></td></tr>').join('')
-      + Object.entries(access.requests).filter(([, r]) => r.status === 'pending').map(([id, r]) => '<tr><td>' + esc(t('asks', r.client)) + '</td><td>' + esc(r.scopes.join(', ')) + ' · ' + esc(r.reason) + '</td><td><button class="primary" data-allow="' + esc(id) + '">' + esc(t('allow')) + '</button> <button data-deny="' + esc(id) + '">' + esc(t('deny')) + '</button></td></tr>').join('') + '</table>' : '<p class="muted">' + esc(t('accessUnreadable')) + '</p>')
     + '<div class="card"><span class="dot ' + (S.jira ? 'on' : 'off') + '"></span><div class="grow"><b>Jira</b> <span class="muted">' + esc(t('jiraHint')) + '</span></div><button data-act="jira">' + esc(S.jira ? t('change') : t('connect')) + '</button>' + (S.jira ? '<button data-act="jiraOff">' + esc(t('disconnect')) + '</button>' : '') + '</div>'
     + '<div class="card"><span class="dot ' + (S.github ? 'on' : 'off') + '"></span><div class="grow"><b>GitHub</b> <span class="muted">' + esc(S.github ? t('ghIn') : t('ghOut')) + '</span></div></div>'
     + '<h2>' + esc(t('integrations')) + '</h2><div class="grid">'
@@ -412,16 +328,12 @@ document.addEventListener('change', (e) => {
   vscode.postMessage({ type: 'set', key: k, value: v });
 });
 document.addEventListener('click', (e) => {
-  const d = e.target.closest('[data-tc],[data-section],[data-start],[data-mcp],[data-allow],[data-deny],[data-revoke],[data-act],#openSettings'); if (!d) return;
+  const d = e.target.closest('[data-tc],[data-section],[data-mcp],[data-act],#openSettings'); if (!d) return;
   e.preventDefault();
   if (d.dataset.tc) return vscode.postMessage({ type: d.dataset.tc, id: d.dataset.tcId });
   if (d.dataset.section) { section = d.dataset.section; vscode.setState({ section }); window.scrollTo(0, 0); return S && draw(); }
   if (d.id === 'openSettings') return vscode.postMessage({ type: 'openSettings' });
-  if (d.dataset.start) { d.disabled = true; d.textContent = t('starting'); return vscode.postMessage({ type: 'start', service: d.dataset.start }); }
   if (d.dataset.mcp) return vscode.postMessage({ type: 'mcp', client: d.dataset.mcp });
-  if (d.dataset.allow) return vscode.postMessage({ type: 'allow', id: d.dataset.allow });
-  if (d.dataset.deny) return vscode.postMessage({ type: 'deny', id: d.dataset.deny });
-  if (d.dataset.revoke) return vscode.postMessage({ type: 'revoke', client: d.dataset.revoke });
   if (d.dataset.act) return vscode.postMessage({ type: d.dataset.act });
 });
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('nav a')) { e.preventDefault(); e.target.click(); } });

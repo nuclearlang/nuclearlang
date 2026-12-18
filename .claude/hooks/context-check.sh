@@ -5,7 +5,7 @@
 #            documents does (work another session finished without recording), and the context documents that grew
 #            too long. It keeps a snapshot of what already differed, so `stop` sees only this session's work.
 #   stop:    at the end of a turn, blocks once if this session changed a project's code and none of that project's
-#            documents (its AGENTS.md or its docs/), or left the knowledge base of the Smart Graph behind the tree.
+#            documents (its AGENTS.md or its docs/).
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 input="$(cat)"
@@ -46,7 +46,7 @@ classify() {
       rel = (best == ".") ? f : substr(f, length(best) + 2)
       if (rel == "AGENTS.md" || rel ~ /^docs\//) { print best "\tdoc\t" f; next }
       if (f ~ /(^|\/)(target|node_modules|build|\.dart_tool|\.venv|dist|dist-test|\.pytest_cache|__pycache__|docs|\.nuclear|defs)\//) next
-      if (f ~ /^(github-profile|extensions\/vscode\/out|extensions\/vscode\/server|extensions\/vscode\/icon-themes|nuclear-graph-storage\/data)\//) next
+      if (f ~ /^(github-profile|extensions\/vscode\/out|extensions\/vscode\/server|extensions\/vscode\/icon-themes)\//) next
       if (f ~ /\/eval\/(.*\/)?results\//) next
       if (f ~ /\.(rs|toml|tpl|nuc|ts|mjs|js|java|py|sh|dart|yml|ps1|json)$/) print best "\tcode\t" f
     }'
@@ -101,24 +101,6 @@ stop)
       printf '%s\n' "$report"
     } >&2
     exit 2
-  fi
-  # The knowledge base follows the tree: a session that changed what it is made from leaves it built, reviewed and
-  # ingested.
-  graph="$root/nuclear-graph-storage/.venv/bin/nuclear-graph"
-  sources="$(printf '%s\n' "$changed" |
-    grep -E '^(nuclearlang|tools|docs|nuclear-synapsis-framework|extensions|nuclear-graph-storage|nuclear-agents|installer)/|^(README|AGENTS)\.md$' |
-    grep -vE '(^|/)(target|node_modules|build|\.dart_tool|\.venv|dist|dist-test|\.pytest_cache|__pycache__|results|out|server)/' |
-    grep -E '\.(md|nuc|toml|rs|py|ts|json)$' | head -n 1)"
-  if [ -x "$graph" ] && [ -n "$sources" ]; then
-    if ! out="$("$graph" knowledge check 2>&1)"; then
-      {
-        echo "The knowledge base (nuclear-graph-storage/data) is behind the working tree. Before finishing:"
-        echo "nuclear-graph knowledge build; update or confirm (knowledge review) the rows it names; nuclear-graph ingest."
-        echo "A new tool, error, capability, limit or procedure gets its row (playbook:update-the-knowledge-base):"
-        printf '%s\n' "$out" | head -n 20
-      } >&2
-      exit 2
-    fi
   fi
   ;;
 esac

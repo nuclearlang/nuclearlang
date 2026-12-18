@@ -68,6 +68,11 @@ config = """
 // The connections of {{component}}.
 config {{Name}}
 """
+mcp = """
+// What {{Name}} offers an AI client (plugin mcp): each method with an annotation is a tool, a resource or a prompt.
+mcp {{Name}}()
+  instructions: string = "What {{Name}} is for."
+"""
 tests = """
 // The tests of {{component}}.
 tests {{Name}}

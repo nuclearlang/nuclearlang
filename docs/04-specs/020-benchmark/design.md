@@ -31,7 +31,6 @@ benchmark/
      result).
    - OpenCode: `opencode run -m <provider/model>` with the session export (its usage per message).
    - Cursor: its `agent` CLI with `-p --model <id> --output-format json` (Composer and Grok as its model ids).
-   - The Nuclear Developer: its MCP tool `developer_task`.
    The conditions differ only in the image and the prompt's first line ("use NuclearLang" vs "use FastAPI").
 2. When the agent stops (done, cap, timeout), the harness builds and starts the app the way its condition says
    (`nuclear run` / `uvicorn` / `npm start` / the Flutter driver), runs the hidden tests, the load test and the
@@ -73,7 +72,7 @@ ceiling). The pilot costs under $50.
 | Models know Python/TypeScript from training and Nuclear not at all | that is the real world Nuclear lives in; the result is what a user gets today; N0 separates the language from the MCP server |
 | The Nuclear prompts are better tuned than the baseline's | prompts frozen and reviewed by stack-fluent reviewers; published |
 | The hidden tests favor one implementation | black-box behaviour only; written from the spec before any run; reviewed by someone who did not write the Nuclear runtime |
-| Nuclear's own developers built the apps' platform features | the apps are taken from common real-world needs, not from Nuclear's examples; none is in the knowledge base's examples |
+| Nuclear's own developers built the apps' platform features | the apps are taken from common real-world needs, not from Nuclear's examples; none is in the MCP server's manual |
 | Provider variance and caching | 5 runs, fresh containers, caches disabled where the CLI allows, dates and versions recorded |
 | Contamination of later rounds (the apps become public) | each round adds new held-out apps; the leaderboard keeps a private set |
 | A cheap model fails on the harness, not the task | the pilot; a run that dies from the harness is rerun and logged |

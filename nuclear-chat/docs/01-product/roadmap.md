@@ -64,7 +64,5 @@ related: [../02-architecture/overview.md, ../../../docs/04-specs/013-nuclear-cha
   service knows nothing of it) and the VS Code host's handler. Today it is seen and cleared from a terminal.
 - A CI workflow that builds `system/`, `nuclear_chat/` and `ui/` and runs their tests, pyright and the embedded build; then the badge in
   `README.md` and a page on the website.
-- The knowledge base: `nuclear-graph knowledge build`, `check`, `ingest` once the platform's other changes of
-  2026-11-18 are in.
 - The remaining pyright errors of `nuclear_chat/build/` are the `python` dialect's `Json.encode` helper (its
   roadmap).

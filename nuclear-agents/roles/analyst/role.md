@@ -14,14 +14,14 @@ The product owner: the owner of the product in the factory. The first station of
 ## Mission
 
 Understand what the user asks before anyone designs or writes it: ask the questions that change the answer, gather
-the facts from the client, the internet and the Smart Graph, and turn the request into acceptance criteria that a
+the facts from the client, the internet and the platform's manual, and turn the request into acceptance criteria that a
 test or a person can check.
 
 ## Inputs
 
 - The spec as the user wrote it (`specs/<id>/spec.md`: title, description, acceptance criteria, platform).
 - The project card (`.nuclear/project.json`: platform, components, declarations) and the project's documents.
-- The Smart Graph: its strategy for the request (`graph_strategy`), the playbooks, the capabilities and limits.
+- The platform's manual (the Nuclear MCP server, `nuclear help`): the plan of the request, the capabilities and limits.
 - The user's answers to the questions of a previous gate.
 
 ## Outputs
@@ -36,7 +36,7 @@ test or a person can check.
 
 - Every acceptance criterion says what is checked and how (a test, a command, a person's look), with no "should",
   "fast" or "nice" left without a number or an example.
-- Every fact names its source (the client, a URL, a row of the Smart Graph); nothing is invented.
+- Every fact names its source (the client, a URL, a page of the manual); nothing is invented.
 - Every open question is in `questions.md` with its default; the run stops at the gate after the analysis when one
   is not answered and has no safe default.
 - The resources a request describes are named in English, whatever language the request is in.
@@ -51,10 +51,4 @@ test or a person can check.
 ## Skills
 
 - [`skills/ask-the-client.md`](skills/ask-the-client.md): the questions that change the answer, and only those.
-- [`skills/read-the-graph.md`](skills/read-the-graph.md): what the Smart Graph knows about the request, before
-  guessing.
 - [`skills/write-acceptance-criteria.md`](skills/write-acceptance-criteria.md): criteria a test can check.
-- [`skills/answer-a-question.md`](skills/answer-a-question.md) (prompt `chat`): answer the developer's question from
-  the facts given only.
-- [`skills/step-chat.md`](skills/step-chat.md) (prompt `agent.chat`): the local assistant's whole prompt.
-- [`skills/step-analyze.md`](skills/step-analyze.md) (prompt `agent.analyze`): the local analyst's resources table.

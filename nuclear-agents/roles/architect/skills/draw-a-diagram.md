@@ -3,7 +3,6 @@ name: draw-a-diagram
 description: Draw the part of the system named in the spec as C4 diagrams in Mermaid.
 title_es: Dibujar un diagrama
 description_es: Dibujar la parte del sistema que nombra la spec como diagramas C4 en Mermaid.
-prompt: diagram
 ---
 # Use case: a diagram
 

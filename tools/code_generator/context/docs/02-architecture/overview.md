@@ -9,7 +9,7 @@ related: []
 {{name}} is a Synapsis project of the `{{platform}}` platform: the business is written in NuclearLang and the
 transpiler writes the {{stack}} project in `build/` with the `{{dialect}}` dialect. The same `.nuc` builds with every
 dialect of the platform. The platform's architecture and the meaning of each kind: `nuclear help {{platform}}` (MCP
-`nuclear_doc`).
+`manual`).
 
 ## Where each kind of piece goes
 

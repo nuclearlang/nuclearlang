@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator, Sequence
@@ -16,33 +15,16 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .config import AppConfig, ComponentConfig, Connection
+from .config import AppConfig, ComponentConfig
 from .edge import Edge, development
 from .errors import IntegrityViolation, error_body, reasons_of
 from .guards import refusal
 from .inject import inject
+from .lifecycle import connection, connections, running, start, stop
 from .web import guarded, router_of
 from .wire import LIMITS, MAX_BODY_SIZE, MAX_PAGE_SIZE, Unreadable
 
-__all__ = ["create_app", "connection", "connections"]
-
-_open: list[Connection] = []
-
-
-def connections() -> list[Connection]:
-    """The open connections."""
-    return list(_open)
-
-
-def connection[C: Connection](kind: type[C], name: str = "default") -> C:
-    """The open connection of that type and name: connection(Database), connection(Redis, "cache")."""
-    for c in _open:
-        if isinstance(c, kind) and c.name == name:
-            return c
-    for c in _open:
-        if isinstance(c, kind) and name == "default":
-            return c
-    raise LookupError(f"no {kind.__name__} connection named '{name}' in the configuration")
+__all__ = ["create_app", "connection", "connections", "start", "stop"]
 
 
 def create_app(
@@ -63,12 +45,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        await start(config, components)
-        from .events import consume
-
-        # a listener receives the events of this process once it exists; `consume` adds Kafka when it is configured
-        tasks = [asyncio.create_task(consume(inject(cast(type[Any], l)))) for l in listeners]
-        try:
+        async with running(config, components, listeners):
             if mcp:
                 from .mcp import serving
 
@@ -76,10 +53,6 @@ def create_app(
                     yield
             else:
                 yield
-        finally:
-            for t in tasks:
-                t.cancel()
-            await stop()
 
     # the app's guards check every route (ADR-synapsis-0007); no app serves documentation pages (`/docs`): the API is
     # its OpenAPI document, which a guarded app does not serve either
@@ -101,8 +74,6 @@ def create_app(
     # what `python -m synapsis.migrate` reads to find the database
     app.state.synapsis_config = config
     app.state.synapsis_components = components
-    # what `python -m synapsis.mcp` serves over stdio
-    app.state.synapsis_mcp = list(mcp)
 
     # every error answers Nuclear's body, whatever the framework would write (ADR-synapsis-0013)
     @app.exception_handler(RequestValidationError)
@@ -205,16 +176,3 @@ def _own_openapi(app: FastAPI) -> None:
     path = Path(".nuclear") / "openapi.json"
     if path.is_file():
         app.openapi = lambda: json.loads(path.read_text())  # type: ignore[method-assign]
-
-
-async def start(config: AppConfig, components: Sequence[type[ComponentConfig]] = ()) -> None:
-    """Opens every connection (also used by tests and scripts without HTTP)."""
-    for c in [*config.connections, *(c for comp in components for c in comp.connections)]:
-        await c.open()
-        _open.append(c)
-
-
-async def stop() -> None:
-    for c in reversed(_open):
-        await c.close()
-    _open.clear()

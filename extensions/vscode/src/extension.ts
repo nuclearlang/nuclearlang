@@ -559,7 +559,6 @@ function watchAppCreation(context: vscode.ExtensionContext): void {
 }
 
 export async function deactivate(): Promise<void> {
-  SettingsPanel.stopServices();
   await stopClient();
 }
 

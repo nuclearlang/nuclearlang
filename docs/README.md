@@ -34,8 +34,7 @@ platform**. Each project documents itself, in its own folder, the same way.
 | The devices (the crate `nuclear-devices`) | `device-emulators/` | `devices` |
 | The editor extensions | `extensions/`, `extensions/{vscode,jetbrains,zed}/` | `extensions` |
 | A tool of the editors | `extensions/tools/<tool>/` | — |
-| The Smart Graph (the RAG) | `nuclear-graph-storage/` | `graph` |
-| The agents | `nuclear-agents/`, `nuclear-agents/nuclear_developer/` | `developer` |
+| The agents | `nuclear-agents/` | `developer` |
 | The documentation site | `website/` | `website` |
 
 ## What every project has

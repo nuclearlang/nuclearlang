@@ -27,7 +27,7 @@ OpenAPI (Swagger) document. For a backend written in Nuclear use its contract in
 - The editor's HTTP Connections view opens OpenAPI documents (JSON only) to send requests by hand: useful to get
   real example answers, not to generate code.
 - MCP: `api_inspect(url, project, component, name)` shows the shape of a public API's answer and the files
-  `generate_resource` would write.
+  `gen_resource` would write.
 
 ## Steps
 

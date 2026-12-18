@@ -32,7 +32,6 @@ folder above the binary's `bin/`).
 | `packages/` | every runtime package as it is: `synapsis`, `synapsis_genkit`, `synapsis-py`, `synapsis-nest`, `synapsis-web` | `platforms/<platform>/packages/` |
 | `tools/defs/` | the definitions generator `nuclear flutter add` runs (`bin`, `pubspec.yaml`, `pubspec.lock`, `python`, `typescript`) | `nuclearlang/tools/defs/` |
 | `agents/skills/` | the `nuclear` skill | `tools/cli/agent-files/skills/` |
-| `ai/nuclear-graph-storage`, `ai/nuclear-agents/nuclear_developer`, `ai/tools/mcp` (the folders of the tree, so a relative path between them holds) | the code of the AI services: the graph's `.nuc` sources, `pyproject.toml`, `nuclear.toml`, `data` (the knowledge base); the roles of the software factory (`ai/nuclear-agents/roles`, whose skills are the graph's prompts); the Developer's `config.nuc`, `components`, `config`, `defs`; the MCP server's `.nuc` sources, `pyproject.toml`, `nuclear.toml`, `defs`, `tests` | `nuclear-graph-storage/`, `nuclear-agents/nuclear_developer/`, `tools/mcp/` |
 
 - A staged file (the binaries left out) that names the working tree or the staging machine's home stops the
   staging (root rule 14): what an agent reads on the user's machine never points to this one.
@@ -48,9 +47,9 @@ folder above the binary's `bin/`).
 1. `cargo build --release -p nuclear-cli -p nuclear-lsp`.
 2. `stage.sh` into `$PREFIX/share/nuclearlang` (`PREFIX` defaults to `~/.local`), links `nuclear` and `nuclear-lsp` in
    `$PREFIX/bin`.
-3. `ai/nuclear-graph-storage`, `ai/nuclear-agents` and `ai/tools` become links to the tree's own folders, so the
-   set-up installs the graph editable and builds the MCP server in place (the Developer is on standby,
-   ADR-platform-0013: never built). The set-up itself
+3. `ai/nuclear-agents`, `ai/tools` and `ai/nuclear-chat` are links to the tree's own folders, so the set-up builds
+   the MCP server in place and installs it editable (the AI services come in an archive of their own in a release;
+   `stage.sh` stages no `ai/`). The set-up itself
    (`extensions/tools/nuclear-builder`, Nuclear: the set-up and the software factory's line) is built and installed
    editable with uv as `nuclear-builder`; Nuclear Chat's command (`nuclear-chat/system`, Nuclear) the same way as
    `nuclear-chat` (its service is built and started by the set-up's last step, `chat-service`). With `--ai`: `nuclear-builder setup --profile remote --yes`. With `--ai-runtime`: the AI archive staged as
@@ -62,7 +61,7 @@ folder above the binary's `bin/`).
    `wasm32-wasip2` is there (`--no-zed`).
 6. A check: the installed `nuclear dialect list` must run. A hint when `$PREFIX/bin` is not on the PATH.
 
-`--uninstall`: the AI services first (`nuclear-builder setup --remove`), the links, `uv tool uninstall nuclear-graph`, `nuclear-mcp` and `nuclear-chat-system`, the Zed extension, the installation, the skill,
+`--uninstall`: the AI services first (`nuclear-builder setup --remove`), the links, `uv tool uninstall nuclear-mcp` and `nuclear-chat-system`, the Zed extension, the installation, the skill,
 the intro marker (`$XDG_STATE_HOME/synapsis`), the VS Code extension.
 
 ## The release
@@ -75,23 +74,22 @@ the intro marker (`$XDG_STATE_HOME/synapsis`), the VS Code extension.
   `[workspace.package]`); `os` is `linux`, `macos` or `windows`, `arch` `x86_64` or `aarch64`.
 - `release/ai-runtime.sh`: the AI archive of this machine (ADR-installer-0003),
   `dist/nuclearlang-ai-<version>-<os>-<arch>.tar.gz` (`.zip` on Windows) and its `.sha256`, unpacked as the
-  installation's `ai/`: a python-build-standalone with the graph `[server]`, the MCP server and the Developer
-  installed from what `nuclear build` writes (with Nuclear Builder's set-up and Nuclear Chat's command), pinned by the graph's `uv.lock` (`uv pip install --no-sources`, or the
-  MCP server's editable source of the graph would install a link to the checkout), the launchers `ai/bin/nuclear-graph`,
-  `nuclear-mcp`, `nuclear-developer` (in the archive but inert while the local models are on standby, ADR-platform-0013:
-  the set-up neither links nor starts it), `nuclear-builder`, `nuclear-chat` (which serves Nuclear Chat's service, copied to
-  `ai/nuclear-chat/app`: its package is `app`, as the Developer's; each starts its Python with `-X utf8`, so what the
-  services print reaches a pipe whole on Windows and under a C locale), and the knowledge base; and `ai/nuclear-agents/{roles,skills,agents}`, the software factory's rosters with
+  installation's `ai/`: a python-build-standalone with the MCP server installed from what `nuclear build` writes
+  (with Nuclear Builder's set-up and Nuclear Chat's command), pinned by the MCP server's `uv.lock`
+  (`uv pip install --no-sources`, or an editable source would install a link to the checkout), the launchers
+  `ai/bin/nuclear-mcp`, `nuclear-builder`, `nuclear-chat` (which serves Nuclear Chat's service, copied to
+  `ai/nuclear-chat/app`: its package is `app`; each starts its Python with `-X utf8`, so what the services print
+  reaches a pipe whole on Windows and under a C locale); and `ai/nuclear-agents/{roles,skills,agents}`, the software factory's rosters with
   their portraits, temperaments and team names and the library of skills and agents, which Nuclear Builder reads
   (the archive is refused when `nuclear-builder team screen`, run from it, finds no roster, library or portraits). Before packing it fails if a `.pth` points into the
-  checkout, then tries each launcher and the graph's `/v1/health`. `AI_STAGE=<folder>` only stages it
+  checkout, then tries each launcher. `AI_STAGE=<folder>` only stages it
   (`installer/install.sh --ai`).
 - `.github/workflows/release.yml`: on a tag `v<version>` (or by hand). Job `archive`: six targets
   (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`,
   `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`), each `build-runtimes.sh` then `package.sh`. Job `vscode`:
   the `.vsix` as `nuclearlang-<version>.vsix` (its bundled server is the Linux one). Job `ai`: `ai-runtime.sh` on a runner of each
-  system (Linux x86_64 and arm64, macOS Apple silicon, Windows x86_64), so each AI archive is tried where it
-  runs; an Intel Mac has none (onnxruntime, chromadb's, publishes no wheel for it) and the installer says so. Job `publish`: every archive,
+  system (Linux x86_64 and arm64, macOS Intel and Apple silicon, Windows x86_64), so each AI archive is tried where it
+  runs. Job `publish`: every archive,
   checksum and `.vsix`, plus both installers, as assets of the GitHub release.
 - The website serves both installers at its root (`https://nuclearlang.github.io/install.sh`, `install.ps1`).
 
@@ -136,11 +134,11 @@ and the bar moves as bytes come. The AI set-up (`nuclear-builder setup`) looks t
 its last lines, the error and what to do, never a traceback.
 
 **What is required, what is added, a new run** ([ADR-installer-0006](../03-adr/0006-only-nuclearlang-is-required.md),
-[the user's list](../08-guides/what-gets-installed.md)). NuclearLang, the Smart Graph and the MCP server (the AI archive
-and its set-up) are required: no question is asked for them, and a missing one ends the run with a red *Not complete*
+[the user's list](../08-guides/what-gets-installed.md)). NuclearLang and the MCP server (the AI archive and its
+set-up) are required: no question is asked for them, and a missing one ends the run with a red *Not complete*
 box and exit code 1 (NuclearLang stays installed; the step log and the cache are kept, so a new run goes on). The
 extension is a task whose failure is a warning. The profile is always `remote`: the local models are on standby
-(ADR-platform-0013), and a local profile asked or kept becomes `remote` with a note. Windows on ARM downloads the x64 AI archive; an Intel Mac has none.
+(ADR-platform-0013), and a local profile asked or kept becomes `remote` with a note. Windows on ARM downloads the x64 AI archive.
 `install.ps1` ends with `Quit`: `exit` when run as a file, `break` under `irm | iex` (so the user's window stays). Both installers write `<installation>/.version` and
 `<installation>/ai/.version`: a run of the same version keeps what is there (nothing downloaded), `--reinstall`
 (`-Reinstall`) replaces it; a new core keeps the `ai/` already there (a new AI archive replaces it later). On
@@ -154,8 +152,8 @@ extension's folder an editor only marked removed (Cursor deletes it at its next 
 `editor-<command>`, `ai-downloaded`, `ai-verified`, `ai-unpacked`) and the answer to the AI question are written to
 `~/.local/state/nuclearlang/install.state` (`XDG_STATE_HOME`); the downloads are kept in
 `~/.cache/nuclearlang/downloads` (`XDG_CACHE_HOME`). Run again with the same version, it shows a box of what was
-finished, skips each step whose result is still there (an installation whose `nuclear` runs, an `ai/` whose graph
-runs), continues a cut download where it stopped (`curl -C -`, `wget -c`) and goes on; a file that fails its checksum
+finished, skips each step whose result is still there (an installation whose `nuclear` runs, an `ai/` whose
+`nuclear-builder` runs), continues a cut download where it stopped (`curl -C -`, `wget -c`) and goes on; a file that fails its checksum
 is deleted and its step forgotten, so the next run downloads it anew. Another version starts anew. A finished install
 (or one whose only failure is the AI set-up, which resumes on its own) deletes both; `--uninstall` too. On Ctrl+C every
 process of the running step (curl, tar) is stopped, so nothing keeps writing a file the next run continues.
@@ -175,7 +173,7 @@ ADR-installer-0002.
   so `nuclear-builder setup` works before the set-up ran; its line's commands (`run`, `retry`, `ci`…) are the software
   factory's, in Nuclear too: no node is needed.
 - The set-up is given the folders through `NUCLEAR_INSTALL` and `NUCLEAR_BIN`.
-- On Linux the services are the systemd user units `nuclear-graph` and `nuclear-chat`
+- On Linux the service is the systemd user unit `nuclear-chat`
   (`systemctl --user restart nuclear-chat` after a change to its code;
   `journalctl --user -u nuclear-chat -n 50`); `nuclear-builder setup --status` says what is installed and running.
 

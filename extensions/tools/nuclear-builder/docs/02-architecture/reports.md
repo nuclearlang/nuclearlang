@@ -35,7 +35,7 @@ harness adds to it).
 | `nuclear-developer` | the reply's `usage.inTokens` (Ollama's `prompt_eval_count`, summed over the request's model calls) | `usage.outTokens` (`eval_count`) | `usage.model` |
 
 The Nuclear Developer counts per request (its `TALLY`, a context variable each request sets and every model call adds
-to; `nuclear-agents/nuclear_developer`); an older Developer gives no `usage`: not reported.
+to; archived in the branch `archive/smart-graph`); an older Developer gives no `usage`: not reported.
 
 A step keeps the sum of its calls as `usage` (`sumUsage`) and the lines it changed as `lines: {added, removed}` (from
 the run's `writes`: each write has `added` and `removed`, counted per line as a diff's stat counts them, a moved line

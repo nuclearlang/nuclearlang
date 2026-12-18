@@ -31,7 +31,7 @@ behind `new`, `make` and `gen`, and the MCP server an AI client talks to.
 
 ```sh
 nuclear help                  # every command, of the compiler and of the framework
-nuclear-mcp tools             # the MCP server's instructions and its tools, as JSON
+nuclear help mcp              # the MCP server: each client's set-up and every tool
 ```
 
 ## Read next

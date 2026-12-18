@@ -3,7 +3,6 @@ use os
 use json
 use socket
 use httpx
-use hashlib
 use subprocess
 use pathlib{ Path }
 
@@ -95,51 +94,37 @@ testTheChoiceIsKeptInTheMachineFileAndReadBack(tmpPath: Path) void
 
 testEachSystemGetsTheFilesThatStartTheServicesAtLogin() void
   linux = serviceFiles("linux", "/home/u", "/home/u/.local/bin", "/home/u/.config/nuclearlang/ai.env", "/usr/bin")
-  expect(linux.map((f) => f.path) == ["/home/u/.config/systemd/user/nuclear-graph.service", "/home/u/.config/systemd/user/nuclear-developer.service", "/home/u/.config/systemd/user/nuclear-chat.service"])
-  expect("ExecStart=/home/u/.local/bin/nuclear-chat serve\n" in linux[2].text)
-  expect("ExecStart=/home/u/.local/bin/nuclear-graph serve\n" in linux[0].text)
-  expect("EnvironmentFile=-/home/u/.config/nuclearlang/ai.env" in linux[0].text)
-  expect("After=nuclear-graph.service" in linux[1].text and "WantedBy=default.target" in linux[1].text)
-  // the ports are chosen again at each login, before any service reads them (spec 018 F2)
-  expect("ExecStartPre=-/home/u/.local/bin/nuclear-builder setup --ports\n" in linux[0].text and not ("ExecStartPre" in linux[1].text))
-  expect("After=nuclear-graph.service" in linux[2].text)
+  expect(linux.map((f) => f.path) == ["/home/u/.config/systemd/user/nuclear-chat.service"])
+  expect("ExecStart=/home/u/.local/bin/nuclear-chat serve\n" in linux[0].text)
+  expect("EnvironmentFile=-/home/u/.config/nuclearlang/ai.env" in linux[0].text and "WantedBy=default.target" in linux[0].text)
+  // the port is chosen again at each login, before the service reads it (spec 018 F2)
+  expect("ExecStartPre=-/home/u/.local/bin/nuclear-builder setup --ports\n" in linux[0].text)
   mac = serviceFiles("darwin", "/Users/u", "/Users/u/.local/bin", "/Users/u/.config/nuclearlang/ai.env", "/usr/bin")
-  expect(mac[0].path == "/Users/u/Library/LaunchAgents/io.github.nuclearlang.graph.plist")
-  expect("<key>RunAtLoad</key><true/>" in mac[0].text and "exec '/Users/u/.local/bin/nuclear-developer'" in mac[1].text)
+  expect(mac[0].path == "/Users/u/Library/LaunchAgents/io.github.nuclearlang.chat.plist")
+  expect("<key>RunAtLoad</key><true/>" in mac[0].text and "exec '/Users/u/.local/bin/nuclear-chat' serve" in mac[0].text)
   expect(mac[0].text.startsWith("<?xml"))
-  expect("nuclear-builder' setup --ports" in mac[0].text and not ("--ports" in mac[1].text))
+  expect("nuclear-builder' setup --ports" in mac[0].text)
+  // the services of an older version have their files too, so the step `retired` finds and takes them away
+  expect(serviceFiles("linux", "/home/u", "/b", "/m", "", RETIRED).map((f) => Path(f.path).name) == ["nuclear-graph.service", "nuclear-developer.service"])
   windows = serviceFiles("win32", "C:\\Users\\u", "C:\\n\\bin", "C:\\Users\\u\\AppData\\Roaming\\nuclearlang\\ai.env", "")
   expect(windows.length == 1 and windows[0].path.endsWith("Startup\\nuclear-ai.cmd"))
   expect(windows[0].text.indexOf("setup --ports") < windows[0].text.indexOf("for /f"))
-  expect("nuclear-graph.exe\" serve" in windows[0].text and "nuclear-developer.cmd\"" in windows[0].text and "nuclear-chat.exe\" serve" in windows[0].text)
+  expect("nuclear-chat.exe\" serve" in windows[0].text and not ("nuclear-graph" in windows[0].text))
   expect(serviceFiles("freebsd", "/home/u", "/b", "/m", "").isEmpty)
   // a service runs with the tools' folders, not with the PATH of whoever ran the set-up
   unit = serviceFiles("linux", "/home/u", "/home/u/.local/bin", "/m")[0].text
   expect("Environment=PATH=/home/u/.local/bin:/home/u/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin\n" in unit)
 
-testTheLauncherTakesTheMachineModelsUnlessTheCallerGivesItsOwn(tmpPath: Path) void
-  sh = launcher("/opt/ai", "/home/u/.config/nuclearlang/ai.env", "linux")
-  expect(sh.path == "nuclear-developer" and sh.text.startsWith("#!/bin/sh\n"))
-  expect("cd \"/opt/ai/nuclear-agents/nuclear_developer/build\" && exec .venv/bin/uvicorn app.main:app" in sh.text)
-  // run for real: a value of the file fills what is unset, a value of the caller stays
-  env = tmpPath.joinpath("ai.env")
-  env.writeText("# comment\nCODER_MODEL=from-file\nASSISTANT_MODEL=from-file\n")
-  lines = launcher("${tmpPath}", "${env}", "linux").text.split("\n").map((l) => l.startsWith("cd ") ? "echo \"$CODER_MODEL $ASSISTANT_MODEL\"" : l)
-  script = tmpPath.joinpath("run.sh")
-  script.writeText(lines.join("\n"))
-  out = subprocess.run(["sh", "${script}"], captureOutput = true, text = true, env = { "PATH": os.environ["PATH"]!, "CODER_MODEL": "from-caller" })
-  expect(out.stdout.trim() == "from-caller from-file")
-  expect(launcher("C:\\ai", "C:\\m\\ai.env", "win32").path == "nuclear-developer.cmd")
-
-testAProfileIsInstalledInItsStepsAndRemoteAgentsAloneTakeTwo() void
-  // the Smart Graph in every profile (the MCP server reads it), with its own model: Ollama only for the local agents
-  expect(steps(profileOf("remote")!).map((s) => s.id) == ["graph", "clients", "graph-model", "graph-service", "knowledge", "chat-service"])
-  expect(servicesOf(profileOf("remote")!).map((s) => s.name) == ["graph", "chat"] and servicesOf(profileOf("medium")!).length == 3)
+testAProfileIsInstalledInItsStepsAndRemoteAgentsAloneTakeThree() void
+  // the MCP server and Nuclear Chat in every profile: Ollama only for the local agents
+  expect(steps(profileOf("remote")!).map((s) => s.id) == ["mcp", "clients", "chat-service"])
+  expect(servicesOf(profileOf("remote")!).map((s) => s.name) == ["chat"] and servicesOf(profileOf("medium")!).length == 1)
   // a machine that still has something local, while the local models are on standby: they go first
-  expect(steps(profileOf("remote")!, true)[0].id == "standby" and steps(profileOf("remote")!, true).length == 7)
-  expect(modelsOf(profileOf("remote")!).isEmpty and not (EMBEDDINGS in modelsOf(profileOf("hard")!)))
-  expect(steps(profileOf("lite")!).map((s) => s.id) == ["graph", "clients", "graph-model", "developer", "models", "graph-service", "knowledge", "developer-service", "chat-service"])
-  expect(EMBEDDINGS in steps(profileOf("hard")!)[2].title)
+  expect(steps(profileOf("remote")!, true)[0].id == "standby" and steps(profileOf("remote")!, true).length == 4)
+  // an older version's Smart Graph and Developer go before anything else
+  expect(steps(profileOf("remote")!, true, true).map((s) => s.id) == ["retired", "standby", "mcp", "clients", "chat-service"])
+  expect(modelsOf(profileOf("remote")!).isEmpty)
+  expect(steps(profileOf("lite")!).map((s) => s.id) == ["mcp", "clients", "models", "chat-service"])
 
 testEveryRequirementCanBeInstalledOnTheThreeSystemsOrByHand() void
   expect(REQUIREMENTS.map((r) => "${r["id"]}") == ["nuclearlang", "uv", "ollama"])
@@ -148,7 +133,7 @@ testEveryRequirementCanBeInstalledOnTheThreeSystemsOrByHand() void
     expect("${r["url"]}".startsWith("https://"))
     for system in ["linux", "darwin", "win32"]
       expect(install[system] != null, "${r["id"]} on ${system}")
-  // Ollama only for the local agents: the Smart Graph runs its model itself
+  // Ollama only for the local agents
   expect(REQUIREMENTS.find((r) => r["id"] == "ollama")!["local"] == true)
   expect(hasModel(["embeddinggemma:latest"], "embeddinggemma") and hasModel(["a:3b"], "a:3b") and not hasModel(["a:3b"], "a"))
   // what Ollama already has is used; only the rest would be downloaded
@@ -161,7 +146,6 @@ testAnUninstallTakesAwayWhatTheSetUpMadeAndOnlyThat(tmpPath: Path) void
   try
     os.environ["XDG_DATA_HOME"] = "${tmpPath.joinpath("data")}"
     os.environ["XDG_CONFIG_HOME"] = "${tmpPath.joinpath("config")}"
-    os.environ.pop("NUCLEAR_GRAPH_HOME", null)
     for name in ["nuclear-graph", "nuclear-chat", "someone-else"]
       tmpPath.joinpath("data", name).mkdir(parents = true)
     writeMachine({ "NUCLEAR_AI_PROFILE": "remote" })
@@ -214,47 +198,12 @@ testALaunchAgentIsLeftAloneWhenLoadedAndRetriedWhileLaunchdHoldsIt(monkeypatch: 
   monkeypatch.setattr("nuclear_builder.setup.capture", fake)
   monkeypatch.setattr("time.sleep", (s: double) => null)
   said: string[] = []
-  graph = serviceOf("graph")
-  loadAgent(graph, "/x/graph.plist", false, (l) => said.add(l))
+  chat = serviceOf("chat")
+  loadAgent(chat, "/x/chat.plist", false, (l) => said.add(l))
   expect(calls == ["print"] and "already started" in said[0], "${calls}")
   calls.clear()
-  loadAgent(graph, "/x/graph.plist", true, (l) => said.add(l))
+  loadAgent(chat, "/x/chat.plist", true, (l) => said.add(l))
   expect(calls == ["bootout", "print", "bootstrap", "bootstrap"] and "started at every login" in said.last, "${calls}")
-
-// The vectors computed ahead come from the release of this archive, or a mirror (ADR-graph-0003).
-testTheReleasesVectorsAreFetchedFromItsReleaseOrAMirror() void
-  expect(releaseUrl("0.1.8", "nuclearlang-embeddings-0.1.8.npz", {}) == "https://github.com/nuclearlang/nuclearlang/releases/download/v0.1.8/nuclearlang-embeddings-0.1.8.npz")
-  expect(releaseUrl("0.1.8", "x.npz", { "NUCLEAR_DOWNLOAD": "http://127.0.0.1:9000" }) == "http://127.0.0.1:9000/x.npz")
-  expect(releaseUrl("0.1.8", "x.npz", { "NUCLEAR_REPO": "me/fork" }).startsWith("https://github.com/me/fork/releases/download/v0.1.8/"))
-
-// The release's vectors land where the graph reads them, checked against their SHA-256 (found on Windows, 0.1.8:
-// the step failed after the download, on the size of the file it said).
-testTheReleasesVectorsAreDownloadedCheckedAndKept(tmpPath: Path, monkeypatch: any) void
-  ai = tmpPath.joinpath("ai")
-  ai.mkdir()
-  ai.joinpath("VERSION").writeText("0.1.8")
-  body: Bytes = "vectors".toBytes()
-  digest = hashlib.sha256(body).hexdigest()
-  answer = (url: string, followRedirects: boolean = false, timeout: double = 0.0) =>
-    httpx.Response(200, content = url.endsWith(".sha256") ? "${digest}  nuclearlang-embeddings-0.1.8.npz".toBytes() : body, request = httpx.Request("GET", url))
-  monkeypatch.setattr("nuclear_builder.setup.ai_root", () => "${ai}")
-  monkeypatch.setattr("httpx.get", answer)
-  monkeypatch.setenv("NUCLEAR_GRAPH_HOME", "${tmpPath.joinpath("graph")}")
-  said: string[] = []
-  fetchVectors((l) => said.add(l))
-  expect(tmpPath.joinpath("graph", "models", "embeddings.npz").readBytes() == body, "${said}")
-  expect("loads in seconds" in said.last, "${said}")
-  // an update whose knowledge base did not change: only the checksum is asked, the file kept
-  asked: string[] = []
-  monkeypatch.setattr(
-    "httpx.get",
-    (url: string, followRedirects: boolean = false, timeout: double = 0.0)
-      asked.add(url)
-      answer(url, followRedirects, timeout)
-  )
-  fetchVectors((l) => said.add(l))
-  expect(asked.length == 1 and asked[0].endsWith(".sha256"), "${asked}")
-  expect("did not change" in said.last, "${said}")
 
 testAServiceTakesTheNextFreePortWhenAnotherProgramHoldsItsOwn() void
   held = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -272,7 +221,7 @@ testAServiceTakesTheNextFreePortWhenAnotherProgramHoldsItsOwn() void
     expect(choosePort(port, (p: int) => p == port) == port)
   finally
     held.close()
-  expect(PORTS == { "graph": 7878, "developer": 7879, "chat": 7880 })
+  expect(PORTS == { "chat": 7880 })
 
 testTheAiArchiveIsFoundByItsLaunchersAndTheyAreLinkedOntoThePath(tmpPath: Path, monkeypatch: any) void
   root = tmpPath.joinpath("ai")
@@ -284,15 +233,12 @@ testTheAiArchiveIsFoundByItsLaunchersAndTheyAreLinkedOntoThePath(tmpPath: Path, 
   expect(hasRuntime("${root}", "linux"))
   // Windows looks for the .cmd launchers
   expect(not hasRuntime("${root}", "win32"))
-  // the Developer's launcher stays in the archive, not linked, while the local models are on standby
-  expect(linkRuntime("${root}", "${bin}", "linux").map((l) => Path(l).name) == RUNTIME_COMMANDS.filter((c) => c != "nuclear-developer"))
-  localOn(monkeypatch)
   linked = linkRuntime("${root}", "${bin}", "linux")
   expect(linked.map((l) => Path(l).name) == RUNTIME_COMMANDS)
   for l in linked
     expect(Path(l).readlink() == root.joinpath("bin", Path(l).name))
   cmd = linkRuntime("C:\\Users\\a\\nuclearlang\\ai", "${bin}", "win32")[0]
-  expect(Path(cmd).readText().startsWith("@\"C:\\Users\\a\\nuclearlang\\ai\\bin\\nuclear-graph.cmd\" %*"))
+  expect(Path(cmd).readText().startsWith("@\"C:\\Users\\a\\nuclearlang\\ai\\bin\\nuclear-mcp.cmd\" %*"))
 
 testTheToolsFindTheFoldersOfNuclearLangOnTheirPath() void
   e = toolEnv({ "PATH": "/usr/bin:/usr/bin" }, "linux")
@@ -354,7 +300,7 @@ testGrokBuildGetsTheMcpServerOnceAndLosesItOnRemove(tmpPath: Path, monkeypatch: 
   expect(said == ["Grok Build: removed the nuclear MCP server"] and servers.isEmpty, "${said}")
 
 // The local agents are optional and asked (ADR-installer-0006): `--yes` without a profile is `remote`, and a local
-// profile whose models are declined goes on as `remote`; the Smart Graph and the MCP server come in both.
+// profile whose models are declined goes on as `remote`; the MCP server and Nuclear Chat come in both.
 testTheSetUpIsRemoteByDefaultAndADeclinedLocalProfileGoesOnAsRemote(monkeypatch: any, capsys: any) void
   localOn(monkeypatch)
   asked: string[] = []
@@ -398,22 +344,16 @@ testOnStandbyOnlyTheProfileRemoteIsOfferedAndALocalOneIsRefused(monkeypatch: any
     throw AssertionError("asked: ${q}"))
   expect(setup([]) == 1)
 
-// The step `standby` takes away what NuclearLang put here for the local models and only that: the Developer's unit and
-// launcher, the models it pulled (Ollama stubbed: what was there before stays), Ollama when it installed it; the
-// machine's file is `remote`, and the GB freed are said.
+// The step `standby` takes away what NuclearLang put here for the local models and only that: the models it pulled
+// (Ollama stubbed: what was there before stays), Ollama when it installed it; the machine's file is `remote`, and the
+// GB freed are said.
 testTheStepStandbyTakesAwayTheLocalModelsNuclearLangPutHere(tmpPath: Path, monkeypatch: any) void
   monkeypatch.setenv("HOME", "${tmpPath}")
   monkeypatch.setenv("XDG_CONFIG_HOME", "${tmpPath.joinpath("config")}")
   monkeypatch.setenv("NUCLEAR_BIN", "${tmpPath.joinpath("bin")}")
   monkeypatch.setattr("nuclear_builder.setup.capture", (args: string[]) => Ran(0, ""))
   expect(not standbyPending())
-  writeMachine({ "NUCLEAR_AI_MODE": "local", "NUCLEAR_AI_PROFILE": "medium", "CODER_MODEL": "qwen2.5-coder:3b", "ASSISTANT_MODEL": "qwen2.5-coder:3b", "CHAT_MODEL": "qwen3.5:2b", "NUCLEAR_PULLED_MODELS": "qwen2.5-coder:3b,qwen3.5:2b", "NUCLEAR_GRAPH_PORT": "7878" })
-  unitFile = Path(serviceFiles(services = SERVICES.filter((s) => s.name == "developer"))[0].path)
-  unitFile.parent.mkdir(parents = true)
-  unitFile.writeText("[Unit]\n")
-  launch = tmpPath.joinpath("bin", "nuclear-developer")
-  launch.parent.mkdir(parents = true)
-  launch.writeText("#!/bin/sh\n")
+  writeMachine({ "NUCLEAR_AI_MODE": "local", "NUCLEAR_AI_PROFILE": "medium", "CODER_MODEL": "qwen2.5-coder:3b", "ASSISTANT_MODEL": "qwen2.5-coder:3b", "CHAT_MODEL": "qwen3.5:2b", "NUCLEAR_PULLED_MODELS": "qwen2.5-coder:3b,qwen3.5:2b", "NUCLEAR_CHAT_PORT": "7880" })
   expect(standbyPending())
   deleted: string[] = []
   tags = { "models": [{ "name": "qwen2.5-coder:3b", "size": 1_900_000_000 }, { "name": "qwen3.5:2b", "size": 2_700_000_000 }, { "name": "mine:7b", "size": 4_000_000_000 }] }
@@ -425,12 +365,76 @@ testTheStepStandbyTakesAwayTheLocalModelsNuclearLangPutHere(tmpPath: Path, monke
   said: string[] = []
   retireLocal((l) => said.add(l))
   expect(deleted == ["qwen2.5-coder:3b", "qwen3.5:2b"], "${deleted}")
-  expect(not unitFile.exists() and not launch.exists())
   m = readMachine()
-  expect(m["NUCLEAR_AI_MODE"] == "remote" and m["NUCLEAR_AI_PROFILE"] == "remote" and m["NUCLEAR_GRAPH_PORT"] == "7878", "${m}")
+  expect(m["NUCLEAR_AI_MODE"] == "remote" and m["NUCLEAR_AI_PROFILE"] == "remote" and m["NUCLEAR_CHAT_PORT"] == "7880", "${m}")
   expect(not ("CODER_MODEL" in m) and not ("CHAT_MODEL" in m) and not ("NUCLEAR_PULLED_MODELS" in m))
   expect(said.last == "freed 4.6 GB", "${said}")
   expect(not standbyPending())
+
+// The step `mcp`: the archive's launchers are linked; from a working tree (`ai/tools` a link into it) the server is built
+// and installed editable, from a copy it is installed as it is.
+RAN: string[][] = []
+
+recordRun(args: string[], say: any, cwd: string? = null, env: <string, string>? = null) void
+  RAN.add(args)
+
+testTheStepMcpLinksTheRuntimeElseInstallsTheServerFromItsSource(tmpPath: Path, monkeypatch: any) void
+  monkeypatch.setenv("NUCLEAR_BIN", "${tmpPath.joinpath("bin")}")
+  ran = RAN
+  ran.clear()
+  monkeypatch.setattr("nuclear_builder.setup.run_command", recordRun)
+  tree = tmpPath.joinpath("tree")
+  tree.joinpath("mcp").mkdir(parents = true)
+  linked = tmpPath.joinpath("linked")
+  linked.mkdir()
+  linked.joinpath("tools").symlinkTo(tree)
+  said: string[] = []
+  installMcp("${linked}", (l) => said.add(l))
+  // a working tree's server is built and installed from its real place, where its pyproject.toml finds the runtime
+  expect(ran[0] == ["nuclear", "build", "${tree.joinpath("mcp").resolve()}"] and "--editable" in ran[1] and ran[1].last == "${tree.joinpath("mcp").resolve()}", "${ran}")
+  copied = tmpPath.joinpath("copied")
+  copied.joinpath(MCP).mkdir(parents = true)
+  ran.clear()
+  installMcp("${copied}", (l) => said.add(l))
+  expect(ran[0][0] == "nuclear" and not ("--editable" in ran[1]), "${ran}")
+  runtime = tmpPath.joinpath("runtime")
+  runtime.joinpath("bin").mkdir(parents = true)
+  for c in RUNTIME_COMMANDS
+    runtime.joinpath("bin", c).writeText("#!/bin/sh\n")
+  ran.clear()
+  installMcp("${runtime}", (l) => said.add(l))
+  expect(ran.isEmpty and tmpPath.joinpath("bin", "nuclear-mcp").isSymlink(), "${said}")
+
+// The step `retired` takes away an older version's Smart Graph and Nuclear Developer and only that: their units, their
+// links, their ports in the machine's file; the graph's data stays and is said.
+testTheStepRetiredTakesAwayTheSmartGraphAndTheDeveloper(tmpPath: Path, monkeypatch: any) void
+  monkeypatch.setenv("HOME", "${tmpPath}")
+  monkeypatch.setenv("XDG_CONFIG_HOME", "${tmpPath.joinpath("config")}")
+  monkeypatch.setenv("XDG_DATA_HOME", "${tmpPath.joinpath("data")}")
+  monkeypatch.setenv("NUCLEAR_BIN", "${tmpPath.joinpath("bin")}")
+  monkeypatch.setattr("nuclear_builder.setup.capture", (args: string[]) => Ran(0, ""))
+  monkeypatch.setattr("nuclear_builder.setup.which", (command: string) => null)
+  monkeypatch.setattr("sys.platform", "linux")
+  expect(not retiredPending())
+  writeMachine({ "NUCLEAR_AI_MODE": "remote", "NUCLEAR_GRAPH_PORT": "7878", "NUCLEAR_DEVELOPER_PORT": "7879", "NUCLEAR_CHAT_PORT": "7880" })
+  expect(retiredPending())
+  units = serviceFiles(services = RETIRED).map((f) => Path(f.path))
+  for f in units
+    f.parent.mkdir(parents = true, existOk = true)
+    f.writeText("[Unit]\n")
+  tmpPath.joinpath("bin").mkdir()
+  for c in RETIRED_COMMANDS
+    tmpPath.joinpath("bin", c).writeText("#!/bin/sh\n")
+  tmpPath.joinpath("bin", "nuclear-chat").writeText("#!/bin/sh\n")
+  tmpPath.joinpath("data", "nuclear-graph").mkdir(parents = true)
+  said: string[] = []
+  retire((l) => said.add(l))
+  expect(units.all((f) => not f.exists()) and RETIRED_COMMANDS.all((c) => not tmpPath.joinpath("bin", c).exists()), "${said}")
+  expect(tmpPath.joinpath("bin", "nuclear-chat").exists(), "the chat's link stays")
+  m = readMachine()
+  expect(not ("NUCLEAR_GRAPH_PORT" in m) and not ("NUCLEAR_DEVELOPER_PORT" in m) and m["NUCLEAR_CHAT_PORT"] == "7880", "${m}")
+  expect(tmpPath.joinpath("data", "nuclear-graph").exists() and "stays in" in said.last, "${said}")
+  expect(not retiredPending())
 
 // ---------- a service that does not answer (found on a new Mac, 0.83.1: Nuclear Chat "does not answer") ----------
 
@@ -440,8 +444,8 @@ fakeClock(monkeypatch: any) void
   monkeypatch.setattr("time.monotonic", () => now[0])
   monkeypatch.setattr("time.sleep", (s: double) => now.add(now.removeLast() + s))
 
-// A port written for our service, held by it while it starts (it does not answer yet), is kept: the graph's agent,
-// choosing the ports again at its start, must not move Nuclear Chat's port under it.
+// A port written for our service, held by it while it starts (it does not answer yet), is kept: choosing the port
+// again at its start must not move Nuclear Chat's port under it.
 testThePortOfOurServiceThatIsStillStartingIsKept(tmpPath: Path, monkeypatch: any) void
   monkeypatch.setenv("XDG_CONFIG_HOME", "${tmpPath.joinpath("config")}")
   held = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -521,9 +525,9 @@ testOnlyTheCopiesOfAServiceBesideTheManagersOwnAreStrays() void
     "  303 /usr/bin/python3 /Users/a/.local/bin/nuclear-chat serve",
     "  404 /Users/a/.local/share/nuclearlang/ai/python/bin/python3 -X utf8 -c from nuclear_chat_system.cli import main pack",
     "  505 /bin/sh -c set -a; . ai.env; exec nuclear-chat serve",
-    "  606 python3 -c from nuclear_graph.cli import main serve",
+    "  606 python3 -c from some_other.cli import main serve",
   ]
   expect(strays("chat", lines, 101) == [202, 303], "${strays("chat", lines, 101)}")
-  expect(strays("graph", lines, 606) == ([] as int[]))
+  expect(strays("other", lines, 606) == ([] as int[]))
   // the manager's process unknown: nothing is stopped on a guess
   expect(strays("chat", lines, 0) == ([] as int[]))

@@ -6,14 +6,14 @@
 #   installer/release/delivery.sh 0.84.0 --offline-ok     an installer test that needs the network may be skipped
 #   installer/release/delivery.sh 0.84.0 --only rust,website   only those steps (to try one; never before a tag)
 #
-# The steps: version (every project at the version, the knowledge base built at it), rust (cargo test), clippy
+# The steps: version (every project at the version), rust (cargo test), clippy
 # (--all-targets, 0 warnings), nuclear (this tree's nuclear staged in a temporary installation, first on PATH: the
 # later steps run it, never the one installed in the user's HOME), vscode (npm run compile, npm test: the Spanish of
 # every text, no local-model setting), builder (Nuclear Builder: nuclear check, build, pytest), mcp (nuclear check,
 # build, pytest), runtimes (synapsis-py pytest, synapsis-nest npm test), databases (both backend dialects on SQLite,
 # PostgreSQL, MySQL and MariaDB in Docker, every pair at the same time: database-check --parallel), website (as .github/workflows/website.yml:
 # content.mjs without UPDATE_EXAMPLES, so an onboarding example that is no longer what `nuclear new` writes fails here;
-# nuclear build, install, test, the bundle), knowledge (nuclear-graph knowledge check clean), installer (package.sh,
+# nuclear build, install, test, the bundle), installer (package.sh,
 # then installer/tests/run.sh: every case, OUT1 what the user reads, UPD1 an update from the previous published
 # release and PRJ1 the projects that release made and installed, run after the update, included; a case skipped
 # offline fails the gate unless --offline-ok).
@@ -50,7 +50,7 @@ DONE=""
 # --- the steps: each a function; its output goes to target/delivery/<step>.log ---
 
 step_version() { "$REPO/installer/release/version.sh" --check "v$VERSION"; }
-fix_version="installer/release/version.sh $VERSION, then nuclear-graph knowledge build (and check, ingest)"
+fix_version="installer/release/version.sh $VERSION"
 
 step_rust() { cd "$REPO" && cargo test; }
 fix_rust="a golden file: UPDATE_GOLDEN=1 cargo test and review the difference; else fix the failing test"
@@ -102,15 +102,6 @@ step_website() {
 }
 fix_website="in website: node tools/content.mjs says what differs; an onboarding example no longer what nuclear new writes: UPDATE_EXAMPLES=1 node tools/content.mjs, review and commit it"
 
-# the installed nuclear-graph (rule 15: the release's machine has the AI services): the knowledge base is what the
-# tree gives now, it holds the MCP server's and the Builder's tools (read from them installed), and the running graph
-# holds its revision
-step_knowledge() {
-  command -v nuclear-graph > /dev/null 2>&1 || { echo "nuclear-graph is not installed: uv tool install --editable './nuclear-graph-storage[server]'"; return 1; }
-  NUCLEAR_ROOT="$REPO" nuclear-graph knowledge check
-}
-fix_knowledge="nuclear-graph knowledge build, a row for what has no structured source, knowledge check clean, ingest"
-
 step_installer() {
   cd "$REPO" && installer/release/package.sh && installer/tests/run.sh || return 1
   if grep -q "skipped (offline" "$LOGS/installer.log"; then
@@ -128,9 +119,9 @@ summary_ok() {
   [ -z "$ONLY" ] && echo "${GREEN}Tag it:${OFF} git tag v$VERSION && git push origin v$VERSION; then installer/release/after-release.sh $VERSION"
 }
 
-for s in version rust clippy nuclear vscode builder mcp runtimes databases website knowledge installer; do
+for s in version rust clippy nuclear vscode builder mcp runtimes databases website installer; do
   case $ONLY in ''|*",$s,"*) ;; *) continue ;; esac
-  case $s in builder|mcp|website|knowledge) staged_path ;; esac
+  case $s in builder|mcp|website) staged_path ;; esac
   start=$(date +%s)
   printf '%s' "  $s ... "
   if ( "step_$s" ) > "$LOGS/$s.log" 2>&1; then

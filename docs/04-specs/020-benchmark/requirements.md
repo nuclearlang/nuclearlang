@@ -41,13 +41,12 @@ run):
 | OpenCode | DeepSeek (chat and reasoner), a "flash" model (Gemini Flash; others as found) | cheap |
 | Cursor (its agent CLI) | Grok, Composer | mid, cheap |
 | Claude Code | Opus (one cell per app) | ceiling: the frontier reference for H4 |
-| The local Nuclear Developer | the 3B models (one cell per app) | floor: what runs on a laptop |
 
 **Conditions:**
 
 | | Condition | The agent has |
 |---|---|---|
-| N | **Nuclear** | a clean machine with the public installer (MCP server, skill, Smart Graph), nothing of this tree (root rule 14) |
+| N | **Nuclear** | a clean machine with the public installer (MCP server, skill), nothing of this tree (root rule 14) |
 | B | **Baseline (native)** | the same machine with the native toolchain (Python + FastAPI, Node + NestJS, Flutter, React + Vite) and the stack's official docs reachable on the web |
 | N0 | **Nuclear without the MCP server** (ablation) | the compiler and the skill only: what part of the gain is the language and what part the MCP server |
 

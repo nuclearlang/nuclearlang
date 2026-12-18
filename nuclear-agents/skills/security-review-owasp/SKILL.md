@@ -52,8 +52,6 @@ Walk the change through each risk; each finding gets the file and line, the risk
 
 - `nuclear check . --json` (architecture rules N0301/N0302 keep repositories behind use cases).
 - Backend tests with `appClient()`: requests without the token, with another user's id, with invalid bodies.
-- MCP: `developer_security(code, platform)` for findings on a piece; `graph_prompt("security")` for the validated
-  review prompt; the local developer runs a security review in `developer_task`.
 - `nuclear-builder ci security` runs the line's security commands.
 
 ## Pitfalls

@@ -94,10 +94,10 @@ From a spec to a deploy. You write what you want, or import it from Jira or GitH
 
 ## Nuclear Atlas · `Ctrl+Alt+A`
 
-![Nuclear Atlas: a question about the ecosystem answered from the Smart Graph](https://nuclearlang.github.io/shots/atlas.webp)
+![Nuclear Atlas: a question about the ecosystem answered from Nuclear's manual](https://nuclearlang.github.io/shots/atlas.webp)
 
-A chat about your project and Nuclear, answered by the agent or provider you pick (Claude Code by default) over the
-**Nuclear Smart Graph**, the knowledge base of the language, its platforms and your projects.
+A chat about your project and Nuclear, answered by the agent or provider you pick (Claude Code by default) from the
+project's map and **Nuclear's manual**, the one the MCP server gives every agent.
 
 ## Nuclear Monitor · `Ctrl+Alt+F`
 
@@ -106,7 +106,7 @@ The running app, function by function: the time, calls, connections and memory o
 ## Settings and the AI services · `Ctrl+Alt+S`
 
 - **Every setting on one page**, in English and Spanish.
-- **The AI services set-up**: the Smart Graph, the MCP server and Nuclear Chat, the work done by the agents and
+- **The AI services set-up**: the MCP server and Nuclear Chat, the work done by the agents and
   providers you already use.
 - **Integrations**: Jira, GitHub, and the MCP server for Claude Code, Cursor, Codex and Grok Build.
 

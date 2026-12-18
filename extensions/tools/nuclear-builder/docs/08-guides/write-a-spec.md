@@ -17,9 +17,8 @@ curl -fsSL https://nuclearlang.github.io/install.sh | sh    # NuclearLang, then 
 nuclear-builder setup                                           # the set-up alone, any time
 ```
 
-The set-up reads your machine, suggests a set of models that fits it (`lite`, `medium` or `hard`, or remote agents
-only), says how far each works, and installs what you choose: the Smart Graph, the Nuclear Developer, the models,
-the knowledge base. Both services then start at every login. VS Code has the same set-up as a wizard (*Nuclear: Set
+The set-up installs the Nuclear MCP server, adds it to the AI clients of your machine and starts Nuclear Chat at
+every login (the local models are on standby, ADR-platform-0013: your agents and providers do the AI work). VS Code has the same set-up as a wizard (*Nuclear: Set
 Up the AI Services*). Every step, the profiles and what to do when one fails:
 [Set up the AI services](../../../../../installer/docs/08-guides/ai-setup.md).
 
@@ -27,10 +26,6 @@ Up the AI Services*). Every step, the profiles and what to do when one fails:
 nuclear-builder setup --status                              # what is installed and running
 nuclear-builder team list --json                            # your teams (the company screen makes them)
 ```
-
-No program can read the graph until you allow it with `connect` or `allow` (the set-up allows the Developer and the
-MCP server). Its documents are encrypted on disk and it refuses web pages
-([the Smart Graph](../../../../../nuclear-graph-storage/README.md)).
 
 The first spec of a project asks once in which language its specs are written (the editor's language first); every
 document the stations write for a spec is in that language. It is kept in `.nuclear/builder.json` (`specLanguage`).
@@ -121,11 +116,8 @@ What is wanted.
   output of the selected step. What a station asks comes as a dialog.
 - **A terminal**: `nuclear-builder run specs/<component>/<id>/spec.md [--team <id>]` (no file: the spec changed last) (the questions are asked there),
   `nuclear-builder runs`.
-- **A frontier model over MCP**: the Nuclear MCP server tells every frontier model to generate first
-  (`generate_resource`, `generate_usecase`) and to let the local developer work on what is left. `developer_task`
-  runs this pipeline with the local agents and answers the journal; the frontier model validates (`nuclear_check`,
-  `nuclear test`), corrects only what is wrong and records it with `developer_review`, whose corrected files
-  become examples in the graph for the local developer ([the MCP server](../../../../../tools/mcp/AGENTS.md)).
+- **An AI agent over MCP**: the Nuclear MCP server's builder tools write a spec and run it with a team (each change
+  asked to you first), and read its runs and their journal ([the MCP server](../../../../../tools/mcp/AGENTS.md)).
 
 Every run is kept in `.nuclear/builder/runs/<id>.json`, the same file each editor draws.
 

@@ -76,7 +76,7 @@ class HttpRepository:
     connection_name: str = "default"
 
     def http(self) -> httpx.AsyncClient:
-        from .app import connection
+        from .lifecycle import connection
 
         client = connection(Http, self.connection_name).client
         if client is None:

@@ -60,7 +60,7 @@ sessions, a guard kind for checks beyond headers), background jobs, file uploads
 - Other versions of the database servers: the database check runs `postgres:16-alpine`, `mysql:8.0` and
   `mariadb:11` only (on a developer's machine and in `.github/workflows/platform-backend.yml`).
 - `nuclear migrate` after a real `nuclear install` with `nestjs` (with `fastapi` it ran on a project made by
-  `nuclear new`, through the MCP server's `project_migrate`, 2026-11-22): the database check gives the project's
+  `nuclear new`, through the MCP server's `migrate`, 2026-11-22): the database check gives the project's
   `build/` the shared tools of the checks (`.venv`, `node_modules`) in place of `nuclear install`.
 - A unique or a foreign key made without a name by a migration of before 0.91, dropped on a real PostgreSQL, MySQL
   or MariaDB with a database that old: the check renames a constraint to the database's own name to stand for it.

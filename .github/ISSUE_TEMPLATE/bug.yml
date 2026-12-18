@@ -28,7 +28,7 @@ body:
     attributes:
       label: Where
       multiple: true
-      options: [language / compiler, a dialect (generated code), Synapsis (mobile), Synapsis (backend), Synapsis (web), the nuclear command, an editor extension, the installer, the MCP server, the Smart Graph, the local agents, the website]
+      options: [language / compiler, a dialect (generated code), Synapsis (mobile), Synapsis (backend), Synapsis (web), the nuclear command, an editor extension, the installer, the MCP server, Nuclear Chat, Nuclear Builder, the website]
   - type: input
     id: system
     attributes:

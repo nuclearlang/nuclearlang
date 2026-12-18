@@ -683,9 +683,9 @@ test('the tools are found even when the editor was started without the shell PAT
   assert.ok(win.Path!.startsWith('C:\\Windows;') && win.Path!.includes('nuclearlang') && !('PATH' in win));
 });
 
-test('the connections tell the Smart Graph that does not answer and a missing tool; nothing local is checked', async () => {
-  const checks = await checkConnections({ graphUrl: 'http://127.0.0.1:9', tools: ['nuclear-missing-tool'], folders: [os.tmpdir()], minFreeMb: 1 });
-  assert.deepEqual(checks.filter((c) => !c.ok).map((c) => c.name).sort(), ['Smart Graph', 'nuclear-missing-tool'].sort());
+test('the connections tell a missing tool; nothing local is checked', async () => {
+  const checks = await checkConnections({ tools: ['nuclear-missing-tool'], folders: [os.tmpdir()], minFreeMb: 1 });
+  assert.deepEqual(checks.filter((c) => !c.ok).map((c) => c.name).sort(), ['nuclear-missing-tool']);
   assert.ok(!checks.some((c) => /Developer|Ollama|^model /.test(c.name)));
 });
 
@@ -803,13 +803,13 @@ test('every kind of text the engine, the agents list and the set-up write has it
   // the set-up: a machine's fit, a requirement's state, the steps
   const setup = src('setup.nuc');
   // with the switch off (ADR-platform-0013) only the remote profile's steps and details are shown: the local ones
-  // (fits, notRunning, developer, models, developer-service) stay in setup.nuc on standby, untested
-  const local = ['developer', 'models', 'developer-service'];
+  // (fits, notRunning, models) stay in setup.nuc on standby, untested
+  const local = ['models'];
   const details = kinds(setup, /"(notInstalled|noAiServices)"/g);
-  const ids = kinds(setup, /Step\("([a-z-]+)", /g).filter((k) => !local.includes(k)).concat(['graphRemote', 'standby']);
+  const ids = kinds(setup, /Step\("([a-z-]+)", /g).filter((k) => !local.includes(k));
   const ses = SETUP.es as Record<string, string>;
   assert.deepEqual([...details.map((k) => 'detail.' + k), ...ids.map((k) => 'setupStep.' + k)].filter((k) => !ses[k]), []);
-  assert.ok(details.length === 2 && ids.length >= 8, [details, ids].join(' | '));
+  assert.deepEqual([details.length, ids], [2, ['retired', 'standby', 'mcp', 'clients', 'chat-service']]);
   // said in the language, else the engine's English
   const T = { ...BUILDER.en, ...BUILDER.es } as Record<string, string>;
   assert.equal(stepTitle({ title: 'Repair a.nuc', key: 'repair', args: ['a.nuc'] }, T), 'Reparar a.nuc');

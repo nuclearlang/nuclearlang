@@ -1,0 +1,120 @@
+// The set `generators`: what writes a project's standard code, finished and compiling (ADR-codegen-0001), and its
+// packages. Every one refuses until start_build planned the work.
+mcp GeneratorTools(toolchain: ToolchainAppComponent, research: ResearchAppComponent)
+  instructions: string = "The generators: projects, components, resources, use cases, screens, any kind; packages."
+
+  // A new project of a platform (backend: fastapi or nestjs; mobile: flutter; web: react) in a folder: name is its
+  // folder. Inside a workspace it becomes one of its apps.
+  @tool
+  projectNew(folder: string, name: string, platform: string, dialect: string = "") string
+    bad = optionLike([name, platform, dialect])
+    if bad != null or not (platform in APP_PLATFORMS)
+      return refused("platform is mobile, web or backend; no value starts with -")
+    args = ["nuclear", "new", name, "-p", platform]
+    if not dialect.isEmpty
+      args = [...args, "-d", dialect]
+    ranText(~runIn(toolchain, args, folder))
+
+  // What a project has: its platform and dialect, its components with their declarations by kind, the generators
+  // of its platform. Read it before generating or writing, so nothing is declared twice.
+  @tool
+  genInspect(project: string) string
+    ranText(~runIn(toolchain, ["nuclear", "gen", "inspect"], project), 6000)
+
+  // A new component of the project with its facade (appcomponent).
+  @tool
+  genComponent(project: string, component: string) string
+    ranText(~runIn(toolchain, ["nuclear", "gen", "component", component], project))
+
+  // The finished code of a resource: its models, the repository, a use case per action, the facade's aliases, the
+  // controller (backend) or, with screen, a list screen with its manager (mobile, web), and the tests. The fields:
+  // fromJson (a real answer: a url or a file), fromSpec (a spec.md) or fields ("id:int name:string origin:Origin?").
+  // source: "rest:<base url>", "rest" or "db" (backend). actions: list, get, search, create, update, delete. dryRun
+  // shows the files without writing them. Nothing is overwritten; a name declared elsewhere stops it.
+  @tool
+  genResource(project: string, component: string, name: string, fromJson: string = "", fromSpec: string = "", fields: string = "", source: string = "", path: string = "", actions: string[] = [], screen: string = "", plural: string = "", dryRun: boolean = false) string
+    args = ["nuclear", "gen", "resource", component, name]
+    flags: <string, string> = { "--from-json": fromJson, "--from-spec": fromSpec, "--fields": fields, "--source": source, "--path": path, "--screen": screen, "--plural": plural }
+    for flag, value in flags
+      if not value.isEmpty
+        args.addAll([flag, value])
+    if not actions.isEmpty
+      args.addAll(["--actions", actions.join(",")])
+    if dryRun
+      args.add("--dry-run")
+    ranText(~runIn(toolchain, args, project))
+
+  // A use case wired into its component: its alias in the facade and, with route (backend: "POST orders/{id}/cancel"),
+  // its route in the controller. With calls ("OrderRepository.pending") the use case is written too, because it
+  // only calls that method; without it the use case must exist.
+  @tool
+  genUsecase(project: string, component: string, name: string, calls: string = "", route: string = "", dryRun: boolean = false) string
+    args = ["nuclear", "gen", "usecase", component, name]
+    if not calls.isEmpty
+      args.addAll(["--calls", calls])
+    if not route.isEmpty
+      args.addAll(["--route", route])
+    if dryRun
+      args.add("--dry-run")
+    ranText(~runIn(toolchain, args, project))
+
+  // A screen of a mobile or web project with its state manager and state model.
+  @tool
+  genScreen(project: string, component: string, screen: string, route: string = "") string
+    args = ["nuclear", "make", "screen", component, screen]
+    if not route.isEmpty
+      args.addAll(["--route", route])
+    ranText(~runIn(toolchain, args, project))
+
+  // The smallest file of any kind of the platform at its place, to fill in: kind (entity, repository, model,
+  // usecase, service, controller, mcp, agent, tools, listener, statemanager, statemodel, widget, event, guard, page,
+  // test...), component and name (screen for the kinds of a screen).
+  @tool
+  make(project: string, kind: string, component: string, name: string = "", screen: string = "") string
+    bad = optionLike([kind, component, name, screen])
+    if bad != null
+      return refused("'${bad}' is not a kind or a name (it starts with -)")
+    args = ["nuclear", "make", kind, component]
+    if not name.isEmpty
+      args.add(name)
+    if not screen.isEmpty
+      args.addAll(["--screen", screen])
+    ranText(~runIn(toolchain, args, project))
+
+  // The shape of the JSON a public API answers (keys, types, nested objects, paging); with project, component and
+  // name, also the files gen_resource would write from it.
+  @tool
+  apiInspect(url: string, project: string = "", component: string = "", name: string = "") string
+    out = match ~research.inspectApi(url)
+      Ok(text) -> text
+      Err(e) -> e.message
+    if not project.isEmpty and not component.isEmpty and not name.isEmpty
+      written: string = ~genResource(project, component, name, fromJson = url, dryRun = true)
+      out = "${out}\n\n${written}"
+    out
+
+  // The contracts of an app's backends (contracts(...) of config.nuc) fetched again: its models and repositories
+  // regenerated in contracts/<name>/.
+  @tool
+  contractsUpdate(project: string) string
+    ranText(~runIn(toolchain, ["nuclear", "contracts", "update"], project))
+
+  // Packages of the target (PyPI, npm, pub.dev) added to a project: installed, written in config.nuc and given
+  // type definitions, so their names are known. module: the module to import from, when it differs.
+  @tool
+  installDependency(project: string, packages: string[], module: string = "") string
+    bad = optionLike(packages)
+    if bad != null or packages.isEmpty
+      return refused("the packages' names (none starts with -)")
+    args = ["nuclear", "add", ...packages]
+    if not module.isEmpty
+      args.addAll(["--module", module])
+    ranText(~runIn(toolchain, args, project))
+
+  // Packages taken out of a project: config.nuc, the generated project and their definitions.
+  @tool
+  removeDependency(project: string, packages: string[]) string
+    bad = optionLike(packages)
+    if bad != null or packages.isEmpty
+      return refused("the packages' names (none starts with -)")
+    ranText(~runIn(toolchain, ["nuclear", "remove", ...packages], project))

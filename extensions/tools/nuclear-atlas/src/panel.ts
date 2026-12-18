@@ -1,6 +1,6 @@
 // The Nuclear Atlas tool (Ctrl+Alt+A): Nuclear Chat mounted as the page (spec 013 T3.3), on the direct message with
 // the general agent (`dm-atlas`, `nuclear-builder member --role chat`, the provider of `nuclear.builder.chat`: an
-// external agent or provider, Claude Code by default, over the Smart Graph; the local models are on standby,
+// external agent or provider, Claude Code by default, over the MCP server's manual; the local models are on standby,
 // ADR-platform-0013). When no agent nor provider can answer on this machine, the page says how to pick one. The conversation is the chat's, kept in the project
 // (`.nuclear/chat/`). Atlas informs and runs no task (spec 023): a `/task` there is answered with the tech leads to
 // ask. Above the chat, the templates built from the project's map fill the chat's composer.

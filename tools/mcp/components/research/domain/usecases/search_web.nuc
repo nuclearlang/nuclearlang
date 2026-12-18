@@ -1,0 +1,4 @@
+// A search of the internet and the text of its first pages.
+usecase SearchWeb(web: Web)
+  exec(query: string, pages: int = 2) Result<Error, string>
+    Ok(~web.research(query, pages = pages))

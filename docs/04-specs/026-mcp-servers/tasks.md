@@ -46,10 +46,8 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
       inspects it in VS Code and JetBrains (what the MCP Inspector does: stdio, Streamable HTTP, SSE, tools,
       resources, prompts, sampling, elicitation, roots, history); the guides `mcp-servers.md` and
       `agents-and-graphs.md` on the website.
-- [ ] T2.4 agent: the deploy of phases 1–2 (root rule 15): `nuclear-graph knowledge build`, `check` (review
-      `limit:backend-not-yet`, `pitfall:a-call-without-its-await`, `playbook:fix-compiler-errors`), `ingest`, and
-      `installer/install.sh --ai`. Left on 2026-12-17: the build refused to version while the installed
-      `nuclear-mcp` gave `nuclear_doc` an empty description (the server's refactor in progress).
+- [ ] T2.4 agent: the deploy of phases 1–2 (root rule 15): the MCP server's manual (its tests)
+      and `installer/install.sh --ai`; with the MCP server's rewrite (ADR-platform-0019).
 - [x] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi` (2026-12-17): the 50
       files, 604 tests ported of 1 254, 473 not (forms of Python, outside the kind, one set of middleware settings
       per project), 176 postponed by the user, 1 to decide; the table is the check's README. For `client/` the test
@@ -100,5 +98,5 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
 - [ ] T7.1 agent: `nuclear gen mcp` and its MCP tool; `nuclear gen inspect` lists an `mcp`; an install per client
       on the CLI's roadmap.
 - [ ] T7.2 agent: the backend's reference (`backend.md`, a section for the kind `mcp`), a guide, the website, the
-      knowledge base; the ADR accepted.
+      MCP server's manual; the ADR accepted.
 - [ ] T7.3 agent: the release (`installer/release/delivery.sh`), MINOR.

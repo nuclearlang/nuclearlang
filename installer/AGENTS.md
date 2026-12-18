@@ -10,10 +10,11 @@ the set-up of the AI services the installers call at their end.
 - GitHub Actions for the release (`.github/workflows/release.yml`); static Linux binaries (musl).
 - The AI set-up is not code of this folder: it is `nuclear-builder setup`, written in Nuclear
   (`extensions/tools/nuclear-builder/setup.nuc`, profiles in `setup.json`), which the editors run as a process. The services themselves come in the AI archive
-  (`release/ai-runtime.sh`): a Python of their own with the Smart Graph, the MCP server, Nuclear Chat and the Nuclear
-  Developer (inert), unpacked as the installation's `ai/` (ADR-installer-0003).
+  (`release/ai-runtime.sh`): a Python of their own with the MCP server, Nuclear Builder and Nuclear Chat, unpacked as
+  the installation's `ai/` (ADR-installer-0003). The Smart Graph and the Nuclear Developer are archived
+  (ADR-platform-0019): the set-up's step `retired` takes an older version's away.
 - **The local models are on standby** ([ADR-platform-0013](../docs/03-adr/0013-local-models-on-standby.md)): the
-  installers never offer or install Ollama, a local model or the Developer; they run
+  installers never offer or install Ollama or a local model; they run
   `nuclear-builder setup --profile remote --yes`, and a local profile asked or kept becomes `remote` with a note.
 
 ## Commands
@@ -54,7 +55,6 @@ irm https://nuclearlang.github.io/install.ps1 | iex
   unpacks them (ADR-platform-0018). To change one: its version, address and SHA-256 for the six systems.
   Also each version of Flutter NuclearLang supports (compiled into `nuclear`; the first is the one it installs): a new
   one only after an app and the mobile runtime pass with it.
-- `release/model-NOTICE.txt`: Gemma's notice, published beside the embeddings model.
 - `release/version.sh`: the one version of the platform, written into every manifest and lock file and checked
   (the CI, the release's job `snapshot`).
 - `release/package.sh`: the release archive of one target. `release/build-runtimes.sh`: what must be built before.
@@ -115,6 +115,6 @@ Elsewhere:
 
 - The skill the installers copy and the files a project gets:
   [the CLI's agent support](../tools/cli/docs/02-architecture/agent-support.md).
-- The services the set-up installs: [the Smart Graph](../nuclear-graph-storage/AGENTS.md),
-  [the agents](../nuclear-agents/AGENTS.md); the MCP server: [tools/mcp](../tools/mcp/AGENTS.md).
+- What the set-up installs: the MCP server ([tools/mcp](../tools/mcp/AGENTS.md)), Nuclear Chat
+  ([nuclear-chat](../nuclear-chat/AGENTS.md)) and the teams' roles ([the agents](../nuclear-agents/AGENTS.md)).
 - The wizard of the editor and `nuclear-builder`: [the extensions](../extensions/AGENTS.md).

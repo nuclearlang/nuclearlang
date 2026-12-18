@@ -40,7 +40,8 @@ The pending work of the installers, the release and the set-up of the AI service
   `remote` (`tests/run.sh` case `P1`). Turning them on again needs: the switch `localModels` of Nuclear Builder's
   `setup.json`; the installers' profile choice back (`--profile`, `-AiProfile`, the remembered profile, the question
   on a terminal, the summary's line); the guide's profiles table with their measures; and their own tests on each
-  system (Ollama's install and removal on Linux, macOS, Windows; a pull; the Developer's service). Kept for that day:
+  system (Ollama's install and removal on Linux, macOS, Windows; a pull; the Nuclear Developer brought back from the
+  branch `archive/smart-graph`, ADR-platform-0019). Kept for that day:
   - the welcome page where the user installs Ollama and the models;
   - the profiles: see *To decide with the user*; then `setup.json` is written
     (`extensions/tools/nuclear-builder/tests/test_setup.nuc` holds the guide to it);
@@ -70,8 +71,11 @@ The pending work of the installers, the release and the set-up of the AI service
   editors' extension (the runners have no editor).
 - The AI set-up (ADR-installer-0002):
   - macOS (launch agents) and Windows (the Startup script) are written and never ran;
-  - an update of a machine set up with a local profile, on a real machine (the `standby` step: the Developer's
-    service, the models and Ollama taken away);
+  - an update of a machine set up with a local profile, on a real machine (the `standby` step: the models and
+    Ollama taken away);
+  - an update of a machine an older version set up, on a real macOS and Windows (the `retired` step: the Smart
+    Graph's and the Developer's services, launchers and ports taken away; tried on Linux by `tests/stack.sh`);
+  - the AI archive of an Intel Mac (built by the release since ADR-platform-0019, never installed);
   - a machine without uv;
   - the public one-liner with a real release;
   - a login after a real reboot of a desktop (the clean machine's reboot has no keyring; the wait for it is proved by
@@ -83,15 +87,15 @@ The pending work of the installers, the release and the set-up of the AI service
 
 ## To decide with the user
 
-- **The profiles of the AI set-up** (on standby, ADR-platform-0013: only when the local models come back). Every measurement is in `nuclear-agents/nuclear_developer/README.md`, "Models
-  measured".
+- **The profiles of the AI set-up** (on standby, ADR-platform-0013: only when the local models come back). Every measurement is in the archived
+  `nuclear-agents/nuclear_developer/README.md` (branch `archive/smart-graph`), "Models measured".
   - `medium` (`qwen2.5-coder:3b` for both roles) does not end its chat nor its analyses, and the set-up offers it
     as it is.
   - `lite` is not measured as assistant.
   - Nothing limits the length of an answer, so a call that never ends holds the Developer (that README's "Known
-    limits").
+    limits", archived).
   - The machine to choose for is a Core i5 of the 12th generation, 16 GB, no GPU, models up to 7B (the 3B rule of
-    `nuclear-agents/nuclear_developer/AGENTS.md` stands until the user changes it).
+    the archived `nuclear-agents/nuclear_developer/AGENTS.md` stands until the user changes it).
   - Not run: a round of the evaluation on the CPU alone; `nemotron-3.5-bolt:e4b`; `gemma4:e4b`, `qwen3.5:2b` and
     `4b` as assistant.
 

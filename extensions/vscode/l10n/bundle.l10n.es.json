@@ -106,7 +106,6 @@
   "Synapsis: could not add \"Synapsis device\": {0}": "Synapsis: no se pudo añadir \"Synapsis device\": {0}",
   "Synapsis: the Flutter app was created. Reload the window to enable devices, Run and hot reload.": "Synapsis: se creó la app Flutter. Recarga la ventana para activar los dispositivos, Ejecutar y el hot reload.",
   "Synapsis: {0}, repairing the app…": "Synapsis: {0}, reparando la app…",
-  "Take the graph's access away from '{0}'?": "¿Quitar a '{0}' el acceso al grafo?",
   "The API key of {0}": "La clave de API de {0}",
   "The Builder run \"{0}\"": "La ejecución del Builder \"{0}\"",
   "The Nuclear MCP server is in Claude Code.": "El servidor MCP de Nuclear está en Claude Code.",
@@ -125,7 +124,6 @@
   "The run waits for you on the Builder page: {0}": "La ejecución te espera en la página del Builder: {0}",
   "The set-up comes with the AI services, and they are not installed: run the NuclearLang installer again (without --no-ai). The other steps of the welcome still work.": "La configuración viene con los servicios de IA, y no están instalados: vuelve a ejecutar el instalador de NuclearLang (sin --no-ai). Los demás pasos de la bienvenida siguen funcionando.",
   "The {0} file(s) this run wrote go back to what they were first ({1}); a file you changed since is kept.": "Los {0} archivo(s) que escribió esta ejecución vuelven a como estaban al principio ({1}); un archivo que cambiaste después se conserva.",
-  "The {0} is already running, started outside the editor: stop it there to restart it with these settings.": "El {0} ya está en marcha, arrancado fuera del editor: detenlo allí para reiniciarlo con estos ajustes.",
   "This line has no counterpart in the generated code (run nuclear build first).": "Esta línea no tiene equivalente en el código generado (ejecuta nuclear build primero).",
   "This nuclear-builder has no teams yet ({0}).": "Este nuclear-builder aún no tiene equipos ({0}).",
   "This nuclear-builder has no teams yet: update NuclearLang.": "Este nuclear-builder aún no tiene equipos: actualiza NuclearLang.",
@@ -181,7 +179,6 @@
   "returns {0}": "devuelve {0}",
   "run on a Synapsis device inside the editor (the newest one, or a new one)": "ejecutar en un dispositivo Synapsis dentro del editor (el más reciente o uno nuevo)",
   "running, hidden": "en marcha, oculto",
-  "searching the Smart Graph and the project map, then writing the answer": "buscando en el Smart Graph y en el mapa del proyecto, luego escribiendo la respuesta",
   "signed in": "sesión iniciada",
   "starting · runs again": "iniciando · se vuelve a ejecutar",
   "stopped": "detenido",
@@ -327,9 +324,6 @@
   "Nuclear: NuclearLang is not installed on this machine (its language server, nuclear-lsp, was not found). Install it, then reload the window; or set \"nuclear.server.path\".": "Nuclear: NuclearLang no está instalado en esta máquina (no se encontró su servidor de lenguaje, nuclear-lsp). Instálalo y recarga la ventana; o configura \"nuclear.server.path\".",
   "Install NuclearLang": "Instalar NuclearLang",
   "Spec-driven work as a pipeline (ADR-platform-0003): a spec written here or imported from Jira or GitHub goes through plan, code, tests, security, artifacts and deploy, each station worked by the agent or provider of its member; every step shows who did what.": "Trabajo dirigido por specs como un pipeline (ADR-platform-0003): una spec escrita aquí o importada de Jira o GitHub pasa por plan, código, pruebas, seguridad, artefactos y despliegue, cada estación trabajada por el agente o el proveedor de su miembro; cada paso muestra quién hizo qué.",
-  "The general agent over the RAG: a chat about the active project, answered by the agent or provider you pick (nuclear.builder.chat) from its map and the Nuclear Smart Graph, the local knowledge base the agents also read through the MCP; orders with /task run by the project's team, templates from the project, sessions kept in .nuclear/chat.": "El agente general sobre el RAG: un chat sobre el proyecto activo, respondido por el agente o el proveedor que elijas (nuclear.builder.chat) desde su mapa y el Nuclear Smart Graph, la base de conocimiento local que los agentes también leen por el MCP; órdenes con /task que ejecuta el equipo del proyecto, plantillas del proyecto, sesiones guardadas en .nuclear/chat.",
-  "Every setting of the AI loop in one page: the Smart Graph and its state, the MCP server in Claude Code, Codex and Cursor, the connections (graph clients, Jira, GitHub), retries.": "Todos los ajustes del bucle de IA en una página: el Smart Graph y su estado, el servidor MCP en Claude Code, Codex y Cursor, las conexiones (clientes del grafo, Jira, GitHub), los reintentos.",
-  "Welcome to NuclearLang: set it up step by step? The welcome sets up the Smart Graph and the MCP server for your agents, proposes a default for every setting, and you choose.": "Bienvenido a NuclearLang: ¿lo configuramos paso a paso? La bienvenida configura el Smart Graph y el servidor MCP para tus agentes, propone un valor por defecto para cada ajuste, y tú eliges.",
   "NuclearLang: the local models are on standby, so the Builder's chat is now worked by an external agent (Claude Code). Choose another in Settings and integrations → Nuclear Builder.": "NuclearLang: los modelos locales están en pausa, así que el chat del Builder lo atiende ahora un agente externo (Claude Code). Elige otro en Ajustes e integraciones → Nuclear Builder.",
   "1 notification of the agents": "1 notificación de los agentes",
   "{0} notifications of the agents": "{0} notificaciones de los agentes",
@@ -437,5 +431,8 @@
   "The command that starts the MCP server, with its arguments": "El comando que inicia el servidor MCP, con sus argumentos",
   "an MCP server: open it in the MCP inspector": "un servidor MCP: ábrelo en el inspector MCP",
   "A stdio server runs a command: trust this workspace first (Restricted Mode)": "Un servidor stdio ejecuta un comando: confía primero en este workspace (Modo restringido)",
-  "Nuclear: {0} copied as mcp.json": "Nuclear: {0} copiado como mcp.json"
+  "Nuclear: {0} copied as mcp.json": "Nuclear: {0} copiado como mcp.json",
+  "Welcome to NuclearLang: set it up step by step? The welcome sets up the MCP server for your agents, proposes a default for every setting, and you choose.": "Bienvenido a NuclearLang: ¿lo configuramos paso a paso? La bienvenida configura el servidor MCP para tus agentes, propone un valor por defecto para cada ajuste, y tú eliges.",
+  "The general agent: a chat about the active project, answered by the agent or provider you pick (nuclear.builder.chat) from its map and Nuclear's manual, the one the agents also read through the MCP; orders with /task run by the project's team, templates from the project, sessions kept in .nuclear/chat.": "El agente general: un chat sobre el proyecto activo, respondido por el agente o el proveedor que elijas (nuclear.builder.chat) desde su mapa y el manual de Nuclear, el mismo que los agentes leen por el MCP; órdenes con /task que ejecuta el equipo del proyecto, plantillas del proyecto, sesiones guardadas en .nuclear/chat.",
+  "Every setting of the AI loop in one page: the set-up's state, the MCP server in Claude Code, Codex and Cursor, the connections (Jira, GitHub), retries.": "Todos los ajustes del bucle de IA en una página: el estado de la configuración, el servidor MCP en Claude Code, Codex y Cursor, las conexiones (Jira, GitHub), los reintentos."
 }

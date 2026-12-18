@@ -141,7 +141,7 @@ test('no page of the editor offers a local model, a profile to choose, Ollama or
 });
 
 test('every step of the remote set-up, and standby first on an older installation, has its title in English and Spanish', () => {
-  const ids = ['standby', 'graph', 'clients', 'graph-model', 'graph-service', 'knowledge', 'chat-service'];
+  const ids = ['retired', 'standby', 'mcp', 'clients', 'chat-service'];
   for (const lang of ['en', 'es'] as const) for (const id of ids) assert.ok((SETUP[lang] as Record<string, string>)['setupStep.' + id], `${lang} ${id}`);
   assert.equal(SETUP.en['setupStep.standby'], 'Removing the local models (on standby)');
   assert.equal(SETUP.es['setupStep.standby'], 'Quitando los modelos locales (en standby)');
@@ -154,7 +154,9 @@ test('every step of the remote set-up, and standby first on an older installatio
     const said = (prefix: string, key: string, args: string[], english: string) => (key && T[prefix + key] ? fmt(T[prefix + key], args) : english);
     const stepTitle = new Function('said', code + '; return stepTitle;')(said) as (run: { ids: string[]; models: string }, i: number, english: string) => string;
     const run = { ids, models: '' };
-    const titles = ids.map((id, i) => stepTitle(run, i, id === 'graph-model' ? "Download the Smart Graph's model (EmbeddingGemma, 0.3 GB)" : 'english ' + id));
-    assert.deepEqual(titles, ids.map((id) => fmt(T['setupStep.' + id], id === 'graph-model' ? ['EmbeddingGemma, 0.3 GB'] : [])), lang);
+    const titles = ids.map((id, i) => stepTitle(run, i, 'english ' + id));
+    assert.deepEqual(titles, ids.map((id) => fmt(T['setupStep.' + id], [])), lang);
+    // a step of an older nuclear-builder the page has no text for keeps its English title
+    assert.equal(stepTitle({ ids: ['graph'], models: '' }, 0, 'Install the Smart Graph'), 'Install the Smart Graph');
   }
 });

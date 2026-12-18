@@ -13,10 +13,9 @@ every step shows who did it. In VS Code (`Ctrl+Alt+P`), JetBrains (`Alt+Shift+P`
 
 ## How we made it
 
-- One of the four projects of the AI loop ([ADR-platform-0003](../../../docs/03-adr/0003-the-ai-loop.md)).
-- A strategy per kind of request decides the stages ([ADR-developer-0001](../../../nuclear-agents/nuclear_developer/docs/03-adr/0001-a-strategy-for-each-kind-of-request.md)).
+- Part of the AI loop ([ADR-platform-0003](../../../docs/03-adr/0003-the-ai-loop.md)).
+- A strategy per kind of request decides the stages ([ADR-developer-0001](../../../nuclear-agents/docs/03-adr/0001-a-strategy-for-each-kind-of-request.md)).
 - The generators write first, the agents only what is left ([ADR-codegen-0001](../../../tools/code_generator/docs/03-adr/0001-the-generators-write-finished-code-the-agent-only-what-is-not-standard.md), [ADR-platform-0004](../../../docs/03-adr/0004-products-are-made-with-the-tools.md)).
-- Claude leads by default: the local developer passes 41 or 42 of 42 single files (Sonnet 36) but one or two of three features (Sonnet three) ([the rounds](../../../nuclear-agents/nuclear_developer/docs/05-standards/testing.md)).
 - A run is a file that survives a crash; one engine in TypeScript with no editor inside it.
 
 ## Try it

@@ -23,7 +23,7 @@ runs the rest and reports.
 
 - `specs/<id>/analysis.md` (the criteria), `design.md`, `plan.md`, `work-log.md`.
 - The code and the tests in the project; the project's commands (`.nuclear/builder.json`).
-- The Smart Graph: the platform's rules, the security rules, the pitfalls.
+- The platform's rules, its security rules and pitfalls (`nuclear help <topic>`).
 - The run's checks list (`specs/<id>/checks.json`), with the user's choices and their results.
 
 ## Outputs
@@ -56,6 +56,4 @@ runs the rest and reports.
 - [`skills/find-the-edge-cases.md`](skills/find-the-edge-cases.md): the inputs and states that break code.
 - [`skills/measure-load-and-performance.md`](skills/measure-load-and-performance.md): load and performance checks.
 - [`skills/review-good-practices.md`](skills/review-good-practices.md): the platform's architecture and readable Nuclear.
-- [`skills/review-security.md`](skills/review-security.md) (prompt `security`): the security review.
-- [`skills/step-security.md`](skills/step-security.md) (prompt `agent.security`): the local security reviewer.
-- [`skills/step-diagnose.md`](skills/step-diagnose.md) (prompt `agent.diagnose`): why a step failed and what to do.
+- [`skills/review-security.md`](skills/review-security.md): the security review.

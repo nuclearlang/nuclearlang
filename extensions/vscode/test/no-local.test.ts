@@ -1,6 +1,5 @@
 // The local models are on standby (ADR-platform-0013): no setting the extension contributes, and nothing of the
-// Settings and integrations page, names Ollama, a local model or profile, or the Nuclear Developer. The Smart Graph's
-// own settings (its address, its command) stay. Old values of the removed settings: tools/nuclear-builder/test/compat.test.ts.
+// Settings and integrations page, names Ollama, a local model or profile, or the Nuclear Developer. Old values of the removed settings: tools/nuclear-builder/test/compat.test.ts.
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -33,8 +32,8 @@ function settingTexts(): string[] {
 test('no contributed setting is about Ollama, a local model or the Nuclear Developer', () => {
   const bad = settingTexts().filter((s) => LOCAL.test(s));
   assert.deepEqual(bad, []);
-  // the Smart Graph's settings are not the local models'
-  assert.ok(settingTexts().includes('nuclear.ai.graphUrl'));
+  // the MCP server's settings are not the local models'
+  assert.ok(settingTexts().includes('nuclear.ai.mcpCommand'));
 });
 
 test('the Settings and integrations page and its texts name no local model', () => {

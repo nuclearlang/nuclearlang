@@ -8,17 +8,18 @@ related: [../../../installer/docs/03-adr/0003-the-ai-services-bring-their-own-py
 
 ## Goal
 
-`curl … | sh` (or `irm … | iex`) on a clean machine, of any of the supported systems, leaves the Smart Graph, the
-MCP server, the Nuclear Developer and Nuclear Builder ready to run, with nothing assumed on the machine: no Python,
-no uv, no Node.js. Asked by the user on 2026-11-17. The decision is ADR-installer-0003.
+`curl … | sh` (or `irm … | iex`) on a clean machine, of any of the supported systems, leaves the MCP server and
+Nuclear Builder ready to run, with nothing assumed on the machine: no Python, no uv, no Node.js. Asked by the user on
+2026-11-17. The decision is ADR-installer-0003. Since ADR-platform-0019 (2026-12-18) the Smart Graph and the Nuclear Developer are archived (branch
+`archive/smart-graph`): the archive carries the MCP server, Nuclear Builder and Nuclear Chat.
 
 ## Requirements
 
-1. The release builds, for each system and processor, one archive with a Python of its own and the four services
+1. The release builds, for each system and processor, one archive with a Python of its own and the services
    installed in it, tested by the release's CI on that system before it is published.
 2. The installers download that archive only when the user wants the AI services (`--no-ai` skips it), check its
-   SHA-256, and unpack it into the installation; `nuclear-graph`, `nuclear-mcp`, `nuclear-developer` and
-   `nuclear-builder` are on the PATH after it.
+   SHA-256, and unpack it into the installation; `nuclear-mcp`, `nuclear-builder` and
+   `nuclear-chat` are on the PATH after it.
 3. Nuclear Builder is a Nuclear project (`python` dialect) in that runtime; the editors run it as a process.
 4. Ollama and the models are installed by the user, guided by the extension's welcome page step by step; the
    user chooses each model, sees its size and how it sits on the machine, and downloads it with one button.

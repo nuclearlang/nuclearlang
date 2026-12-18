@@ -18,8 +18,8 @@ never search the disk for Nuclear's source code or its documents, and never gues
 
 1. **Generate first, then read only what is left.** The generators (rule 2) write the standard code with nothing to
    read. Before writing `.nuc` by hand: the short sheet of the platform (`nuclear spec --brief --platform <platform>`,
-   MCP `nuclear_brief(platform)`), then only the part of a topic you need (MCP `nuclear_doc(topic, section)`: a long
-   topic answers its sections first). Look up a word instead of guessing: `nuclear help <word> --dialect <dialect>`;
+   MCP `rules(platform, kinds)`: only the kinds you write), then only the part of a topic you need (MCP
+   `manual(topic, section)`: a long topic answers its sections first). Look up a word instead of guessing: `nuclear help <word> --dialect <dialect>`;
    a class or member of the target's libraries: `nuclear defs show <Name> --dialect <dialect>`.
 2. **A product is made with the tools.** `nuclear new` creates the project, `nuclear gen` writes finished code of a
    resource, `nuclear make` the skeleton of each piece where the platform puts it, `nuclear add` a library. Write by
@@ -27,7 +27,7 @@ never search the disk for Nuclear's source code or its documents, and never gues
    edit `build/`. When a tool cannot do something, say so.
 3. **Migrating a project is allowed and expected.** A project of another technology (React, Express, NestJS, Dart,
    Flutter, Python...) is read as the specification and rewritten in Nuclear with the tools, never line by line:
-   MCP `migration_inspect(folder)`, then `graph_strategy("migrate a project into Nuclear")` and its plan. The
+   MCP `tool_run("migration_inspect", {folder})`, then `start_build` with the plan `migrate-project`. The
    transpiler reads only `.nuc`; you read the original. Express is a source like any other (it is postponed only
    as a dialect Nuclear writes).
 4. **Never change Nuclear.** Not the compiler, a dialect, a template, a generator, a runtime, the installation or
@@ -70,12 +70,11 @@ never search the disk for Nuclear's source code or its documents, and never gues
 | Tool | What it is for |
 |---|---|
 | `nuclear` | The command: compiler (`build`, `check`, `fix`, `fmt`), projects (`new`, `make`, `gen`, `add`, `run`, `test`), documentation (`help`, `spec`, `defs`) |
-| The `nuclear` MCP server | The same as tools for an agent: `nuclear_start` (this text), `nuclear_doc` (any topic), `nuclear_brief`, `nuclear_help`, `nuclear_defs`, `nuclear_check`, `nuclear_build`, the generators (`generate_*`), `project_inspect`; the Smart Graph (`graph_*`); the local developer (`developer_*`) is on standby with the local models (ADR-platform-0013) |
-| The Smart Graph | The knowledge base behind the MCP server (local AI services): search by meaning and exact facts of every word, command and error, and the plan of each kind of request (`graph_strategy`) |
+| The `nuclear` MCP server | The same as tools for an agent, read on demand: `nuclear_intro`, `start_build` (the plan of a request), `rules(platform, kinds)`, `manual(topic, section)` (any topic), `check`, `test`; every other tool (the generators, the command line, the workspace, the specs, the teams) through `tool_finder` and `tool_run` |
 | The editor extension | VS Code (also JetBrains, Zed): the language server (errors, completion, hover), the devices, Nuclear Builder, Nuclear Atlas, the settings of the AI services and of each client's MCP entry |
 
 ## Where everything is
 
-`nuclear help atlas` (MCP: the atlas in `nuclear_start`) lists every topic by group: the language, the library, each
-platform and dialect, the framework, the tools, the project's documents. Read one with `nuclear help <topic>` (MCP
-`nuclear_doc`).
+`nuclear help atlas` lists every topic by group: the language, the library, each platform and dialect, the framework,
+the tools, the project's documents. Read one with `nuclear help <topic>` (MCP `manual(topic)`; `manual()` is the index
+of the MCP server's own pages).

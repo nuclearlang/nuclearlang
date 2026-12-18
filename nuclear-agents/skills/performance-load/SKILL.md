@@ -55,7 +55,7 @@ A route or screen is slow, a launch is near, or memory grows. Measure first, cha
 ## The platform's tools
 
 - `nuclear run --monitor`, `nuclear build --monitor`, `nuclear monitor [--json]`.
-- MCP `project_monitor`, `graph_monitor` (keeps the hot spots for later sessions).
+- MCP `project_monitor`.
 - Query words: `paginate`, `limit`, `relations`, `count`, `exists` (cheaper than loading rows).
 
 ## Pitfalls

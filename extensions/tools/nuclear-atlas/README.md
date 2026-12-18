@@ -3,7 +3,7 @@
 [![extension-vscode](https://github.com/nuclearlang/nuclearlang/actions/workflows/extension-vscode.yml/badge.svg)](https://github.com/nuclearlang/nuclearlang/actions/workflows/extension-vscode.yml) · [Website](https://nuclearlang.github.io/tools/atlas)
 
 Your direct message with the factory's general agent in [Nuclear Chat](../../../nuclear-chat/README.md), answered
-by the agent or provider you pick (Claude Code by default) from the [Smart Graph](../../../nuclear-graph-storage/README.md). In VS Code (`Ctrl+Alt+A`): a message
+by the agent or provider you pick (Claude Code by default) from Nuclear's manual, which the [MCP server](../../../tools/mcp/AGENTS.md) gives every agent. In VS Code (`Ctrl+Alt+A`): a message
 is a question; Atlas informs, and sends a task to a team's tech lead.
 
 ## Why
@@ -21,7 +21,7 @@ is a question; Atlas informs, and sends a task to a team's tech lead.
 ## Try it
 
 ```sh
-nuclear-builder setup    # the Smart Graph, the MCP server and Nuclear Chat
+nuclear-builder setup    # the MCP server and Nuclear Chat
 ```
 
 Then open a Nuclear project in VS Code, press `Ctrl+Alt+A` and ask ([Set up the AI services](../../../installer/docs/08-guides/ai-setup.md)).

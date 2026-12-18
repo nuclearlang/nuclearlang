@@ -30,8 +30,7 @@ question with buttons: **Approve**, **Ask for a change** (the editor asks what),
 the run as the page does. Money is never answered in the chat: the editor asks its two questions.
 
 Everywhere, *who* is one label: the member, the role, the provider and the model (*Neo · Developer · Claude Code ·
-haiku*; a local one *… · Nuclear Developer · qwen2.5-coder:3b*). The Smart Graph and the shell appear only where
-they took part.
+haiku*; a local one *… · Nuclear Developer · qwen2.5-coder:3b*). The shell appears only where it took part.
 
 ## What a station asks you
 
@@ -164,20 +163,20 @@ Over MCP: `developer_retry`.
   Code closes or crashes in the middle, the run is found interrupted when it opens again, what it wrote stays, and it
   goes on in place from the step it was in (`nuclear.builder.resumeInterrupted`). Two windows never run the same
   run. *Stop* interrupts a run that works (what its working steps wrote stays for a retry) and leaves one that waits waiting.
-- Every run first checks its connections (the graph, each agent's command, a key in the vault for each API provider,
+- Every run first checks its connections (each agent's command, a key in the vault for each API provider,
   the MCP server, free disk; the Developer, Ollama and the local roles' models only for a local role, which no team
   has while the local models are on standby, ADR-platform-0013).
 - A run does not stop when you switch tools or close its page. A notification, and a badge on the Nuclear icon,
   tell you when it waits for you and when it ends.
-- *Settings and integrations* (`Ctrl+Alt+S`) holds the Smart Graph, the MCP server for Claude Code,
+- *Settings and integrations* (`Ctrl+Alt+S`) holds the set-up's state, the MCP server for Claude Code,
   Codex and Cursor, the connections and the retries.
 
 ## The strategy of a request
 
-A whole system, one screen, a rename and a failing test are not done the same way. The graph holds a **strategy**
-for each kind of request (33 rows, `strategy:<name>`; ADR-developer-0001): how the kind is recognised, its plan with the
-tool of every step, and what it asks of a run. The local **analyst** picks it before anything is generated or
-planned (its first step). No model chooses: the request's exact signs decide (a diagnostic code, a test's output, `rename A to B`, a
+A whole system, one screen, a rename and a failing test are not done the same way. A **strategy** for each kind of
+request (ADR-developer-0001) says how the kind is recognised, its plan with the tool of every step, and what it asks
+of a run. The local **analyst** picks it before anything is generated or planned (its first step); while the local
+models are on standby (ADR-platform-0013) no run has one and every station runs. No model chooses: the request's exact signs decide (a diagnostic code, a test's output, `rename A to B`, a
 `GET <url>` line), then its meaning, and whether the project already has the names it writes.
 
 | Family | Kinds of request |
@@ -205,11 +204,6 @@ What a strategy changes in a run:
 A request that is not a run (a question, a command, something beyond the platform) stops at the analysis and says
 where it belongs. When the analysis read it wrong, name the strategy in the spec (`- Strategy: usecase`, under
 `- Use case:`) and run it again.
-
-```sh
-nuclear-graph strategy "al cancelar un pedido pagado debería rechazarlo pero lo acepta"   # which strategy, and why
-nuclear-graph card strategy:bug-behaviour                                                # its plan
-```
 
 ## What only you can decide
 

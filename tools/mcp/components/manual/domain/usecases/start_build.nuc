@@ -1,0 +1,18 @@
+// The kinds of request, each with its plan (manual/plans/<plan>.md).
+PLANS = ["system", "resource-db", "resource-api", "client-of-backend", "screen", "usecase", "change", "configuration", "fix", "refactor", "migrate-project", "tests", "prototype", "other"]
+
+// What an agent reads before it builds: how to work, the architecture of each platform it touches and the plan of
+// the request's kind.
+usecase StartBuild(pages: Pages)
+  exec(request: string, platforms: string[], plan: string) Result<Error, string>
+    if not (plan in PLANS)
+      return Err(Error("'${plan}' is not a plan: ${PLANS.join(", ")}"))
+    wrong = platforms.filter((p) => not (p in PLATFORMS))
+    if not wrong.isEmpty
+      return Err(Error("not a platform: ${wrong.join(", ")} (backend, mobile, web)"))
+    parts = ["# Building: ${request.trim()}"]
+    for id in ["work", ...platforms.unique().map((p) => "arch/${p}"), "plans/${plan}"]
+      page = pages.find(id)
+      if page != null
+        parts.add(page!.body)
+    Ok(parts.join("\n\n---\n\n"))

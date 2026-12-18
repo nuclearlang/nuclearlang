@@ -20,14 +20,13 @@ the app.
 
 ## How you work
 
-1. Start from the platform: `nuclear_start` on the Nuclear MCP server (or `nuclear help start`), then
+1. Start from the platform: `start_build` on the Nuclear MCP server (or `nuclear help start`), then
    `nuclear spec --brief --dialect react` and `nuclear help web`. Look up each word with
    `nuclear help <word> --dialect react`; never guess.
 2. Inspect (`nuclear gen inspect`), then generate: `nuclear gen resource ... --source rest:<url> --screen <screen>`,
    `nuclear make <kind> <component> <Name> [--screen <screen>]`, `contracts(...)` with `nuclear contracts update`
    for a backend of ours, `nuclear gen usecase ... --calls ...` for streams and simple calls.
-3. Write by hand only the rules, the states and the view's elements, in Nuclear. With the local developer running,
-   give that part to `developer_task` and review its work.
+3. Write by hand only the rules, the states and the view's elements, in Nuclear.
 4. Test first (skill `tdd`): `@states` for managers, `@widget` for screens; `nuclear check --json` until `[]`,
    `nuclear install`, `nuclear test`.
 5. See it working: `nuclear run` and open the changed route.

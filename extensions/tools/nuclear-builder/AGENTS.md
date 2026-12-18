@@ -5,7 +5,7 @@ stations analysis, design, tests first, code, quality and delivery on the develo
 of the user's team (a local agent or a provider), and every step shows who did it (the role, the employee, the
 provider and model, the shell, you). It is a tool of the Nuclear workspace in VS Code
 (`Ctrl+Alt+P`), a tool window in Android Studio / IntelliJ (`Alt+Shift+P`) and the `nuclear-builder` command in a
-terminal or a CI job. It needs the Smart Graph and Nuclear Chat running. The local models (the Nuclear Developer,
+terminal or a CI job. It needs the Nuclear MCP server and Nuclear Chat. The local models (the Nuclear Developer,
 Ollama's set-up, the profiles lite, medium and hard) are on standby (ADR-platform-0013): the switch
 `"localModels": false` of `setup.json` (`localModels()`), read everywhere one is run or offered; their code stays,
 dormant, and turning it on again needs its own tests. The `local` kind is OpenCode on Ollama's models
@@ -58,7 +58,7 @@ All of it is in this folder, in two parts while spec 011 (the software factory) 
 | `src/actions.ts` | the command each message of the pages calls (ADR-platform-0009; a test holds it to actions.md) |
 | `src/settings.ts`, `src/l10n.ts` | the Builder's settings (`nuclear.builder.*`); the Builder page's texts |
 | `test/compat.test.ts` | the editors' backward compatibility (`npm run test:compat`): the earlier engines' run files on the page, the moved settings, the saved projects of before 0.63.0 |
-| `test/editors.test.ts`, `test/vscode-stub.ts` | the editors' tests (node:test, `vscode` stubbed): the money, the moved settings, the teams' calls, a run's process against a stub command, the workbench (the specs' tree, the runs' accordion, the log, *who*, a step's tree, a team's work and logo, the specs' layout), the retries, the tools' `PATH`, the connections (the Smart Graph, no local service), Nuclear Atlas's templates, no local kind in the pickers (ADR-platform-0013), the Spanish texts |
+| `test/editors.test.ts`, `test/vscode-stub.ts` | the editors' tests (node:test, `vscode` stubbed): the money, the moved settings, the teams' calls, a run's process against a stub command, the workbench (the specs' tree, the runs' accordion, the log, *who*, a step's tree, a team's work and logo, the specs' layout), the retries, the tools' `PATH`, the connections (no local service), Nuclear Atlas's templates, no local kind in the pickers (ADR-platform-0013), the Spanish texts |
 | `jetbrains/src/dev/nuclearlang/editor/NuclearBuilder.java` | the *Nuclear Builder* tool window: a run as `nuclear-builder … --events`, its questions as dialogs |
 
 ## Stack
@@ -136,4 +136,4 @@ release brings it in the AI archive (`ai/bin/nuclear-builder`).
 | To have the team read slides, write the specs and run them from the chat | [docs/08-guides/ask-the-team.md](docs/08-guides/ask-the-team.md) |
 | The pending work of the tool | [docs/01-product/roadmap.md](docs/01-product/roadmap.md) |
 | The settings page, the set-up, the notifications | [the VS Code extension](../../vscode/docs/02-architecture/ai-services.md) |
-| The agents, the graph, the MCP server | `nuclear-agents/nuclear_developer/`, `nuclear-graph-storage/`, `tools/mcp/` |
+| The agents' roles and skills, the MCP server | `nuclear-agents/`, `tools/mcp/` |

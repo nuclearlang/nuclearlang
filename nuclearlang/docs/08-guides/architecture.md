@@ -75,7 +75,7 @@ nuclearlang/                         # the tree: one repository, one Cargo works
 ├── tools/mcp/                       # the MCP server (`nuclear-mcp`)
 ├── device-emulators/                # the devices (crate nuclear-devices)
 ├── extensions/                      # VS Code, JetBrains, Zed, and the editors' tools
-├── nuclear-graph-storage/           # the Smart Graph; nuclear-agents/: the local agents
+├── nuclear-agents/                  # the software factory's roles, skills and agents
 ├── installer/                       # install.sh and the release: installs nuclear and nuclear-lsp in ~/.local
 └── website/                         # the documentation site
 ```

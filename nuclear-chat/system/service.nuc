@@ -7,8 +7,7 @@ use subprocess
 use pathlib{ Path }
 
 // Nuclear Chat's service as this machine runs it (spec 013 T1.5): its port, its token and how it starts. The token is
-// made once and kept in the system's keyring (service `nuclear-chat`, account `token`), as the Smart Graph keeps its
-// owner token; a machine without a keyring keeps it in a 0600 file of the chat's data folder (`.token`). A note
+// made once and kept in the system's keyring (service `nuclear-chat`, account `token`); a machine without a keyring keeps it in a 0600 file of the chat's data folder (`.token`). A note
 // (`~/.config/nuclearlang/nuclear-chat.json`, no secret in it) says the keyring keeps it, so a keyring that is closed
 // at login is waited for, never answered with a second token, and a keyring installed later is not taken for one. The service gets it
 // in its environment (`NUCLEAR_CHAT_TOKEN`, its guard's value) and a host from `nuclear-chat connect --json`.

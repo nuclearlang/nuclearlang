@@ -86,7 +86,7 @@ export function tools(): Tool[] {
       label: 'Nuclear Atlas',
       short: 'ATLAS',
       key: 'Ctrl+Alt+A',
-      about: l10n.t("The general agent over the RAG: a chat about the active project, answered by the agent or provider you pick (nuclear.builder.chat) from its map and the Nuclear Smart Graph, the local knowledge base the agents also read through the MCP; orders with /task run by the project's team, templates from the project, sessions kept in .nuclear/chat."),
+      about: l10n.t("The general agent: a chat about the active project, answered by the agent or provider you pick (nuclear.builder.chat) from its map and Nuclear's manual, the one the agents also read through the MCP; orders with /task run by the project's team, templates from the project, sessions kept in .nuclear/chat."),
       planned: [],
     },
     {
@@ -144,7 +144,7 @@ export function tools(): Tool[] {
       label: l10n.t('Settings and integrations'),
       short: l10n.t('SETUP'),
       key: 'Ctrl+Alt+S',
-      about: l10n.t('Every setting of the AI loop in one page: the Smart Graph and its state, the MCP server in Claude Code, Codex and Cursor, the connections (graph clients, Jira, GitHub), retries.'),
+      about: l10n.t("Every setting of the AI loop in one page: the set-up's state, the MCP server in Claude Code, Codex and Cursor, the connections (Jira, GitHub), retries."),
       planned: [],
     },
   ];

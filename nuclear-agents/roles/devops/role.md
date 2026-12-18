@@ -91,12 +91,10 @@ The definition of done it checks, every item with its evidence:
 - [`skills/write-user-stories.md`](skills/write-user-stories.md): what a user can now do.
 - [`skills/write-the-pull-request.md`](skills/write-the-pull-request.md): the branch, the commit and the pull request,
   after approval.
-- [`skills/write-documentation.md`](skills/write-documentation.md) (prompt `docs`): the documentation of the change.
+- [`skills/write-documentation.md`](skills/write-documentation.md): the documentation of the change.
 - [`skills/set-up-ci.md`](skills/set-up-ci.md): the project's line and its CI file, exported (the library's
   [`ci-pipelines`](../../skills/ci-pipelines/SKILL.md) in depth).
 - [`skills/deploy-a-backend.md`](skills/deploy-a-backend.md): the deploy command, an environment at a time.
 - [`skills/environments-and-secrets.md`](skills/environments-and-secrets.md): the variables and secrets, by name,
   where each is set.
 - [`skills/observability.md`](skills/observability.md): a backend's telemetry, and what to watch after a deploy.
-- [`skills/step-document.md`](skills/step-document.md) (prompt `agent.document`): the local documenter's account of a run.
-- [`skills/step-accept.md`](skills/step-accept.md) (prompt `agent.accept`): the local acceptor, criterion by criterion.

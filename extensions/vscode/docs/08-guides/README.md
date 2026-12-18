@@ -115,8 +115,7 @@ The other settings are one section per tool, edited in VS Code's settings or in 
 
 | Setting | Default |
 |---|---|
-| `nuclear.ai.graphUrl` | `http://127.0.0.1:7878` |
-| `nuclear.ai.mcpCommand` · `nuclear.ai.graphCommand` | `nuclear-mcp` · `nuclear-graph` |
+| `nuclear.ai.mcpCommand` | `nuclear-mcp` |
 | `nuclear.ai.checkEveryMinutes` | `5` |
 | `nuclear.builder.team` | `""` (the default team) |
 | `nuclear.builder.claudeModel` · `nuclear.builder.resumeInterrupted` | `haiku` · `true` |

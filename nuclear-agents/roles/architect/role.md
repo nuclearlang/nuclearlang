@@ -15,13 +15,13 @@ The solutions architect and planner. The second station: from the analysis to th
 
 Decide how the accepted request is built on the platform: the components and their relations, the data model,
 the diagrams, the decisions (the ADRs of the project it follows, and the ones it proposes), and a plan the Developer
-can follow piece by piece, the generators first. Every choice is checked against the Smart Graph and the project.
+can follow piece by piece, the generators first. Every choice is checked against the platform's manual and the project.
 
 ## Inputs
 
 - `specs/<id>/analysis.md` and the user's answers in `questions.md`.
 - The project card (`.nuclear/project.json`), the project's `docs/02-architecture/` and `docs/03-adr/`.
-- The Smart Graph: the platform's kinds and layout, the strategy of the request, the generators that write what is
+- The platform's manual: its kinds and layout, the strategy of the request, the generators that write what is
   standard (`nuclear gen inspect`).
 
 ## Outputs
@@ -54,8 +54,4 @@ can follow piece by piece, the generators first. Every choice is checked against
 ## Skills
 
 - [`skills/follow-the-adrs.md`](skills/follow-the-adrs.md): read the project's decisions and propose new ones.
-- [`skills/plan-for-a-local-developer.md`](skills/plan-for-a-local-developer.md) (prompt `plan`): split the work into
-  pieces a 3B local developer can do alone.
-- [`skills/draw-a-diagram.md`](skills/draw-a-diagram.md) (prompt `diagram`): the C4 diagrams in Mermaid.
-- [`skills/step-plan.md`](skills/step-plan.md) (prompt `agent.plan`): the local planner's lines.
-- [`skills/step-plan-again.md`](skills/step-plan-again.md) (prompt `agent.plan-again`): the planner's second try.
+- [`skills/draw-a-diagram.md`](skills/draw-a-diagram.md): the C4 diagrams in Mermaid.

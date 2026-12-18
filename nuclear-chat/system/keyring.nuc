@@ -7,7 +7,7 @@ use pathlib{ Path }
 
 // The keys of the GIF services (Tenor, Giphy) and the service's token in the system's keyring, under the service
 // `nuclear-chat` (libsecret's `secret-tool` on Linux, the Keychain's `security` on macOS, the Credential Manager's
-// password vault on Windows), as the Smart Graph keeps its secrets: a machine without that tool keeps them in files
+// password vault on Windows): a machine without that tool keeps them in files
 // of the chat's data folder (`$XDG_DATA_HOME/nuclear-chat`, `0700`) that only the owner reads (`0600`). A key is read
 // from stdin, never from the command line, and never written to a log, a file of the project or an answer of the
 // service.
@@ -47,7 +47,7 @@ keyringCommand(action: string, account: string, system: string = sys.platform) s
     "lookup" -> ["secret-tool", "lookup", "service", KEYRING_SERVICE, "account", account]
     _ -> ["secret-tool", "clear", "service", KEYRING_SERVICE, "account", account]
 
-// The folder of the secrets kept without a keyring (0700), named as the Smart Graph names its own.
+// The folder of the secrets kept without a keyring (0700).
 secretsFolder() Path
   data: string = os.environ.get("XDG_DATA_HOME") ?? ""
   (data.isEmpty ? Path.home().joinpath(".local", "share") : Path(data)).joinpath("nuclear-chat")

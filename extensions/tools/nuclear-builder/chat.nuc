@@ -337,7 +337,7 @@ Chat(root: string, id: string, given: <string, any>, line: <string, any>, read: 
     card = projectCard(root)
     platform = "${card["platform"] ?? ""}"
     prompt = chatPrompt("${card["name"] ?? Path(root).name}", platform)
-    // the user's last words: what the local Developer searches its graph and the project's files with
+    // the user's last words: what the local Developer searches the project's files with
     mine = history.filter((h) => h["role"] == "you")
     query = mine.isEmpty ? "" : "${mine.last["text"] ?? ""}"
     inputs: <string, any> = { "informs": informs(), "platform": platform, "prices": line["prices"] ?? ({} as <string, any>), "transport": options["transport"], "developerUrl": line["developerUrl"], "watch": { "stallSeconds": line["stallSeconds"] ?? 90, "ollamaUrl": line["ollamaUrl"] ?? "http://localhost:11434" }, "route": "/developer/chat", "stream": true, "body": { "message": prompt, "history": "", "platform": platform in ["backend", "mobile", "web"] ? platform : "backend", "root": root, "query": query } }
@@ -371,7 +371,7 @@ Chat(root: string, id: string, given: <string, any>, line: <string, any>, read: 
   // `nuclear_builder` (beside `nuclear`); the local member calls them as text blocks.
   toolsSection() string
     if not onDeveloper(given) and informs()
-      return "## Your tools\n\nThe MCP server `nuclear_builder` gives you what reads the factory: the project's specs, its runs and their state, the teams (team_list: each team's tech lead and whether it is free), a file of the project (project_read); the MCP server `nuclear` gives you Nuclear's documents and the Smart Graph, and the team tools (team_create, team_edit, member_add, member_edit), which ask the user before each change. No tool of yours writes a spec, starts a run or changes the project: that is a team's work."
+      return "## Your tools\n\nThe MCP server `nuclear_builder` gives you what reads the factory: the project's specs, its runs and their state, the teams (team_list: each team's tech lead and whether it is free), a file of the project (project_read); the MCP server `nuclear` gives you Nuclear's manual and the team tools (team_create, team_edit, member_add, member_edit), which ask the user before each change. No tool of yours writes a spec, starts a run or changes the project: that is a team's work."
     if not onDeveloper(given)
       return "## The factory's tools\n\nThe MCP server `nuclear_builder` gives you every action of Nuclear Builder (specs, runs and their answers, checks, teams, the line, the CI file, reading a file of the project): call them as tools. A tool that answers `waiting: spending` or `needsUser` waits for the user: say so, never answer it yourself."
     // a small model's window holds the tools a chat calls most, described; the rest by name

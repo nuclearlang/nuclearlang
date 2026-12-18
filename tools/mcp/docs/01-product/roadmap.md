@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-26
+updated: 2026-12-18
 related: [tools/mcp/docs/08-guides/mcp.md]
 ---
 # Roadmap of the MCP server
@@ -10,35 +10,29 @@ The pending work of the server. A done item is deleted.
 
 ## Half done
 
-- **`web_search` needs SearXNG or a Brave key to be useful**: without either it asks Wikipedia, which answers noise.
+- **`web_search` needs SearXNG to be useful** (`NUCLEAR_SEARXNG_URL`): without it, it asks Wikipedia, which answers
+  noise.
+- **`mcp_inspect` lists a backend's MCP servers, not their tools**: the contract names each server and its path;
+  its tools need the server running (`project_run`) and a client of it.
 
 ## Untested
 
-- The server from an interactive Claude Code, Codex or Cursor (only a Python client and `claude -p` with Sonnet;
-  not with Opus or Haiku): `graph_strategy`, `graph_card`, `graph_answer`, `generate_usecase` and the other generators.
+- Antigravity on a whole request: its quota ran out in the run of 2026-12-18 once the backend was done and checked
+  end to end (`~/Documents` audit, not in the tree); the mobile app and the client of the backend are untested.
+- An interactive client (Claude Code, Codex, Cursor) answering the elicitation of a change: only `claude -p`,
+  OpenCode and Antigravity in print mode (the preview with a `confirm` token).
 
 ## Pending
 
-- **The tool of `nuclear gen mcp`** ([spec 026](../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 7), when the generator exists (rule 9).
-
-- **Found by the walkthrough of a backend, web and mobile over the Rick and Morty API (2026-11-26,
-  [walkthrough-rick-and-morty.md](../08-guides/walkthrough-rick-and-morty.md)):** no tool runs `nuclear contracts
-  update` (`PROJECT_COMMANDS` lacks `contracts`), so a client of a backend needs a terminal; `project_test` of a
-  project not installed answers a runtime hint instead of "run `nuclear_project` with install".
-- **Found measuring an OpenCode agent (2026-11-25):** `app_add` confirmed for three apps in parallel lost one (web
-  answered "exists already" and was added again: 5 calls, 4 turns); and a product session reaches 92 tools with
-  23.6 k chars of descriptions, which a client's tool search dumps (~5 k chars each time).
-
-- **`workspace_delete` removes the marker itself**: `nuclear workspace` has no `delete`; when the CLI has one, the
-  tool calls it. `testTheWorkspaceToolsAgainstTheInstalledCommand` skips until the installed `nuclear` has
-  `nuclear workspace`.
-- **What an agent cannot do yet through the server**:
-  [mcp-coverage.md](../../../../docs/04-specs/022-workspaces-and-mcp/mcp-coverage.md).
-
-- **The local models on standby** ([ADR-platform-0013](../../../../docs/03-adr/0013-local-models-on-standby.md)): no
-  `developer_*` tool is registered (`LOCAL_MODELS = false`). Turning them on again needs `LOCAL_MODELS = true` with
-  `localModels: true` in Nuclear Builder's `setup.json`, the Developer installed by the set-up again, and tests of the
-  `developer_*` tools and of the local work cycle (`LOCAL`) against a running Developer.
-
-- **`nuclear_start` measured with a real client** (spec 016, phase 5): a fresh agent in a clean machine, the release
-  installed, no source tree.
+- **The pages that clients still read from `nuclear help flutter`**: in the run of 2026-12-18 Claude read its
+  sections on dialogs, translations, startup and `appConfig`, widget kinds and the state manager after
+  `rules("mobile", ...)`: each gets its page in `manual/mobile/` when measured worth its size.
+- **`nuclear contracts update` copies an `@pattern` as a plain string** (`"^\s*\S"`), so the client's contract
+  fails with N0011 until the backend's pattern has no escape; it belongs to the command line
+  ([its roadmap](../../../cli/docs/01-product/roadmap.md)).
+- **The handshake names FastMCP's version** (`serverInfo.version` 3.4.16), not NuclearLang's: the runtime's `mcp`
+  kind needs a way to give the app's version.
+- **`workspace_delete` removes the marker itself**: `nuclear workspace` has no `delete`; when it has one, the tool
+  calls it.
+- **The tool of `nuclear gen mcp`** ([spec 026](../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 7), when
+  the generator exists; until then `make` with the kind `mcp` writes its skeleton.

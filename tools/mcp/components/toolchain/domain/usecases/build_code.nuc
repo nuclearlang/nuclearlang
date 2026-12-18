@@ -1,0 +1,4 @@
+// What a piece of Nuclear becomes in a platform's (or a dialect's) language.
+usecase BuildCode(commands: Commands)
+  exec(code: string, target: string = "backend") Result<Error, Ran>
+    Ok(~commands.onPiece(code, ["build", "{file}", ...targetArgs(target)]))

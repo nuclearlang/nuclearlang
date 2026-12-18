@@ -1,0 +1,15 @@
+// A page of the manual by its id; without an id, the index of every page. byName: also by its name alone (the last
+// part of its id), when no page has that id.
+usecase ReadPage(pages: Pages)
+  exec(id: string = "", byName: boolean = false) Result<Error, string>
+    if id.trim().isEmpty
+      return Ok("The manual: read a page with manual(\"<id>\"); the kinds' rules with rules(platform, kinds).\n\n${pages.index()}")
+    page = pages.find(id)
+    if page != null
+      return Ok(page!.body)
+    named = byName ? pages.named(id) : ([] as Page[])
+    if named.length == 1
+      return Ok(named[0].body)
+    if named.length > 1
+      return Ok("No page '${id}' alone; read one of: ${named.map((p) => "${p.id} (${p.title})").join(", ")}.")
+    Err(Error("no page '${id}'"))

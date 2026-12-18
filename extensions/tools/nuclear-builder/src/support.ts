@@ -49,7 +49,7 @@ export function retryAfter(value: string | null, now = Date.now()): number | und
 // ---------- processes ----------
 
 /** The environment of every command the pipeline runs: the PATH it was given plus the folders the NuclearLang
- * installers write to (`nuclear`, `synapsis`, `nuclear-graph`, `claude` live there). An editor started from the
+ * installers write to (`nuclear`, `synapsis`, `nuclear-mcp`, `claude` live there). An editor started from the
  * desktop does not read the shell's profile, so `~/.local/bin` is often missing from its PATH. */
 export function toolEnv(env: NodeJS.ProcessEnv = process.env, home = os.homedir(), platform = process.platform): NodeJS.ProcessEnv {
   const key = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
@@ -82,21 +82,11 @@ export interface Check {
 }
 
 export interface Needs {
-  graphUrl: string;
   /** Command line tools that must answer `--version` (`claude` when Claude leads). */
   tools: string[];
   /** Folders that need free space (the project, the temporary folder), at least `minFreeMb` each. */
   folders: string[];
   minFreeMb: number;
-}
-
-async function get(url: string, ms = 3000): Promise<{ ok: boolean; status: number; body: string; error?: string }> {
-  try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
-    return { ok: r.ok, status: r.status, body: await r.text() };
-  } catch (e) {
-    return { ok: false, status: 0, body: '', error: e instanceof Error ? e.message : String(e) };
-  }
 }
 
 function version(cmd: string, env: NodeJS.ProcessEnv): Promise<Check> {
@@ -115,10 +105,8 @@ export function freeMb(folder: string): number {
 
 /** Every service a task will use, checked now: each answers, the disks have room. */
 export async function checkConnections(n: Needs, env: NodeJS.ProcessEnv = process.env): Promise<Check[]> {
-  // no Developer, Ollama or local model: the local models are on standby (ADR-platform-0013)
-  const graph = await get(n.graphUrl + '/v1/health');
-  const out: Check[] = [{ name: 'Smart Graph', ok: graph.ok, detail: graph.ok ? n.graphUrl : `${n.graphUrl} does not answer (${graph.error ?? graph.status}): nuclear-graph serve` }];
-  out.push(...(await Promise.all(n.tools.map((t) => version(t, env)))));
+  // no Ollama or local model: the local models are on standby (ADR-platform-0013)
+  const out: Check[] = await Promise.all(n.tools.map((t) => version(t, env)));
   for (const f of n.folders) {
     try {
       const mb = freeMb(f);

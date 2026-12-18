@@ -1,0 +1,55 @@
+use asyncio
+use codecs
+use shutil
+use tempfile
+use pathlib{ Path }
+
+// The command line tools of NuclearLang, run for an agent: `nuclear` and `nuclear-builder` as the user would, each
+// with a time limit, their output as text.
+service Commands()
+  // Runs a command with `stdin` on its input and waits for it, at most `timeout` seconds: its exit code and what it
+  // printed (its standard output; its errors when it printed nothing else).
+  run(args: string[], cwd: string = "", stdin: string = "", timeout: int = 900) Ran
+    if shutil.which(args[0]) == null
+      return Ran(code = 127, out = "${args[0]} is not installed (run the NuclearLang installer)")
+    p = ~asyncio.createSubprocessExec(...args, cwd = cwd.isEmpty ? null : cwd, stdin = asyncio.subprocess.PIPE, stdout = asyncio.subprocess.PIPE, stderr = asyncio.subprocess.PIPE)
+    try
+      done = ~asyncio.waitFor(p.communicate(stdin.toBytes()), timeout)
+      out = codecs.decode(done[0], "utf-8", "replace")
+      errors = codecs.decode(done[1], "utf-8", "replace")
+      Ran(code = p.returncode ?? 0, out = out.trim().isEmpty ? errors : out)
+    catch e
+      if not isinstance(e, TimeoutError)
+        throw e
+      p.kill()
+      Ran(code = 124, out = "${args.join(" ")}: timed out after ${timeout} s")
+
+  // `nuclear <args>` on a piece of Nuclear kept in a scratch file (`{file}` in args is its path); the file's text
+  // after the command when `keep`.
+  onPiece(code: string, args: string[], keep: boolean = false) Ran
+    folder = tempfile.mkdtemp()
+    try
+      file = Path(folder).joinpath("piece.nuc")
+      file.writeText(withoutFences(code))
+      ran = ~run(["nuclear", ...args.map((a) => a == "{file}" ? "${file}" : a)])
+      keep ? Ran(code = ran.code, out = file.readText()) : ran
+    finally
+      shutil.rmtree(folder, ignoreErrors = true)
+
+// The code inside a model's ```nuclear blocks (or the text as it is).
+withoutFences(code: string) string
+  if not ("```" in code)
+    return "${code.trim()}\n"
+  inside = false
+  block: string[] = []
+  out: string[] = []
+  for line in code.split("\n")
+    if line.trim().startsWith("```")
+      if inside
+        out.add(block.join("\n"))
+        block = []
+      inside = not inside
+      continue
+    if inside
+      block.add(line)
+  "${(out.length > 0 ? out.join("\n\n") : code).trim()}\n"

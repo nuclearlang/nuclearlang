@@ -80,7 +80,7 @@ function StationNode({ data }: NodeProps<Node<StationData>>) {
   const { stage: s, index, ctx, picked } = data;
   const live = s.steps.find((x) => x.status === 'running');
   const last = live ?? [...s.steps].reverse().find((x) => x.status !== 'pending');
-  // the shell and the Smart Graph only when a step of theirs took part (requirement 22)
+  // the shell, and the Smart Graph of an older run, only when a step of theirs took part (requirement 22)
   const crew = [...new Set([...(s.role ? [s.role] : []), ...s.steps.map((x) => x.actor)])];
   const done = s.steps.filter((x) => x.status === 'passed').length;
   const decisions = s.steps.reduce((n, x) => n + (x.decisions?.length ?? 0), 0);

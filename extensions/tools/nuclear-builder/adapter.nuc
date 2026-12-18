@@ -133,14 +133,12 @@ markdownFiles(dir: Path) <string, string>
       found["${f.stem}"] = f.readText(encoding = "utf-8")
   found
 
-// The names of a role's skills (`skills/*.md`) a provider is given: what a preset switches on. A skill that is a
-// prompt of a local agent's step (`prompt: agent.<step>`) is the Nuclear Developer's, not a skill to give.
+// The names of a role's skills (`skills/*.md`) a provider is given: what a preset switches on.
 roleSkills(role: string, dir: Path? = null) string[]
   at = dir ?? rolesDir()
   if at == null
     return []
-  all = markdownFiles(at!.joinpath(role, "skills"))
-  all.keys.filter((name) => not "${frontMatter(all[name]!)["prompt"] ?? ""}".startsWith("agent."))
+  markdownFiles(at!.joinpath(role, "skills")).keys
 
 // What the screens show of a role's skills, by name, in `lang`: `{ title, description }`. The English title is the
 // name in words; a language's own is the front matter's `title_<lang>` and `description_<lang>` (the roles' README).
@@ -263,7 +261,7 @@ runAdapter(adapter: (role: Role, station: string, work: Work, emit: (e: <string,
 // How an agent finds what it needs (spec 025): the oracle first, the files it already has never read again, a file
 // opened only to change it. Measured in the factory's runs: half the tool calls were files read by hand, a quarter of
 // them documents the prompt already held.
-ORACLE_NOTE = "## How to find what you need\n\nThe Nuclear MCP server is your oracle: ask it before you open a file. The project's map (its components, their pieces by kind and file, the generators) is `project_inspect`; Nuclear's rules, kinds and words are `nuclear_doc` and `nuclear_help`. The spec and the documents of the stations before are in this prompt, below the task, as their files are now: never read them again. Open a file of the project only to change it or when no tool answers what you need; never the generated code (`build/`) nor NuclearLang's installed files."
+ORACLE_NOTE = "## How to find what you need\n\nThe Nuclear MCP server is your oracle: ask it before you open a file. The project's map (its components, their pieces by kind and file, the generators) is `tool_run(\"inspect\", {\"project\": ...})`; the rules of the kinds you write are `rules`, the rest of Nuclear is `manual`. The spec and the documents of the stations before are in this prompt, below the task, as their files are now: never read them again. Open a file of the project only to change it or when no tool answers what you need; never the generated code (`build/`) nor NuclearLang's installed files."
 
 // The task of a station as one prompt: the work, the documents before it, the templates of the documents to write.
 stationPrompt(role: Role, station: string, work: Work, inline: boolean) string
@@ -299,11 +297,11 @@ builderMcpCommand() string
 informs(work: Work) boolean
   work.inputs["informs"] == true
 
-// The Nuclear MCP server's arguments for a work: every agent has the Builder's server beside it, so the tools that one
-// offers are left out of this one (spec 025: each tool once in the agent's context).
+// The Nuclear MCP server's arguments for a work. It lists eight tools and reaches its others through `tool_run`, so the
+// Builder's server beside it adds no tool twice to the agent's context (spec 025); the informing agent's runs only
+// what reads and teaches.
 nuclearMcpArgs(work: Work) string[]
-  own = informs(work) ? INFORM_TOOLS : builderToolNames()
-  [...(informs(work) ? ["--informs"] : ([] as string[])), "--skip", own.join(",")]
+  informs(work) ? ["--informs"] : ([] as string[])
 
 // The Builder's server's arguments for a work in the project `root`.
 builderMcpArgs(work: Work) string[]

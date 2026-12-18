@@ -1,0 +1,4 @@
+// The diagnostics of a piece of Nuclear, checked for a platform or a dialect.
+usecase CheckCode(commands: Commands)
+  exec(code: string, target: string = "backend") Result<Error, Ran>
+    Ok(~commands.onPiece(code, ["check", "{file}", ...targetArgs(target), "--json"]))

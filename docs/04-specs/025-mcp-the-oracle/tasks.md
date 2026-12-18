@@ -137,5 +137,5 @@ now is what the platform cannot do yet, not the factory's context.
       and in `docs/README.md` (its section between the markers, one text: `nuclear_codegen::context::oracle_section`);
       the architecture kept in `02-architecture/overview.md` (`context-docs`); `nuclear agent init` adds the section to
       an older project's `docs/README.md`, the user's text kept; the skill says it too.
-- [ ] T4.2 agent: the knowledge base's rows and its guide for agents.
+- [x] T4.2 agent: dropped: the knowledge base is archived (ADR-platform-0019); the MCP server's manual says it.
 - [ ] T4.3 agent: a factory step on gemma4:26b with a 32 768-token window, measured.

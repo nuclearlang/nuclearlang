@@ -10,15 +10,15 @@
 # `nuclear` and `nuclear-lsp` linked in ~/.local/bin, puts that folder in the PATH of your shells, gives
 # the AI agents the `nuclear` skill and installs the editor extension in every editor of the VS Code family it finds
 # (VS Code, Insiders, Cursor, VSCodium, Windsurf; on macOS inside their apps too). No sudo. Then, asked in a
-# required Smart Graph and MCP server: their archive (a Python of their own with the Smart Graph, the MCP server and
-# Nuclear Chat, about 160 MB; nothing is needed on the machine) and their set-up (`nuclear-builder setup --profile
-# remote --yes`: the graph's own embeddings model, the MCP server in the AI clients, the Smart Graph and Nuclear Chat
-# at every login). The local models are on standby (ADR-platform-0013): no Ollama, no local model and no Nuclear
-# Developer is offered or installed, and an update takes away the ones an earlier install put here.
+# required MCP server: its archive (a Python of its own with the MCP server, Nuclear Builder and Nuclear Chat; nothing
+# is needed on the machine) and its set-up (`nuclear-builder setup --profile remote --yes`: the MCP server in the AI
+# clients, Nuclear Chat at every login). The local models are on standby (ADR-platform-0013): no Ollama and no local
+# model is offered or installed, and an update takes away what an earlier install put here (the local models, the
+# Smart Graph and the Nuclear Developer of an older version).
 #
 # Run it again at any time: what is already there (the same version of NuclearLang, of the AI services) is kept and not
 # downloaded again, an interrupted run goes on from its step, and what is missing is added (an editor installed since).
-# Required: NuclearLang, the Smart Graph, the MCP server, the skill (a missing one ends the install with an error,
+# Required: NuclearLang, the MCP server, the skill (a missing one ends the install with an error,
 # and a new run goes on). Added when possible: the editor extension. A
 # version's own Python and Node.js come in its archive (ADR-platform-0018). Flutter, for mobile, is suggested when no
 # supported version is on the machine, and installed only after a yes (`nuclear setup flutter`: the exact version this
@@ -29,7 +29,7 @@
 # --no-agent, --no-modify-path, NUCLEAR_BIN).
 #
 # Options (or environment): --version <v> (NUCLEAR_VERSION, default: the latest), --no-modify-path
-# (NUCLEAR_NO_MODIFY_PATH=1), --no-vscode, --no-agent, --no-ai (tests only: skips the required Smart Graph and MCP server, the install ends incomplete),
+# (NUCLEAR_NO_MODIFY_PATH=1), --no-vscode, --no-agent, --no-ai (tests only: skips the required MCP server, the install ends incomplete),
 # --profile remote (NUCLEAR_AI_PROFILE; lite, medium and hard are on standby, ADR-platform-0013: they become
 # remote), --reinstall (NUCLEAR_REINSTALL=1: download and replace even what is already
 # there), --uninstall (everything the install made: the AI services' models, Ollama when it
@@ -313,14 +313,14 @@ if [ "$UNINSTALL" = 1 ]; then
   banner "UNINSTALL" "Takes away everything NuclearLang installed and made"
   section "Uninstalling"
   # the AI services first, with everything their set-up installed and made (the models it downloaded, Ollama when it
-  # installed it, the graph's and the chat's data and secrets, the MCP server in each AI client)
+  # installed it, the chat's data and secrets, the MCP server in each AI client)
   if [ -x "$INSTALL/ai/bin/nuclear-builder" ]; then
     task "The AI services" "The services at login, the MCP server in each AI client, the models and data the set-up made" \
       env NUCLEAR_INSTALL="$INSTALL" NUCLEAR_BIN="$BIN" NO_COLOR=1 "$INSTALL/ai/bin/nuclear-builder" setup --remove --all \
       && ok "The AI services" || warn "The AI services: $(tail -n 1 "$tmp/task.log")"
   fi
   remove_core() {
-    rm -f "$BIN/nuclear-developer" "$BIN/nuclear" "$BIN/nuclear-lsp" "$BIN/nuclear-builder"
+    rm -f "$BIN/nuclear" "$BIN/nuclear-lsp" "$BIN/nuclear-builder"
     [ -d "$INSTALL" ] && chmod -R u+w "$INSTALL"
     rm -rf "$INSTALL" "$INSTALL-flutter"
     for d in $SKILL_DIRS; do rm -rf "$d/nuclear"; done
@@ -560,17 +560,17 @@ if [ "$VSCODE" = 1 ] && [ -n "$(editors)" ]; then
   fi
 fi
 
-# --- the Smart Graph and the MCP server: required (ADR-installer-0006, ADR-installer-0003) ---
-# They come in the AI archive, inside the installation, and are always installed: no question. The profile is always
+# --- the MCP server: required (ADR-installer-0006, ADR-installer-0003) ---
+# It comes in the AI archive, inside the installation, and is always installed: no question. The profile is always
 # `remote`: the local models are on standby (ADR-platform-0013), and a profile of an earlier install (lite, medium,
-# hard in ai.env) or one asked becomes `remote`; its set-up takes away what was local. `--no-ai` (tests) skips them
+# hard in ai.env) or one asked becomes `remote`; its set-up takes away what was local. `--no-ai` (tests) skips it
 # and the install ends incomplete.
 PROFILE=remote
 ai_note=""
 if [ "$AI" = 0 ]; then
-  ai_note="--no-ai: the Smart Graph and the MCP server, which are required, were not installed. Run the installer without it."
+  ai_note="--no-ai: the MCP server, which is required, was not installed. Run the installer without it."
 else
-  section "The Smart Graph and the MCP server"
+  section "The MCP server"
 fi
 if [ "$AI" = 1 ]; then
   # their archive: a Python of their own with the services in it, unpacked as the installation's ai/
@@ -579,18 +579,18 @@ if [ "$AI" = 1 ]; then
     rm -rf "$INSTALL/ai"
     tar -xzf "$CACHE/$ai_name" -C "$INSTALL"
     # a Linux without glibc (Alpine, musl) runs nuclear but not the services' Python
-    "$INSTALL/ai/bin/nuclear-graph" --help > /dev/null 2>&1 || { rm -rf "$INSTALL/ai"; echo "nolibc"; exit 3; }
+    "$INSTALL/ai/bin/nuclear-builder" --help > /dev/null 2>&1 || { rm -rf "$INSTALL/ai"; echo "nolibc"; exit 3; }
     printf '%s\n' "$VERSION" > "$INSTALL/ai/.version"
   }
   got_ai=0
-  if [ "$REINSTALL" = 0 ] && [ "$(cat "$INSTALL/ai/.version" 2>/dev/null)" = "$VERSION" ] && "$INSTALL/ai/bin/nuclear-graph" --help > /dev/null 2>&1; then
+  if [ "$REINSTALL" = 0 ] && [ "$(cat "$INSTALL/ai/.version" 2>/dev/null)" = "$VERSION" ] && "$INSTALL/ai/bin/nuclear-builder" --help > /dev/null 2>&1; then
     ln -sf "$INSTALL/ai/bin/nuclear-builder" "$BIN/nuclear-builder"
     ok "The AI services of $VERSION are already here ${DIM}(kept: nothing downloaded)${OFF}"
   else
   if done_step ai-downloaded && [ -s "$CACHE/$ai_name" ]; then again "Downloaded the AI services"; got_ai=0
   else
     got_ai=0
-    task "Downloading the AI services" "A Python of their own with the Smart Graph, the MCP server and Nuclear Chat" \
+    task "Downloading the AI services" "A Python of their own with the MCP server, Nuclear Builder and Nuclear Chat" \
       --file "$CACHE/$ai_name" "$(size_of "$base/$ai_name")" resume_get "$base/$ai_name" "$CACHE/$ai_name" || got_ai=$?
     if [ "$got_ai" = 0 ]; then ok "Downloaded the AI services"; mark ai-downloaded; fi
   fi
@@ -600,7 +600,7 @@ if [ "$AI" = 1 ]; then
         "The file is compared with the release's SHA-256" verify_or_drop "$CACHE/$ai_name" "$base/$ai_name.sha256"
       mark ai-verified
     fi
-    if done_step ai-unpacked && "$INSTALL/ai/bin/nuclear-graph" --help > /dev/null 2>&1; then
+    if done_step ai-unpacked && "$INSTALL/ai/bin/nuclear-builder" --help > /dev/null 2>&1; then
       again "The AI services, unpacked"; ln -sf "$INSTALL/ai/bin/nuclear-builder" "$BIN/nuclear-builder"
     elif task "Unpacking the AI services" "Into the installation: nothing else is needed on this machine" unpack_ai; then
       # nuclear-builder is the archive's from now on: `nuclear-builder setup` works before the set-up ran
@@ -609,21 +609,18 @@ if [ "$AI" = 1 ]; then
       mark ai-unpacked
     else
       AI=0
-      ai_note="The Smart Graph and the MCP server do not run on this system (their Python needs a Linux with glibc, not musl/Alpine). NuclearLang itself is installed."
+      ai_note="The MCP server does not run on this system (its Python needs a Linux with glibc, not musl/Alpine). NuclearLang itself is installed."
     fi
   else
     AI=0
-    if [ "$os-$arch" = macos-x86_64 ]; then
-      # onnxruntime (the graph's model runtime) publishes no wheel for an Intel Mac: no AI archive is built for it
-      ai_note="The Smart Graph and the MCP server do not run on an Intel Mac yet (their model runtime, onnxruntime, is not published for it). NuclearLang itself is installed."
-    else ai_note="The Smart Graph and the MCP server of $VERSION could not be downloaded for $where: check the connection and run the installer again."; fi
+    ai_note="The MCP server of $VERSION could not be downloaded for $where: check the connection and run the installer again."
   fi
   fi
 fi
 # the set-up is the AI archive's own nuclear-builder: it needs nothing on the machine
 builder="$INSTALL/ai/bin/nuclear-builder"
-# its heavy part (the knowledge base's first load, the models) at a low priority: a busy machine stays usable, the
-# set-up only goes slower (spec 018 K1); best effort, never idle, so a busy disk does not stop it
+# at a low priority: a busy machine stays usable, the set-up only goes slower (spec 018 K1); best effort, never idle,
+# so a busy disk does not stop it
 gently() {
   if command -v ionice >/dev/null 2>&1; then nice -n 10 ionice -c 2 -n 7 "$@"
   elif command -v nice >/dev/null 2>&1; then nice -n 10 "$@"
@@ -635,7 +632,7 @@ if [ "$AI" = 1 ]; then
   else
     section "Set-up · profile remote"
     gently env NUCLEAR_INSTALL="$INSTALL" NUCLEAR_BIN="$BIN" "$builder" setup --profile remote --yes >&2 \
-      || ai_note="The Smart Graph and the MCP server are not fully set up: run the installer again; it goes on from the step that failed."
+      || ai_note="The MCP server is not fully set up: run the installer again; it goes on from the step that failed."
   fi
 fi
 
@@ -686,9 +683,8 @@ box_line "" "$GREEN"
 box_line "${BOLD}Required${OFF}" "$GREEN"
 box_line "  ${GREEN}✓${OFF} NuclearLang ${DIM}the compiler, the language server, the standard library${OFF}" "$GREEN"
 if [ "$AI" = 1 ] && [ -z "$ai_note" ]; then
-  box_line "  ${GREEN}✓${OFF} The Smart Graph ${DIM}started at every login${OFF}" "$GREEN"
   box_line "  ${GREEN}✓${OFF} The MCP server ${DIM}in your AI clients${OFF}" "$GREEN"
-else box_line "  ${RED}✗${OFF} The Smart Graph and the MCP server ${DIM}(below)${OFF}" "$GREEN"; fi
+else box_line "  ${RED}✗${OFF} The MCP server ${DIM}(below)${OFF}" "$GREEN"; fi
 if [ "$AGENT" = 1 ]; then box_line "  ${GREEN}✓${OFF} The nuclear skill ${DIM}for your AI agents${OFF}" "$GREEN"; fi
 box_line "${BOLD}Added when possible${OFF}" "$GREEN"
 if [ -s "$tmp/editors" ]; then box_line "  ${GREEN}✓${OFF} The editor extension ${DIM}$names${OFF}" "$GREEN"

@@ -3,7 +3,6 @@ name: review-security
 description: Review a change for security problems, from the most to the least severe, each with an attack and its fix.
 title_es: Revisar la seguridad
 description_es: Revisar un cambio en busca de problemas de seguridad, del más al menos grave, cada uno con un ataque y su arreglo.
-prompt: security
 ---
 # Use case: security review
 

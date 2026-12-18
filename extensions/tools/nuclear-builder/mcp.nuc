@@ -31,8 +31,7 @@ builderMcpServer(root: string, informs: boolean = false) MCPServer
       server.addTool(tool, name = toolName(tool))
   server
 
-// The tools of the server as data: [{name, description, schema}] (what the chat's local member and the knowledge base
-// read).
+// The tools of the server as data: [{name, description, schema}] (what the chat's local member reads).
 builderToolList(root: string = ".") <string, any>[]
   logging.getLogger("httpx").setLevel(logging.WARNING)
   found: <string, any>[] = []

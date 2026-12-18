@@ -9,7 +9,7 @@ related: [read-the-reports.md, make-a-team.md, write-a-spec.md, follow-a-run.md,
 Nuclear Builder takes a spec through specification, generate, plan, tests first, code, verification, security,
 artifacts and deploy, on your machine, and shows who did each step. It is the tool *Nuclear Builder* of the Nuclear
 workspace in VS Code (`Ctrl+Alt+P`), a tool window in Android Studio / IntelliJ (`Alt+Shift+P`), and the
-`nuclear-builder` command in a terminal or a CI job. It needs the Smart Graph and the Nuclear Developer running
+`nuclear-builder` command in a terminal or a CI job. It needs the Nuclear MCP server and Nuclear Chat
 ([Set up the AI services](../../../../../installer/docs/08-guides/ai-setup.md)).
 
 | Guide | Read it to… |

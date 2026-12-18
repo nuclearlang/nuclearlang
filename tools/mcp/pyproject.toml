@@ -1,34 +1,41 @@
-# The MCP server is written in Nuclear (the `.nuc` files of this folder, `nuclear.toml`): this file only packages
-# what `nuclear build .` writes in `build/nuclear_mcp`. Build before installing or testing.
+# The MCP server is a Synapsis backend written in Nuclear (config.nuc, components/): this file only packages what
+# `nuclear build .` writes in build/app, with the manual next to it (app/manual). Build before installing or testing.
+# The command `nuclear-mcp` is the runtime's stdio server: without a name it serves NuclearServer, the one no other
+# server of the project uses.
 [project]
 name = "nuclear-mcp"
-version = "0.103.0"
-description = "The MCP server of NuclearLang: the generators, the compiler, the command line, the Smart Graph, the local developer and the internet, for any AI client."
+version = "0.104.0"
+description = "The MCP server of NuclearLang: its manual on demand, the generators, the compiler, the command line and the user's work, for any AI client."
 license = "Apache-2.0"
 requires-python = ">=3.12"
-dependencies = ["httpx>=0.28", "mcp>=2.3", "nuclear-graph"]
+dependencies = ["synapsis-py[mcp]", "httpx>=0.28"]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["synapsis-py[test]"]
 
 [project.scripts]
-nuclear-mcp = "nuclear_mcp.cli:main"
+nuclear-mcp = "synapsis.mcp:main"
 
-# the graph's package, from the folder beside it (in the working tree and in an installation's ai/)
+# the runtime of the fastapi dialect, from this checkout (an installation installs its own: installer/release/ai-runtime.sh)
 [tool.uv.sources]
-nuclear-graph = { path = "../../nuclear-graph-storage", editable = true }
+synapsis-py = { path = "../../nuclear-synapsis-framework/platforms/backend/packages/synapsis-py" }
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build]
-artifacts = ["build/nuclear_mcp/**/*.py"]
+artifacts = ["build/app/**/*.py"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["build/nuclear_mcp"]
-exclude = ["build/nuclear_mcp/tests"]
+packages = ["build/app"]
+exclude = ["build/app/**/__pycache__"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"manual" = "app/manual"
 
 [tool.pytest.ini_options]
 pythonpath = ["build"]
-testpaths = ["build/nuclear_mcp/tests"]
+testpaths = ["build/tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

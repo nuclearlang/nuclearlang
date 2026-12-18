@@ -10,8 +10,7 @@ own time, calls, connections and memory, as a tree that opens like an accordion 
 - A debugger stops the app; a profiler of the target shows the generated code and its libraries. The monitor shows
   only your `.nuc`, at full speed.
 - It marks what to fix: a slow call, async calls one after another in a loop, many connections, much memory.
-- The same report is read by the agents (`nuclear monitor --json`, the MCP tools `project_monitor` and
-  `graph_monitor`), so they can propose the fix.
+- The same report is read by the agents (`nuclear monitor --json`, the MCP tool `project_monitor`), so they can propose the fix.
 
 ## Try it
 

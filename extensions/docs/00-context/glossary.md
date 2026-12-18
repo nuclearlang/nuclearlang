@@ -29,6 +29,6 @@ The words of the editors, as the code and the documents use them.
 | Park / unpark | Close a device's panel while its app keeps running, and give it a panel again | `DevicePanel.park()` / `unpark()` |
 | Nuclear Builder | The pipeline tool: a spec goes through its stages, every step says who did it | `tools/nuclear-builder/` |
 | HTTP Connections | The tool like Bruno or Postman over every project's endpoints | `tools/nuclear-http-connections/` |
-| Nuclear Atlas | The local agent integrated with the RAG: the chat with the local agents, answered from the Nuclear Smart Graph | `tools/nuclear-atlas/` |
+| Nuclear Atlas | The general agent: a chat answered by the agent or provider you pick, from Nuclear's manual through the MCP server | `tools/nuclear-atlas/` |
 | Notice | A notification of what the local agents did while the user was elsewhere | `vscode/src/notifications.ts` |
 | Chernobyl | The theme of the three extensions, with its variant Chernobyl Soft | `vscode/theme/` |

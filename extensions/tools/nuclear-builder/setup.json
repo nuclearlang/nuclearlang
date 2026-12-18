@@ -50,42 +50,41 @@
       "local": true
     }
   ],
-  "embeddings": "EmbeddingGemma",
   "chat": "qwen3.5:2b",
   "profiles": [
     {
       "id": "remote",
-      "title": "Remote agents and the Smart Graph",
-      "summary": "The Smart Graph, with its own small model, and Nuclear Chat run on this machine. Claude Code, Codex, Cursor, Gemini CLI, OpenCode or Grok Build get the Nuclear MCP server: the generators, the compiler, the command line and the knowledge base.",
-      "gb": 0.3,
-      "ram": 2,
-      "minRam": 2,
+      "title": "Remote agents",
+      "summary": "Nuclear Chat runs on this machine. Claude Code, Codex, Cursor, Gemini CLI, OpenCode or Grok Build get the Nuclear MCP server: its manual, the generators, the compiler and the command line.",
+      "gb": 0,
+      "ram": 1,
+      "minRam": 1,
       "works": [
         "the generators (a resource, a use case, a screen) from your agent",
         "the compiler's checks and fixes, the documentation of every kind and decorator",
         "nuclear build, test and migrate from your agent",
-        "the Smart Graph: the strategy of each request and the search of the knowledge base, for your agent",
+        "the MCP server's manual: the plan of each request and only the rules it needs, for your agent",
         "Nuclear Builder and Nuclear Atlas in the editor, worked by the agents and API providers you choose, in Nuclear Chat"
       ],
       "limits": [
         "your agent writes every line the generators do not: all of it is paid tokens",
-        "nothing is answered by a model of this machine but the Smart Graph's own"
+        "no model of this machine answers"
       ],
-      "measured": "only the Smart Graph and Nuclear Chat run on this machine",
-      "title_es": "Agentes remotos y el Smart Graph",
-      "summary_es": "En esta máquina corren el Smart Graph, con su propio modelo pequeño, y Nuclear Chat. Claude Code, Codex, Cursor, Gemini CLI, OpenCode o Grok Build reciben el servidor MCP de Nuclear: los generadores, el compilador, la línea de comandos y la base de conocimiento.",
+      "measured": "only Nuclear Chat runs on this machine",
+      "title_es": "Agentes remotos",
+      "summary_es": "En esta máquina corre Nuclear Chat. Claude Code, Codex, Cursor, Gemini CLI, OpenCode o Grok Build reciben el servidor MCP de Nuclear: su manual, los generadores, el compilador y la línea de comandos.",
       "works_es": [
         "los generadores (un recurso, un caso de uso, una pantalla) desde tu agente",
         "las comprobaciones y arreglos del compilador, la documentación de cada kind y decorador",
         "nuclear build, test y migrate desde tu agente",
-        "el Smart Graph: la estrategia de cada pedido y la búsqueda en la base de conocimiento, para tu agente",
+        "el manual del servidor MCP: el plan de cada pedido y solo las reglas que necesita, para tu agente",
         "Nuclear Builder y Nuclear Atlas en el editor, trabajados por los agentes y proveedores de API que elijas, en Nuclear Chat"
       ],
       "limits_es": [
         "tu agente escribe cada línea que los generadores no escriben: todo son tokens de pago",
-        "ningún modelo de esta máquina responde salvo el propio del Smart Graph"
+        "ningún modelo de esta máquina responde"
       ],
-      "measured_es": "en esta máquina solo corren el Smart Graph y Nuclear Chat"
+      "measured_es": "en esta máquina solo corre Nuclear Chat"
     },
     {
       "id": "lite",
@@ -98,7 +97,7 @@
       "ram": 8,
       "minRam": 4,
       "works": [
-        "the Smart Graph: the strategy of each request and the knowledge base, for the local agents and for your remote agent",
+        "the MCP server's manual: the plan of each request and only the rules it needs, for your agent",
         "the generators and the compiler's fixes, which need no model"
       ],
       "limits": [
@@ -109,7 +108,7 @@
       "title_es": "Ligero",
       "summary_es": "Un modelo de 1.5B lo hace todo: para una máquina con poca memoria.",
       "works_es": [
-        "el Smart Graph: la estrategia de cada pedido y la base de conocimiento, para los agentes locales y para tu agente remoto",
+        "el manual del servidor MCP: el plan de cada pedido y solo las reglas que necesita, para tu agente",
         "los generadores y los arreglos del compilador, que no necesitan modelo"
       ],
       "limits_es": [
@@ -128,7 +127,7 @@
       "ram": 12,
       "minRam": 8,
       "works": [
-        "the Smart Graph: the strategy of each request and the knowledge base, for the local agents and for your remote agent",
+        "the MCP server's manual: the plan of each request and only the rules it needs, for your agent",
         "the generators and the compiler's fixes, which need no model",
         "a file is written as in hard: 43 of 45 single-file tasks (Claude Sonnet: 39), 16 of 18 never seen before",
         "the chat answers with its own small model, `qwen3.5:2b`: about 4 GB while you chat, freed 3 minutes after the last message"
@@ -142,7 +141,7 @@
       "title_es": "Medio",
       "summary_es": "El coder que mide el proyecto lo hace todo, también los planes y las revisiones: un modelo de 3B en memoria.",
       "works_es": [
-        "el Smart Graph: la estrategia de cada pedido y la base de conocimiento, para los agentes locales y para tu agente remoto",
+        "el manual del servidor MCP: el plan de cada pedido y solo las reglas que necesita, para tu agente",
         "los generadores y los arreglos del compilador, que no necesitan modelo",
         "un archivo se escribe como en Fuerte: 43 de 45 tareas de un archivo (Claude Sonnet: 39), 16 de 18 nunca vistas antes",
         "el chat responde con su propio modelo pequeño, `qwen3.5:2b`: unos 4 GB mientras chateas, liberados 3 minutos después del último mensaje"
@@ -164,7 +163,7 @@
       "ram": 24,
       "minRam": 16,
       "works": [
-        "the Smart Graph: the strategy of each request and the knowledge base, for the local agents and for your remote agent",
+        "the MCP server's manual: the plan of each request and only the rules it needs, for your agent",
         "the generators and the compiler's fixes, which need no model",
         "43 of 45 single-file tasks (Claude Sonnet: 39), 16 of 18 never seen before",
         "the assistant answers 10 of 10 questions about NuclearLang as required, and reads 10 of 11 requests right",
@@ -178,7 +177,7 @@
       "title_es": "Fuerte",
       "summary_es": "El conjunto con el que se hizo cada medición del proyecto: un coder y un modelo aparte para planificar, revisar y responder.",
       "works_es": [
-        "el Smart Graph: la estrategia de cada pedido y la base de conocimiento, para los agentes locales y para tu agente remoto",
+        "el manual del servidor MCP: el plan de cada pedido y solo las reglas que necesita, para tu agente",
         "los generadores y los arreglos del compilador, que no necesitan modelo",
         "43 de 45 tareas de un archivo (Claude Sonnet: 39), 16 de 18 nunca vistas antes",
         "el asistente responde 10 de 10 preguntas sobre NuclearLang como se pedía, y lee bien 10 de 11 pedidos",
@@ -190,6 +189,5 @@
       ],
       "measured_es": "43 de 45 tareas de un archivo (Claude Sonnet: 39), 16 de 18 nunca vistas, 2 de 3 funcionalidades enteras, 10 de 10 preguntas del chat, 10 de 11 análisis"
     }
-  ],
-  "embeddingsGb": 0.3
+  ]
 }

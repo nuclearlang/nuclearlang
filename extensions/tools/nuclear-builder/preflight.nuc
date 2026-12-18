@@ -7,7 +7,7 @@ use httpx
 use pathlib{ Path }
 
 // *Check the connections*: before the first station runs, everything the run's team will use is checked: the
-// Nuclear Developer, the Smart Graph, Ollama and the models of the local roles; the command line of each agent; a key
+// Nuclear Developer, Ollama and the models of the local roles; the command line of each agent; a key
 // in the vault for each API provider; the MCP server; free disk in the project and the temporary folder.
 
 AGENT_COMMANDS: <string, string> = { "claude-code": "claude", "opencode": "opencode", "opencode-local": "opencode", "codex": "codex", "gemini-cli": "gemini", "cursor": "agent", "grok": "grok" }
@@ -51,11 +51,8 @@ checkConnections(team: <string, any>, root: string, config: <string, any>, trans
       ollama = "${config["ollamaUrl"] ?? "http://localhost:11434"}"
       if local.any((r) => onDeveloper(r))
         dev = "${config["developerUrl"] ?? developerUrl()}"
-        graph = "${config["graphUrl"] ?? "http://127.0.0.1:7878"}"
         d = probe(client, dev + "/docs")
         out.add(check("Nuclear Developer", d["ok"] == true, d["ok"] == true ? dev : "${dev} does not answer (${d["error"] ?? d["status"]}): nuclear-builder setup --restart developer"))
-        g = probe(client, graph + "/v1/health")
-        out.add(check("Smart Graph", g["ok"] == true, g["ok"] == true ? graph : "${graph} does not answer (${g["error"] ?? g["status"]}): nuclear-builder setup --restart graph"))
       tags = probe(client, ollama + "/api/tags")
       out.add(check("Ollama", tags["ok"] == true, tags["ok"] == true ? ollama : "${ollama} does not answer (${tags["error"] ?? tags["status"]}): start Ollama"))
       if tags["ok"] == true

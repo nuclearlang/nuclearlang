@@ -865,11 +865,12 @@ class CalculatorServer(Mcp):
 
 The app serves it at `/mcp` (`/mcp/<name>` for several, the name in kebab-case: `/mcp/calculator-server`). For a
 client that starts the server over stdio, from the built project: `.venv/bin/python -m synapsis.mcp CalculatorServer`
-(the server's name may be left out when the project has one); stdout carries only the protocol.
+(without a name, the one server no other server takes as a dependency: the project's only one, or the one that uses the others); stdout carries only the protocol. It starts from
+`app/mcp_servers.py`, never the web app: the project's connections and listeners, and no FastAPI.
 
 The settings of the platform's middleware are `mcp(...)` of `config.nuc`, one set for the project, a section only
 this dialect has (another refuses it, N0303). Each is checked by the compiler (a name of the list, a value of its kind,
-N0303) and handed to `synapsis.mcp.configure(...)` at the top of `app/main.py` and `tests/conftest.py`:
+N0303) and handed to `synapsis.mcp.configure(...)` in `app/mcp_servers.py` (which `app/main.py` imports) and `tests/conftest.py`:
 
 | Setting | Middleware | FastMCP 3's argument (default) |
 |---|---|---|

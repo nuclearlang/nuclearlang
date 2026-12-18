@@ -31,7 +31,7 @@ you run them.
 - **The Chernobyl themes**: *Chernobyl* and *Chernobyl Soft*, with their file icons.
 - **Run, debug and devices** for Synapsis projects. How much you get depends on the editor (see the table).
 - **The tools**: HTTP Connections (an HTTP client like Postman), Nuclear Builder (the pipeline from a spec to
-  code), Nuclear Atlas (the local agent integrated with the RAG: the chat with the local agents over the Smart Graph), and the devices. VS Code has all of them in the *Nuclear workspace*.
+  code), Nuclear Atlas (the general agent: a chat answered by the agent or provider you pick, from Nuclear's manual), and the devices. VS Code has all of them in the *Nuclear workspace*.
 
 ## Which editor has what
 
@@ -89,4 +89,4 @@ The details are in each editor's guide.
 | [Nuclear Atlas](../../tools/nuclear-atlas/docs/08-guides/README.md) | ask about your project and give orders to the local agents |
 | [Nuclear Monitor](../../tools/nuclear-monitor/docs/08-guides/README.md) | where the app spends its time: each Nuclear function's time, calls, connections and memory (VS Code) |
 | [Nuclear Builder](../../tools/nuclear-builder/docs/08-guides/README.md) | take a spec through plan, tests, code and deploy |
-| [Set up the AI services](../../../installer/docs/08-guides/ai-setup.md) | install the Smart Graph and the MCP server Nuclear Atlas and the Builder use (the local models are on standby, ADR-platform-0013) |
+| [Set up the AI services](../../../installer/docs/08-guides/ai-setup.md) | install the MCP server and Nuclear Chat that Nuclear Atlas and the Builder use (the local models are on standby, ADR-platform-0013) |

@@ -6,13 +6,10 @@ related: [../02-architecture/engine.md, ../../../../vscode/docs/01-product/roadm
 ---
 # Roadmap of Nuclear Builder
 
-What the agents, the strategies and the generators still lack is in their own projects
-(`nuclear-agents/nuclear_developer/`, `nuclear-graph-storage/`, `tools/code_generator/`).
+What the agents, the MCP server and the generators still lack is in their own projects
+(`nuclear-agents/`, `tools/mcp/`, `tools/code_generator/`).
 
 ## Half done
-
-- **Standalone** (root `docs/04-specs/027-standalone/`): the step `graph-model` takes the model from the release. Left:
-  tried against a release that publishes it (none does yet); until then it comes from the same revision at its source.
 
 - **Spec 025, the MCP server as the oracle** (root `docs/04-specs/025-mcp-the-oracle/`): phase 1 done (each tool
   once, OpenCode isolated, Anthropic's cache, a local model's window); phase 2 started (the oracle's note and the
@@ -21,12 +18,17 @@ What the agents, the strategies and the generators still lack is in their own pr
   tasks are in the spec.
 
 - **Local models on standby, ADR-platform-0013** (the engine and the set-up): `localModels` false in `setup.json`;
-  the set-up offers only `remote` (the Smart Graph and Nuclear Chat) and its step `standby` takes away what was local;
+  the set-up offers only `remote` (the MCP server and Nuclear Chat) and its step `standby` takes away what was local;
   a local member is converted on read; the chat's default is the first external agent or provider. Turning them on
   again requires: the switch true here and in the MCP server (`LOCAL_MODELS`), the profiles offered again by the
   installers, the tests that run with `localOn` reviewed on a machine with Ollama (the factory with the real
   Developer, the set-up's local steps), and `retireLocal` kept only for machines on `remote`. Untested: `retireLocal`
   on a real machine that had a local profile (macOS's launch agent, Windows's Startup script, Ollama's removal).
+  The Nuclear Developer the `local` adapter (`adapter_local.nuc`), the analyst's strategies (`localAnalysis`) and the
+  preflight's Developer check talk to is archived with the Smart Graph (branch `archive/smart-graph`, 2026-12-18):
+  turning the local models on again needs it back, or that code moved to OpenCode on Ollama.
+- **The step `retired`** (2026-12-18) takes an older version's Smart Graph and Developer away (units, links,
+  `uv tool uninstall nuclear-graph`, their ports); tested with a fake home, never on a real macOS or Windows machine.
 
 - **The local kind, OpenCode on Ollama** (`opencode-local`). Done: the pickers, the wizard, the Brain, the agents and
   models lists, the run's checks, the adapter. Left: the chat's setting of VS Code (`nuclear.builder.chat`) still
@@ -69,7 +71,7 @@ What the agents, the strategies and the generators still lack is in their own pr
   Left in the engine: the copy of the artifacts after a run (the TypeScript engine's *Keep the output with the run*:
   `nuclear-builder ci artifacts` runs the command, nothing copies the output into `.nuclear/builder/artifacts/<id>`),
   the documenter's notes at the top of the journal (`run.notes`: only the Delivery's `/developer/document` today), and
-  the lead's fixes kept as graph examples are only asked of the lead in its prompt (nothing checks them). The editors
+  the lead's fixes kept as examples are only asked of the lead in its prompt (nothing checks them). The editors
   run it as a process and the TypeScript engine is gone; of its `test/engine.test.ts`, every case is in
   `tests/test_factory.nuc` and `tests/test_adapters.nuc`, or in `test/editors.test.ts` for the editors' own (the
   retries' arithmetic, the tools' `PATH`, the connections, Nuclear Atlas's templates and history, the 3B rule), but

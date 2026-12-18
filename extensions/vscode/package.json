@@ -2,7 +2,7 @@
   "name": "nuclearlang",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.103.0",
+  "version": "0.104.0",
   "publisher": "nuclearlang",
   "license": "Apache-2.0",
   "icon": "icons/icon.png",
@@ -262,21 +262,10 @@
         "title": "%config.ai%",
         "order": 2,
         "properties": {
-          "nuclear.ai.graphUrl": {
-            "type": "string",
-            "default": "http://127.0.0.1:7878",
-            "description": "%nuclear.ai.graphUrl.desc%"
-          },
           "nuclear.ai.mcpCommand": {
             "type": "string",
             "default": "nuclear-mcp",
             "description": "%nuclear.ai.mcpCommand.desc%",
-            "scope": "machine"
-          },
-          "nuclear.ai.graphCommand": {
-            "type": "string",
-            "default": "nuclear-graph",
-            "description": "%nuclear.ai.graphCommand.desc%",
             "scope": "machine"
           },
           "nuclear.ai.retry.attempts": {

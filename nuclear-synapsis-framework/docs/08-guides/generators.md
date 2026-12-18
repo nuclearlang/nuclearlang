@@ -159,12 +159,14 @@ The MCP server of NuclearLang gives the same commands to Claude Code, Codex or C
 to generate first and write only what is left:
 [the MCP server](../../../tools/mcp/docs/08-guides/mcp.md).
 
-| Command | MCP tool |
+| Command | MCP tool (set `generators`, called with `tool_run`) |
 |---|---|
-| `nuclear gen inspect` | `project_inspect` |
-| `nuclear gen component` | `generate_component` |
-| `nuclear gen resource` | `generate_resource` (and `api_inspect`, which shows an API's shape first) |
-| `nuclear gen usecase` | `generate_usecase` |
+| `nuclear gen inspect` | `gen_inspect` |
+| `nuclear gen component` | `gen_component` |
+| `nuclear gen resource` | `gen_resource` (and `api_inspect`, which shows an API's shape first) |
+| `nuclear gen usecase` | `gen_usecase` |
+| `nuclear gen screen` | `gen_screen` |
+| `nuclear make <kind>` | `make` |
 
 The editor's Builder has a *Generate* stage before any agent works: it runs `nuclear gen resource` for every resource
 the spec names, and the planner plans only what is left

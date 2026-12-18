@@ -83,6 +83,10 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## Pending
 
+- **A lambda's default value is dropped** (found in Nuclear Builder's tests, 2026-12-18): `(a: int, b: int = 2) =>
+  a + b` checks clean and is written `lambda a, b: a + b` in Python, so `f(1)` fails at run time. Either emit the
+  default in every dialect or refuse it with a diagnostic; a top-level function is the workaround.
+
 - **A union is not narrowed after an early return** (found porting FastMCP's tests, spec 026, 2026-12-17):
   `if vals is string` + `return vals`, then `vals.join("")` is written as a method of the target (`vals.join("")` in
   Python, a failure at run time), because the rest of the function still sees `string[] | string`. Inside

@@ -10,9 +10,9 @@ related: []
 - **The installation**: `installer/install.sh` → `~/.local/bin/{nuclear,synapsis,nuclear-lsp,nuclear-builder}`,
   files in `~/.local/share/nuclearlang` (`nuclear_dialect::install_dir`, `NUCLEAR_HOME`). Run it again after every
   change the user should get. `cargo install` puts binaries in `~/.cargo/bin`, which is not on the user's PATH.
-- **The AI services**: the systemd user units `nuclear-graph` and `nuclear-developer`
-  (`systemctl --user restart nuclear-developer` after a change to its code; `journalctl --user -u
-  nuclear-developer -n 50`); the machine's choice is `~/.config/nuclearlang/ai.env`
+- **The AI services**: the systemd user unit `nuclear-chat` (`systemctl --user restart nuclear-chat` after a change
+  to its code; `journalctl --user -u nuclear-chat -n 50`); the MCP server is started by each agent
+  (`uv tool install --reinstall tools/mcp` after a change); the machine's choice is `~/.config/nuclearlang/ai.env`
   (`installer/docs/08-guides/ai-setup.md`).
 - **The cache of a project's type definitions**: `~/.cache/nuclearlang/defs`.
 - **The user's projects outside the tree**: `~/Documents/projects/nuc/` (`flutter/rick_and_morty`,

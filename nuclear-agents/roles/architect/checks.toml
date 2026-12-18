@@ -17,7 +17,7 @@ title_es = "Lo que un generador puede escribir es una llamada al generador, no u
 station = "design"
 on = true
 by = "role"
-prompt = "For each piece of specs/{{id}}/plan.md, answer whether `nuclear gen` or `nuclear make` writes it (nuclear gen inspect, the Smart Graph's strategy); move each one that it writes to the generators."
+prompt = "For each piece of specs/{{id}}/plan.md, answer whether `nuclear gen` or `nuclear make` writes it (nuclear gen inspect, the request's strategy); move each one that it writes to the generators."
 
 [[check]]
 id = "architect.adrs-followed"

@@ -819,7 +819,7 @@ Factory(run: <string, any>, team: <string, any>, line: <string, any>, ask: (ques
     strategy = "${data["strategy"] ?? ""}"
     if strategy.isEmpty
       run["analysis"] = null
-      end(s, "passed", "the graph has no strategies: every station runs")
+      end(s, "passed", "no strategy for this request: every station runs")
       return true
     a: <string, any> = { "strategy": strategy, "title": "${data["title"] ?? ""}", "why": "${data["why"] ?? ""}", "mode": "${data["mode"] ?? "write"}", "stages": data["stages"] ?? ([] as string[]), "lead": "${data["lead"] ?? "local"}", "source": "${data["source"] ?? "plan"}", "generate": data["generate"] ?? ([] as any[]), "pieces": data["pieces"] ?? ([] as any[]), "questions": questions, "limits": data["limits"] ?? ([] as string[]) }
     run["analysis"] = a
@@ -835,7 +835,7 @@ Factory(run: <string, any>, team: <string, any>, line: <string, any>, ask: (ques
     if wants.isEmpty
       mode = "${a["mode"]}"
       how = mode == "answer" ? "ask it in Nuclear Atlas" : mode == "commands" ? "it is done with commands" : "it needs a lead or your own hands"
-      s["log"] = "${out.text}\n\nThe plan of ${strategy}: nuclear-graph card ${strategy}"
+      s["log"] = out.text
       end(s, "failed", "${name}: this kind of request is not a run of the Builder (${how}); its plan is in this step")
       return false
     if not questions.isEmpty
@@ -1038,7 +1038,7 @@ Factory(run: <string, any>, team: <string, any>, line: <string, any>, ask: (ques
       title = roleTitle(leader!)
       decide(p, "hand the file to the ${title}", "the local coder left compiler errors after ${out.data["attempts"] ?? 3} attempts and the ${title} leads this run")
       end(p, "failed", "the local coder left errors after ${out.data["attempts"] ?? 3} attempts: the ${title} takes it")
-      fix = leadFix(st, "The ${title} fixes ${path}", "The local developer wrote `${path}` for this task and could not fix the compiler's errors.\n\nTask: ${piece["task"]}\n\nIts answer:\n```nuclear\n${code}```\n\nErrors:\n${out.data["check"] ?? ""}\n\nWrite the corrected file to ${path} (create its folders), check it with nuclear_check until it says ok, and keep the corrected version as an example with graph_remember (collection \"examples\", the task then the code) so the local developer learns it. Answer the final code in one ```nuclear block.", "leadFixFile", [leader!, path])
+      fix = leadFix(st, "The ${title} fixes ${path}", "The local developer wrote `${path}` for this task and could not fix the compiler's errors.\n\nTask: ${piece["task"]}\n\nIts answer:\n```nuclear\n${code}```\n\nErrors:\n${out.data["check"] ?? ""}\n\nWrite the corrected file to ${path} (create its folders), check it with check until it says ok. Answer the final code in one ```nuclear block.", "leadFixFile", [leader!, path])
       fixed = target.isFile() ? target.readText(encoding = "utf-8") : fenced("${fix["log"] ?? ""}")
       if fix["status"] != "passed" or fixed.trim().isEmpty
         return false
@@ -1112,7 +1112,7 @@ Factory(run: <string, any>, team: <string, any>, line: <string, any>, ask: (ques
     if lead() != null
       left = projectErrors()
       listed = left.keys.map((f) => "${f}:\n${left[f]!.join("\n")}").join("\n\n")
-      leadFix(st, "The ${roleTitle(lead()!)} fixes the project", "The project in the current folder has these compiler errors after the local developer wrote its pieces:\n\n${listed}\n\nFix them in the .nuc files (never in build/), then call nuclear_check with path \"${root()}\" until it answers ok. For each fix that a junior could have learned, keep it as an example with graph_remember (collection \"examples\").", "leadFixProject", [lead()!])
+      leadFix(st, "The ${roleTitle(lead()!)} fixes the project", "The project in the current folder has these compiler errors after the local developer wrote its pieces:\n\n${listed}\n\nFix them in the .nuc files (never in build/), then call check with path \"${root()}\" until it answers ok.", "leadFixProject", [lead()!])
     commands(st, check)
 
   // `nuclear check . --json` of the project, by file: `line:col code message` of each error.
@@ -1272,7 +1272,7 @@ Factory(run: <string, any>, team: <string, any>, line: <string, any>, ask: (ques
     if not passed and lead() != null
       left = (st["steps"] as <string, any>[]).reversed().find((x) => x["actor"] == "shell" and x["status"] == "skipped")
       said = left == null ? "" : "${left!["agent"] ?? left!["log"]}"
-      leadFix(st, "The ${roleTitle(lead()!)} fixes the failing tests", "The project's tests still fail after the local developer's repairs:\n\n${said}\n\nFix the .nuc files (never build/), then run nuclear_check with path \"${root()}\", and keep each fix a junior could learn with graph_remember (collection \"examples\").", "leadFixTests", [lead()!])
+      leadFix(st, "The ${roleTitle(lead()!)} fixes the failing tests", "The project's tests still fail after the local developer's repairs:\n\n${said}\n\nFix the .nuc files (never build/), then run check with path \"${root()}\".", "leadFixTests", [lead()!])
     if not passed
       passed = commands(st, list)
     passed and commands(st, commandsOf(line, "security"))

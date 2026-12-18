@@ -1,8 +1,8 @@
 # nuclear-atlas
 
-**Nuclear Atlas**, the general agent over the RAG (the tool `atlas` of the Nuclear workspace, `Ctrl+Alt+A`): Nuclear
+**Nuclear Atlas**, the general agent (the tool `atlas` of the Nuclear workspace, `Ctrl+Alt+A`): Nuclear
 Chat (spec 013) mounted as the page, on the direct message with the general agent (`dm-atlas`, answered by the
-external agent or provider of `nuclear.builder.chat`, Claude Code by default, over the Nuclear Smart Graph; the local
+external agent or provider of `nuclear.builder.chat`, Claude Code by default, from Nuclear's manual through the MCP server; the local
 models are on standby, ADR-platform-0013). Atlas informs and runs no task (spec 023): a task goes to a team's tech
 lead, and `/task` there is answered with the leads to ask. VS Code only.
 

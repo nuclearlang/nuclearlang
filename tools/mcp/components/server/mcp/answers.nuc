@@ -1,0 +1,136 @@
+use json
+use pathlib{ Path }
+
+// What the server's tools answer, as short as the agent needs (every line an agent reads is paid again on each of its
+// later turns): no colours, no progress lines, a repeated line once, the middle of a long output cut.
+
+APP_PLATFORMS = ["mobile", "web", "backend"]
+LOCAL_STANDBY = "no member of the local kind: the local models are on standby (ADR-platform-0013); a member is worked by an agent (kind agent) or an API provider (kind api)"
+
+// A command's output for an agent: without ANSI colours and progress lines, each run of a repeated line once (with
+// its count), at most `limit` characters (its start and its end, which hold the command and the result).
+compact(text: string, limit: int = 3000) string
+  clean = text.replaceAll(Regex(r"\x1b\[[0-9;?]*[A-Za-z]"), "")
+  lines: string[] = []
+  last = ""
+  repeats = 0
+  for raw in clean.split("\n")
+    // a progress bar redraws its line with \r: only its last state counts
+    line = raw.split("\r").last.trimEnd()
+    if line == last and not line.isEmpty
+      repeats += 1
+      continue
+    if repeats > 0
+      lines.add("  (the line above ${repeats} more times)")
+      repeats = 0
+    lines.add(line)
+    last = line
+  if repeats > 0
+    lines.add("  (the line above ${repeats} more times)")
+  out = lines.join("\n").replaceAll(Regex(r"\n{3,}"), "\n\n").trim()
+  if out.length <= limit
+    return out
+  head = out.substring(0, limit * 2 ~/ 5)
+  tail = out.substring(out.length - limit * 3 ~/ 5)
+  "${head}\n… (${out.length - head.length - tail.length} characters cut) …\n${tail}"
+
+// A command's run for the agent: its exit code when it failed, then its compact output.
+ranText(ran: Ran, limit: int = 3000) string
+  shown = compact(ran.out, limit)
+  ran.code == 0 ? (shown.isEmpty ? "ok" : shown) : "exit ${ran.code}\n${shown}"
+
+// Runs a command through the toolchain: what it gave.
+runIn(toolchain: ToolchainAppComponent, args: string[], folder: string? = null, stdin: string = "", timeout: int = 900) Ran
+  match ~toolchain.run(args, folder ?? "", stdin, timeout)
+    Ok(done) -> done
+    Err(e) -> Ran(code = 1, out = e.message)
+
+// A command's answer for the agent: its JSON as it printed it, or {"error"} when it failed without one.
+answerOf(ran: Ran) string
+  out = ran.out.trim()
+  if ran.code == 0 and not out.isEmpty
+    return out
+  if out.startsWith("{") or out.startsWith("[")
+    return out
+  Json.encode({ "error": out.isEmpty ? "exited ${ran.code}" : compact(out) })
+
+// `nuclear workspace <args> --json` in a folder of the workspace.
+workspaceRun(toolchain: ToolchainAppComponent, args: string[], folder: string? = null) string
+  answerOf(~runIn(toolchain, ["nuclear", "workspace", ...args, "--json"], folder))
+
+// `nuclear-builder <args>` in a folder (a project), with `stdin`.
+builderRun(toolchain: ToolchainAppComponent, args: string[], folder: string? = null, stdin: string = "") string
+  answerOf(~runIn(toolchain, ["nuclear-builder", ...args], folder, stdin))
+
+// An error answer.
+refused(text: string) string
+  Json.encode({ "error": text })
+
+// The first word that would be read as an option of the command (it starts with -), or null.
+optionLike(words: string[]) string?
+  words.find((w) => w.startsWith("-"))
+
+// The closest folder up with a config.nuc (a Synapsis project).
+projectOf(folder: string) Path?
+  start: Path = Path(folder).expanduser().resolve()
+  for d in [start, ...start.parents]
+    if d.joinpath("config.nuc").exists()
+      return d
+  null
+
+// A JSON object of a command's answer, or null.
+jsonOf(text: string) <string, any>?
+  try
+    found = json.loads(text)
+    return (found is <string, any>) ? found : null
+  catch e
+    return null
+
+// Every JSON array `nuclear check --json` printed (one per group of files), joined; null if there is none.
+diagnosticsOf(out: string) <string, any>[]?
+  decoder = json.JSONDecoder()
+  found: <string, any>[] = []
+  seen = false
+  at = out.indexOf("[")
+  while at != -1
+    try
+      pair = decoder.rawDecode(out, at)
+      if pair[0] is any[]
+        values: any[] = pair[0]
+        found.addAll(values.filter((v) => v is <string, any>))
+        seen = true
+      at = bracketFrom(out, pair[1])
+    catch e
+      at = bracketFrom(out, at + 1)
+  seen ? found : null
+
+// Where the next `[` of a text is, from `start` on (-1 when there is none).
+bracketFrom(text: string, start: int) int
+  found = text.substring(start).indexOf("[")
+  found < 0 ? -1 : start + found
+
+// `file:line:col CODE message (fix: ...)`, one per error; `ok` when there are none.
+describe(diagnostics: <string, any>[]) string
+  lines: string[] = []
+  for d in diagnostics
+    if d["severity"] != "error"
+      continue
+    fix = d["fix"] != null and d["fix"] != "" ? " (fix: ${d["fix"]})" : ""
+    where = d["file"] != null and d["file"] != "" ? "${d["file"]}:" : ""
+    lines.add("${where}${d["line"]}:${d["col"]} ${d["code"]} ${d["message"]}${fix}")
+  lines.length > 0 ? lines.join("\n") : "ok"
+
+// How many tests passed and failed, read from what a target's runner prints: [passed, failed]. Each runner says it
+// its own way (`3 passed, 1 failed` in pytest and vitest, `ℹ pass 3` / `ℹ fail 1` in node:test, `+3 -1:` in
+// flutter test); a count it does not say is 0.
+countsOfTests(output: string) int[]
+  last = (pattern: string) int
+    found = Regex(pattern).findAll(output)
+    found.isEmpty ? 0 : ("${found.last[1]}".toInt() ?? 0)
+  node = [last(r"ℹ pass (\d+)"), last(r"ℹ fail (\d+)")]
+  if node[0] + node[1] > 0
+    return node
+  words = [last(r"(\d+) passed"), last(r"(\d+) failed") + last(r"(\d+) errors?\b")]
+  if words[0] + words[1] > 0
+    return words
+  [last(r"\+(\d+)(?: ~\d+)?(?: -\d+)?: "), last(r"\+\d+(?: ~\d+)? -(\d+): ")]

@@ -1,0 +1,274 @@
+# The requests an agent brings and the pages of this manual that answer them: the acceptance test of `manual`'s
+# search and of `start_build`'s choice of plan. `expect`: any of these page ids counts among the first three.
+# Taken from the user's requests, the questions of the MCP audit (2026-12) and the knowledge base it replaced.
+
+[[q]]
+ask = "what is nuclear"
+expect = ["intro"]
+[[q]]
+ask = "que es nuclear lang?"
+expect = ["intro"]
+[[q]]
+ask = "para que sirve nuclear"
+expect = ["intro"]
+[[q]]
+ask = "what is the difference between a platform and a dialect"
+expect = ["intro", "arch/backend"]
+[[q]]
+ask = "can I change my backend from python to typescript"
+expect = ["dialects/fastapi", "dialects/nestjs", "intro"]
+[[q]]
+ask = "how is a synapsis project organized"
+expect = ["arch/backend", "arch/mobile", "arch/web"]
+[[q]]
+ask = "how do I handle errors in nuclear"
+expect = ["lang-results"]
+[[q]]
+ask = "como manejo un Result en un metodo void"
+expect = ["lang-results"]
+[[q]]
+ask = "how do I share models between my backend and my mobile app"
+expect = ["plans/client-of-backend", "client/model"]
+[[q]]
+ask = "cuales son los pasos para completar un feature"
+expect = ["work"]
+[[q]]
+ask = "can nuclear build a rest api"
+expect = ["intro", "arch/backend"]
+[[q]]
+ask = "does nuclear have database migrations"
+expect = ["backend/config", "plans/change"]
+[[q]]
+ask = "can nuclear convert my existing flutter app"
+expect = ["plans/migrate-project"]
+[[q]]
+ask = "does the backend have authentication"
+expect = ["backend/config"]
+[[q]]
+ask = "implement the endpoint that lists the characters of the rick and morty api"
+expect = ["plans/resource-api"]
+[[q]]
+ask = "how do I make a crud with a database"
+expect = ["plans/resource-db"]
+[[q]]
+ask = "how do I add an endpoint"
+expect = ["plans/usecase", "backend/controller"]
+[[q]]
+ask = "how do I write tests"
+expect = ["backend/tests", "mobile/tests", "web/tests", "plans/tests"]
+[[q]]
+ask = "a test fails, what do I do"
+expect = ["plans/fix"]
+[[q]]
+ask = "why is await an error"
+expect = ["lang", "lang-results"]
+[[q]]
+ask = "why can't my controller call a repository"
+expect = ["arch/backend", "backend/controller", "plans/refactor"]
+[[q]]
+ask = "xs.push(x) is not allowed"
+expect = ["lang"]
+[[q]]
+ask = "how do I add an npm library like lodash to my project"
+expect = ["plans/configuration"]
+[[q]]
+ask = "ModuleNotFoundError: No module named 'aiosqlite'"
+expect = ["troubleshoot"]
+[[q]]
+ask = "how do I get the length of a list"
+expect = ["lang"]
+[[q]]
+ask = "how do I write a for loop"
+expect = ["lang"]
+[[q]]
+ask = "what is a use case"
+expect = ["backend/usecase", "client/usecase"]
+[[q]]
+ask = "how do I declare an entity with a unique column"
+expect = ["backend/entity"]
+[[q]]
+ask = "where does the file of a repository go"
+expect = ["arch/backend", "arch/mobile", "backend/repository", "client/repository"]
+[[q]]
+ask = "@manyToOne"
+expect = ["backend/entity"]
+[[q]]
+ask = "how do I enable sqlite"
+expect = ["backend/config", "plans/configuration"]
+[[q]]
+ask = "what is a state manager"
+expect = ["client/state"]
+[[q]]
+ask = "an example of a controller"
+expect = ["backend/controller"]
+[[q]]
+ask = "what does the body of a validation error look like"
+expect = ["backend/controller", "backend/model"]
+[[q]]
+ask = "how do I apply a migration from an agent"
+expect = ["backend/config", "plans/change", "plans/resource-db"]
+[[q]]
+ask = "como agrego un caso de uso con su ruta"
+expect = ["plans/usecase"]
+[[q]]
+ask = "necesito una plataforma de cursos con alumnos, profesores y pagos, todo de principio a fin"
+expect = ["plans/system"]
+[[q]]
+ask = "I want an entire application for a clinic: patients, appointments and invoices"
+expect = ["plans/system"]
+[[q]]
+ask = "arranca un proyecto backend vacío llamado tienda"
+expect = ["plans/system", "arch/backend"]
+[[q]]
+ask = "muestra los países de https://restcountries.com/v3.1/all"
+expect = ["plans/resource-api"]
+[[q]]
+ask = "GET https://api.example.com/v1/planets Show them paged"
+expect = ["plans/resource-api"]
+[[q]]
+ask = "necesito altas, bajas y cambios de proveedores con nombre y teléfono"
+expect = ["plans/resource-db"]
+[[q]]
+ask = "keep the suppliers in a table: name, phone, city"
+expect = ["plans/resource-db"]
+[[q]]
+ask = "the mobile app must talk to our backend through its contract"
+expect = ["plans/client-of-backend"]
+[[q]]
+ask = "genera los modelos de la app desde el contrato del backend"
+expect = ["plans/client-of-backend"]
+[[q]]
+ask = "a profile screen with the user's name and a logout button"
+expect = ["plans/screen", "mobile/screen", "web/view"]
+[[q]]
+ask = "a clickable prototype of the booking app with fake data"
+expect = ["plans/prototype"]
+[[q]]
+ask = "BookRepository needs a query that returns the books of one year"
+expect = ["backend/repository"]
+[[q]]
+ask = "no se puede reservar una sala ocupada: agrega esa regla"
+expect = ["plans/usecase", "backend/usecase"]
+[[q]]
+ask = "a use case that refunds an order only when it was paid"
+expect = ["plans/usecase", "backend/usecase"]
+[[q]]
+ask = "POST /invoices/{id}/send"
+expect = ["plans/usecase", "backend/controller"]
+[[q]]
+ask = "declare a model Address with street and city"
+expect = ["backend/model", "client/model"]
+[[q]]
+ask = "Customer should have a phone number too"
+expect = ["plans/change"]
+[[q]]
+ask = "el caso de uso CancelOrder ahora se debe llamar RevokeOrder"
+expect = ["plans/change"]
+[[q]]
+ask = "saca la validación del controlador y ponla en un servicio aparte"
+expect = ["plans/refactor"]
+[[q]]
+ask = "nuclear check says N0301 in three files"
+expect = ["plans/refactor", "arch/backend"]
+[[q]]
+ask = "agrega una relación de muchos a uno entre Order y Customer"
+expect = ["backend/entity"]
+[[q]]
+ask = "usa MySQL en vez de SQLite"
+expect = ["backend/config", "plans/configuration"]
+[[q]]
+ask = "ya no usamos el módulo de cupones, sácalo del proyecto"
+expect = ["plans/change"]
+[[q]]
+ask = "error[N0222]: an async call is used without ~"
+expect = ["lang", "plans/fix"]
+[[q]]
+ask = "después de mi cambio el proyecto dejó de compilar"
+expect = ["plans/fix"]
+[[q]]
+ask = "2 failed, 14 passed in tests/orders_test"
+expect = ["plans/fix"]
+[[q]]
+ask = "AttributeError: 'NoneType' object has no attribute 'id' when I open /orders/3"
+expect = ["plans/fix"]
+[[q]]
+ask = "the price comes as null even though the API sends it"
+expect = ["plans/fix", "client/model"]
+[[q]]
+ask = "la pantalla de pedidos se queda con el spinner para siempre"
+expect = ["plans/fix", "client/state"]
+[[q]]
+ask = "faltan pruebas para el servicio de precios"
+expect = ["plans/tests"]
+[[q]]
+ask = "cover GetOrder with unit tests"
+expect = ["plans/tests", "backend/tests"]
+[[q]]
+ask = "qué diferencia hay entre un servicio y un caso de uso"
+expect = ["backend/usecase", "client/usecase"]
+[[q]]
+ask = "where do the tests of a component go?"
+expect = ["backend/tests", "mobile/tests", "arch/backend"]
+[[q]]
+ask = "run the migrations and start the server"
+expect = ["plans/other", "arch/backend", "backend/config"]
+[[q]]
+ask = "tengo un proyecto en React, pásalo a Nuclear"
+expect = ["plans/migrate-project"]
+[[q]]
+ask = "how do I use a different api url in staging and production"
+expect = ["plans/configuration", "backend/config"]
+[[q]]
+ask = "donde guardo un token secreto del entorno"
+expect = ["plans/configuration", "backend/config"]
+[[q]]
+ask = "the orders endpoint takes three seconds, where is the bottleneck?"
+expect = ["plans/fix"]
+[[q]]
+ask = "Implementa una pantalla de configuración para ingresar la URL del backend y probar la conexión"
+expect = ["plans/screen", "mobile/screen"]
+[[q]]
+ask = "formularios con validaciones y confirmaciones de eliminación"
+expect = ["mobile/forms"]
+[[q]]
+ask = "Splash Screen y navegación intuitiva"
+expect = ["mobile/screen", "dialects/flutter"]
+[[q]]
+ask = "Material Design 3 theme"
+expect = ["mobile/screen", "dialects/flutter"]
+[[q]]
+ask = "Incluye documentación de la API"
+expect = ["backend/controller", "arch/backend"]
+[[q]]
+ask = "backend REST API y una aplicación móvil que se conecte a dicho backend"
+expect = ["plans/system"]
+[[q]]
+ask = "an mcp server with tools for my notes"
+expect = ["backend/mcp"]
+[[q]]
+ask = "a LangGraph agent that answers with tools"
+expect = ["backend/ai"]
+[[q]]
+ask = "publish an event when an order is paid and listen to it"
+expect = ["backend/events", "mobile/global", "web/global"]
+[[q]]
+ask = "a chat with Gemini in the flutter app"
+expect = ["mobile/genkit"]
+[[q]]
+ask = "a guard so that only admins open the screen"
+expect = ["mobile/global", "web/global"]
+[[q]]
+ask = "cache the answers of the api for ten minutes"
+expect = ["client/repository"]
+[[q]]
+ask = "save the characters on the device to use them offline"
+expect = ["client/repository"]
+[[q]]
+ask = "a button that counts its clicks on the web"
+expect = ["web/view"]
+[[q]]
+ask = "port 8000 is busy"
+expect = ["troubleshoot"]
+[[q]]
+ask = "the browser says CORS error calling the backend"
+expect = ["troubleshoot", "backend/config"]

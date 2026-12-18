@@ -605,28 +605,46 @@ class McpRoutes:
         await self.app(scope, receive, send)
 
 
+def _roots(servers: list[type]) -> list[type]:
+    """The servers no other server of the project takes as a dependency: without a name, the one to serve."""
+    import typing
+
+    used: set[type] = set()
+    for server in servers:
+        hints = typing.get_type_hints(server.__init__) if "__init__" in vars(server) else {}
+        used.update(t for t in hints.values() if t in servers)
+    return [s for s in servers if s not in used]
+
+
 async def _stdio(name: str | None) -> None:
     import importlib
 
-    from fastapi import FastAPI
-
     from .inject import inject
+    from .lifecycle import running
 
-    # the built project's app, imported from the folder the command runs in
-    app = cast(FastAPI, importlib.import_module("app.main").app)
-    every: list[type] = list(getattr(app.state, "synapsis_mcp", []))
-    servers = [s for s in every if name is None or s.__name__ == name]
+    # the built project's MCP servers (app/mcp_servers.py), imported from the folder the command runs in: no web app,
+    # so a client waits only for what the server uses
+    try:
+        project = importlib.import_module("app.mcp_servers")
+    except ModuleNotFoundError as e:
+        if e.name not in ("app", "app.mcp_servers"):
+            raise
+        sys.exit("python -m synapsis.mcp: run it in a built project that declares an mcp (app/mcp_servers.py)")
+    every: list[type] = list(project.SERVERS)
+    servers = [s for s in every if s.__name__ == name] if name is not None else _roots(every)
     if len(servers) != 1:
         names = ", ".join(s.__name__ for s in every)
-        sys.exit(f"python -m synapsis.mcp <Name>: one of {names or 'no mcp in this project'}")
-    # the app's connections start as for HTTP; stdout carries only the protocol
-    async with app.router.lifespan_context(app):
+        sys.exit(f"python -m synapsis.mcp <Name>: one of {names}")
+    # the connections and listeners start as for HTTP; stdout carries only the protocol
+    async with running(project.CONFIG(), project.COMPONENTS, project.LISTENERS):
         await cast(Mcp, inject(servers[0])).mcp_server().run_stdio_async(show_banner=False)
 
 
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv[1:] if argv is None else argv
-    asyncio.run(_stdio(args[0] if args else None))
+    # what starts with a dash is the server's own option (it reads sys.argv), never its name
+    names = [a for a in args if not a.startswith("-")]
+    asyncio.run(_stdio(names[0] if names else None))
 
 
 if __name__ == "__main__":

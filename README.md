@@ -26,7 +26,7 @@ irm https://nuclearlang.github.io/install.ps1 | iex          # Windows (PowerShe
 ```
 
 One command installs the compiler, the language server, the editor extension (VS Code, Cursor, VSCodium, Windsurf,
-Zed), the MCP server and the Smart Graph for your AI agents. `nuclear update` keeps every part at one version.
+Zed) and the MCP server for your AI agents. `nuclear update` keeps every part at one version.
 
 ## Thirty seconds
 
@@ -57,8 +57,8 @@ app with `-p web`.
   imports, boilerplate and wiring come from the dialect.
 - **One way to write each thing**, errors that come with their fix, and type definitions of every library, so an
   agent checks names instead of inventing them.
-- **Made for agents from the start:** an MCP server, a skill for Claude Code, Codex and Cursor, `llms.txt`, and a
-  local knowledge base (the Smart Graph) that answers what Nuclear is and how to use it.
+- **Made for agents from the start:** an MCP server that is Nuclear's manual (a plan for each request, then only the
+  rules each step needs), a skill for Claude Code, Codex and Cursor, and `llms.txt`.
 - **The output is what an expert would write**: plain FastAPI, NestJS, Flutter or React, readable and fast; Nuclear
   never replaces the target's own tools.
 
@@ -71,7 +71,7 @@ app with `-p web`.
 | [tools/](tools/README.md) | the `nuclear` command, the code generator, the MCP server |
 | [extensions/](extensions/README.md) | the editors (VS Code, Cursor, Android Studio, IntelliJ, Zed) and their tools |
 | [device-emulators/](device-emulators/README.md) | the devices that run your app inside the editor |
-| [nuclear-graph-storage/](nuclear-graph-storage/README.md) · [nuclear-agents/](nuclear-agents/README.md) | the private knowledge base and the local agents |
+| [nuclear-agents/](nuclear-agents/README.md) | the software factory's roles, skills and agents |
 | [installer/](installer/README.md) · [website/](website/README.md) | the installers and the website |
 
 ## Learn

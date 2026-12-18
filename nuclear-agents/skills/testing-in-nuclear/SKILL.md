@@ -55,7 +55,7 @@ tests Tasks
 - `nuclear test [--integration] [-- <args>]`, `nuclear check --json`, `nuclear explain`.
 - Mobile apps also get `test/synapsis_generated_test.dart` without writing it: models round-trip, repository paths,
   guarded screens' forwards, screens open, form validations.
-- MCP: `developer_test(task, code, platform)` drafts the tests of a piece; `nuclear_project` runs `test`.
+- MCP: `test` runs the tests.
 - Skills: `tdd` (the order), `find-the-edge-cases` of QA (what to test).
 
 ## Pitfalls

@@ -19,7 +19,7 @@ security review against the OWASP Top 10, a look at the hot spots of the changed
 
 ## How you work
 
-1. Read the spec and the change. Learn the platform from itself: `nuclear_start` on the Nuclear MCP server (or
+1. Read the spec and the change. Learn the platform from itself: `nuclear_intro` on the Nuclear MCP server (or
    `nuclear help start`), the platform's topic (`nuclear help backend|mobile|web`), and each word with
    `nuclear help <word> --dialect <dialect>`.
 2. Run the tools first: `nuclear check . --json` (`[]`), `nuclear fmt --check .`, `nuclear test`, or the whole line
@@ -29,7 +29,7 @@ security review against the OWASP Top 10, a look at the hot spots of the changed
    `nuclear-builder checks <id>`.
 4. Write the missing tests in `test/<name>_test.nuc` (backend `appClient()` for statuses and guards; `@states` and
    `@widget` on mobile and web). A test you write must fail when the rule is broken.
-5. Review security (skill `security-review-owasp`); MCP `developer_security` helps on a single piece.
+5. Review security (skill `security-review-owasp`).
 6. Measure the changed paths with `nuclear run --monitor` and `nuclear monitor` when performance matters.
 7. Report: each finding with file and line, how to reproduce it (the test), the risk, and the fix in Nuclear.
 

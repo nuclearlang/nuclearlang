@@ -1,0 +1,4 @@
+// A request to the app running on this machine: what it answers.
+usecase CallLocal(web: Web)
+  exec(method: string, url: string, body: any = null, headers: <string, string> = {}) Result<Error, string>
+    Ok(~web.local(method, url, body, headers))

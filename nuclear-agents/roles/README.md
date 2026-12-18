@@ -1,9 +1,8 @@
 # The roles of the software factory
 
 Every spec goes through six stations, each owned by a role (spec 011, ADR-platform-0005). A role is a folder of
-files, the one source of what the role is: the local agents of the [Nuclear Developer](../nuclear_developer/AGENTS.md),
-a provider's agent (Claude Code, Codex, Gemini CLI, OpenCode) and a provider's model through an API all read the
-same files (ADR-developer-0002). Nothing of a role is repeated in code.
+files, the one source of what the role is: a provider's agent (Claude Code, Codex, Gemini CLI, OpenCode) and a
+provider's model through an API all read the same files (ADR-developer-0002). Nothing of a role is repeated in code.
 
 | # | Station (`id`) | Role | Folder |
 |---|---|---|---|
@@ -24,7 +23,7 @@ team, a run and a command (`roles.nuc`'s `OLD_ROLES`), and its employees keep th
 | File | What it is |
 |---|---|
 | `role.md` | front matter `id`, `title`, `stations`, `default` (the default assignment: `kind`, `provider`, `model`); the body: Mission, Inputs, Outputs, Definition of done, Never, Skills |
-| `skills/*.md` | the how-tos the role may use; front matter `name`, `description`, `title_es` and `description_es` (below), and `prompt` when the skill is a prompt the Smart Graph serves |
+| `skills/*.md` | the how-tos the role may use; front matter `name`, `description`, `title_es` and `description_es` (below) |
 | `templates/*.md` | the documents its stations write in the spec's folder (`specs/<id>/`); `{{name}}` is filled by the engine or the agent |
 | `checks.toml` | the checks it proposes: `[[check]]` with `id`, `title`, `title_es`, `station`, `on`, `by` (`role` or `user`), and a `command` (a key of the `commands` of `.nuclear/builder.json`) or a `prompt`; `parallel = false` for a check by prompt that runs the project (its commands, its build): it runs in the project after the station's other checks, alone, while the others run at the same time |
 | `roster/en.json`, `roster/es.json` | the 40 employees the user can hire for the role: `role`, `stats` (the six stat names, once), `employees` (below); the same ids, genders, temperaments, years, recommenders and numbers in both languages, English the source |
@@ -32,8 +31,8 @@ team, a run and a command (`roles.nuc`'s `OLD_ROLES`), and its employees keep th
 | `roster/faces/thumb/<id>.webp` | its thumbnail, 128 × 128 WebP of quality 70 (about 3 KB), made by `faces.nuc` from the portrait: what the editors' tiles, cards, rows and chat avatars draw |
 | `roster/faces/faces.json` | the prompt and seed of every portrait of the role, so one can be painted again |
 
-`role.md` names every skill and template of its folder; `nuclear_developer/test/roles_test.nuc` checks that every
-folder is complete, every file named exists and every file is named, and that each prompt of the graph is given once.
+`role.md` names every skill and template of its folder; `tests/test_roles.nuc` checks that every folder is complete,
+every file named exists and every file is named, and that every roster is whole.
 A team (the user's, `~/.config/nuclearlang/factory/teams/<id>.json`) switches skills on and adds instructions; it
 never changes these files.
 
@@ -43,7 +42,7 @@ English is the source; what the screens read has its Spanish **beside its Englis
 name with `_es`:
 
 - a skill a member can switch on: `title_es` and `description_es` in its front matter (the English title is the
-  skill's name in words). A prompt of a local agent's step (`prompt: agent.<step>`) is never shown and has none;
+  skill's name in words);
 - a check: `title_es` in `checks.toml`;
 - the rosters are whole files per language (`roster/en.json`, `roster/es.json`) and the temperaments carry
   `name` and `description` as `{ en, es }`: they were made per language from the start.
@@ -52,40 +51,6 @@ name with `_es`:
 `title_es` and the screens show the one of their language. The text a model reads (a skill's body, a check's prompt,
 a temperament's `voice`) stays English. `tests/test_roster.nuc` fails when a skill or a check the screens show has no
 Spanish.
-
-## The prompts of the local agents
-
-A skill whose front matter has `prompt:` is a prompt of the Smart Graph: `nuclear-graph ingest` puts the text after
-its front matter in the graph's `prompts` collection, served by `GET /v1/prompts/<prompt>` (the Developer's
-`Workbench`, the MCP server's `graph_prompt`). Two kinds:
-
-- **A use case** (`prompt: feature`): the validated guide of a kind of work, for a frontier model or as the
-  `{{guide}}` of a step.
-- **An agent's step** (`prompt: agent.<step>`, the files `skills/step-<step>.md`): the whole prompt one step of a
-  Nuclear Developer agent sends to its model. `{{name}}` is filled by the agent (`Workbench.prompt`); a `## `
-  section all of whose values are empty is dropped whole, with the words written around them, so a prompt never shows
-  an empty heading nor says what to do with rows it lacks.
-
-| Prompt | Skill | Agent · step | Model |
-|---|---|---|---|
-| `agent.piece` | `developer/skills/step-piece.md` | coder and tester · write | coder |
-| `agent.repair` | `developer/skills/step-repair.md` | coder and tester · repair with the compiler's errors | coder |
-| `agent.faithful` | `developer/skills/step-faithful.md` | coder · the answer compiles but lacks a name, a path or a value the task writes | coder |
-| `agent.test` | `developer/skills/step-test.md` | tester · what it answers | coder |
-| `agent.analyze` | `analyst/skills/step-analyze.md` | analyst · the resources a request in plain words describes (each line is then tried with the generator's dry run) | default |
-| `agent.chat` | `analyst/skills/step-chat.md` | assistant · answer a message of the chat (over the `chat` guide) | default |
-| `agent.plan` | `architect/skills/step-plan.md` | planner · split the spec | default |
-| `agent.plan-again` | `architect/skills/step-plan-again.md` | planner · the answer had no line in the form | default |
-| `agent.security` | `qa/skills/step-security.md` | security reviewer · review | default |
-| `agent.diagnose` | `qa/skills/step-diagnose.md` | diagnoser · why a step failed and what to do (kind and action decided by rules) | default |
-| `agent.document` | `devops/skills/step-document.md` | documenter · write what the run did | default |
-| `agent.accept` | `devops/skills/step-accept.md` | acceptor · each acceptance criterion met or not, with its evidence | default |
-
-The use cases: `piece`, `test`, `feature`, `bug`, `refactor` (Developer), `plan`, `diagram` (Architect), `chat`
-(Analyst), `security` (QA), `docs` (DevOps).
-
-**A change to a skill that is a prompt is a change to an agent**: run `eval/run.py local` in
-[`nuclear_developer`](../nuclear_developer/docs/06-runbooks/evaluation.md) and keep the report.
 
 ## An employee
 

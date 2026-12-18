@@ -2,7 +2,8 @@
 # The stack an installation must leave running, checked on this real machine (read-only: it changes nothing):
 #   installer/tests/stack.sh
 # After a first install, a second one and an update over an older release, every one of these must hold:
-#   - one job of each service in the system's manager (launchd on macOS, systemd on Linux): the Smart Graph, Nuclear Chat
+#   - one job of each service in the system's manager (launchd on macOS, systemd on Linux): Nuclear Chat
+#   - nothing left of an older version's Smart Graph and Nuclear Developer (no job, no process serving them)
 #   - one process serving each service (no copy of an older version, of a source install or started by hand)
 #   - each service answers on the port the machine's file (ai.env) gives it
 #   - the MCP server is in at least one AI client, and the editor extension is installed
@@ -18,9 +19,8 @@ port_of() { v=$(sed -n "s/^$1=//p" "$env_file" 2>/dev/null | tail -n 1); printf 
 # the processes serving a service: the marks of nuclear-builder's SERVICE_MARKS, `serve` as the command, no shell
 serving() { ps -axo pid=,command= | grep -E "$1" | grep -E ' serve( |$)' | grep -v '/bin/sh -c' | grep -v grep | awk '{print $1}'; }
 
-for svc in graph chat; do
+for svc in chat; do
   case $svc in
-    graph) title="Smart Graph"; port=$(port_of NUCLEAR_GRAPH_PORT 7878); path=/v1/health; marks='nuclear_graph\.cli|nuclear-graph serve' ;;
     chat) title="Nuclear Chat"; port=$(port_of NUCLEAR_CHAT_PORT 7880); path=/workspaces; marks='nuclear_chat_system\.cli|nuclear-chat serve' ;;
   esac
   if [ "$os" = macos ]; then
@@ -37,6 +37,14 @@ for svc in graph chat; do
   case $code in 2*|3*|4[0-9][0-9]) [ "$code" -lt 500 ] && ok "$title answers on 127.0.0.1:$port (ai.env)" || bad "$title: $code on 127.0.0.1:$port" ;;
     *) bad "$title does not answer on 127.0.0.1:$port (the port of ai.env)" ;; esac
 done
+# the services an older version left: the set-up's step `retired` takes them away
+for svc in graph developer; do
+  if [ "$os" = macos ]; then left=$(launchctl list | grep -c "io.github.nuclearlang.$svc\$")
+  else left=$(systemctl --user list-units --all --no-legend "nuclear-$svc.service" 2>/dev/null | grep -c "nuclear-$svc"); fi
+  [ "$left" = 0 ] && ok "no $svc of an older version in the system's manager" || bad "the $svc of an older version is still in the system's manager: nuclear-builder setup"
+done
+procs=$(serving 'nuclear_graph\.cli|nuclear-graph serve' | wc -l | tr -d ' ')
+[ "$procs" = 0 ] && ok "no Smart Graph serving" || bad "$procs Smart Graph processes still serving: nuclear-builder setup"
 
 # the MCP server in an AI client, and the editor extension
 mcp=0
