@@ -1,0 +1,29 @@
+// The fewest coins that make an amount: `amount coin coin...`
+fewest(target: int, coins: int[]) int[]
+  if target < 0
+    throw Error("target can't be negative")
+  // the last coin of the best way to make each amount, and how many coins it takes (-1: none)
+  last = (0..target + 1).map((_) => 0)
+  counts: int[] = (0..target + 1).map((n) => n == 0 ? 0 : -1)
+  for amount in 1..target + 1
+    for coin in coins
+      if coin <= amount and counts[amount - coin] >= 0
+        if counts[amount] < 0 or counts[amount - coin] + 1 < counts[amount]
+          counts[amount] = counts[amount - coin] + 1
+          last[amount] = coin
+  if counts[target] < 0
+    throw Error("can't make target with given coins")
+  out: int[] = []
+  left = target
+  while left > 0
+    out.add(last[left])
+    left -= last[left]
+  out.sorted()
+
+main() void
+  for line in Console.readLines()
+    numbers = line.split(" ").map((w) => w.toInt() ?? 0)
+    try
+      print(fewest(numbers[0], numbers.skip(1)).join(" "))
+    catch e
+      print("error: ${e.message}")

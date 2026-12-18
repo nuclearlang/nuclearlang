@@ -1,13 +1,9 @@
-//! The toolchains of the backend and web platforms (ADR-cli-0004): Python (fastapi) and Node.js (nestjs, react).
-//! Python comes with the installation: the AI services' own (`<installation>/ai/python`), used without asking. Node.js
-//! does not: the user's own, or Nuclear's when the user says yes (`nuclear setup node`, into the installation's
-//! `toolchains/`: a relocatable build, no administrator rights, nothing else on the machine changes); a system without
-//! the AI archive (an Intel Mac, Windows on arm) gets Python the same way (`nuclear setup python`).
-//! Found in this order: the variable (`NUCLEAR_PYTHON`, `NUCLEAR_NODE`: the executable, what the editor's settings
-//! pass), the installation's (included, then `toolchains/`), the PATH. A dialect names the one it needs with
-//! `[toolchain] needs`.
+//! The toolchains of the backend and web platforms: Python (fastapi) and Node.js (nestjs, react). Both come with the
+//! installation, the exact builds of its version (`<installation>/toolchains/`, ADR-platform-0018), and nothing of the
+//! machine is used in their place: not its PATH, not its variables for Python and Node.js (`Tool::outside`). The one
+//! exception is the user's own word: `NUCLEAR_PYTHON`, `NUCLEAR_NODE` (the executable, what the editor's settings pass).
+//! The source tree, which is no installation, uses the PATH. A dialect names the one it needs with `[toolchain] needs`.
 
-use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -20,11 +16,24 @@ pub struct Tool {
     pub exe: &'static str,
     /// what it is, for people
     pub what: &'static str,
+    /// the variables that would bring the machine's packages into NuclearLang's own: taken away
+    pub outside: &'static [&'static str],
 }
 
-pub const PYTHON: Tool = Tool { name: "python", env: "NUCLEAR_PYTHON", exe: "python3", what: "Python (backend: fastapi)" };
-pub const NODE: Tool =
-    Tool { name: "node", env: "NUCLEAR_NODE", exe: "node", what: "Node.js (backend: nestjs; web: react)" };
+pub const PYTHON: Tool = Tool {
+    name: "python",
+    env: "NUCLEAR_PYTHON",
+    exe: "python3",
+    what: "Python (backend: fastapi)",
+    outside: &["PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP", "PYTHONUSERBASE"],
+};
+pub const NODE: Tool = Tool {
+    name: "node",
+    env: "NUCLEAR_NODE",
+    exe: "node",
+    what: "Node.js (backend: nestjs; web: react)",
+    outside: &["NODE_PATH", "NPM_CONFIG_PREFIX", "npm_config_prefix"],
+};
 pub const ALL: [&Tool; 2] = [&PYTHON, &NODE];
 
 pub fn of(name: &str) -> Option<&'static Tool> {
@@ -34,39 +43,41 @@ pub fn of(name: &str) -> Option<&'static Tool> {
 /// Where a toolchain was found.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Source {
+    /// the user's own, named by its variable
     Env,
-    /// the AI services' Python, part of the installation
+    /// NuclearLang's own, part of the installation
     Included,
-    /// installed by `nuclear setup <name>`
-    Nuclear,
+    /// the machine's: only in the source tree
     Path,
 }
 
-/// The folder of Nuclear's own copy: `<installation>/toolchains/<name>`.
-pub fn own_dir(t: &Tool) -> Option<PathBuf> {
-    nuclear_dialect::install_dir().map(|d| d.join("toolchains").join(t.name))
-}
-
-/// The toolchain that comes with the installation: the AI services' Python (`ai/python`).
-fn included(t: &Tool) -> Option<PathBuf> {
-    let python = nuclear_dialect::install_dir()?.join("ai").join("python");
-    (t.name == "python").then(|| if cfg!(windows) { python.join("python.exe") } else { python.join("bin").join("python3") })
+/// The executable of NuclearLang's own copy in an installation.
+fn own(t: &Tool, install: &Path) -> PathBuf {
+    let dir = install.join("toolchains").join(t.name);
+    if cfg!(windows) { dir.join(format!("{}.exe", t.name)) } else { dir.join("bin").join(t.exe) }
 }
 
 /// The executable of a toolchain and where it was found.
 pub fn find(t: &Tool) -> Option<(PathBuf, Source)> {
-    if let Some(p) = std::env::var_os(t.env).map(PathBuf::from).filter(|p| p.is_file()) {
+    find_in(t, nuclear_dialect::install_dir().as_deref(), std::env::var_os(t.env).map(PathBuf::from), std::env::var_os("PATH"))
+}
+
+fn find_in(
+    t: &Tool,
+    install: Option<&Path>,
+    named: Option<PathBuf>,
+    path: Option<std::ffi::OsString>,
+) -> Option<(PathBuf, Source)> {
+    let own = install.map(|d| own(t, d));
+    if let Some(p) = named.filter(|p| p.is_file() && Some(p) != own.as_ref()) {
         return Some((p, Source::Env));
     }
-    if let Some(p) = included(t).filter(|p| p.is_file()) {
-        return Some((p, Source::Included));
-    }
-    if let Some(p) = own_dir(t).map(|d| d.join("bin").join(t.exe)).filter(|p| p.is_file()) {
-        return Some((p, Source::Nuclear));
+    // an installation without its runtime is damaged: the machine's never takes its place
+    if let Some(p) = own {
+        return p.is_file().then_some((p, Source::Included));
     }
     let names: &[&str] = if cfg!(windows) { &["python.exe", "node.exe"] } else { &[t.exe] };
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
+    std::env::split_paths(&path?)
         .flat_map(|d| names.iter().map(move |n| d.join(n)))
         .find(|p| p.is_file() && p.file_stem().is_some_and(|s| t.exe.starts_with(&*s.to_string_lossy())))
         .map(|p| (p, Source::Path))
@@ -74,88 +85,37 @@ pub fn find(t: &Tool) -> Option<(PathBuf, Source)> {
 
 /// What a missing toolchain's user does.
 pub fn missing(t: &Tool) -> String {
-    format!(
-        "{} is not installed. Install Nuclear's own (no administrator rights): nuclear setup {}\n\
-         or install it yourself and put it in the PATH, or name its executable: export {}=/path/to/{}",
-        t.what, t.name, t.env, t.exe
-    )
+    match nuclear_dialect::install_dir() {
+        Some(_) => format!("{} comes with NuclearLang and is not in this installation: run nuclear update --reinstall", t.what),
+        None => format!("{} is not in the PATH (the source tree uses the machine's; an installation has its own)", t.what),
+    }
 }
 
 /// Before a toolchain command of a dialect (`[toolchain] needs`): its toolchain found and put first in the PATH of
-/// the commands this process runs; when it is missing, offered (a terminal) or explained.
+/// the commands this process runs, with none of the machine's packages in it.
 pub fn ready(needs: Option<&str>) -> Result<(), String> {
     let Some(t) = needs.and_then(of) else { return Ok(()) };
-    let found = match find(t) {
-        Some(f) => f,
-        None if std::io::stdin().is_terminal() => {
-            println!("{}", missing(t));
-            if !super::setup::ask(&format!("Install Nuclear's own {} now?", t.name)) {
-                return Err(format!("{} is needed: nuclear setup {}", t.what, t.name));
-            }
-            install(t)?;
-            find(t).ok_or_else(|| missing(t))?
-        }
-        None => return Err(missing(t)),
-    };
-    version(&found.0).map_err(|e| format!("{} ({}) does not run: {e}\nnuclear doctor says what to do", t.what, found.0.display()))?;
-    let dir = found.0.parent().map(Path::to_path_buf).unwrap_or_default();
-    let mut dirs = vec![dir];
+    let (exe, source) = find(t).ok_or_else(|| missing(t))?;
+    version(&exe).map_err(|e| format!("{} ({}) does not run: {e}\nnuclear doctor says what to do", t.what, exe.display()))?;
+    let mut dirs = vec![exe.parent().map(Path::to_path_buf).unwrap_or_default()];
     dirs.extend(std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default());
     let path = std::env::join_paths(dirs).map_err(|e| e.to_string())?;
     // SAFETY: the command line tool runs one thread here, before it starts the toolchain's commands
-    unsafe { std::env::set_var("PATH", path) };
+    unsafe {
+        std::env::set_var("PATH", path);
+        if source == Source::Included {
+            t.outside.iter().for_each(|v| std::env::remove_var(v));
+        }
+    }
     Ok(())
 }
 
-/// `nuclear setup python|node`: Nuclear's own copy in `<installation>/toolchains/<name>`, checked against its sha256.
-pub fn install(t: &Tool) -> Result<(), String> {
-    let os = std::env::consts::OS;
-    if os != "linux" && os != "macos" {
-        return Err(format!(
-            "nuclear setup {} works on Linux and macOS; on Windows install {} yourself and name it: set {}=C:\\path\\to\\{}.exe",
-            t.name, t.what, t.env, t.exe
-        ));
-    }
-    let dir = own_dir(t).ok_or("no installation folder: install NuclearLang with its installer first")?;
-    if !dir.join("bin").join(t.exe).is_file() {
-        download_into(t, &dir)?;
-    }
-    let exe = dir.join("bin").join(t.exe);
-    let mut run = version(&exe);
-    // Node.js's Linux builds load libatomic, which a minimal distribution lacks
-    if let Err(e) = &run
-        && e.contains("libatomic")
-        && super::setup::libatomic()?
-    {
-        run = version(&exe);
-    }
-    let v = run.map_err(|e| format!("{} is in {} but does not run: {e}", t.what, dir.display()))?;
-    println!("{} {v} is installed: {}", super::landing::ok("✓"), exe.display());
-    Ok(())
-}
-
-/// The latest build of a toolchain, checked against its sha256 and unpacked as `dir`.
-fn download_into(t: &Tool, dir: &Path) -> Result<(), String> {
-    let parent = dir.parent().ok_or("no toolchains folder")?.to_path_buf();
-    std::fs::create_dir_all(&parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
-    let (url, sha256, top) = match t.name {
-        "python" => python_download()?,
-        _ => node_download()?,
-    };
-    let file = parent.join(url.rsplit('/').next().unwrap_or("download.tar.gz"));
-    println!("Nuclear's own {} goes into {} (only Nuclear uses it; nothing else changes).", t.what, dir.display());
-    println!("From {url}");
-    super::setup::shell("curl", &["-fL", "--progress-bar", "-o", &file.to_string_lossy(), &url])?;
-    if sha256_of(&file)? != sha256 {
-        let _ = std::fs::remove_file(&file);
-        return Err(format!("the download is damaged (its sha256 does not match): run nuclear setup {} again", t.name));
-    }
-    let _ = std::fs::remove_dir_all(parent.join(&top));
-    super::setup::shell("tar", &["-xzf", &file.to_string_lossy(), "-C", &parent.to_string_lossy()])?;
-    let _ = std::fs::remove_file(&file);
-    if top != t.name {
-        std::fs::rename(parent.join(&top), dir).map_err(|e| format!("cannot move {top} to {}: {e}", dir.display()))?;
-    }
+/// `nuclear setup python|node`: there is nothing to install, they come with NuclearLang; which one is used.
+pub fn show(t: &Tool) -> Result<(), String> {
+    let (exe, source) = find(t).ok_or_else(|| missing(t))?;
+    let v = version(&exe).map_err(|e| format!("{} ({}) does not run: {e}", t.what, exe.display()))?;
+    let whose = if source == Source::Included { "comes with NuclearLang" } else { "is yours" };
+    println!("{} {v} {whose}: {}", super::landing::ok("✓"), exe.display());
     Ok(())
 }
 
@@ -170,100 +130,30 @@ pub fn version(exe: &Path) -> Result<String, String> {
     }
 }
 
-fn fetch(url: &str) -> Result<Vec<u8>, String> {
-    let out = Command::new("curl").args(["-fsSL", url]).output().map_err(|e| format!("cannot run curl ({e}): install curl"))?;
-    if out.status.success() { Ok(out.stdout) } else { Err(format!("cannot download {url}: check the internet connection")) }
-}
-
-fn sha256_of(file: &Path) -> Result<String, String> {
-    let out = match std::env::consts::OS {
-        "macos" => Command::new("shasum").args(["-a", "256"]).arg(file).output(),
-        _ => Command::new("sha256sum").arg(file).output(),
-    }
-    .map_err(|e| format!("cannot check the download: {e}"))?;
-    Ok(String::from_utf8_lossy(&out.stdout).split_whitespace().next().unwrap_or("").to_string())
-}
-
-/// The Python of the AI services' own (python-build-standalone, relocatable): the newest 3.13 of the latest release.
-/// (url, sha256, the folder the archive unpacks to)
-fn python_download() -> Result<(String, String, String), String> {
-    let triple = match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("linux", "x86_64") => "x86_64-unknown-linux-gnu",
-        ("linux", "aarch64") => "aarch64-unknown-linux-gnu",
-        ("macos", "x86_64") => "x86_64-apple-darwin",
-        ("macos", "aarch64") => "aarch64-apple-darwin",
-        (os, arch) => return Err(format!("there is no Python build of Nuclear's for {os} {arch}: install Python yourself")),
-    };
-    let api = "https://api.github.com/repos/astral-sh/python-build-standalone/releases/latest";
-    let release: serde_json::Value =
-        serde_json::from_slice(&fetch(api)?).map_err(|_| "cannot read the Python builds' release".to_string())?;
-    let asset = python_asset(&release, triple).ok_or(format!("the latest Python builds have no 3.13 for {triple}"))?;
-    Ok((asset.0, asset.1, "python".into()))
-}
-
-/// The `cpython-3.13.*-<triple>-install_only_stripped.tar.gz` asset of a release: its url and sha256 (`digest`).
-fn python_asset(release: &serde_json::Value, triple: &str) -> Option<(String, String)> {
-    let suffix = format!("-{triple}-install_only_stripped.tar.gz");
-    release["assets"].as_array()?.iter().find_map(|a| {
-        let name = a["name"].as_str()?;
-        (name.starts_with("cpython-3.13.") && name.ends_with(&suffix)).then_some(())?;
-        let sha = a["digest"].as_str()?.strip_prefix("sha256:")?;
-        Some((a["browser_download_url"].as_str()?.to_string(), sha.to_string()))
-    })
-}
-
-/// The latest LTS Node.js from nodejs.org's index, its sha256 from the release's SHASUMS256.txt.
-fn node_download() -> Result<(String, String, String), String> {
-    let os = if std::env::consts::OS == "macos" { "darwin" } else { "linux" };
-    let arch = match std::env::consts::ARCH {
-        "x86_64" => "x64",
-        "aarch64" => "arm64",
-        a => return Err(format!("there is no Node.js build for {a}: install Node.js yourself")),
-    };
-    let index: serde_json::Value = serde_json::from_slice(&fetch("https://nodejs.org/dist/index.json")?)
-        .map_err(|_| "cannot read Node.js's release index".to_string())?;
-    let version = node_lts(&index).ok_or("Node.js's index has no LTS release")?;
-    let top = format!("node-{version}-{os}-{arch}");
-    let file = format!("{top}.tar.gz");
-    let sums = String::from_utf8_lossy(&fetch(&format!("https://nodejs.org/dist/{version}/SHASUMS256.txt"))?).to_string();
-    let sha = sums
-        .lines()
-        .find_map(|l| l.split_once("  ").filter(|(_, f)| *f == file).map(|(s, _)| s.to_string()))
-        .ok_or(format!("Node.js {version} has no {file}"))?;
-    Ok((format!("https://nodejs.org/dist/{version}/{file}"), sha, top))
-}
-
-/// The newest release marked LTS (`"lts": "Krypton"`; `false` for the others); the index is newest first.
-fn node_lts(index: &serde_json::Value) -> Option<String> {
-    index.as_array()?.iter().find(|r| r["lts"].is_string()).and_then(|r| r["version"].as_str()).map(String::from)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn the_python_asset_is_the_313_install_only_of_the_system() {
-        let release = serde_json::json!({"assets": [
-            {"name": "cpython-3.14.1+20261101-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
-             "browser_download_url": "u314", "digest": "sha256:a"},
-            {"name": "cpython-3.13.9+20261101-x86_64-unknown-linux-gnu-install_only.tar.gz",
-             "browser_download_url": "full", "digest": "sha256:b"},
-            {"name": "cpython-3.13.9+20261101-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
-             "browser_download_url": "u313", "digest": "sha256:c"},
-        ]});
-        assert_eq!(python_asset(&release, "x86_64-unknown-linux-gnu"), Some(("u313".into(), "c".into())));
-        assert_eq!(python_asset(&release, "aarch64-apple-darwin"), None);
-    }
-
-    #[test]
-    fn the_node_release_is_the_newest_lts() {
-        let index = serde_json::json!([
-            {"version": "v27.1.0", "lts": false},
-            {"version": "v26.13.1", "lts": "Lumen"},
-            {"version": "v24.9.0", "lts": "Krypton"},
-        ]);
-        assert_eq!(node_lts(&index).as_deref(), Some("v26.13.1"));
+    fn an_installation_never_uses_the_machines() {
+        let root = std::env::temp_dir().join(format!("nuclear-toolchain-{}", std::process::id()));
+        let exe = |p: PathBuf| {
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(&p, "").unwrap();
+            p
+        };
+        let machine = exe(root.join("usr").join(if cfg!(windows) { "node.exe" } else { "node" }));
+        let path = || Some(root.join("usr").into_os_string());
+        let install = root.join("install");
+        // the source tree: the PATH; an installation without its own: none
+        assert_eq!(find_in(&NODE, None, None, path()), Some((machine.clone(), Source::Path)));
+        assert_eq!(find_in(&NODE, Some(&install), None, path()), None);
+        let ours = exe(own(&NODE, &install));
+        assert_eq!(find_in(&NODE, Some(&install), None, path()), Some((ours.clone(), Source::Included)));
+        // the editor may name NuclearLang's own; another one is the user's word
+        assert_eq!(find_in(&NODE, Some(&install), Some(ours.clone()), path()), Some((ours, Source::Included)));
+        assert_eq!(find_in(&NODE, Some(&install), Some(machine.clone()), path()), Some((machine, Source::Env)));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

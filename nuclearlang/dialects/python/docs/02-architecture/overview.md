@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-16
+updated: 2026-12-17
 related: [../07-reference/python.md, ../03-adr/0001-python-dialect-and-generic-emitter-options.md, fastapi.md, dependencies.md]
 ---
 # The `python` dialect: how the base language is written in Python
@@ -113,6 +113,11 @@ is `datetime.timedelta`, `Regex` is `re.Pattern` (built through `_regex`, which 
 `(?P<name>...)`), `Match` is `re.Match`. An expression lambda becomes a comprehension (`xs.map((x) => x * 2)` →
 `[x * 2 for x in xs]`). `string.length` counts code points. `Error(message)` is `Exception(message)` and
 `e.message` is `str(e)`. The full account: [../07-reference/python.md](../07-reference/python.md) §4.
+
+`Console`, `Files` and `Program` (library.md §14) use `sys`, `os` and `pathlib`, imported whole so a `Path` of the
+program never hides them. Files go through bytes (`read_bytes().decode()`): always UTF-8, with the line ends as they
+are, where Python's text mode follows the machine. `input()` keeps the `\r` of a piped Windows line: `_read_line`
+takes it away.
 
 ## Projects
 

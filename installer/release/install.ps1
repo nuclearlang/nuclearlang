@@ -14,7 +14,9 @@
 # or installed, and an update takes away the ones an earlier install put here. -AiProfile lite|medium|hard (or one an
 # earlier install kept) becomes remote; -NoAi (tests only) skips the required services and
 # the install ends incomplete. Run it again at any time: what the same version installed is kept (-Reinstall
-# replaces it). A platform's toolchain (Flutter, Node.js) is never installed here: the summary says where to get it.
+# replaces it). The version's own Python and Node.js come in its archive (ADR-platform-0018); Flutter, for
+# mobile, is suggested when no supported version is on the machine, and installed only after a yes (`nuclear setup
+# flutter`: the exact version this NuclearLang supports, about 2 GB); never in an update or without a console.
 #
 # One install runs at a time. `nuclear update` runs it with NUCLEAR_UPDATE=1, which keeps the choices of the last
 # install (-NoVSCode, -NoAgent, -NoModifyPath).
@@ -216,7 +218,7 @@ if ($Uninstall) {
   # the AI services first (what starts them at login, the graph's tool): their set-up takes them away
   if (Test-Path $Builder) { & $Builder setup --remove --all | Out-Null; Ok 'The AI services, with the models and data their set-up made' }
   Stop-Under $Install
-  Remove-Item -Recurse -Force $Install -ErrorAction SilentlyContinue
+  Remove-Item -Recurse -Force $Install, "$Install-flutter" -ErrorAction SilentlyContinue
   Remove-Item -Force (Join-Path (Split-Path $Install) 'nuclearlang-install.lock') -ErrorAction SilentlyContinue
   Remove-Item -Recurse -Force (Join-Path $env:APPDATA 'nuclearlang') -ErrorAction SilentlyContinue
   Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE '.cache\nuclearlang') -ErrorAction SilentlyContinue
@@ -390,8 +392,23 @@ if (-not $NoAi) {
   }
 }
 
-# --- the end: the summary (the header already showed the sign: once is enough) ---
+# --- Flutter, for mobile: suggested when no version this NuclearLang supports is here, installed only after a yes ---
 $NuclearExe = Join-Path $Bin 'nuclear.exe'
+function Toolchains { try { ((& $NuclearExe doctor --json 2>$null | Out-String) | ConvertFrom-Json).toolchains } catch { $null } }
+function Flutter-Ok($t) { $t.flutter.supported -and @('env', 'nuclear', 'path') -contains $t.flutter.found }
+$Tools = Toolchains
+$FlutterTag = if ($Tools -and $Tools.flutter.tags) { @($Tools.flutter.tags)[0] } else { $null }
+if ($FlutterTag -and -not (Flutter-Ok $Tools) -and $env:NUCLEAR_UPDATE -ne '1' -and $Animate) {
+  Section "Flutter $FlutterTag $Dot only for mobile apps"
+  Write-Host '  The version this NuclearLang supports was not found. It is about 2 GB; a Flutter you have stays as it is.'
+  if ((Read-Host '  Install it now? [y/N]') -match '^(y|yes|s|si|s\u00ed)$') {
+    & $NuclearExe setup flutter --yes
+    if ($LASTEXITCODE -ne 0) { Warn 'Flutter was not installed: run nuclear setup flutter to go on' }
+    $Tools = Toolchains
+  }
+}
+
+# --- the end: the summary (the header already showed the sign: once is enough) ---
 Write-Host ''
 $Summary = @("Command       $NuclearExe", '', 'Required', "  $Tick NuclearLang (the compiler, the language server, the standard library)")
 if (-not $NoAi -and -not $AiNote) { $Summary += @("  $Tick The Smart Graph (started at every login)", "  $Tick The MCP server in your AI clients") }
@@ -401,13 +418,11 @@ $Summary += 'Added when possible'
 if ($Installed) { $Summary += "  $Tick The editor extension: $($Installed -join ', ')" }
 elseif ($NoVSCode) { $Summary += '  o The editor extension: not asked (-NoVSCode)' }
 else { $Summary += '  o The editor extension: no VS Code, Cursor, VSCodium or Windsurf found' }
-# each platform's toolchain is never installed here: found, or how to get it (the editor guides too)
 $Summary += "Each platform's own (only for the platforms you build)"
-$Tools = $null
-try { $Tools = ((& $NuclearExe doctor --json 2>$null | Out-String) | ConvertFrom-Json).toolchains } catch { }
-foreach ($t in @(@('flutter', 'Flutter', 'mobile', 'docs.flutter.dev/get-started/install/windows'), @('node', 'Node.js', 'web, NestJS', 'winget install OpenJS.NodeJS.LTS'), @('python', 'Python ', 'FastAPI', 'it comes with the AI services, or winget install Python.Python.3.12'))) {
+foreach ($t in @(@('flutter', 'Flutter', 'mobile', 'nuclear setup flutter'), @('node', 'Node.js', 'web, NestJS', 'nuclear update --reinstall'), @('python', 'Python ', 'FastAPI', 'nuclear update --reinstall'))) {
   $f = if ($Tools) { $Tools.($t[0]) } else { $null }
-  if ($f -and $f.found -and $f.found -ne 'missing' -and $f.found -ne 'broken') { $Summary += "  $Tick $($t[1])  $($t[2]) $Dot $($f.path)" }
+  if ($t[0] -eq 'flutter' -and $FlutterTag -and -not (Flutter-Ok $Tools)) { $Summary += "  o Flutter  mobile: $FlutterTag not found $Dot nuclear setup flutter" }
+  elseif ($f -and $f.found -and $f.found -ne 'missing' -and $f.found -ne 'broken') { $Summary += "  $Tick $($t[1])  $($t[2]) $Dot $($f.path)" }
   else { $Summary += "  o $($t[1])  $($t[2]): not found $Dot $($t[3])" }
 }
 $Summary += @('', "Start with    nuclear new my_app  $Dot  nuclear doctor  $Dot  nuclear help", 'Docs          https://nuclearlang.github.io')

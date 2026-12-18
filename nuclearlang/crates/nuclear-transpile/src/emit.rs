@@ -5682,7 +5682,10 @@ impl<'a> Emitter<'a> {
         }
         if let ExprKind::Binary { op: BinaryOp::Range, left, right } = &f.iter.kind {
             let start = self.expr(left).0;
-            let end = self.expr(right).0;
+            let end = self.expr(right);
+            // `i < (n ?? 0)`: a bound looser than a comparison
+            let end_infix = self.wrap(end.clone(), BinaryOp::Add.precedence());
+            let end = end.0;
             let var = self.declare_local(&f.vars[0].name);
             if let Some(fr) = self.frames.last_mut() {
                 fr.types.insert(f.vars[0].name.clone(), named_type("int", Vec::new(), f.span));
@@ -5690,7 +5693,7 @@ impl<'a> Emitter<'a> {
             let body = self.loop_body(&f.body);
             return self.tpl(
                 "for_range",
-                Ctx::new().set("var", var).set("start", start).set("end", end).set("body", body),
+                Ctx::new().set("var", var).set("start", start).set("end", end).set("end_infix", end_infix).set("body", body),
                 f.span,
             );
         }

@@ -203,14 +203,15 @@ setup
   doctor [--json]                            what NuclearLang and Synapsis need: CLIs, dialect, package, the toolchains, VS Code;
                                              whether the installation is the one its installer sealed (--seal: the installers' last step)
                                              (--json: the toolchains, for the editor)
-  setup [flutter] [--dir ~/develop]          install Flutter step by step (system packages, SDK, PATH)
-  setup node | python                        Nuclear's own Node.js (nestjs, react) or Python (fastapi), only for Nuclear
-                                             (Python comes with the AI services; NUCLEAR_PYTHON / NUCLEAR_NODE name yours)
+  setup [flutter] [--yes]                    install the Flutter this version supports, only for NuclearLang (it asks first;
+                                             --yes: already approved, a CI); your own Flutter and your PATH stay as they are
+  setup node | python                        which Node.js (nestjs, react) or Python (fastapi) is used: NuclearLang's own
+                                             (they come with every version; NUCLEAR_PYTHON / NUCLEAR_NODE name yours instead)
   credits | author                           the intro animation, the author and the repository
 
 options
   --project <dir>   project folder (default: the folder with main.nuc, here or above)
-  FLUTTER           the flutter binary (default: found by itself: FLUTTER_ROOT, PATH, ~/develop/flutter, fvm, ~/development/flutter..., your shell's PATH)
+  FLUTTER           the flutter binary (default: found by itself, a supported version first: FLUTTER_ROOT, NuclearLang's own, PATH, ~/develop/flutter, fvm, ~/development/flutter..., your shell's PATH)
 ```
 
 ## `nuclear gen`

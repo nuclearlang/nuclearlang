@@ -69,14 +69,15 @@ next to it), Flutter's SDK (mobile, required). The settings `nuclear.toolchains.
   executable, a path ending in `bin/flutter` or `flutter.bat`). Every process the extension starts inherits it:
   `nuclear` (build, run, repair, explain), the language server, the Builder's processes (`toolEnv()` spreads
   `process.env`), the debuggers of the same host. With no Python setting it is the Python included with the
-  installation (the AI services' own, `<installation>/ai/python/bin/python3`, Windows `ai/python/python.exe`); a
+  installation (`<installation>/toolchains/python`, ADR-platform-0018); a
   variable the user set themselves stays while its setting is empty.
-- **The status** of each: `nuclear doctor --json`'s `toolchains` (`found`: `env`, `nuclear`, `path`, `missing`;
+- **The status** of each: `nuclear doctor --json`'s `toolchains` (`found`: `env`, `included`, `nuclear`, `path`, `missing`;
   `path`, `version`) when the CLI has it, else `probe` in the CLI's order without running anything: the setting →
-  the variable → NuclearLang's own (`<installation>/toolchains/<id>`; Python's included one first) → the PATH. A
-  Python found in `ai/python` is shown as *included*.
+  the variable → NuclearLang's own (`<installation>/toolchains/<id>`) → for Flutter alone, the PATH. Python
+  and Node.js are shown as *included*.
 - **The actions** (`handleToolchain`, the pages' `tc*` messages; ids and platforms checked, a path only from the
-  dialog or the PATH): *Browse…* (Flutter: a folder or a file), *Install NuclearLang's own* (`nuclear setup <id>`
+  dialog or the PATH): *Browse…* (Flutter: a folder or a file), *Install NuclearLang's own* (Flutter alone, the main
+  action: `nuclear setup flutter`, the version it supports; a Flutter with `supported: false` is said with it,
   in a terminal the user sees; the page checks again when it closes), *Use the one on PATH*, *Back to the default*.
 - **The welcome's step**: which platforms (checkboxes: the setting, else the workspace's project cards, else all
   three), then the toolchains they need. Python, included, asks nothing. A missing Node.js or Flutter offers *I'll

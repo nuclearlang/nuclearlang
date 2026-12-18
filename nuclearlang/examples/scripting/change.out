@@ -1,0 +1,13 @@
+1
+25
+5 10
+4 4 15
+21 21 21
+2 2 5 20 20 50 100 100 100 100 100 100 100 100 100
+2 2 2 5 10
+4 4 4 5 5 5
+10 10
+
+error: can't make target with given coins
+error: can't make target with given coins
+error: target can't be negative

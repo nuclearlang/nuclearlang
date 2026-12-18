@@ -332,3 +332,54 @@ message = 'str({{recv}})'
 
 [library.Error]
 new = 'Exception({{arg0}})'
+
+# the terminal, the files and the environment of a program (library.md §14)
+[library.Console]
+readLine = { template = '_read_line({{arg0}})', helper = """
+def _read_line(prompt: str = "") -> str | None:
+    try:
+        return input(prompt).removesuffix("\\r")
+    except EOFError:
+        return None""" }
+readLines = { template = '_lines(sys.stdin.read())', helper = """
+def _lines(text: str) -> list[str]:
+    lines = text.replace("\\r\\n", "\\n").split("\\n")
+    if lines[-1] == "":
+        lines.pop()
+    return lines""" }
+readAll = 'sys.stdin.read().replace("\r\n", "\n")'
+write = 'print({{arg0}}, end="", flush=True)'
+error = 'print({{arg0}}, file=sys.stderr)'
+
+# through bytes: always UTF-8 and the text as it is, where Python's text mode follows the machine
+[library.Files]
+read = 'pathlib.Path({{arg0}}).read_bytes().decode()'
+readLines = { template = '_lines(pathlib.Path({{arg0}}).read_bytes().decode())', helper = """
+def _lines(text: str) -> list[str]:
+    lines = text.replace("\\r\\n", "\\n").split("\\n")
+    if lines[-1] == "":
+        lines.pop()
+    return lines""" }
+readBytes = 'pathlib.Path({{arg0}}).read_bytes()'
+write = 'pathlib.Path({{arg0}}).write_bytes({{arg1}}.encode())'
+writeBytes = 'pathlib.Path({{arg0}}).write_bytes({{arg1}})'
+append = { template = '_append({{arg0}}, {{arg1}})', helper = """
+def _append(path: str, text: str) -> None:
+    with open(path, "ab") as f:
+        f.write(text.encode())""" }
+exists = 'pathlib.Path({{arg0}}).exists()'
+isFolder = 'pathlib.Path({{arg0}}).is_dir()'
+list = 'sorted(p.name for p in pathlib.Path({{arg0}}).iterdir())'
+makeFolder = 'pathlib.Path({{arg0}}).mkdir(parents=True, exist_ok=True)'
+rename = 'pathlib.Path({{arg0}}).replace({{arg1}})'
+remove = { template = '_delete({{arg0}})', helper = """
+def _delete(path: str) -> None:
+    p = pathlib.Path(path)
+    if p.is_dir() and not p.is_symlink():
+        p.rmdir()
+    else:
+        p.unlink()""" }
+
+[library.Program]
+env = 'os.environ.get({{arg0}})'
+exit = 'sys.exit({{arg0}})'

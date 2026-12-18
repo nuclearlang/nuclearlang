@@ -20,8 +20,9 @@
 # downloaded again, an interrupted run goes on from its step, and what is missing is added (an editor installed since).
 # Required: NuclearLang, the Smart Graph, the MCP server, the skill (a missing one ends the install with an error,
 # and a new run goes on). Added when possible: the editor extension. A
-# platform's toolchain (Flutter for mobile, Node.js for web and NestJS) is never installed here: the summary and the
-# editor say what each platform needs and how to install it.
+# version's own Python and Node.js come in its archive (ADR-platform-0018). Flutter, for mobile, is suggested when no
+# supported version is on the machine, and installed only after a yes (`nuclear setup flutter`: the exact version this
+# NuclearLang supports, about 2 GB); never without a terminal nor in an update, where the summary says the command.
 #
 # One install runs at a time (a second one says so and stops); under sudo it stops (it needs no administrator);
 # `nuclear update` runs it with NUCLEAR_UPDATE=1, which keeps the choices of the last install (--no-vscode,
@@ -321,7 +322,7 @@ if [ "$UNINSTALL" = 1 ]; then
   remove_core() {
     rm -f "$BIN/nuclear-developer" "$BIN/nuclear" "$BIN/nuclear-lsp" "$BIN/nuclear-builder"
     [ -d "$INSTALL" ] && chmod -R u+w "$INSTALL"
-    rm -rf "$INSTALL"
+    rm -rf "$INSTALL" "$INSTALL-flutter"
     for d in $SKILL_DIRS; do rm -rf "$d/nuclear"; done
     # the compiler's cache of type definitions and the folder of the machine's choices
     rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/nuclearlang" "${XDG_CONFIG_HOME:-$HOME/.config}/nuclearlang" \
@@ -638,6 +639,24 @@ if [ "$AI" = 1 ]; then
   fi
 fi
 
+# --- Flutter, for mobile: suggested when no version this NuclearLang supports is here, installed only after a yes ---
+toolchains() { doctor=$("$BIN/nuclear" doctor --json < /dev/null 2>/dev/null || true); }
+toolchains
+flutter_tag=$(printf '%s' "$doctor" | sed -n 's/.*"tags":\["\([^"]*\)".*/\1/p')
+flutter_ok() { printf '%s' "$doctor" | grep -q '"flutter":{"found":"\(env\|nuclear\|path\)".*"supported":true'; }
+# the question needs a person: the terminal itself, since `curl | sh` has the script in stdin
+if [ -n "$flutter_tag" ] && ! flutter_ok && [ "${NUCLEAR_UPDATE:-}" != 1 ] && [ -t 2 ] && (: < /dev/tty) 2>/dev/null; then
+  section "Flutter $flutter_tag · only for mobile apps"
+  say "  The version this NuclearLang supports was not found. It is about 2 GB; a Flutter you have stays as it is."
+  printf '  %s' "Install it now? [y/N] " >&2
+  read -r answer < /dev/tty || answer=""
+  case $answer in
+    [yY]|[yY][eE][sS]|[sS]|[sS][iIíÍ]|sí)
+      "$BIN/nuclear" setup flutter --yes < /dev/tty >&2 || warn "Flutter was not installed: run nuclear setup flutter to go on"
+      toolchains ;;
+  esac
+fi
+
 # --- finished: the step log and the downloads go (a set-up that did not end keeps them, so a new run resumes it) ---
 # (an incomplete install keeps them, so the next run goes on)
 if [ -z "$ai_note" ]; then rm -f "$STATE"; rm -rf "$CACHE"; fi
@@ -663,7 +682,7 @@ fi
 box_top "NuclearLang $VERSION is installed" "$GREEN"
 box_line "${DIM}Command${OFF}       $(short "$BIN")/nuclear" "$GREEN"
 box_line "" "$GREEN"
-# what is on this machine: required, added when it can be, and each platform's toolchain (never installed here)
+# what is on this machine: required, added when it can be, and each platform's toolchain
 box_line "${BOLD}Required${OFF}" "$GREEN"
 box_line "  ${GREEN}✓${OFF} NuclearLang ${DIM}the compiler, the language server, the standard library${OFF}" "$GREEN"
 if [ "$AI" = 1 ] && [ -z "$ai_note" ]; then
@@ -676,7 +695,6 @@ if [ -s "$tmp/editors" ]; then box_line "  ${GREEN}✓${OFF} The editor extensio
 elif [ "$VSCODE" = 0 ]; then box_line "  ${DIM}○ The editor extension: not asked (--no-vscode)${OFF}" "$GREEN"
 else box_line "  ${DIM}○ The editor extension: no VS Code, Cursor, VSCodium or Windsurf found${OFF}" "$GREEN"; fi
 box_line "${BOLD}Each platform's own${OFF} ${DIM}(only for the platforms you build)${OFF}" "$GREEN"
-doctor=$("$BIN/nuclear" doctor --json < /dev/null 2>/dev/null || true)
 toolchain() {
   found=$(printf '%s' "$doctor" | sed -n "s/.*\"$1\":{\"found\":\"\([a-z]*\)\",\"path\":\"\([^\"]*\)\".*/\1 \2/p")
   case ${found%% *} in
@@ -684,9 +702,10 @@ toolchain() {
     *) box_line "  ${GREEN}✓${OFF} $2  ${DIM}$3 · $(short "${found#* }")${OFF}" "$GREEN" ;;
   esac
 }
-toolchain flutter "Flutter" "mobile" "docs.flutter.dev/get-started/install"
-toolchain node "Node.js" "web, NestJS" "nodejs.org (LTS)"
-toolchain python "Python " "FastAPI" "python.org (3.12+)"
+if [ -n "$flutter_tag" ] && ! flutter_ok; then box_line "  ${DIM}○ Flutter  mobile: $flutter_tag not found · nuclear setup flutter${OFF}" "$GREEN"
+else toolchain flutter "Flutter" "mobile" "nuclear setup flutter"; fi
+toolchain node "Node.js" "web, NestJS" "nuclear update --reinstall"
+toolchain python "Python " "FastAPI" "nuclear update --reinstall"
 box_line "" "$GREEN"
 box_line "${BOLD}Start with${OFF}    ${YELLOW}nuclear new my_app${OFF}  ${DIM}·${OFF}  ${YELLOW}nuclear doctor${OFF}  ${DIM}·${OFF}  ${YELLOW}nuclear help${OFF}" "$GREEN"
 box_line "${DIM}Docs          https://nuclearlang.github.io${OFF}" "$GREEN"

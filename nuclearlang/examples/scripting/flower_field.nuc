@@ -1,0 +1,28 @@
+// Minesweeper's board: each empty square says how many flowers (`*`) touch it; `rows`, then the rows
+isFlower(garden: string[], r: int, c: int) boolean
+  r >= 0 and r < garden.length and c >= 0 and c < garden[r].length and garden[r][c] == "*"
+
+annotate(garden: string[]) string[]
+  out: string[] = []
+  for r in 0..garden.length
+    row = ""
+    for c in 0..garden[r].length
+      near = 0
+      for dr in -1..2
+        for dc in -1..2
+          if isFlower(garden, r + dr, c + dc)
+            near += 1
+      row += isFlower(garden, r, c) ? "*" : near == 0 ? " " : "${near}"
+    out.add(row)
+  out
+
+main() void
+  size = Console.readLine()
+  while size != null
+    garden: string[] = []
+    for i in 0..(size.toInt() ?? 0)
+      garden.add(Console.readLine() ?? "")
+    for row in annotate(garden)
+      print(row)
+    print("---")
+    size = Console.readLine()

@@ -1,0 +1,29 @@
+# The runtimes every release of NuclearLang carries (ADR-platform-0018): the exact build of each, by its SHA-256.
+# A change here is a change of the release. Read by runtimes.sh. Columns: name version system sha256 url
+python 3.13.18 linux-x86_64 ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+python 3.13.18 linux-aarch64 6ba18019c976442543df14609e3c8d32943a85dff417900cea3fc9290a61748d https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz
+python 3.13.18 macos-x86_64 f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-x86_64-apple-darwin-install_only_stripped.tar.gz
+python 3.13.18 macos-aarch64 d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
+python 3.13.18 windows-x86_64 8eeb270d51cc9cd544cb6c314719f170b251859b61016ec7915494d016ef5932 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz
+python 3.13.18 windows-aarch64 5c4f730b340221d5513ca9f6490d85e987b7ea295287534bd03a5b4712e0b6db https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-aarch64-pc-windows-msvc-install_only_stripped.tar.gz
+node 26.15.1 linux-x86_64 1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz
+node 26.15.1 linux-aarch64 445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5 https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz
+node 26.15.1 macos-x86_64 e03baed9ebdf74d98987bff133984d3546458ace517fe6669c6e995ff0c61a32 https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-x64.tar.gz
+node 26.15.1 macos-aarch64 61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515 https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz
+node 26.15.1 windows-x86_64 d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip
+node 26.15.1 windows-aarch64 41319cc1ed09ff2ec785fcc23343867d03e9479c5ebed3546a7fa50fb220729a https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-arm64.zip
+# what Node.js loads on Linux and a minimal system lacks: libatomic, libgcc_s, libstdc++ (built for glibc 2.17)
+libgcc 14.4.0 linux-x86_64 b189a4f7dd003385208989f49a81ffe94b38c3aec91f7c51b1cc9b3cd1025907 https://conda.anaconda.org/conda-forge/linux-64/libgcc-14.4.0-hecc6394_8.conda
+libstdcxx 14.4.0 linux-x86_64 c72b528b5e2a4ee041d6acd5377926f9c2eed2dc583f1bdbb69f389351d4d22d https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-14.4.0-h934c35e_8.conda
+libgcc 14.4.0 linux-aarch64 cdf2bb3f5d38202bb6f3ff3672eaa55bc4fb0d72722106939ab36e7e5833f10f https://conda.anaconda.org/conda-forge/linux-aarch64/libgcc-14.4.0-hd845b83_8.conda
+libstdcxx 14.4.0 linux-aarch64 e54557e9a8d701acf73eafbefb1f03d5b9bfaddc6e5e78eaa4525cca5c1ac597 https://conda.anaconda.org/conda-forge/linux-aarch64/libstdcxx-14.4.0-hef695bb_8.conda
+# Flutter (mobile) is not carried: `nuclear setup flutter` downloads it when the user says yes. Each version NuclearLang
+# supports has its own tag here, and only those; the first one is the one installed. Compiled into `nuclear`.
+flutter 3.47.8 linux-x86_64 baf7dcc5a3dbba60fe863bf493a6cf203195621f7786eaa5a1bba02cd0d87dd2 https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.8-stable.tar.xz
+flutter 3.47.8 macos-x86_64 b8a3c255a51a8c0c0943a4d5bdf9b26008c34f02febf69640c8aab413afd896f https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_3.47.8-stable.zip
+flutter 3.47.8 macos-aarch64 6114edc2dae3636cfefb7e4456a4510399ee856e324149b34dbacb509e329d05 https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.47.8-stable.zip
+flutter 3.47.8 windows-x86_64 11e19ea3409808fe3b3765ea8149640c299e58cce6eda7c9f38fc1b4a193eb6e https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.47.8-stable.zip
+flutter 3.47.9 linux-x86_64 25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.9-stable.tar.xz
+flutter 3.47.9 macos-x86_64 0dc38b4038a0b002a6258696a5b327a58473c175c9e334b9f329ef7d79a4fdcd https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_3.47.9-stable.zip
+flutter 3.47.9 macos-aarch64 6545b85938745dc5070e9faf2adf70233c1811009d87fe6d27bfcda5a04b7698 https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.47.9-stable.zip
+flutter 3.47.9 windows-x86_64 d8e2b5977e09082c6440f89dc1aa887b94c8fbcc3b39222797046295a3f68a9e https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.47.9-stable.zip

@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-24
+updated: 2026-12-17
 related: [../02-architecture/nestjs.md, ../02-architecture/react.md, ../05-standards/testing.md]
 ---
 # Roadmap of the `typescript` dialect
@@ -9,6 +9,11 @@ related: [../02-architecture/nestjs.md, ../02-architecture/react.md, ../05-stand
 The pending work of `typescript` and of its framework dialects `nestjs` and `react`: only what is about how the
 output is written in TypeScript. A done item is deleted. What is pending of the backend and web platforms
 themselves (their kinds, their runtime packages, their commands) is in each platform's roadmap.
+
+## Half done
+
+- **The library for scripts** (library.md §14): `docs/07-reference/typescript.md` has no equivalences of `Console`,
+  `Files`, `Program` and `EventEmitter`. With `react` the first three build and fail in the browser, with no diagnostic.
 
 ## Untested
 

@@ -31,6 +31,7 @@ tools/spec-check/check.py dialects/<language>/docs/07-reference/<dialect>.md <di
 tools/stdlib-check.sh [area...]    # examples/stdlib/ in TypeScript, Dart and Python: the same output
 DIR=examples/semantics tools/stdlib-check.sh   # the rules a target could break, the same way
 DIR=examples/conformance tools/stdlib-check.sh # every feature of the language, the same way
+DIR=examples/scripting tools/stdlib-check.sh   # exercises with standard input, files and events, the same way
 ../nuclear-synapsis-framework/lodash/check.sh  # a library of several files in the three targets, the same way
 FLUTTER_ROOT=~/develop/flutter tools/defs/generate.sh    # dialects/dart/defs/ (about 45 s)
 tools/defs/python/generate.sh      # dialects/python/defs/
@@ -55,6 +56,7 @@ The `nuclear` command (`build`, `check`, `fmt`, `spec`, `defs`, `help`..., and t
 - `examples/`: golden examples (`examples-nodejs/`, `examples-python/`, `spec/`), `projects/` with `expected/`,
   `stdlib/` (one program per area with its expected output), `semantics/` (the rules a target could break) and
   `conformance/` (the language's test suite: one program per feature, the same output in every target).
+- `library/`: what the library has written in Nuclear (`events.nuc`: `EventEmitter`), embedded in the compiler.
 - `tools/`: `defs/` (the generators), `spec-check/`, `stdlib-check.sh`, `node/` and `python/` (the target
   libraries the checks and the generators read).
 - `docs/`: the context documentation (map below).
@@ -76,8 +78,8 @@ The `nuclear` command (`build`, `check`, `fmt`, `spec`, `defs`, `help`..., and t
   embeds them; a test checks it).
 - `dialects/<language>/defs/` is generated: never edited by hand.
 - Generated code changed: `UPDATE_GOLDEN=1 cargo test` and the diff reviewed.
-- **Every change to the transpiler, a dialect or the library runs the three program folders** (`examples/stdlib`,
-  `examples/semantics`, `examples/conformance`) with `tools/stdlib-check.sh`, and the library of helpers
+- **Every change to the transpiler, a dialect or the library runs the four program folders** (`examples/stdlib`,
+  `examples/semantics`, `examples/conformance`, `examples/scripting`) with `tools/stdlib-check.sh`, and the library of helpers
   (`../nuclear-synapsis-framework/lodash/check.sh`), every line `ok`: the same output in TypeScript, Dart and
   Python, with no warning of the target's own checker (`docs/05-standards/testing.md`).
 - A feature starts as a spec in `docs/04-specs/`; a decision of the user becomes a new ADR in `docs/03-adr/`.

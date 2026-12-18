@@ -1,0 +1,16 @@
+before false false
+folder true true
+text 16 made
+line 3 one
+line 5 two ñ
+line 0 
+line 4 last
+isFolder of a file false
+empty 0
+bytes 3 00ff0a
+list a empty.txt new.txt note.txt raw.bin
+moved false made
+missing true true
+full folder true
+after false
+env true

@@ -252,6 +252,53 @@ EOF2
   done
 }
 
+ALONE() {  # a machine whose Python and Node.js are broken: every project runs on NuclearLang's own (ADR-platform-0018)
+  machine ALONE; install
+  PIP_CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/pip; NPM_CACHE=$HOME/.npm
+  mkdir -p "$H/broken" "$H/packages/fastapi" "$H/projects"
+  for c in python python3 pip pip3 node npm npx; do printf '#!/bin/sh\necho "the machine'"'"'s $0 ran"; exit 97\n' > "$H/broken/$c"; chmod +x "$H/broken/$c"; done
+  echo 'raise SystemExit("a package of the machine was imported")' > "$H/packages/fastapi/__init__.py"
+  machine_path=$PATH; PATH="$H/broken:$PATH"; ENVS="PYTHONPATH=$H/packages"
+  hn doctor --json > "$H/out" 2>&1
+  check '[ "$(grep -o "\"found\":\"included\"" "$H/out" | wc -l)" = 2 ]' "its own Python and Node.js are the ones found"
+  for a in api_py:backend:fastapi api_ts:backend:nestjs site:web:react; do
+    IFS=: read -r app platform dialect <<EOF2
+$a
+EOF2
+    (cd "$H/projects" && hn new "$app" -p "$platform" -d "$dialect") > "$H/out" 2>&1 < /dev/null || { no "$app: nuclear new"; continue; }
+    step "installs" "$app" install && step "installs again" "$app" install && step "tests" "$app" test
+  done
+  PATH=$machine_path; ENVS=""
+  rm -rf "$H/projects"
+  chmod -R u+w "$H/.local/share/nuclearlang/toolchains"; mv "$H/.local/share/nuclearlang/toolchains/node" "$H/node-gone"
+  hn setup node > "$H/out" 2>&1
+  check 'grep -q "nuclear update --reinstall" "$H/out"' "without its own it says how to repair it, and never takes the machine's"
+}
+
+FLU1() {  # Flutter is suggested only when no supported version is here, and installed only after a yes
+  machine FLU1
+  if ! script -qec true /dev/null > /dev/null 2>&1; then echo "  - FLU1 skipped (no script(1) of util-linux: no terminal to answer in)"; return; fi
+  # a machine with no Flutter, then with the one of $1 on its PATH; the answer is typed in a terminal of its own
+  ask_flutter() {
+    plain=$(printf '%s' "$PATH" | tr ':' '\n' | while read -r d; do [ -e "$d/flutter" ] || printf '%s:' "$d"; done)
+    printf '%s\n' "$2" | env -i PATH="${1:+$1:}$plain" HOME="$H" SHELL=/bin/sh TERM=xterm NUCLEAR_DOWNLOAD="file://$DIST" ${ENVS:-} \
+      script -qec "sh '$INSTALLER' --no-ai --no-vscode" /dev/null > "$H/out" 2>&1
+  }
+  sdk() { mkdir -p "$H/sdk$1/bin/cache"; printf '#!/bin/sh\n' > "$H/sdk$1/bin/flutter"; chmod +x "$H/sdk$1/bin/flutter"; echo "{\"frameworkVersion\": \"$1\"}" > "$H/sdk$1/bin/cache/flutter.version.json"; }
+  tag=$(awk '$1 == "flutter" { print $2; exit }' "$ROOT/installer/release/runtimes.lock")
+  ask_flutter "" n
+  check 'grep -q "Install it now?" "$H/out" && grep -q "Flutter $tag" "$H/out"' "no Flutter: the supported version ($tag) is suggested"
+  check '[ ! -e "$H/.local/share/nuclearlang-flutter" ] && grep -q "nuclear setup flutter" "$H/out"' "a no installs nothing and says the command"
+  sdk 1.0.0; ask_flutter "$H/sdk1.0.0/bin" ""
+  check 'grep -q "Install it now?" "$H/out" && [ ! -e "$H/.local/share/nuclearlang-flutter" ]' "one it does not support: suggested too; Enter is a no"
+  sdk "$tag"; ask_flutter "$H/sdk$tag/bin" n
+  check '! grep -q "Install it now?" "$H/out" && grep -q "✓.*Flutter" "$H/out"' "a supported one is used and nothing is asked"
+  ENVS="NUCLEAR_UPDATE=1"; ask_flutter "" y; ENVS=""
+  check '! grep -q "Install it now?" "$H/out"' "an update never asks"
+  install
+  check '! grep -q "Install it now?" "$H/out" && [ ! -e "$H/.local/share/nuclearlang-flutter" ]' "without a terminal nothing is asked nor installed"
+}
+
 PS1() {  # install.ps1 parses (PowerShell in one small container; skipped without Docker)
   machine PS1
   if ! command -v docker >/dev/null 2>&1; then echo "  - PS1 skipped (no docker)"; return; fi
@@ -260,7 +307,7 @@ PS1() {  # install.ps1 parses (PowerShell in one small container; skipped withou
   check '[ "$code" = 0 ]' "install.ps1 has no syntax errors"
 }
 
-ALL="D1 D2 E4 LOCK I1 D6 D7 D13 P1 OUT1 UPD1 PRJ1 PS1"
+ALL="D1 D2 E4 LOCK I1 D6 D7 D13 P1 OUT1 UPD1 PRJ1 ALONE FLU1 PS1"
 for CASE in ${*:-$ALL}; do
   echo "$CASE"
   "$CASE"

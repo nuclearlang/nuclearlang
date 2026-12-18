@@ -1,0 +1,21 @@
+// The most value that fits in a knapsack: `capacity items`, then each item's `weight value`
+readInts() int[]?
+  line = Console.readLine()
+  if line == null
+    return null
+  line.split(" ").map((w) => w.toInt() ?? 0)
+
+main() void
+  head = readInts()
+  while head != null
+    [capacity, count] = head
+    best = (0..capacity + 1).map((_) => 0)
+    for i in 0..count
+      [weight, value] = readInts() ?? [0, 0]
+      // from the largest, so an item is taken once
+      c = capacity
+      while c >= weight
+        best[c] = Math.max(best[c], best[c - weight] + value)
+        c -= 1
+    print(best[capacity])
+    head = readInts()

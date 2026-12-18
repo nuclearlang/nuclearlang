@@ -74,8 +74,10 @@ pub const BASES: &[&str] = &[
     "duration", "regex", "match", "error", "any",
 ];
 
-/// The static objects: `Math.sqrt(x)`, `Json.encode(v)`, `Regex(...)` (`new`), `DateTime.now()`.
-pub const OBJECTS: &[&str] = &["Math", "Json", "String", "DateTime", "Duration", "Regex", "Set", "Bytes", "Error"];
+/// The static objects: `Math.sqrt(x)`, `Json.encode(v)`, `Regex(...)` (`new`), `DateTime.now()`, `Files.read(path)`.
+pub const OBJECTS: &[&str] = &[
+    "Math", "Json", "String", "DateTime", "Duration", "Regex", "Set", "Bytes", "Error", "Console", "Files", "Program",
+];
 
 use Ret::*;
 
@@ -281,6 +283,26 @@ pub const MEMBERS: &[Member] = &[
     m("Bytes", "fromBase64", Bytes),
     m("Bytes", "fromHex", Bytes),
     m("Error", "new", Error),
+    // what a program does outside itself: the terminal, the files, its environment
+    m("Console", "readLine", StrOpt),
+    m("Console", "readLines", ListStr),
+    m("Console", "readAll", Str),
+    m("Console", "write", Void),
+    m("Console", "error", Void),
+    m("Files", "read", Str),
+    m("Files", "readLines", ListStr),
+    m("Files", "readBytes", Bytes),
+    m("Files", "write", Void),
+    m("Files", "writeBytes", Void),
+    m("Files", "append", Void),
+    m("Files", "exists", Bool),
+    m("Files", "isFolder", Bool),
+    m("Files", "list", ListStr),
+    m("Files", "makeFolder", Void),
+    m("Files", "rename", Void),
+    m("Files", "remove", Void),
+    m("Program", "env", StrOpt),
+    m("Program", "exit", Void),
 ];
 
 /// The member exactly as a `[library.<base>]` section declares it (`number`, `any` and the objects included).

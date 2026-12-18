@@ -97,7 +97,7 @@ for (const {{var}} of {{iter}}) {
   {{body}}
 }"""
 for_range = """
-for (let {{var}} = {{start}}; {{var}} < {{end}}; {{var}}++) {
+for (let {{var}} = {{start}}; {{var}} < {{end_infix}}; {{var}}++) {
   {{body}}
 }"""
 for_entries = """
@@ -313,6 +313,12 @@ globals = [
 ]
 # PascalCase names called as functions, without new
 not_constructors = ["String", "Number", "Boolean", "Symbol", "BigInt"]
+# names the library templates write: imported when the generated code uses them
+written = ["fs"]
+
+[auto_imports]
+# Node.js's files and standard input, the module as a whole: import fs from 'fs'
+"fs" = ["fs"]
 
 [functions]
 # print writes a decimal with its `.0` and a missing value as `null`, as the other targets do (library.md §12)

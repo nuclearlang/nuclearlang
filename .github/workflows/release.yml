@@ -48,7 +48,7 @@ jobs:
         run: rustup target add ${{ matrix.target }}
       - name: musl (static Linux binaries, any distribution)
         if: contains(matrix.target, 'musl')
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
+        run: sudo apt-get update && sudo apt-get install -y musl-tools patchelf zstd
       - name: Archive
         run: installer/release/package.sh ${{ matrix.target }}
       - uses: actions/upload-artifact@v7
@@ -149,6 +149,9 @@ jobs:
           node-version: 26
       - name: The JavaScript runtimes (stage.sh copies their dist/)
         run: installer/release/build-runtimes.sh
+      - name: patchelf, zstd (the Node.js of the stage)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y patchelf zstd
       - name: nuclear, to build the services from their .nuc
         run: |
           cargo build --release --quiet -p nuclear-cli
@@ -194,14 +197,26 @@ jobs:
           ../target/release/nuclear build .
           uv sync --quiet --extra server
           mkdir -p ../installer/dist
-          NUCLEAR_GRAPH_HOME="$RUNNER_TEMP/graph" NUCLEAR_GRAPH_NO_KEYRING=1 NUCLEAR_ROOT="$GITHUB_WORKSPACE" HF_HUB_VERBOSITY=error \
+          NUCLEAR_GRAPH_HOME="$RUNNER_TEMP/graph" NUCLEAR_GRAPH_NO_KEYRING=1 NUCLEAR_ROOT="$GITHUB_WORKSPACE" \
             .venv/bin/python -c 'import sys; from nuclear_graph.cli import main; main(sys.argv[1:])' embeddings "../installer/dist/nuclearlang-embeddings-$v.npz" \
             --reuse "$(ls "$RUNNER_TEMP"/previous/*.npz 2>/dev/null | head -n 1)"
           cd ../installer/dist && sha256sum "nuclearlang-embeddings-$v.npz" > "nuclearlang-embeddings-$v.npz.sha256"
+      # the model itself, so a set-up needs nothing but this release (ADR-platform-0018); its SHA-256 are in store.nuc
+      - name: The embeddings model
+        working-directory: nuclear-graph-storage
+        run: |
+          NUCLEAR_GRAPH_HOME="$RUNNER_TEMP/graph" .venv/bin/python -c 'import sys; from nuclear_graph.cli import main; main(sys.argv[1:])' model
+          m="$RUNNER_TEMP/graph/models/embeddinggemma-300m-onnx"
+          for f in tokenizer.json onnx/model_quantized.onnx onnx/model_quantized.onnx_data; do
+            cp "$m/$f" "../installer/dist/nuclearlang-model-$(basename "$f")"
+          done
+          cp ../installer/release/model-NOTICE.txt ../installer/dist/nuclearlang-model-NOTICE.txt
       - uses: actions/upload-artifact@v7
         with:
           name: embeddings
-          path: installer/dist/nuclearlang-embeddings-*
+          path: |
+            installer/dist/nuclearlang-embeddings-*
+            installer/dist/nuclearlang-model-*
 
   publish:
     needs: [archive, ai, vscode, embeddings]

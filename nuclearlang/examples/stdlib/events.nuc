@@ -1,0 +1,35 @@
+// EventEmitter: named events, once, off, the order of the listeners, a listener that changes them while they are called
+Order(id: int, total: double)
+
+Desk(name: string)
+  seen: int = 0
+
+  hear(text: string) void
+    seen += 1
+    print(name, text)
+
+main() void
+  news = EventEmitter<string>()
+  print("nobody", news.emit("open", "x"))
+  desk = Desk("desk")
+  shout = (text: string) => print("shout", text.upper())
+  news.on("open", shout)
+  news.once("open", (text) => print("once", text))
+  news.on("open", desk.hear)
+  news.on("constructor", shout)
+  print("count", news.count("open"), news.count("constructor"), news.count("toString"))
+  print("first", news.emit("open", "a"))
+  print("second", news.emit("open", "b"))
+  news.off("open", shout)
+  news.off("open", shout)
+  print("third", news.emit("open", "c"), news.count("open"), desk.seen)
+  orders = EventEmitter<Order>()
+  totals: double[] = []
+  orders.on("paid", (order) => totals.add(order.total))
+  orders.once("paid", (order) =>
+    orders.on("paid", (later) => print("later", later.id))
+    print("first order", order.id)
+  )
+  orders.emit("paid", Order(1, 2.5))
+  orders.emit("paid", Order(2, 4.0))
+  print("totals", totals.join(" "), orders.count("paid"))

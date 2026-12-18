@@ -1,0 +1,53 @@
+iliad.txt 9
+Achilles sing, O Goddess! Peleus' son;
+His wrath pernicious, who ten thousand woes
+Caused to Achaia's host, sent many a soul
+Illustrious into Ades premature,
+And Heroes gave (so stood the will of Jove)
+To dogs and to all ravening fowls a prey,
+When fierce dispute had separated once
+The noble Chief Achilles from the son
+Of Atreus, Agamemnon, King of men.
+midsummer-night.txt 7
+I do entreat your grace to pardon me.
+I know not by what power I am made bold,
+Nor how it may concern my modesty,
+In such a presence here to plead my thoughts;
+But I beseech your grace that I may know
+The worst that may befall me in this case,
+If I refuse to wed Demetrius.
+paradise-lost.txt 8
+Of Mans First Disobedience, and the Fruit
+Of that Forbidden Tree, whose mortal tast
+Brought Death into the World, and all our woe,
+With loss of Eden, till one greater Man
+Restore us, and regain the blissful Seat,
+Sing Heav'nly Muse, that on the secret top
+Of Oreb, or of Sinai, didst inspire
+That Shepherd, who first taught the chosen Seed
+
+Agamemnon||iliad.txt
+Forbidden|-n|paradise-lost.txt
+FORBIDDEN|-i|paradise-lost.txt
+Forbidden|-l|paradise-lost.txt
+With loss of Eden, till one greater Man|-x|paradise-lost.txt
+OF ATREUS, Agamemnon, KIng of MEN.|-n -i -x|iliad.txt
+may||midsummer-night.txt
+may|-n|midsummer-night.txt
+may|-x|midsummer-night.txt
+ACHILLES|-i|iliad.txt
+Of|-v|paradise-lost.txt
+Gandalf|-n -l -x -i|iliad.txt
+ten|-n -l|iliad.txt
+Illustrious into Ades premature,|-x -v|iliad.txt
+Agamemnon||iliad.txt midsummer-night.txt paradise-lost.txt
+may||iliad.txt midsummer-night.txt paradise-lost.txt
+that|-n|iliad.txt midsummer-night.txt paradise-lost.txt
+who|-l|iliad.txt midsummer-night.txt paradise-lost.txt
+TO|-i|iliad.txt midsummer-night.txt paradise-lost.txt
+a|-v|iliad.txt midsummer-night.txt paradise-lost.txt
+But I beseech your grace that I may know|-x|iliad.txt midsummer-night.txt paradise-lost.txt
+WITH LOSS OF EDEN, TILL ONE GREATER MAN|-n -i -x|iliad.txt midsummer-night.txt paradise-lost.txt
+Frodo|-n -l -x -i|iliad.txt midsummer-night.txt paradise-lost.txt
+who|-n -l|iliad.txt midsummer-night.txt paradise-lost.txt
+Illustrious into Ades premature,|-x -v|iliad.txt midsummer-night.txt paradise-lost.txt

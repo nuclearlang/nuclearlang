@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-platform-0018
 date: 2026-11-18
 deciders: Julian Molina
 ---

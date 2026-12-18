@@ -13,11 +13,11 @@ The full rules are in [nuclearlang/dialects/dart/docs/07-reference/flutter.md](.
 curl -fsSL https://nuclearlang.github.io/install.sh | sh   # Windows: irm https://nuclearlang.github.io/install.ps1 | iex
 # or, from the source tree: installer/install.sh (needs Rust)
 nuclear doctor             # checks everything: the command, the dialect, the Synapsis package, Flutter, VS Code
-nuclear setup              # only if doctor says Flutter is missing: installs it step by step (backend or web: nuclear setup node; Python comes with NuclearLang)
+nuclear setup flutter      # only if doctor says Flutter is missing: installs the version NuclearLang supports (Python and Node.js come with NuclearLang)
 nuclear update             # the latest release; in a terminal nuclear also asks before a command when a newer one is out
 ```
 
-`nuclear` finds Flutter by itself (on the PATH, `~/development/flutter`, fvm...); `FLUTTER`
+`nuclear` finds Flutter by itself (its own, on the PATH, `~/development/flutter`, fvm...); `FLUTTER`
 chooses another one.
 
 From the source tree the installation is a copy: after changing the transpiler, the dialects or the Synapsis

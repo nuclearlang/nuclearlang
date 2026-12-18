@@ -1,10 +1,11 @@
 #!/bin/sh
 # Assembles an installation of NuclearLang in <dest>, the layout the binaries expect (nuclear_dialect::Home::install):
-#   bin/  dialects/<language>/  platforms/<platform>/  docs/08-guides/  kinds/  packages/  tools/defs/  agents/skills/  ai/
+#   bin/  toolchains/{python,node}/  dialects/<language>/  platforms/<platform>/  docs/08-guides/  kinds/  packages/  tools/defs/  agents/skills/  ai/
 # from the working tree. Used by installer/install.sh (from source) and by installer/release/package.sh (the archives
 # the installers download).
 #
 #   installer/release/stage.sh <dest> <binary>...      the binaries: nuclear, nuclear-lsp (built before)
+#   SYSTEM=<os>-<arch> installer/release/stage.sh ...  for another system than this machine's
 set -eu
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 DEST=$1
@@ -98,6 +99,8 @@ if [ -f "$GRAPH/pyproject.toml" ] && [ -f "$DEVELOPER/config.nuc" ]; then
   cp "$MCP"/*.nuc "$REPO/LICENSE" "$M/"
   find "$DEST/ai" -name __pycache__ -type d -exec rm -rf {} +
 fi
+# its own Python and Node.js, the exact builds of this version (ADR-platform-0018)
+"$REPO/installer/release/runtimes.sh" "$DEST/toolchains" "${SYSTEM:-}"
 # nothing installed names this working tree or the home of the machine that staged it (root rule 14, spec 016): an
 # agent on the user's machine could not follow it. The binaries are left out (their debug paths are not read).
 LEAKS=$(grep -rIlF -e "$REPO" -e "${HOME:-/nonexistent}/" "$DEST" --exclude-dir=bin 2>/dev/null || true)

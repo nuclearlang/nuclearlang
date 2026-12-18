@@ -1,0 +1,16 @@
+// Balanced brackets: the first line says how many texts follow; YES when every bracket closes the last one open
+balanced(text: string) boolean
+  pairs: <string, string> = { ")": "(", "]": "[", "}": "{" }
+  open: string[] = []
+  for c in text.chars()
+    if c in "([{"
+      open.add(c)
+    else if c in pairs
+      if open.isEmpty or open.removeLast() != pairs[c]
+        return false
+  open.isEmpty
+
+main() void
+  n = (Console.readLine() ?? "0").toInt() ?? 0
+  for i in 0..n
+    print(balanced(Console.readLine() ?? "") ? "YES" : "NO")

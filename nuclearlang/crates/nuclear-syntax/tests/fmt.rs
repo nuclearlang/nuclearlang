@@ -28,7 +28,7 @@ fn every_nuc_of_the_repository_is_formatted() {
     let platforms = Path::new(ROOT).join("../nuclear-synapsis-framework/platforms");
     roots.extend(std::fs::read_dir(platforms).unwrap().flatten().map(|e| e.path()).filter(|p| p.is_dir()));
     for root in &roots {
-        for d in ["examples", "dialects", "packages", "kinds"] {
+        for d in ["examples", "dialects", "library", "packages", "kinds"] {
             nuc_files(&root.join(d), &mut files);
         }
     }

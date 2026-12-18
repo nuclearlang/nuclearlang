@@ -1,0 +1,33 @@
+input = 10
+---
+input = 20
+---
+output = 2
+---
+output = 21
+---
+output = 4
+---
+output = 32
+output = 96
+---
+callback1 got 4
+---
+callback1 got 222
+---
+callback1 got 3
+callback1 got 4
+---
+callback1 got 11
+callback2 got 9
+---
+callback1 got 32
+callback2 got 32
+callback2 got 42
+callback3 got 42
+---
+callback2 got 3
+---
+callback1 got 10
+---
+---

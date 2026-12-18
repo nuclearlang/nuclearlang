@@ -1,0 +1,38 @@
+// `grep` over real files: the input gives the files (name and number of lines), an empty line, and the searches
+// (`pattern|flags|files`): -n line numbers, -l only the names, -i any case, -v the lines without it, -x whole lines
+search(folder: string, pattern: string, flags: string[], files: string[]) string[]
+  out: string[] = []
+  anyCase = "-i" in flags
+  wanted = anyCase ? pattern.lower() : pattern
+  for name in files
+    number = 0
+    for line in Files.readLines("${folder}/${name}")
+      number += 1
+      text = anyCase ? line.lower() : line
+      found = "-x" in flags ? text == wanted : wanted in text
+      if found == ("-v" in flags)
+        continue
+      if "-l" in flags
+        out.add(name)
+        break
+      place = files.length > 1 ? "${name}:" : ""
+      out.add(place + ("-n" in flags ? "${number}:" : "") + line)
+  out
+
+main() void
+  folder = "${Program.env("NUCLEAR_TEST_DIR") ?? "."}/grep_files"
+  Files.makeFolder(folder)
+  header = Console.readLine() ?? ""
+  while header != ""
+    [name, size] = header.split(" ")
+    for i in 0..(size.toInt() ?? 0)
+      Files.append("${folder}/${name}", "${Console.readLine() ?? ""}\n")
+    header = Console.readLine() ?? ""
+  for line in Console.readLines()
+    [pattern, flags, files] = line.split("|")
+    for found in search(folder, pattern, flags.split(" "), files.split(" "))
+      print(found)
+    print("---")
+  for name in Files.list(folder)
+    Files.remove("${folder}/${name}")
+  Files.remove(folder)

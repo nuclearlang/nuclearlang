@@ -1,0 +1,84 @@
+// A small Forth: numbers, + - * /, DUP DROP SWAP OVER and words of its own (`: name ... ;`); an empty line ends a program
+Forth()
+  stack: int[] = []
+  words: <string, string[]> = {}
+
+  pop() int
+    if stack.isEmpty
+      throw Error("empty stack")
+    stack.removeLast()
+
+  need(n: int) void
+    if stack.isEmpty and n > 0
+      throw Error("empty stack")
+    if stack.length < n
+      throw Error("only one value on the stack")
+
+  define(parts: string[]) void
+    name = parts[0]
+    if name.toInt() != null
+      throw Error("illegal operation")
+    // what a word means is fixed when it is defined
+    words[name] = parts.skip(1).map((w) => words[w] ?? [w]).flatten()
+
+  run(line: string) void
+    parts = line.lower().split(" ")
+    if parts[0] == ":"
+      define(parts.slice(1, parts.length - 1))
+      return
+    for part in parts
+      for word in words[part] ?? [part]
+        step(word)
+
+  step(word: string) void
+    number = word.toInt()
+    if number != null
+      stack.add(number)
+      return
+    match word
+      "+" | "-" | "*" | "/" ->
+        need(2)
+        b = pop()
+        a = pop()
+        stack.add(operate(word, a, b))
+      "dup" ->
+        need(1)
+        stack.add(stack.last)
+      "drop" ->
+        pop()
+      "swap" ->
+        need(2)
+        top = pop()
+        stack.insert(stack.length - 1, top)
+      "over" ->
+        need(2)
+        stack.add(stack[stack.length - 2])
+      _ ->
+        throw Error("undefined operation")
+
+  operate(sign: string, a: int, b: int) int
+    if sign == "/" and b == 0
+      throw Error("divide by zero")
+    match sign
+      "+" -> a + b
+      "-" -> a - b
+      "*" -> a * b
+      _ -> a ~/ b
+
+evaluate(lines: string[]) string
+  forth = Forth()
+  try
+    for line in lines
+      forth.run(line)
+    forth.stack.join(" ")
+  catch e
+    "error: ${e.message}"
+
+main() void
+  lines: string[] = []
+  for line in Console.readLines()
+    if line.isEmpty
+      print(evaluate(lines))
+      lines = []
+    else
+      lines.add(line)

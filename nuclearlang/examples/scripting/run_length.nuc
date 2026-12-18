@@ -1,0 +1,31 @@
+// Run-length encoding: `WWWB` is `3WB`, and back
+encode(text: string) string
+  out = ""
+  i = 0
+  while i < text.length
+    start = i
+    while i < text.length and text[i] == text[start]
+      i += 1
+    out += (i - start > 1 ? "${i - start}" : "") + text[start]
+  out
+
+decode(text: string) string
+  out = ""
+  count = ""
+  for c in text.chars()
+    if c >= "0" and c <= "9"
+      count += c
+    else
+      out += c.repeat(count.toInt() ?? 1)
+      count = ""
+  out
+
+main() void
+  for line in Console.readLines()
+    space = line.indexOf(" ")
+    text = line.substring(space + 1)
+    result = match line.substring(0, space)
+      "encode" -> encode(text)
+      "decode" -> decode(text)
+      _ -> decode(encode(text))
+    print(result)

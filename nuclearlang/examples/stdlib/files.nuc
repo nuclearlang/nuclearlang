@@ -1,0 +1,40 @@
+// Files and folders, read and written whole; an error of the system is caught like any other
+fails(action: () => void) boolean
+  try
+    action()
+    false
+  catch e
+    true
+
+main() void
+  root = "${Program.env("NUCLEAR_TEST_DIR") ?? "."}/files_area"
+  print("before", Files.exists(root), Files.isFolder(root))
+  Files.makeFolder("${root}/a/b")
+  Files.makeFolder("${root}/a/b")
+  print("folder", Files.exists(root), Files.isFolder("${root}/a"))
+  note = "${root}/note.txt"
+  Files.write(note, "one\r\ntwo ñ\n")
+  Files.append(note, "\nlast")
+  Files.append("${root}/new.txt", "made")
+  print("text", Files.read(note).length, Files.read("${root}/new.txt"))
+  for line in Files.readLines(note)
+    print("line", line.length, line)
+  print("isFolder of a file", Files.isFolder(note))
+  Files.write("${root}/empty.txt", "")
+  print("empty", Files.readLines("${root}/empty.txt").length)
+  Files.writeBytes("${root}/raw.bin", Bytes.of([0, 255, 10]))
+  raw = Files.readBytes("${root}/raw.bin")
+  print("bytes", raw.length, raw.toHex())
+  print("list", Files.list(root).join(" "))
+  Files.rename("${root}/new.txt", "${root}/a/moved.txt")
+  Files.rename("${root}/a", "${root}/z")
+  print("moved", Files.exists("${root}/new.txt"), Files.read("${root}/z/moved.txt"))
+  print("missing", fails(() => Files.remove("${root}/no.txt")), fails(() => Files.makeFolder(note)))
+  print("full folder", fails(() => Files.remove(root)))
+  for path in ["z/moved.txt", "z/b", "z", "note.txt", "empty.txt", "raw.bin", ""]
+    Files.remove("${root}/${path}")
+  print("after", Files.exists(root))
+  print("env", Program.env("NUCLEAR_NO_SUCH_VARIABLE") == null)
+  if not Files.exists(root)
+    Program.exit(0)
+  print("not reached")

@@ -60,6 +60,8 @@ From `nuclearlang/`:
   that the programs transpile.
 - **Every feature of the language:** `DIR=examples/conformance tools/stdlib-check.sh` the same way, over the
   conformance programs ([below](#the-conformance-programs)).
+- **The exercises for scripts:** `DIR=examples/scripting tools/stdlib-check.sh` the same way: algorithms that read
+  `<name>.in`, with the official answers of Exercism (`examples/scripting/README.md`).
 - **The rules a target could break:** `DIR=examples/semantics tools/stdlib-check.sh` the same way, over the programs
   of `examples/semantics/`: a name that a target's function has, a lambda made in a loop, a default list, a static
   field, `~/` with negatives, a chain after `?.`, a variable of the file a function changes, `==` of two lists or

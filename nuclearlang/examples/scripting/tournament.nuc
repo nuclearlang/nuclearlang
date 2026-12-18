@@ -1,0 +1,42 @@
+// The table of a league from its matches (`team;team;win`); `---` ends a league
+Team(name: string)
+  won: int = 0
+  drawn: int = 0
+  lost: int = 0
+
+  points() int = won * 3 + drawn
+
+  row() string
+    cells = [won + drawn + lost, won, drawn, lost, points()].map((n) => n.toString().padStart(2))
+    "${name.padEnd(30)} | ${cells.join(" | ")}"
+
+table(matches: string[]) string[]
+  teams: <string, Team> = {}
+  for game in matches
+    [home, away, result] = game.split(";")
+    for name in [home, away]
+      if not (name in teams)
+        teams[name] = Team(name)
+    a = teams[home]!
+    b = teams[away]!
+    match result
+      "win" ->
+        a.won += 1
+        b.lost += 1
+      "loss" ->
+        a.lost += 1
+        b.won += 1
+      _ ->
+        a.drawn += 1
+        b.drawn += 1
+  ranked = teams.values.sortedBy((t) => t.name).sortedBy((t) => -t.points())
+  ["${"Team".padEnd(30)} | MP |  W |  D |  L |  P", ...ranked.map((t) => t.row())]
+
+main() void
+  matches: string[] = []
+  for line in Console.readLines()
+    if line == "---"
+      print([...table(matches), "---"].join("\n"))
+      matches = []
+    else
+      matches.add(line)

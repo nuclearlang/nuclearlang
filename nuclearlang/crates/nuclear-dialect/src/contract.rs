@@ -231,7 +231,7 @@ pub const SYNTAX: &[TemplateSpec] = &[
     t("else_if", &["cond", "body"], "appended after if"),
     t("else", &["body"], "appended after if / else_if"),
     t("for_in", &["var", "iter", "body"], "`for x in xs`"),
-    t("for_range", &["var", "start", "end", "body"], "`for i in 0..10` (end excluded)"),
+    t("for_range", &["var", "start", "end", "end_infix", "body"], "`for i in 0..10` (end excluded; `end_infix`: with parentheses where a comparison needs them)"),
     t("for_entries", &["key", "value", "iter", "iter_member", "body", "map"], "`for key, value in map` (`map`: the value is a Map object, not a map literal; `iter_member`: the map with parentheses when a member follows it)"),
     t("while", &["cond", "body"], "while"),
     t("try", &["body", "catch", "catch_var", "catch_used", "catch_body", "finally", "finally_body"], "try / catch / finally"),

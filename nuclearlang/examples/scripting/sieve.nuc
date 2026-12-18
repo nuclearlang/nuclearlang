@@ -1,0 +1,17 @@
+// The primes up to each number of the input, with the sieve of Eratosthenes
+primes(limit: int) int[]
+  composite = (0..limit + 1).map((n) => n < 2)
+  out: int[] = []
+  for n in 2..limit + 1
+    if composite[n]
+      continue
+    out.add(n)
+    multiple = n * n
+    while multiple <= limit
+      composite[multiple] = true
+      multiple += n
+  out
+
+main() void
+  for line in Console.readLines()
+    print(primes(line.toInt() ?? 0).join(" "))

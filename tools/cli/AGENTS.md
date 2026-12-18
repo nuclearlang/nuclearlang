@@ -37,7 +37,7 @@ nuclear new shop_app && cd shop_app && nuclear code
 - `src/agent.rs`: `nuclear agent init` and `nuclear agent hook`.
 - `src/update.rs`: `nuclear update` and the question before a command when a newer release is out.
 - `src/framework/`: the framework's commands (`mod.rs`, with `claims` and its own `USAGE`; `assets.rs`,
-  `dependencies.rs`, `doctor.rs`, `explain.rs`, `landing.rs`, `packages.rs`, `setup.rs`, `toolchain.rs` (Python and Node.js: found, or Nuclear's own, ADR-cli-0004), `vscode.rs`, `watch.rs`,
+  `dependencies.rs`, `doctor.rs`, `explain.rs`, `landing.rs`, `packages.rs`, `setup.rs`, `toolchain.rs` (Python and Node.js: NuclearLang's own, ADR-platform-0018), `vscode.rs`, `watch.rs`,
   `workspace.rs`: `nuclear workspace` and the marker `.workspace/workspace.nuc`, spec 022)
   ([code map](docs/02-architecture/overview.md)).
 - `agent-files/start.md`: the `start` topic, the onboarding of an agent with no context (MCP `nuclear_start`).

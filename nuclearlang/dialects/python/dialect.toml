@@ -335,7 +335,7 @@ bigdouble_neg = { template = "_EXACT.minus({{expr}})", helper = { file = "templa
 
 [names]
 # names the templates write: imported from typing / enum when the generated code uses them
-written = ["Decimal", "Context", "MAX_PREC", "MAX_EMAX", "MIN_EMIN", "ROUND_HALF_UP", "Any", "ClassVar", "Protocol", "Callable", "Literal", "Iterator", "AsyncIterator", "Awaitable", "cast", "override", "Enum", "auto", "math", "json", "re", "base64", "datetime", "functools", "random", "asyncio"]
+written = ["Decimal", "Context", "MAX_PREC", "MAX_EMAX", "MIN_EMIN", "ROUND_HALF_UP", "Any", "ClassVar", "Protocol", "Callable", "Literal", "Iterator", "AsyncIterator", "Awaitable", "cast", "override", "Enum", "auto", "math", "json", "re", "base64", "datetime", "functools", "random", "asyncio", "sys", "os", "pathlib"]
 
 [auto_imports]
 "typing" = ["TYPE_CHECKING", "Any", "Protocol", "Callable", "Literal", "Iterator", "AsyncIterator", "Awaitable", "cast", "override", "Never", "TypedDict", "Annotated", "ClassVar", "Final", "Self"]
@@ -348,6 +348,9 @@ written = ["Decimal", "Context", "MAX_PREC", "MAX_EMAX", "MIN_EMIN", "ROUND_HALF
 "functools" = ["functools"]
 "random" = ["random"]
 "asyncio" = ["asyncio"]
+"sys" = ["sys"]
+"os" = ["os"]
+"pathlib" = ["pathlib"]
 "enum" = ["Enum", "auto", "StrEnum", "IntEnum"]
 "decimal" = ["Decimal", "Context", "MAX_PREC", "MAX_EMAX", "MIN_EMIN", "ROUND_HALF_UP"]
 "dataclasses" = ["dataclass", "field"]

@@ -8,7 +8,7 @@ import { dartFlutterRoot, nuclearCommand, onPath, ownPaths, parseDoctor, probe, 
 const ROOT = '/opt/nuc';
 const base = { NUCLEAR_INSTALL: ROOT, PATH: '/usr/bin:/bin' };
 const has = (...files: string[]) => (f: string) => files.includes(f);
-const included = path.join(ROOT, 'ai', 'python', 'bin', 'python3');
+const included = path.join(ROOT, 'toolchains', 'python', 'bin', 'python3');
 
 test('the settings become the variables nuclear reads', () => {
   const env = toolchainEnv({ python: '/py/bin/python3', node: ' /n/bin/node ', flutter: '/sdk/flutter' }, base, has(), 'linux');
@@ -34,15 +34,15 @@ test('with no Python setting, the included Python; the user\'s own variables sta
 });
 
 test('Windows: the included Python is python.exe', () => {
-  assert.equal(ownPaths('python', base, 'win32')[0], path.join(ROOT, 'ai', 'python', 'python.exe'));
+  assert.equal(ownPaths('python', base, 'win32')[0], path.join(ROOT, 'toolchains', 'python', 'python.exe'));
 });
 
-test('the status follows the CLI order: setting, variable, NuclearLang\'s own, PATH', () => {
+test('the status follows the CLI order: setting, variable, NuclearLang\'s own; the machine\'s Python never', () => {
   assert.deepEqual(probe('node', { node: '/n/node' }, base, has('/n/node'), 'linux'), { id: 'node', where: 'setting', path: '/n/node' });
   assert.deepEqual(probe('node', { node: '/gone' }, base, has(), 'linux'), { id: 'node', where: 'missing', path: '/gone' });
   assert.equal(probe('node', {}, { ...base, NUCLEAR_NODE: '/e/node' }, has('/e/node'), 'linux').where, 'env');
-  assert.deepEqual(probe('python', {}, base, has(included, '/usr/bin/python3'), 'linux'), { id: 'python', where: 'nuclear', path: included });
-  assert.deepEqual(probe('python', {}, base, has('/usr/bin/python3'), 'linux'), { id: 'python', where: 'path', path: '/usr/bin/python3' });
+  assert.deepEqual(probe('python', {}, base, has(included, '/usr/bin/python3'), 'linux'), { id: 'python', where: 'included', path: included });
+  assert.deepEqual(probe('python', {}, base, has('/usr/bin/python3'), 'linux'), { id: 'python', where: 'missing' });
   assert.equal(probe('flutter', { flutter: '/sdk' }, base, has('/sdk/bin/flutter'), 'linux').where, 'setting');
   assert.equal(probe('flutter', {}, { ...base, FLUTTER_ROOT: '/sdk' }, has('/sdk/bin/flutter'), 'linux').where, 'env');
   assert.deepEqual(probe('flutter', {}, base, has(), 'linux'), { id: 'flutter', where: 'missing' });

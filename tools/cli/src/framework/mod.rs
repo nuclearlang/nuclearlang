@@ -176,15 +176,16 @@ setup
   doctor [--json]                            what NuclearLang and Synapsis need: CLIs, dialect, package, the toolchains, VS Code;
                                              whether the installation is the one its installer sealed (--seal: the installers' last step)
                                              (--json: the toolchains, for the editor)
-  setup [flutter] [--dir ~/develop]          install Flutter step by step (system packages, SDK, PATH)
-  setup node | python                        Nuclear's own Node.js (nestjs, react) or Python (fastapi), only for Nuclear
-                                             (Python comes with the AI services; NUCLEAR_PYTHON / NUCLEAR_NODE name yours)
+  setup [flutter] [--yes]                    install the Flutter this version supports, only for NuclearLang (it asks first;
+                                             --yes: already approved, a CI); your own Flutter and your PATH stay as they are
+  setup node | python                        which Node.js (nestjs, react) or Python (fastapi) is used: NuclearLang's own
+                                             (they come with every version; NUCLEAR_PYTHON / NUCLEAR_NODE name yours instead)
   credits | author                           the intro animation, the author and the repository
   intro                                      the intro animation, then the page (the installers end with it)
 
 options
   --project <dir>   project folder (default: the folder with main.nuc, here or above)
-  FLUTTER           the flutter binary (default: found by itself: FLUTTER_ROOT, PATH, ~/develop/flutter, fvm, ~/development/flutter..., your shell's PATH)
+  FLUTTER           the flutter binary (default: found by itself, a supported version first: FLUTTER_ROOT, NuclearLang's own, PATH, ~/develop/flutter, fvm, ~/development/flutter..., your shell's PATH)
 
 docs: nuclear help flutter";
 
@@ -429,7 +430,7 @@ pub fn main(mut args: Vec<String>) -> ExitCode {
         "setup" => match rest.first().map(String::as_str) {
             Some("flutter") => setup::setup(rest[1..].to_vec()),
             Some(name) => match toolchain::of(name) {
-                Some(t) => toolchain::install(t),
+                Some(t) => toolchain::show(t),
                 None => setup::setup(rest),
             },
             None => setup::setup(rest),
@@ -734,21 +735,30 @@ fn runtime_package(name: &str) -> PathBuf {
     })
 }
 
-/// The flutter binary: `FLUTTER`, `FLUTTER_ROOT`, a project pinned with fvm (`.fvm/flutter_sdk`), the
-/// PATH, then the usual install folders (fvm's default version first).
+/// The file that runs Flutter in an SDK's `bin/`.
+const FLUTTER_EXE: &str = if cfg!(windows) { "flutter.bat" } else { "flutter" };
+
+/// The flutter binary. The user's own word first: `FLUTTER`, `FLUTTER_ROOT`, a project pinned with fvm
+/// (`.fvm/flutter_sdk`). Then the first of a version this NuclearLang supports: its own (`nuclear setup flutter`), the
+/// PATH, the usual install folders (fvm's default version first). Then any: it works with a warning.
 fn find_flutter() -> Option<PathBuf> {
     if let Some(f) = std::env::var_os("FLUTTER") {
         return Some(f.into());
     }
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-    let mut dirs: Vec<PathBuf> =
+    let mut named: Vec<PathBuf> =
         std::env::var_os("FLUTTER_ROOT").map(|r| PathBuf::from(r).join("bin")).into_iter().collect();
     if let Ok(cwd) = std::env::current_dir() {
-        dirs.extend(cwd.ancestors().map(|d| d.join(".fvm/flutter_sdk/bin")));
+        named.extend(cwd.ancestors().map(|d| d.join(".fvm/flutter_sdk/bin")));
     }
+    let exe = |d: PathBuf| Some(d.join(FLUTTER_EXE)).filter(|f| f.is_file());
+    if let Some(f) = named.into_iter().find_map(exe) {
+        return Some(f);
+    }
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let mut dirs = setup::own_flutters();
     dirs.extend(std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default());
     dirs.extend(
-        // develop/flutter: where `nuclear setup` installs it (Flutter's manual install), found without the shell's PATH
+        // develop/flutter: Flutter's manual install, and where `nuclear setup` put it before 0.104
         [
             "develop/flutter/bin",
             "fvm/default/bin",
@@ -768,7 +778,9 @@ fn find_flutter() -> Option<PathBuf> {
         ["/opt/homebrew/bin", "/usr/local/bin", "/opt/flutter/bin", "/usr/lib/flutter/bin", "/usr/local/flutter/bin"]
             .map(PathBuf::from),
     );
-    dirs.into_iter().map(|d| d.join("flutter")).find(|f| f.is_file()).or_else(flutter_of_the_shell)
+    let found: Vec<PathBuf> = dirs.into_iter().filter_map(exe).collect();
+    let supported = found.iter().find(|f| setup::flutter_version(f).is_some_and(|v| setup::supports(&v)));
+    supported.or(found.first()).cloned().or_else(flutter_of_the_shell)
 }
 
 /// The last resort: the flutter the user's own shell finds (its rc files may add any folder to the PATH, which an
@@ -789,27 +801,31 @@ fn flutter_of_the_shell() -> Option<PathBuf> {
     bin.is_file().then_some(bin)
 }
 
+/// What is said without Flutter: `{tag}` is the version this NuclearLang installs.
 const NO_FLUTTER: &str = "Flutter was not found.
 
 synapsis needs the Flutter SDK to create, build and run the app (your .nuc files are fine:
 `nuclear check` works without Flutter).
 
 Where synapsis looked: $FLUTTER, $FLUTTER_ROOT/bin, .fvm/flutter_sdk (fvm, in the project or above),
-the PATH, ~/develop/flutter (nuclear setup), ~/fvm/default, ~/development/flutter, ~/Developer/flutter, ~/flutter,
+NuclearLang's own (nuclear setup flutter), the PATH, ~/develop/flutter, ~/fvm/default, ~/development/flutter, ~/Developer/flutter, ~/flutter,
 ~/sdk(s)/flutter, ~/tools/flutter, ~/Documents/flutter, puro, ~/snap/flutter, Homebrew, /opt/flutter, /usr/lib/flutter,
 and the PATH of your login shell.
 
 Possible causes:
   - Flutter is not installed.
   - It is in another folder: export FLUTTER_ROOT=/path/to/flutter (in ~/.zshrc or ~/.bashrc).
-  - You use fvm but chose no version: fvm global stable (or fvm use <version> in the project).
+  - You use fvm but chose no version: fvm global {tag} (or fvm use {tag} in the project).
   - Only another shell has it in the PATH: add export PATH=\"$HOME/development/flutter/bin:$PATH\"
     to the config of the shell you use.
 
-Install it step by step: nuclear setup
-  or by hand: https://docs.flutter.dev/get-started/install
-  or with fvm: dart pub global activate fvm && fvm install stable && fvm global stable
-Then check it with: flutter doctor";
+Install Flutter {tag}, the version NuclearLang supports: nuclear setup flutter
+  or by hand, that version: https://docs.flutter.dev/install/archive
+Then check it with: nuclear doctor";
+
+fn no_flutter() -> String {
+    NO_FLUTTER.replace("{tag}", setup::flutter_tags()[0])
+}
 
 /// The Flutter SDK folder, when it is known (VS Code gets it as `dart.flutterSdkPath`).
 fn flutter_root() -> Option<PathBuf> {
@@ -824,7 +840,12 @@ fn flutter_root() -> Option<PathBuf> {
 }
 
 fn flutter_bin() -> Result<String, String> {
-    find_flutter().map(|f| f.display().to_string()).ok_or_else(|| NO_FLUTTER.to_string())
+    static WARNED: std::sync::Once = std::sync::Once::new();
+    let bin = find_flutter().ok_or_else(no_flutter)?;
+    if let Some(v) = setup::flutter_version(&bin).filter(|v| !setup::supports(v)) {
+        WARNED.call_once(|| eprintln!("{} {}", landing::warn("!"), setup::unsupported(&v)));
+    }
+    Ok(bin.display().to_string())
 }
 
 /// The manifest of a backend project (`synapsis(platform = "backend", ...)`), `None` for a mobile app.
@@ -1259,7 +1280,7 @@ fn run(program: &str, dir: &Path, args: &[&str]) -> Result<(), String> {
         command.stdout(std::io::stderr());
     }
     let status = command.args(args).current_dir(dir).status().map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound if program.ends_with("flutter") => format!("{program}: {e}\n\n{NO_FLUTTER}"),
+        std::io::ErrorKind::NotFound if program.ends_with(FLUTTER_EXE) => format!("{program}: {e}\n\n{}", no_flutter()),
         _ => format!("cannot run {program}: {e}"),
     })?;
     if status.success() { Ok(()) } else { Err(String::new()) }
@@ -1693,7 +1714,8 @@ fn asset_paths(out: &project::ProjectOutput) -> Vec<String> {
 }
 
 fn dart_bin() -> Result<String, String> {
-    Ok(flutter_bin()?.strip_suffix("flutter").map_or("dart".into(), |dir| format!("{dir}dart")))
+    let dart = if cfg!(windows) { "dart.bat" } else { "dart" };
+    Ok(flutter_bin()?.strip_suffix(FLUTTER_EXE).map_or(dart.into(), |dir| format!("{dir}{dart}")))
 }
 
 fn modified(p: &Path) -> std::time::SystemTime {

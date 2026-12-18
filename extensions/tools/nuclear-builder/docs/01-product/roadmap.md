@@ -11,6 +11,9 @@ What the agents, the strategies and the generators still lack is in their own pr
 
 ## Half done
 
+- **Standalone** (root `docs/04-specs/027-standalone/`): the step `graph-model` takes the model from the release. Left:
+  tried against a release that publishes it (none does yet); until then it comes from the same revision at its source.
+
 - **Spec 025, the MCP server as the oracle** (root `docs/04-specs/025-mcp-the-oracle/`): phase 1 done (each tool
   once, OpenCode isolated, Anthropic's cache, a local model's window); phase 2 started (the oracle's note and the
   documents' paths in `stationPrompt`, generated folders denied in OpenCode), its comparison run not made yet; the

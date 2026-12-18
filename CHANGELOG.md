@@ -8,6 +8,16 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   have none (`green`), in `print` and in `"${x}"`; before, TypeScript printed a number and Dart and Python
   `Color.green`. A member or an element of an `any` prints `true`, `false` and `null` as Nuclear does. A type of the
   language written as a value (`take(string)`) is N0106 instead of a name the target does not have.
+- **NuclearLang is standalone.** Every version carries its own Python 3.13.18 and Node.js 26.15.1, on every system:
+  `fastapi`, `nestjs` and `react` projects run on a machine with neither, and the ones of the machine are never used in
+  their place (`NUCLEAR_PYTHON` and `NUCLEAR_NODE` still name yours). `nuclear setup node|python` no longer downloads
+  anything. The Smart Graph's model comes from the release too, checked by SHA-256.
+- **The installer suggests the Flutter that NuclearLang supports** (3.47.8; 3.47.9 too) when none is on the machine, and
+  installs it only if you say yes. `nuclear setup flutter` installs that exact version, not the latest, in a folder of
+  its own: your Flutter and your PATH stay as they are (`--dir` is gone). `nuclear doctor` and the editor say when your
+  version is not a supported one; it still works, with a warning. On Windows too. The CI that Nuclear Builder writes for
+  a mobile app uses the same version.
+
 - **MCP servers written in Nuclear** (spec 026, `fastapi`; `nestjs` postponed by the user): the backend's plugin
   `mcp` and the kind `mcp`, whose methods are tools, resources and prompts (`@tool`, `@resource("uri")`, `@prompt`,
   `@middleware`, `@mount`), served at `/mcp` over FastMCP 2.14.7 and listed in the contract, so HTTP Connections

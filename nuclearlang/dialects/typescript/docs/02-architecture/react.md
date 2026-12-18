@@ -80,7 +80,7 @@ What the `nuclear` command runs in `build/app` (`[toolchain]`):
 
 | Key | Command |
 |---|---|
-| `needs` | `node`: the CLI finds Node.js (`NUCLEAR_NODE`, Nuclear's own, the PATH) or offers `nuclear setup node` (ADR-cli-0004) |
+| `needs` | `node`: the CLI finds Node.js (`NUCLEAR_NODE`, else the one of the installation; the PATH only in the source tree) (ADR-platform-0018) |
 | `install` | `npm install {{packages}}/synapsis-web && npm install`, then Vite's dependency cache (`node_modules/.vite`) is removed: it would keep serving the runtime it pre-bundled before (same version, new code) |
 | `run` | `npm run dev -- --port {{port}} --strictPort` (`url = "http://localhost:5173"`, `ready = "Local:"`, `installed = "node_modules"`) |
 | `serve` | `npx vite --port {{port}} --strictPort --host {{host}} --clearScreen false`: the dev server the editor's web device runs on a port and host it picks |

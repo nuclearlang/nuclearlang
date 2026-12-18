@@ -12,10 +12,8 @@ The pending work of `nuclear`. A done item is deleted. What `gen` and `make` wri
 
 ## Half done
 
-- **The toolchains of a fresh machine** (ADR-cli-0004): `nuclear setup node|python` works on Linux and macOS only;
-  on Windows the user installs Node.js or Python and names it (`NUCLEAR_NODE`, `NUCLEAR_PYTHON`). A Linux with musl
-  gets no Nuclear Python (python-build-standalone's glibc build). Untested on a clean machine: `nuclear setup node`,
-  and a `fastapi` project with only the AI archive's Python.
+- **Standalone** ([spec 027](../../../../docs/04-specs/027-standalone/tasks.md)): `nuclear setup flutter` was tried on
+  Linux only, and a Flutter of an earlier NuclearLang stays in its folder after the next one is installed (2.5 GB each).
 
 - **The `nuclear` CLI for backend projects** has `new`, `build`, `install`, `run`, `test`, `migrate`, `check` and
   `make` (every kind, from the platform's `[layout]` + `[skeletons]`). Missing: `watch` for backend projects, and
