@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **An enum prints the same in every dialect**: its value (`low("Low")` prints `Low`), or its item's name when its items
+  have none (`green`), in `print` and in `"${x}"`; before, TypeScript printed a number and Dart and Python
+  `Color.green`. A member or an element of an `any` prints `true`, `false` and `null` as Nuclear does. A type of the
+  language written as a value (`take(string)`) is N0106 instead of a name the target does not have.
 - **MCP servers written in Nuclear** (spec 026, `fastapi`; `nestjs` postponed by the user): the backend's plugin
   `mcp` and the kind `mcp`, whose methods are tools, resources and prompts (`@tool`, `@resource("uri")`, `@prompt`,
   `@middleware`, `@mount`), served at `/mcp` over FastMCP 2.14.7 and listed in the contract, so HTTP Connections

@@ -143,6 +143,11 @@ fn undefined_names_are_errors() {
     assert!(codes("Painter: CustomPainter\n  run() void\n    addListener(() => print('x'))\n", "flutter").is_empty());
     // globals, auto-imports and base types are known
     assert!(codes("f(s: string) int\n  print(s)\n  Json.decode(s)\n  s.toInt()!\n", "flutter").is_empty());
+    // a type of the language is not a value: the target has no such name
+    for d in ["python", "typescript", "dart"] {
+        let out = nuclear_transpile::transpile("take(x: any) any\n  x\n\nmain() void\n  take(string)\n", &dialect(d));
+        assert!(out.diagnostics.iter().any(|x| x.code.id == "N0106" && x.message.contains("is a type, not a value")), "{d}");
+    }
 }
 
 #[test]

@@ -1,0 +1,19 @@
+// An enum prints its value, or its item's name when its items have none: in print and in a text, in every dialect.
+Color
+  red
+  green
+
+Level
+  low("Low")
+  medium
+
+Box(color: Color, level: Level? = null)
+
+main() void
+  c = Color.green
+  missing: Level? = null
+  print(c, Level.low, Level.medium, missing)
+  b = Box(Color.red, Level.low)
+  print("${c} ${b.color} ${b.level} ${missing}")
+  data: any = { "active": true, "gone": null, "flags": [false] }
+  print("${data["active"]} ${data["gone"]} ${data["flags"][0]}")

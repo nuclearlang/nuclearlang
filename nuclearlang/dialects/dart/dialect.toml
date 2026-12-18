@@ -95,6 +95,11 @@ generic_param = "{{name}}{{#bound}} extends {{bound}}{{/bound}}"
 # the exact numbers (ADR-lang-0015): BigInt, and Decimal of package:decimal (the app depends on it)
 bigint_literal = "{{#small}}BigInt.from({{value}}){{/small}}{{^small}}BigInt.parse('{{value}}'){{/small}}"
 bigdouble_literal = "Decimal.parse('{{value}}')"
+# an enum's text: its value, or its name when its items have none (library.md §12)
+show_enum_name = "{{expr}}.name"
+show_enum_value = "{{expr}}.value"
+show_enum_name_nullable = "{{expr}}?.name"
+show_enum_value_nullable = "{{expr}}?.value"
 show_bigdouble = { template = "_decText({{expr}})", helper = "String _decText(Decimal d) {\n  final s = d.toString();\n  return s.contains('.') ? s : '$s.0';\n}" }
 show_bigdouble_nullable = { template = "({{expr}} == null ? 'null' : _decText({{expr}}!))", helper = "String _decText(Decimal d) {\n  final s = d.toString();\n  return s.contains('.') ? s : '$s.0';\n}" }
 main = """

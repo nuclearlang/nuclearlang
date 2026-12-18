@@ -188,8 +188,9 @@ gives their results in order. `~` and generators: [nuclear-base.md](nuclear-base
 ## 12. Output and errors
 
 `print(a, b, ...)` writes the values separated by spaces and a newline, and `"${x}"` writes a value the same way:
-a decimal with its decimals (`2.0`, `1000.0`), a boolean as `true` / `false`, a missing value as `null`, in every
-dialect. The dialect knows a decimal by its type (a decimal literal, a division, a value declared `double`).
+a decimal with its decimals (`2.0`, `1000.0`), a boolean as `true` / `false`, a missing value as `null`, an item of
+an enum as its value (`low("Low")` prints `Low`) or, when its items have no value, as its name (`green`), in every
+dialect. A member or an element of an `any` prints the same way. The dialect knows a decimal by its type (a decimal literal, a division, a value declared `double`).
 `x.toString()` exists on every value; only numbers, booleans, strings, `DateTime` (`toIso()`) and `Duration` print the
 same text in every dialect: a list or a map is printed through `join` or `Json.encode`.
 
