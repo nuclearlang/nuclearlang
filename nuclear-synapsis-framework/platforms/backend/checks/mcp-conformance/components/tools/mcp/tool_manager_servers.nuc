@@ -141,7 +141,7 @@ mcp MaskedToolServer
 
 // Two tools with one name, by duplicate behaviour.
 mcp ToolDuplicateWarnServer
-  onDuplicateTools: string = "warn"
+  onDuplicate: string = "warn"
 
   @tool("test_tool")
   originalFn(x: int) int
@@ -152,7 +152,7 @@ mcp ToolDuplicateWarnServer
     x + 1
 
 mcp ToolDuplicateErrorServer
-  onDuplicateTools: string = "error"
+  onDuplicate: string = "error"
 
   @tool("test_tool")
   originalFn(x: int) int
@@ -163,7 +163,7 @@ mcp ToolDuplicateErrorServer
     x + 1
 
 mcp ToolDuplicateReplaceServer
-  onDuplicateTools: string = "replace"
+  onDuplicate: string = "replace"
 
   @tool("test_tool")
   originalFn(x: int) int
@@ -174,7 +174,7 @@ mcp ToolDuplicateReplaceServer
     x * 2
 
 mcp ToolDuplicateIgnoreServer
-  onDuplicateTools: string = "ignore"
+  onDuplicate: string = "ignore"
 
   @tool("test_tool")
   originalFn(x: int) int

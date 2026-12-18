@@ -8,6 +8,14 @@ from collections.abc import AsyncIterator
 import pytest
 from synapsis.testing import running
 from app.config.project_config import ProjectConfig
+from synapsis.mcp import configure as configure_mcp
+
+# mcp(...) of config.nuc: the settings of the platform's MCP middleware
+configure_mcp(
+    rate_limit=50,
+    rate_limit_burst=100,
+    errors_traceback=False,
+)
 
 
 @pytest.fixture(autouse=True)

@@ -25,7 +25,7 @@ tests ResourcesResourceManager
       mcpClient(inject<ResourceDuplicateErrorServer>())
     catch error
       message = "${error}"
-    expect("Resource already exists" in message)
+    expect("Component already exists: resource:" in message)
 
   @test("replace_duplicate_resources")
   replaceDuplicateResources() void
@@ -55,7 +55,7 @@ tests ResourcesResourceManager
       mcpClient(inject<TemplateDuplicateErrorServer>())
     catch error
       message = "${error}"
-    expect("Template already exists" in message)
+    expect("Component already exists: template:" in message)
 
   @test("replace_duplicate_templates")
   replaceDuplicateTemplates() void
@@ -105,7 +105,7 @@ tests ResourcesResourceManager
   addResourceWithTags() void
     client = mcpClient(inject<ResourceManagerServer>())
     resources: any[] = ~client.listResources()
-    tags: string[] = resources.filter((r) => r.name == "weather_data")[0].meta["_fastmcp"]["tags"]
+    tags: string[] = resources.filter((r) => r.name == "weather_data")[0].meta["fastmcp"]["tags"]
     expect(tags.length == 2)
     expect("weather" in tags)
     expect("data" in tags)
@@ -114,7 +114,7 @@ tests ResourcesResourceManager
   addFunctionResourceWithTags() void
     client = mcpClient(inject<ResourceManagerServer>())
     resources: any[] = ~client.listResources()
-    tags: string[] = resources.filter((r) => r.name == "sample_data")[0].meta["_fastmcp"]["tags"]
+    tags: string[] = resources.filter((r) => r.name == "sample_data")[0].meta["fastmcp"]["tags"]
     expect(tags.length == 3)
     expect("sample" in tags)
     expect("test" in tags)
@@ -124,7 +124,7 @@ tests ResourcesResourceManager
     client = mcpClient(inject<ResourceManagerServer>())
     templates: any[] = ~client.listResourceTemplates()
     found = templates.filter((t) => t.name == "user_template")[0]
-    tags: string[] = found.meta["_fastmcp"]["tags"]
+    tags: string[] = found.meta["fastmcp"]["tags"]
     expect(found.description == "Get user data by ID")
     expect(tags.length == 3)
     expect("users" in tags)
@@ -133,8 +133,8 @@ tests ResourcesResourceManager
   filterResourcesByTags() void
     client = mcpClient(inject<ResourceManagerServer>())
     resources: any[] = ~client.listResources()
-    data = resources.filter((r) => "data" in r.meta["_fastmcp"]["tags"]).map((r) => r.name)
-    admin = resources.filter((r) => "admin" in r.meta["_fastmcp"]["tags"]).map((r) => r.name)
+    data = resources.filter((r) => "data" in r.meta["fastmcp"]["tags"]).map((r) => r.name)
+    admin = resources.filter((r) => "admin" in r.meta["fastmcp"]["tags"]).map((r) => r.name)
     expect(data.length == 3)
     expect("weather_data" in data)
     expect("user_data" in data)

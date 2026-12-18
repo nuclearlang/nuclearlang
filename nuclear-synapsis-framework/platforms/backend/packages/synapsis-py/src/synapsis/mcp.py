@@ -1,4 +1,4 @@
-"""MCP servers (the kind `mcp` of the plugin `mcp`, ADR-backend-0006) over FastMCP 2.
+"""MCP servers (the kind `mcp` of the plugin `mcp`, ADR-backend-0006) over FastMCP 3.
 
 A declaration `mcp Name(deps)` is a class of `Mcp`; each method is a tool, a resource, a prompt or a middleware hook by
 its annotation (`@tool`, `@resource("uri")`, `@prompt`, `@middleware`), which the template writes as `mcp_tool(...)`,
@@ -24,16 +24,18 @@ from typing import Any, ClassVar, cast
 
 from fastmcp import Client, Context, FastMCP
 from fastmcp.exceptions import PromptError, ResourceError, ToolError
+from fastmcp.prompts import Message
+from fastmcp.resources import ResourceContent, ResourceResult
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.server.middleware.caching import ResponseCachingMiddleware
 from fastmcp.server.middleware.error_handling import ErrorHandlingMiddleware
 from fastmcp.server.middleware.logging import LoggingMiddleware
 from fastmcp.server.middleware.rate_limiting import RateLimitingMiddleware
 from fastmcp.server.middleware.timing import TimingMiddleware
-from fastmcp.tools.tool import ToolResult
+from fastmcp.tools import ToolResult
 from fastmcp.utilities.types import Audio, File, Image
 from mcp import McpError
-from mcp.types import INTERNAL_ERROR, ContentBlock, ErrorData, PromptMessage, Role, TextContent
+from mcp.types import INTERNAL_ERROR, ErrorData
 from pydantic import AnyUrl, BaseModel
 
 from .errors import AppError
@@ -42,7 +44,7 @@ from .result import Result
 __all__ = [
     "Mcp", "mcp_tool", "mcp_resource", "mcp_prompt", "mcp_middleware", "mcp_client", "McpClient",
     "McpContext", "McpMiddlewareContext", "McpNext", "McpMessage", "McpTiming", "McpLogging", "McpRateLimit",
-    "McpErrors", "McpCache", "McpImage", "McpAudio", "McpFile", "McpToolResult", "serving", "McpRoutes",
+    "McpErrors", "McpCache", "McpImage", "McpAudio", "McpFile", "McpToolResult", "serving", "McpRoutes", "configure",
 ]
 
 McpContext = Context
@@ -53,19 +55,64 @@ McpNext = CallNext
 """The rest of the chain a middleware hook calls (`~next(ctx)`)."""
 
 
-class McpMessage(PromptMessage):
-    """A message of a prompt: `McpMessage(text)` is the user's, `McpMessage(text, role = "assistant")` the model's."""
+McpMessage = Message
+"""A message of a prompt: `McpMessage(text)` is the user's, `McpMessage(text, role = "assistant")` the model's."""
 
-    def __init__(self, content: str | ContentBlock, role: Role = "user") -> None:
-        block = TextContent(type="text", text=content) if isinstance(content, str) else content
-        super().__init__(role=role, content=block)
+
+_settings: dict[str, Any] = {}
+
+
+def configure(**options: Any) -> None:
+    """`mcp(...)` of config.nuc, the settings of the platform's middleware: written by the templates in app/main.py
+    and tests/conftest.py, before a middleware is created."""
+    _settings.update(options)
 
 
 McpTiming = TimingMiddleware
-McpLogging = LoggingMiddleware
-McpRateLimit = RateLimitingMiddleware
-McpErrors = ErrorHandlingMiddleware
-McpCache = ResponseCachingMiddleware
+
+
+class McpLogging(LoggingMiddleware):
+    """FastMCP's `LoggingMiddleware`: `mcp(loggingPayloads, loggingMaxPayloadLength)`."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            include_payloads=_settings.get("logging_payloads", False),
+            max_payload_length=_settings.get("logging_max_payload_length", 1000),
+        )
+
+
+class McpRateLimit(RateLimitingMiddleware):
+    """FastMCP's `RateLimitingMiddleware`: `mcp(rateLimit, rateLimitBurst, rateLimitGlobal)`."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            max_requests_per_second=_settings.get("rate_limit", 10.0),
+            burst_capacity=_settings.get("rate_limit_burst"),
+            global_limit=_settings.get("rate_limit_global", False),
+        )
+
+
+class McpErrors(ErrorHandlingMiddleware):
+    """FastMCP's `ErrorHandlingMiddleware`: `mcp(errorsTraceback, errorsTransform)`."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            include_traceback=_settings.get("errors_traceback", False),
+            transform_errors=_settings.get("errors_transform", True),
+        )
+
+
+class McpCache(ResponseCachingMiddleware):
+    """FastMCP's `ResponseCachingMiddleware`: `mcp(cacheTtl, cacheMaxItemSize)`; the ttl is every operation's."""
+
+    def __init__(self) -> None:
+        ttl = _settings.get("cache_ttl")
+        each: Any = {"ttl": ttl} if ttl is not None else None
+        super().__init__(
+            list_tools_settings=each, list_resources_settings=each, list_prompts_settings=each,
+            read_resource_settings=each, get_prompt_settings=each, call_tool_settings=each,
+            max_item_size=_settings.get("cache_max_item_size", 1024 * 1024),
+        )
 McpImage = Image
 """An image a tool returns (`McpImage(path = ...)` or `McpImage(data = ..., format = "png")`)."""
 McpAudio = Audio
@@ -152,9 +199,10 @@ class Mcp:
 
     # FastMCP's settings a declaration may give as fields (read by name, so a field keeps the type it is written with)
     _SETTINGS: ClassVar[tuple[str, ...]] = (
-        "instructions", "version", "website_url", "include_tags", "exclude_tags", "mask_error_details",
-        "strict_input_validation", "on_duplicate_tools", "on_duplicate_resources", "on_duplicate_prompts",
+        "instructions", "version", "website_url", "mask_error_details", "strict_input_validation", "on_duplicate",
     )
+    # the settings of one kind of function each that FastMCP 3 made one (`on_duplicate`): refused with its new name
+    _REPLACED: ClassVar[tuple[str, ...]] = ("on_duplicate_tools", "on_duplicate_resources", "on_duplicate_prompts")
     # `@mount("prefix")` on a constructor parameter is written `_mount_<parameter> = "prefix"` by the template
     _MOUNT: ClassVar[str] = "_mount_"
     _server: FastMCP[Any] | None = None
@@ -177,14 +225,20 @@ class Mcp:
     def mcp_server(self) -> FastMCP[Any]:
         if self._server is not None:
             return self._server
+        for k in self._REPLACED:
+            if getattr(self, k, None) is not None:
+                raise TypeError(f"{type(self).__name__}: {_camel(k)} is onDuplicate now, one for tools, resources and prompts")
         settings: dict[str, Any] = {k: getattr(self, k) for k in self._SETTINGS if getattr(self, k, None) is not None}
-        for k in ("include_tags", "exclude_tags"):
-            if k in settings:
-                settings[k] = set(settings[k])
         # two functions with one name are an error unless the declaration says otherwise (FastMCP warns)
-        for k in ("on_duplicate_tools", "on_duplicate_resources", "on_duplicate_prompts"):
-            settings.setdefault(k, "error")
+        settings.setdefault("on_duplicate", "error")
         server: FastMCP[Any] = FastMCP(self.mcp_name(), **settings)
+        # `includeTags` keeps only what has one of them (none: nothing), `excludeTags` hides what has one; the
+        # exclusion wins, as it is applied later
+        include, exclude = getattr(self, "include_tags", None), getattr(self, "exclude_tags", None)
+        if include is not None:
+            server.enable(tags=set(include) or None, only=True)
+        if exclude:
+            server.disable(tags=set(exclude))
         # the middleware the server receives (McpTiming...), in the order of the constructor
         for value in vars(self).values():
             if isinstance(value, Middleware):
@@ -212,15 +266,16 @@ class Mcp:
                 has_hooks = True
         if has_hooks:
             server.add_middleware(hooks)
-        # in the order of the constructor: a server mounted later wins a name both have
-        for attr in _declared(type(self)):
+        # a server mounted later in the constructor wins a name both have: FastMCP tries the mounted servers in the
+        # order they are mounted, so the last one is mounted first
+        for attr in reversed(_declared(type(self))):
             if not attr.startswith(self._MOUNT):
                 continue
             name, prefix = attr.removeprefix(self._MOUNT), cast(str | None, getattr(self, attr))
             other = self._dependency(name)
             if not isinstance(other, Mcp):
                 raise TypeError(f"@mount {name}: {type(other).__name__} is not an mcp")
-            server.mount(other.mcp_server(), prefix=prefix)
+            server.mount(other.mcp_server(), namespace=prefix or None)
         self._server = server
         return server
 
@@ -248,13 +303,17 @@ def _resolved(fn: Callable[..., Any], failure: type[Exception]) -> Callable[...,
     result = typing.get_origin(answer) is Result
 
     def unwrap(value: Any) -> Any:
-        if not result:
-            return value
-        r = cast(Result[Any, Any], value)
-        if r.is_err:
-            e = r.error
-            raise failure(e.message if isinstance(e, AppError) else str(e))
-        return r.value
+        if result:
+            r = cast(Result[Any, Any], value)
+            if r.is_err:
+                e = r.error
+                raise failure(e.message if isinstance(e, AppError) else str(e))
+            value = r.value
+        if failure is ResourceError:
+            return _resource_text(value)
+        if failure is PromptError and isinstance(value, Message):
+            return [value]  # one message: a prompt of one
+        return value
 
     @functools.wraps(fn)
     async def awaited(*args: Any, **kwargs: Any) -> Any:
@@ -273,6 +332,16 @@ def _resolved(fn: Callable[..., Any], failure: type[Exception]) -> Callable[...,
     method.__annotations__ = {**{p.name: p.annotation for p in params}, "return": method.__signature__.return_annotation}  # type: ignore[attr-defined]
     del method.__wrapped__  # FastMCP reads the signature above, not the method's
     return method
+
+
+def _resource_text(value: Any) -> Any:
+    """A resource's answer as FastMCP 3 takes it: what it writes itself (a text, bytes, a map, a number, its own
+    contents) as it is; what Nuclear answers and it refuses (a model, a list) as JSON content."""
+    if isinstance(value, (str, bytes, dict, tuple, int, float, bool, ResourceResult)) or value is None:
+        return value
+    if isinstance(value, list) and value and all(isinstance(v, ResourceContent) for v in cast(list[Any], value)):
+        return value
+    return [ResourceContent(value)]
 
 
 # the error a hook's `Err` is, by the operation it runs around; any other is MCP's own
@@ -323,7 +392,7 @@ class McpView:
         # a model's field by its key too (`annotations["Cache-Control"]`): a name that is no identifier
         if isinstance(self._value, BaseModel) and isinstance(key, str):
             return mcp_view(getattr(self._value, key))
-        return mcp_view(self._value[key])
+        return mcp_view(cast(Any, self._value)[key])
 
     def __eq__(self, other: object) -> bool:
         return self._value == (other._value if isinstance(other, McpView) else other)
@@ -359,7 +428,7 @@ class McpHookView(McpView):
     def __getitem__(self, key: Any) -> Any:
         if isinstance(self._value, BaseModel) and isinstance(key, str):
             return hook_view(getattr(self._value, key))
-        return hook_view(self._value[key])
+        return hook_view(cast(Any, self._value)[key])
 
 
 def _camel(name: str) -> str:

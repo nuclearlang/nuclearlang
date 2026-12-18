@@ -206,7 +206,7 @@ imports = ["Graph"]
 template = { file = "templates/graph.tpl" }
 
 [kinds.mcp]
-description = "mcp Name(deps) + methods with @tool, @resource(\"uri\"), @prompt, @middleware → a FastMCP 2 server (synapsis.mcp): the doc comment is the description, the parameters the schema; served at /mcp and by python -m synapsis.mcp"
+description = "mcp Name(deps) + methods with @tool, @resource(\"uri\"), @prompt, @middleware → a FastMCP 3 server (synapsis.mcp): the doc comment is the description, the parameters the schema; served at /mcp and by python -m synapsis.mcp"
 inherits = ["Mcp"]
 imports = ["Mcp"]
 template = { file = "templates/mcp.tpl" }
@@ -296,7 +296,7 @@ assets = []
 # carries (pyproject.toml) only what it enables
 [project.manifest]
 file = "config.nuc"
-sections = ["synapsis", "app", "plugins", "contracts", "dependencies", "testEnv"]
+sections = ["synapsis", "app", "plugins", "contracts", "dependencies", "testEnv", "mcp"]
 # dependencies(name = "version") adds a package of the target's package manager; a version that starts with . or / is a folder
 packages = ["dependencies"]
 
@@ -304,6 +304,19 @@ packages = ["dependencies"]
 [project.manifest.advice]
 flask = "the controller kind already gives the routes, their parameters and their answers (over FastAPI): Flask is not needed for an API"
 django = "the platform already gives the routes (controller), the database (entity, repository) and the migrations: Django is not needed for them"
+
+# mcp(rateLimit = 5, ...): the settings of the platform's MCP middleware (McpRateLimit, McpErrors, McpLogging, McpCache),
+# read by synapsis.mcp.configure; only this dialect has them (spec 026)
+[project.manifest.options.mcp]
+rateLimit = "number"
+rateLimitBurst = "number"
+rateLimitGlobal = "bool"
+errorsTraceback = "bool"
+errorsTransform = "bool"
+loggingPayloads = "bool"
+loggingMaxPayloadLength = "number"
+cacheTtl = "number"
+cacheMaxItemSize = "number"
 
 [project.plugins.redis]
 description = "The Redis cache (redis.asyncio): Redis(url = ...), cache_get, cache_set"
@@ -339,8 +352,8 @@ names = ["Tools", "Agent", "Graph", "Messages", "start", "next", "chat_model", "
 defs = []
 
 [project.plugins.mcp]
-description = "MCP servers over FastMCP 2: the mcp kind with @tool, @resource, @prompt, @middleware, @mount; McpContext, the middleware McpTiming, McpLogging, McpRateLimit, McpErrors, McpCache; mcpClient for tests"
-packages = { fastmcp = ">=2.14.7,<3" }
+description = "MCP servers over FastMCP 3: the mcp kind with @tool, @resource, @prompt, @middleware, @mount; McpContext, the middleware McpTiming, McpLogging, McpRateLimit, McpErrors, McpCache; mcpClient for tests"
+packages = { fastmcp = ">=3.4.16,<4" }
 kinds = ["mcp"]
 names = ["Mcp", "McpClient", "mcpClient", "McpContext", "McpMiddlewareContext", "McpNext", "McpMessage", "McpTiming", "McpLogging", "McpRateLimit", "McpErrors", "McpCache", "McpImage", "McpAudio", "McpFile", "McpToolResult"]
 defs = []

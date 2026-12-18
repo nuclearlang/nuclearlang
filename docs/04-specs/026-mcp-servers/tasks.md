@@ -52,11 +52,18 @@ Who: **agent** (in the tree), **user** (decisions). Each phase ends green: every
       `nuclear-mcp` gave `nuclear_doc` an empty description (the server's refactor in progress).
 - [ ] T2.3 agent: `checks/mcp-conformance/` with the `P2` rows ported, green with `fastapi`. In progress: the
       prompts, the resources, the tool annotations, `excludeArgs`, `tools/`, the input validation, `server/` with its middleware
-      (36 of 50 files: 510 tests ported, 252 forms of Python only, 172 postponed by the user, 1 to decide);
-      `server/test_file_server.py` (P5) waits for Nuclear's `Files`, in progress in another change; the server, the middleware, the client (it needs a test client
-      with the handlers of logs, progress, sampling, elicitation and roots) and the utilities are left; the progress
+      (36 of 50 files: 510 tests ported, 258 not ported (forms of Python, or one set of middleware settings per project), 166 postponed by the user, 1 to decide);
+      `server/test_file_server.py` (P5) waits for Nuclear's `Files`, in progress in another change; the client (it
+      needs a test client with the handlers of logs, progress, sampling, elicitation and roots), `contrib/`,
+      `integration_tests/` and the utilities are left; the progress
       is the check's README. Every test uses Nuclear's equivalent (docs/05-standards/coding.md); `*args`/`**kwargs`
       and the gaps (`task`, transformations, `enable`/`disable`, content blocks) left out by the user (2026-12-17).
+- [x] T2.5 agent: FastMCP 3 (3.4.16) under `synapsis.mcp`, the user's decision for the advisories of FastMCP 2
+      (2026-12-17): `onDuplicate`, tags by `enable`/`disable`, the state of the session (`~ctx.getState`), a
+      resource's `contents`; the conformance, the parity (its reference server on FastMCP 3) and the example green.
+- [x] T2.6 agent: the settings of the platform's middleware, `mcp(...)` of `config.nuc` (the user's decision,
+      2026-12-17: Python only): a section only `fastapi` declares (`[project.manifest.options.mcp]`), checked by the
+      compiler (N0303) and handed to `synapsis.mcp.configure` by the generated app and the tests' set-up.
 
 ## Phase 3 — `nestjs` (postponed by the user, 2026-12-17: Python first)
 

@@ -174,19 +174,20 @@ tests ServerMount
     expect(~promptText(main, "assistant_greeting", { "name": "World" }) == "Hello, World!")
 
   // TestResourceNamePrefixing
+  // FastMCP 3 prefixes a mounted resource's URI, not its name
   @test("resource_name_prefixing")
   resourceNamePrefixing() void
     resources: any[] = ~mcpClient(inject<NamedMainApp>()).listResources()
     found = resources.filter((r) => r.uri == "resource://prefix/my_resource")
     expect(found.length == 1)
-    expect(found[0].name == "prefix_my_resource")
+    expect(found[0].name == "my_resource")
 
   @test("resource_template_name_prefixing")
   resourceTemplateNamePrefixing() void
     templates: any[] = ~mcpClient(inject<NamedMainApp>()).listResourceTemplates()
     found = templates.filter((t) => t.uriTemplate == "resource://prefix/user/{user_id}")
     expect(found.length == 1)
-    expect(found[0].name == "prefix_user_template")
+    expect(found[0].name == "user_template")
 
   // TestParentTagFiltering
   @test("parent_include_tags_filters_mounted_tools")

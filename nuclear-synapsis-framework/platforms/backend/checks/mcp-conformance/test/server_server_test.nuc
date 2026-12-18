@@ -1,6 +1,6 @@
 // FastMCP 2.14.7 tests/server/test_server.py, ported (spec 026, T2.3). A FastMCP() and its decorators are an `mcp` and
 // its annotations (components/server/mcp/server_servers.nuc); `get_tools`, `get_resources`, `get_prompts` are the
-// client's lists, where a component's `tags` are its `meta["_fastmcp"]["tags"]`.
+// client's lists, where a component's `tags` are its `meta["fastmcp"]["tags"]`.
 // Not ported, a form of Python only: test_change_instruction (an attribute changed after the server is made),
 // test_add_tool_at_init, test_tool_direct_function_call (a function given to the constructor or called as
 // `mcp.tool(fn)`), the classmethod and staticmethod tests (16: a tool, a resource, a template or a prompt as a
@@ -23,7 +23,7 @@ tests ServerServer
     found[0]
 
   tagsOf(item: any) string[]
-    item.meta["_fastmcp"]["tags"]
+    item.meta["fastmcp"]["tags"]
 
   toolNames(server: any) string[]
     tools: any[] = ~mcpClient(server).listTools()
@@ -77,7 +77,7 @@ tests ServerServer
     result = ~mcpClient(inject<EmptyServer>()).callTool("add", { "x": 1, "y": 2 })
     expect(result.isError)
     text: string = result.content[0].text
-    expect("Unknown tool: add" in text)
+    expect("Unknown tool: 'add'" in text)
 
   @test("tool_decorator")
   toolDecorator() void

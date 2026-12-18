@@ -27,7 +27,7 @@ tests ResourcesFunctionResources
   jsonConversion() void
     client = mcpClient(inject<FunctionResourceServer>())
     contents: any[] = ~client.readResource("function://json")
-    expect("\"key\":\"value\"" in contents[0].text)
+    expect("\"key\": \"value\"" in contents[0].text)
 
   @test("error_handling")
   errorHandling() void

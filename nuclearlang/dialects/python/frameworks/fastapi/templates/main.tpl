@@ -24,6 +24,18 @@ from {{import}} import {{name}}
 {{#kinds.mcp}}
 from {{import}} import {{name}}
 {{/kinds.mcp}}
+{{#options.mcp}}
+{{#@first}}
+from synapsis.mcp import configure as configure_mcp
+
+# mcp(...) of config.nuc: the settings of the platform's MCP middleware
+configure_mcp(
+{{/@first}}
+    {{name|snake}}={{#text}}"{{value|json}}"{{/text}}{{#bool}}{{#on}}True{{/on}}{{^on}}False{{/on}}{{/bool}}{{^text}}{{^bool}}{{value}}{{/bool}}{{/text}},
+{{#@last}}
+)
+{{/@last}}
+{{/options.mcp}}
 
 
 def create() -> FastAPI:

@@ -23,8 +23,8 @@ Repository = "https://github.com/nuclearlang/nuclearlang"
 # core: no driver (the generated pyproject.toml lists the used extras before it)
 core = []
 ai = ["langchain>=1.0", "langchain-core>=1.0", "langgraph>=1.0"]
-# MCP servers (the kind `mcp`, ADR-backend-0006): FastMCP 2 is the rule of behaviour
-mcp = ["fastmcp>=2.14.7,<3"]
+# MCP servers (the kind `mcp`, ADR-backend-0006): FastMCP 3 is the rule of behaviour
+mcp = ["fastmcp>=3.4.16,<4"]
 postgres = ["asyncpg>=0.30"]
 mysql = ["aiomysql>=0.2"]
 sqlite = ["aiosqlite>=0.20"]

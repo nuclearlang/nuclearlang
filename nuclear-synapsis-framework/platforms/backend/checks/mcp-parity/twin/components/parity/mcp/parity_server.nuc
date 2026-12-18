@@ -1,4 +1,4 @@
-// Every function of FastMCP 2 that Nuclear's `mcp` offers (spec 026, design.md §2), written as reference/server.py
+// Every function of FastMCP that Nuclear's `mcp` offers (spec 026, design.md §2), written as reference/server.py
 // writes it in Python: the parity check calls both and compares their answers.
 mcp ParityServer(@mount("extras") extras: ExtrasServer, errors: McpErrors)
   instructions: string = "The parity server."
@@ -81,16 +81,16 @@ mcp ParityServer(@mount("extras") extras: ExtrasServer, errors: McpErrors)
       ~ctx.reportProgress(step, steps, "step ${step}")
     steps
 
-  // Keeps a value in the call's state.
+  // Keeps a value in the session's state.
   @tool
-  remember(text: string, ctx: McpContext) string
-    ctx.setState("note", text)
-    ctx.getState("note")
+  ~remember(text: string, ctx: McpContext) string
+    ~ctx.setState("note", text)
+    ~ctx.getState("note")
 
   // Reads one of its own resources.
   @tool
   readOwn(ctx: McpContext) string
-    contents: any[] = ~ctx.readResource("parity://version")
+    contents: any[] = (~ctx.readResource("parity://version")).contents
     contents[0].content
 
   // Asks the client's model.

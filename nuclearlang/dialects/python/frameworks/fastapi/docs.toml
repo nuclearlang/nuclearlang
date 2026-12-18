@@ -193,6 +193,7 @@ Each method is a tool, a resource, a prompt or a middleware hook by its annotati
 description the client reads. Its fields are FastMCP's settings (`instructions`, `version`, `includeTags`...); its
 dependencies are injected (a facade, `McpTiming` and the other middleware, another `mcp` with `@mount`). A parameter
 `McpContext` gives the call's context (`~ctx.info(...)`, progress, sampling, elicitation) and is never in a schema.
+The middleware's settings are `mcp(...)` of `config.nuc` (`mcp(rateLimit = 50, errorsTraceback = true)`).
 The app serves it at `/mcp`; `python -m synapsis.mcp <Name>` serves it over stdio; `mcpClient(inject<Name>())`
 calls it in a test.
 
@@ -605,7 +606,7 @@ tools = "LangChain tools: the doc comment is the tool's description."
 agent = 'a LangChain agent (`create_agent`).'
 state = 'a LangGraph state: a TypedDict.'
 graph = 'a LangGraph StateGraph; its state is a TypedDict.'
-mcp = 'a FastMCP 2 server (`synapsis.mcp.Mcp`): served at `/mcp` by the app and over stdio by `python -m synapsis.mcp <Name>`.'
+mcp = 'a FastMCP 3 server (`synapsis.mcp.Mcp`): served at `/mcp` by the app and over stdio by `python -m synapsis.mcp <Name>`.'
 tests = 'a pytest class written to `tests/`; the databases in memory come from `tests/conftest.py`; `expect` is `assert`; `FakeModel` is `synapsis.testing.FakeModel`.'
 
 [underneath.decorators]
@@ -613,7 +614,7 @@ tool = 'FastMCP `@mcp.tool(...)`, its arguments in snake_case.'
 resource = 'FastMCP `@mcp.resource(...)`; a `{name}` of the URI is written as the Python parameter it names.'
 prompt = 'FastMCP `@mcp.prompt(...)`.'
 middleware = 'a FastMCP `Middleware` hook (`on_call_tool`...).'
-mount = 'FastMCP `mount(server, prefix=...)`.'
+mount = 'FastMCP `mount(server, namespace=...)`.'
 key = 'pydantic `Field(validation_alias=AliasChoices(...), serialization_alias=...)`.'
 test = 'a pytest test method.'
 email = 'pydantic runs `is_email`.'

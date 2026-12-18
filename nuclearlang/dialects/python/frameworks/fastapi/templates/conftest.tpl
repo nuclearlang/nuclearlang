@@ -29,6 +29,18 @@ from {{import}} import {{name}}
 {{#kinds.entity}}
 from {{import}} import {{name}}
 {{/kinds.entity}}
+{{#options.mcp}}
+{{#@first}}
+from synapsis.mcp import configure as configure_mcp
+
+# mcp(...) of config.nuc: the settings of the platform's MCP middleware
+configure_mcp(
+{{/@first}}
+    {{name|snake}}={{#text}}"{{value|json}}"{{/text}}{{#bool}}{{#on}}True{{/on}}{{^on}}False{{/on}}{{/bool}}{{^text}}{{^bool}}{{value}}{{/bool}}{{/text}},
+{{#@last}}
+)
+{{/@last}}
+{{/options.mcp}}
 
 
 @pytest.fixture(autouse=True)

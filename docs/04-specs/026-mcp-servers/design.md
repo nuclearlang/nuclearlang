@@ -71,10 +71,10 @@ mcp TasksServer(tasks: TasksAppComponent, @mount("admin") admin: AdminServer, ti
 
 | Dialect | Runtime | Library |
 |---|---|---|
-| `fastapi` | `synapsis.mcp` (`synapsis-py`) | FastMCP 2 (`fastmcp>=2.14.7,<3`): each `mcp` is a `FastMCP` server, its HTTP app mounted in the FastAPI app (`/mcp`, `/mcp/<name>` for several); stdio by `python -m synapsis.mcp <Name>` |
+| `fastapi` | `synapsis.mcp` (`synapsis-py`) | FastMCP 3 (`fastmcp>=3.4.16,<4`, since 2026-12-17; it was FastMCP 2): each `mcp` is a `FastMCP` server, its HTTP app mounted in the FastAPI app (`/mcp`, `/mcp/<name>` for several); stdio by `python -m synapsis.mcp <Name>` |
 | `nestjs` | — | postponed by the user (2026-12-17: Python first); the dialect warns that it lacks the plugin (N0305) |
 
-FastMCP 2 is the Python runtime itself, so the behaviour of the ported tests is FastMCP's by construction; the
+FastMCP is the Python runtime itself, so the behaviour of the ported tests is FastMCP's by construction; the
 parity oracle (§6) then holds a later dialect to the same JSON (ADR-synapsis-0012).
 
 **Names, as an ORM maps them.** A tool without a name is called as the method is written in the target

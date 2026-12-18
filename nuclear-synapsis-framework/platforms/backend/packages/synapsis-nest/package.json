@@ -122,6 +122,10 @@
   "allowScripts": {
     "sqlite3": true
   },
+  "overrides": {
+    "tar": "^8.0.2",
+    "glob": "^14.0.9"
+  },
   "bin": {
     "synapsis-nest-migrate": "dist/migrate.js"
   },

@@ -19,7 +19,7 @@ an MCP server is not an agent's tools, and a project may use both.
 ## Decision
 
 1. **A plugin of the backend.** `plugins(mcp = true)` in `config.nuc` enables the kind `mcp`; every dialect of the
-   backend implements it (`fastapi`: `synapsis.mcp` over FastMCP 2 itself; `nestjs` postponed by the user, warned
+   backend implements it (`fastapi`: `synapsis.mcp` over FastMCP itself; `nestjs` postponed by the user, warned
    by N0305 until it brings the plugin: `[platform] plugin_kinds`). An MCP server gets what a backend already has: injection,
    guards, telemetry, environments, the HTTP app, `nuclear run` and `nuclear test`.
 2. **One kind, with annotations.** A server is one declaration, `mcp Name(deps)`; what each method is comes from an
@@ -32,9 +32,12 @@ an MCP server is not an agent's tools, and a project may use both.
    the kinds where it may be written (`[decorators.kinds]`, a generic capability, N0314 elsewhere). The templates
    consume them and write the runtime's registration (`@Mcp.tool(...)`), never a bare name of the target,
    so a project with `ai` and `mcp` has no name twice.
-4. **FastMCP 2 is the rule of behaviour.** Where the protocol leaves a choice, FastMCP 2.14.7 decides, as TypeORM
-   decides for migrations (ADR-backend-0002). The proof: its tests and examples ported to Nuclear and green in every
-   dialect, and a FastMCP reference server whose answers its Nuclear twin gives too (spec 026).
+4. **FastMCP is the rule of behaviour.** Where the protocol leaves a choice, FastMCP decides, as TypeORM decides for
+   migrations (ADR-backend-0002): FastMCP 3 (3.4.16) since 2026-12-17, when the user moved to it for the advisories of
+   FastMCP 2. Where FastMCP 3 dropped what the kind offers (a model as a resource's answer, one `McpMessage` as a
+   prompt's, the later mounted server winning a name), the runtime keeps it. The proof: FastMCP 2.14.7's tests and
+   examples ported to Nuclear and green in every dialect, and a FastMCP 3 reference server whose answers its Nuclear
+   twin gives too (spec 026).
 
 ## Options considered
 

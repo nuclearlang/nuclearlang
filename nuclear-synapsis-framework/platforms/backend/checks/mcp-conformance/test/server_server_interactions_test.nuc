@@ -78,7 +78,7 @@ tests ServerServerInteractions
     ""
 
   tagsOf(item: any) string[]
-    item.meta["_fastmcp"]["tags"]
+    item.meta["fastmcp"]["tags"]
 
   // An output schema that wraps a value that is no object in `result`.
   wrapsAs(schema: any, type: string) boolean
@@ -189,7 +189,9 @@ tests ServerServerInteractions
   @test("bytes")
   bytesReturn() void
     result = ~mcpClient(inject<ReturnTypesServer>()).callTool("bytes_tool", {})
-    expect(result.data == "Hello, world!")
+    // FastMCP 3 gives bytes no output schema: the text is the content, with no structured result
+    expect(result.content[0].text == "Hello, world!")
+    expect(result.data == null)
 
   @test("datetime")
   datetimeReturn() void

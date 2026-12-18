@@ -52,7 +52,7 @@ true, redis = true, kafka = true, events = true, websocket = true, ai = true, op
 telemetry = true, mcp = true)`. Only the enabled ones go to `pyproject.toml`, and the runtime imports them only then (`synapsis.ai`,
 `synapsis.events`, `synapsis.sockets`, `synapsis.telemetry`, `synapsis.mcp`). A kind or a name of a
 plugin not enabled is N0304: `tools`, `agent`, `state`, `graph` need `ai`; `listener` needs `kafka`; `Redis` needs
-`redis`; `mcp` needs `mcp` (FastMCP 2: `fastmcp>=2.14.7,<3`).
+`redis`; `mcp` needs `mcp` (FastMCP 3: `fastmcp>=3.4.16,<4`).
 
 ## 2. Kinds
 
@@ -827,7 +827,7 @@ class FindOrder:
 
 ### 2.14 MCP server
 
-A FastMCP 2 server (`synapsis.mcp.Mcp`). The annotations are FastMCP's decorators (`@Mcp.tool(...)`, with their
+A FastMCP 3 server (`synapsis.mcp.Mcp`). The annotations are FastMCP's decorators (`@Mcp.tool(...)`, with their
 arguments in snake_case); the doc comment is the docstring FastMCP reads. A tool is named as the Python method
 (`add_numbers`), and its arguments as the Python parameters; a `{userName}` of a URI is linked to the parameter
 `user_name` when the server is built (`greeting://{user_name}` on the wire).
@@ -866,6 +866,26 @@ class CalculatorServer(Mcp):
 The app serves it at `/mcp` (`/mcp/<name>` for several, the name in kebab-case: `/mcp/calculator-server`). For a
 client that starts the server over stdio, from the built project: `.venv/bin/python -m synapsis.mcp CalculatorServer`
 (the server's name may be left out when the project has one); stdout carries only the protocol.
+
+The settings of the platform's middleware are `mcp(...)` of `config.nuc`, one set for the project, a section only
+this dialect has (another refuses it, N0303). Each is checked by the compiler (a name of the list, a value of its kind,
+N0303) and handed to `synapsis.mcp.configure(...)` at the top of `app/main.py` and `tests/conftest.py`:
+
+| Setting | Middleware | FastMCP 3's argument (default) |
+|---|---|---|
+| `rateLimit` (number) | `McpRateLimit` | `max_requests_per_second` (10) |
+| `rateLimitBurst` (number) | `McpRateLimit` | `burst_capacity` (twice `rateLimit`) |
+| `rateLimitGlobal` (bool) | `McpRateLimit` | `global_limit` (false: per client) |
+| `errorsTraceback` (bool) | `McpErrors` | `include_traceback` (false) |
+| `errorsTransform` (bool) | `McpErrors` | `transform_errors` (true) |
+| `loggingPayloads` (bool) | `McpLogging` | `include_payloads` (false) |
+| `loggingMaxPayloadLength` (number) | `McpLogging` | `max_payload_length` (1000) |
+| `cacheTtl` (number, seconds) | `McpCache` | `ttl` of every operation (lists 300, calls and reads 3600) |
+| `cacheMaxItemSize` (number, bytes) | `McpCache` | `max_item_size` (1 MB) |
+
+```nuclear
+mcp(rateLimit = 50, rateLimitBurst = 100, errorsTraceback = false)
+```
 
 ### Migrations
 

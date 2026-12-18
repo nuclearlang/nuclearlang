@@ -30,6 +30,21 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 - In Python, a doc comment that ends with a quote (`// mounted under "nested"`) wrote a docstring that did not
   compile.
 - A `@middleware` hook refuses an operation by returning an `Err` (`Result<Error, any>`), as a tool does.
+- **MCP servers run on FastMCP 3** (3.4.16; it was 2.14.7, with two advisories fixed only in 3). What changes in
+  Nuclear: `onDuplicate` is one setting for tools, resources and prompts (`onDuplicateTools`, `onDuplicateResources`
+  and `onDuplicatePrompts` are refused with its name); `~ctx.getState(key)` and `~ctx.setState(key, value)` are awaited
+  and keep the value for the session; `(~ctx.readResource(uri)).contents` are a resource's contents. What a client
+  sees from FastMCP 3: its error texts (`Component already exists: tool:add`), a tool's input schema with
+  `"additionalProperties": false`, its metadata under `fastmcp` (not `_fastmcp`), a map answered by a resource as
+  `json.dumps` writes it, a mounted resource's name without the prefix. Kept as before: a model or a list answered by a
+  resource, one `McpMessage` answered by a prompt, the later mounted server winning a name.
+- `mcp(...)` of `config.nuc` (`fastapi`): the settings of the MCP middleware, one set for the project: `rateLimit`,
+  `rateLimitBurst`, `rateLimitGlobal`, `errorsTraceback`, `errorsTransform`, `loggingPayloads`,
+  `loggingMaxPayloadLength`, `cacheTtl`, `cacheMaxItemSize`. A dialect declares such a section with its names and kinds
+  (`[project.manifest.options.<section>]`); the compiler refuses another name or a value of another kind (N0303).
+- Advisories: `filelock` 4.6.2 (it was 4.2.7); in NestJS projects and `synapsis-nest`, `tar` 8 and `glob` 14 instead of
+  the versions `sqlite3` and `sequelize-typescript` bring (npm `overrides`). `orjson` 3.13.0 has four with no fixed
+  version: written in the app check's known findings (the runtime does not call it).
 - A `@middleware` hook reads and changes MCP's messages and results with Nuclear's names
   (`context.message.params.clientInfo`, `tool.annotations.readOnlyHint = true`): in Python they were looked up in snake
   case and failed.

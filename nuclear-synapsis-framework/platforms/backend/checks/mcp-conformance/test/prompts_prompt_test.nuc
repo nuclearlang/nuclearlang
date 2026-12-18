@@ -82,7 +82,7 @@ tests PromptsPrompt
       ~client.getPrompt("typed_prompt", { "numbers": "not valid json" })
     catch error
       message = error.message
-    expect("Error rendering prompt typed_prompt" in message)
+    expect("Could not convert argument 'numbers'" in message)
 
   @test("json_parsing_fallback")
   jsonParsingFallback() void

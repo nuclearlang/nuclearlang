@@ -1,5 +1,5 @@
-"""The parity oracle of spec 026 (design.md §6): a FastMCP 2.14.7 server written as FastMCP's documentation writes one,
-with every function of FastMCP 2 that Nuclear's `mcp` offers. Its twin in Nuclear is ../twin; compare.py calls both
+"""The parity oracle of spec 026 (design.md §6): a FastMCP 3 server written as FastMCP's documentation writes one,
+with every function of FastMCP that Nuclear's `mcp` offers. Its twin in Nuclear is ../twin; compare.py calls both
 over stdio and compares their answers. A test oracle, not a product (root rule 13 is about products).
 
 Run: python server.py (stdio)."""
@@ -7,7 +7,7 @@ from typing import Any
 
 from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
-from fastmcp.prompts.prompt import Message
+from fastmcp.prompts import Message
 from fastmcp.server.middleware import Middleware
 from fastmcp.server.middleware.error_handling import ErrorHandlingMiddleware
 from fastmcp.tools.tool import ToolResult
@@ -47,12 +47,10 @@ mcp = FastMCP(
     instructions="The parity server.",
     version="1.2.3",
     website_url="https://example.com",
-    exclude_tags={"hidden"},
     mask_error_details=True,
-    on_duplicate_tools="error",
-    on_duplicate_resources="error",
-    on_duplicate_prompts="error",
+    on_duplicate="error",
 )
+mcp.disable(tags={"hidden"})
 mcp.add_middleware(ErrorHandlingMiddleware())
 calls = 0
 
@@ -156,17 +154,17 @@ async def count_to(steps: int, ctx: Context) -> int:
 
 
 @mcp.tool
-def remember(text: str, ctx: Context) -> str:
-    """Keeps a value in the call's state."""
-    ctx.set_state("note", text)
-    return ctx.get_state("note")
+async def remember(text: str, ctx: Context) -> str:
+    """Keeps a value in the session's state."""
+    await ctx.set_state("note", text)
+    return await ctx.get_state("note")
 
 
 @mcp.tool
 async def read_own(ctx: Context) -> str:
     """Reads one of its own resources."""
-    contents = await ctx.read_resource("parity://version")
-    return str(contents[0].content)
+    result = await ctx.read_resource("parity://version")
+    return str(result.contents[0].content)
 
 
 @mcp.tool
@@ -233,7 +231,7 @@ def calls_made() -> int:
     return calls
 
 
-mcp.mount(extras, prefix="extras")
+mcp.mount(extras, namespace="extras")
 
 if __name__ == "__main__":
     mcp.run(show_banner=False)

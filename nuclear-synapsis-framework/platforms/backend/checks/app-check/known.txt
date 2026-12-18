@@ -13,6 +13,10 @@ security advisory.python:chromadb:PYSEC-2026-311 | chromadb 1.5.9, no fixed vers
 security advisory.python:chromadb:PYSEC-2026-3814 | chromadb 1.5.9, no fixed version: an advisory of the Chroma server. The runtime only uses the client (`Chroma(url)`): affected only where that install serves Chroma
 security advisory.python:chromadb:PYSEC-2026-3815 | chromadb 1.5.9, no fixed version: an advisory of the Chroma server. The runtime only uses the client (`Chroma(url)`): affected only where that install serves Chroma
 security advisory.python:chromadb:PYSEC-2026-3813 | chromadb 1.5.9, no fixed version: an advisory of the Chroma server. The runtime only uses the client (`Chroma(url)`): affected only where that install serves Chroma
+security advisory.python:orjson:PYSEC-2026-4403 | orjson 3.13.0, no fixed version (the latest): hash collisions in loads(). Brought by chromadb, langsmith and langgraph-sdk (the plugins ai and chroma); the runtime does not call orjson
+security advisory.python:orjson:PYSEC-2026-4404 | orjson 3.13.0, no fixed version (the latest): a buffer overflow in dumps() of strings followed by numbers. Brought by chromadb, langsmith and langgraph-sdk; the runtime does not call orjson
+security advisory.python:orjson:PYSEC-2026-4405 | orjson 3.13.0, no fixed version (the latest): a use-after-free in loads() of a released memoryview. Brought by chromadb, langsmith and langgraph-sdk; the runtime does not call orjson
+security advisory.python:orjson:PYSEC-2026-4406 | orjson 3.13.0, no fixed version (the latest): a buffer overflow in dumps() closing nested arrays. Brought by chromadb, langsmith and langgraph-sdk; the runtime does not call orjson
 security advisory.synapsis-nest:@nestjs/sequelize:through | the same advisory of uuid, through this package
 security advisory.synapsis-nest:sequelize:through | the same advisory of uuid, through this package
 security advisory.synapsis-nest:sequelize-typescript:through | the same advisory of uuid, through this package

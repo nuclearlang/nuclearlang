@@ -14,7 +14,8 @@ behind a plugin, never a change of the parser (root rule 2).
 
 **The reference is FastMCP 2.14.7** (PyPI, Apache-2.0): its decorators are the model of the annotations, its tests
 and examples are ported to Nuclear and must pass ([fastmcp-tests.md](fastmcp-tests.md)), and a reference server
-written with it gives the same answers as its twin in Nuclear.
+written with it gives the same answers as its twin in Nuclear. Since 2026-12-17 the runtime and the reference server
+are FastMCP 3 (3.4.16), chosen by the user for the advisories of FastMCP 2; the tests are still 2.14.7's.
 
 ## Decisions of the user (2026-12-17)
 
