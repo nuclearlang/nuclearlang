@@ -1371,7 +1371,7 @@
    "summary": "Nuclear is tested by running the same programs in TypeScript, Dart and Python and comparing what they print, with no warning of each target's checker allowed; a backend is tested on real databases in Docker with both dialects answering the same bytes.",
    "body": [
     "- **The conformance programs** (`nuclearlang/examples/conformance`, 26): one per feature, each case a labelled line. Operators (arithmetic, comparison, logic, bits, assignment, null, conditional); `if`, `match`, loops; functions, lambdas and closures; modules, inheritance, enums, generics; `try`, `Result`; `~` and generators; texts, lists, maps, scope; texts as data (no `$&`, no `\\1`); the helpers. Run: `DIR=examples/conformance nuclearlang/tools/stdlib-check.sh`.",
-    "- **The semantics programs** (`examples/semantics`): one rule a target once broke each (a lambda made in a loop, `==` of two lists, a decimal printed with its `.0`). **The standard library programs** (`examples/stdlib`): one per area.",
+    "- **The semantics programs** (`examples/semantics`): one rule a target once broke each (a lambda made in a loop, `==` of two lists, a decimal printed with its `.0`). **The standard library programs** (`examples/stdlib`): one per area. **The exercises for scripts** (`examples/scripting`, 12): algorithms that read the standard input, files and events, with the official answers of Exercism.",
     "- **The helpers' cases** (`nuclear-synapsis-framework/lodash/check.sh`): 226 cases from lodash's own tests, run twice: with the helpers as a project's files, and brought by the compiler.",
     "- **The database check** (`platforms/backend/checks/database-check`, Docker): one project built with `fastapi` and `nestjs` on SQLite, PostgreSQL, MySQL and MariaDB: 13 migration scenarios through `nuclear migrate` (add, change, rename and drop columns, foreign keys, a failure under each transaction mode, `--fake`, `--to`, a history of before 0.93 converted); the schemas of the two dialects must be the same after every step, 57 HTTP answers that must be the same bytes (CRUD, relations, pages, a transaction that rolls back, 400 / 404 / 409 with their bodies), and its unit tests. Also there: a value of another JSON type refused for each type, the milliseconds of a `DateTime` read back, a model built in code that breaks its rule, and the tables `createTables` makes against the first migration's. And: renames with `make --rename` (the rows and the foreign key follow), a text of 100000 and of 5000000 characters, what the database refuses for integrity answered 409.",
     "- **The benchmarks** (`eval/thesis/bench`, 8): the generated code against an expert's in each target (n-body, binary trees, fannkuch, a collections pipeline, texts, calls, primes, word frequencies).",
@@ -1576,6 +1576,95 @@
    ],
    "meta": {
     "area": "language",
+    "status": "done"
+   }
+  },
+  {
+   "id": "can:scripts",
+   "type": "can",
+   "title": "Can: read the console, files and the environment, and emit events (Console, Files, Program, EventEmitter)",
+   "summary": "A program reads its standard input with `Console`, files and folders with `Files`, the environment with `Program`, and has named events with `EventEmitter<T>`; no `use`, the same output in TypeScript, Dart and Python. Not in a browser (except `EventEmitter`).",
+   "body": [
+    "- `Console.readLine(\"Name? \")` gives the next line, `null` when there are no more; `Console.readLines()` and `Console.readAll()` give what is left; `Console.write(text)` adds no newline; `Console.error(text)` goes to the error output.",
+    "- `Files.read(path)`, `readLines`, `readBytes`, `write(path, text)`, `writeBytes`, `append`, `exists`, `isFolder`, `list(folder)` (sorted names), `makeFolder`, `rename`, `remove` (a file or an empty folder). Texts are UTF-8; an error of the system is thrown: `try` / `catch`.",
+    "- `Program.env(\"HOME\")` gives a `string?`; `Program.exit(1)` ends the program.",
+    "- `news = EventEmitter<string>()`: `on(event, listener)`, `once`, `off`, `emit(event, value)` (whether someone listened), `count(event)`. The listeners run one after another before `emit` returns and are not asynchronous.",
+    "- Not yet: running one `.nuc` file with a command, the arguments of the command line, running another program, reading a large file line by line."
+   ],
+   "keys": [
+    "console",
+    "stdin",
+    "standard input",
+    "read file",
+    "write file",
+    "files",
+    "environment variable",
+    "events",
+    "event emitter",
+    "script",
+    "scripting",
+    "hackerrank",
+    "consola",
+    "archivos",
+    "eventos"
+   ],
+   "asks": [
+    "how do I read a line from the console",
+    "how do I read a file",
+    "how do I write a file",
+    "does nuclear have events like nodejs",
+    "como leo por consola",
+    "como leo un archivo",
+    "como emito eventos"
+   ],
+   "links": [],
+   "sources": [
+    "nuclearlang/docs/07-reference/library.md",
+    "nuclearlang/examples/scripting/README.md"
+   ],
+   "meta": {
+    "area": "compiler",
+    "status": "done"
+   }
+  },
+  {
+   "id": "can:standalone",
+   "type": "can",
+   "title": "Can: run every project with nothing installed on the machine (NuclearLang's own Python and Node.js)",
+   "summary": "Every version of NuclearLang carries its own exact Python and Node.js, so `fastapi`, `nestjs` and `react` projects install, build, test and run on a machine with neither. The machine's are never used in their place. Flutter, for mobile, is suggested and installed after the user's yes.",
+   "body": [
+    "- They are in the installation (`toolchains/python`, `toolchains/node`); `nuclear doctor` and `nuclear setup node` or `nuclear setup python` say which one is used. There is nothing to install.",
+    "- One missing or damaged: `nuclear update --reinstall`. Never install the machine's to repair it: it is not used.",
+    "- Another one only when the user names its executable: `NUCLEAR_PYTHON`, `NUCLEAR_NODE`, or the editor's *Toolchains* settings.",
+    "- The Smart Graph's model and vectors come from the same release, checked by SHA-256.",
+    "- Flutter (mobile only, 2.5 GB): `nuclear setup flutter` installs the exact version this NuclearLang supports, after the user's yes (the installer suggests it too; `--yes` only in a CI), without touching the user's own. `nuclear doctor` says when the one found is not supported.",
+    "- Still from outside: the libraries of a project (PyPI, npm, pub.dev), `git`, Docker, Xcode, the Android SDK. On Alpine (musl) `nuclear` runs and its Python and Node.js do not."
+   ],
+   "keys": [
+    "standalone",
+    "toolchain",
+    "node.js",
+    "python",
+    "no dependencies",
+    "runtime",
+    "offline",
+    "interpreter",
+    "autonomo",
+    "interprete"
+   ],
+   "asks": [
+    "do I need to install node",
+    "do I need python installed for fastapi",
+    "which node does nuclear use",
+    "necesito instalar node o python"
+   ],
+   "links": [],
+   "sources": [
+    "docs/03-adr/0018-nuclear-is-standalone.md",
+    "installer/release/runtimes.lock"
+   ],
+   "meta": {
+    "area": "installer",
     "status": "done"
    }
   },

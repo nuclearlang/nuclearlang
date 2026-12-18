@@ -16,7 +16,7 @@ system, with the same quality.
   licence), run inside the server's process by ONNX Runtime and `tokenizers`. Both were already in the graph's
   environment (Chroma depends on them), so the AI archive gains no library and no system is lost.
 - The int8 export (`model_quantized`, 309 MB) is the default; `NUCLEAR_GRAPH_EMBED_FILE` chooses another.
-- Its files are downloaded once from Hugging Face into the data folder's `models/` as real files (`nuclear-graph
+- (Since ADR-platform-0018 they come from the release, by SHA-256.) Its files are downloaded once from Hugging Face into the data folder's `models/` as real files (`nuclear-graph
   model`, a step of the set-up; else the first search). Hugging Face's cache keeps links to its blobs, which ONNX
   Runtime refuses for a model's data file.
 - Texts are embedded in batches of at most 4096 tokens, the shortest first, without ONNX Runtime's memory arena: the

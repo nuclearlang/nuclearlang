@@ -1,0 +1,4 @@
+// Assertion helper for unit and MCP integration tests.
+expect(held: boolean, why: string = "expected condition to hold") void
+  if not held
+    throw AssertionError(why)

@@ -2709,15 +2709,15 @@
    "id": "error:N0218",
    "type": "diagnostic",
    "title": "N0218 — the kind does not write that part of the declaration",
-   "summary": "The kind does not write the declaration's generics (`<T>`) or interfaces (`> I`): they would be lost",
+   "summary": "The kind does not write the declaration's generics (`<T>`), interfaces (`> I`) or base (`: B`), or a parameter's decorator the dialect consumes (`@min(1)`): they would be lost",
    "body": [
     "`N0218` · dialects · error",
     "",
-    "**What it is.** The kind does not write the declaration's generics (`<T>`) or interfaces (`> I`): they would be lost",
+    "**What it is.** The kind does not write the declaration's generics (`<T>`), interfaces (`> I`) or base (`: B`), or a parameter's decorator the dialect consumes (`@min(1)`): they would be lost",
     "",
     "**Why.** The template of the kind never writes the generics (<T>) or the interfaces (> I) of the declaration, so they would be lost: remove them or use a kind (or a plain declaration) that writes them.",
     "",
-    "**Example.** `Page<T>` with a kind whose template does not use `generics`; `@stateModel(S) statemanager M > Comparable`"
+    "**Example.** `Page<T>` with a kind whose template does not use `generics`; `@stateModel(S) statemanager M > Comparable`; `NoteView: NoteBase` as a fastapi model; `exec(@min(1) limit: int)` in a `usecase`"
    ],
    "keys": [
     "n0218",
@@ -2738,9 +2738,9 @@
    "data": {
     "stage": "dialects",
     "title": "the kind does not write that part of the declaration",
-    "what": "The kind does not write the declaration's generics (`<T>`) or interfaces (`> I`): they would be lost",
+    "what": "The kind does not write the declaration's generics (`<T>`), interfaces (`> I`) or base (`: B`), or a parameter's decorator the dialect consumes (`@min(1)`): they would be lost",
     "fix": "",
-    "example": "`Page<T>` with a kind whose template does not use `generics`; `@stateModel(S) statemanager M > Comparable`"
+    "example": "`Page<T>` with a kind whose template does not use `generics`; `@stateModel(S) statemanager M > Comparable`; `NoteView: NoteBase` as a fastapi model; `exec(@min(1) limit: int)` in a `usecase`"
    },
    "tags": [
     "kinds",
@@ -3787,6 +3787,80 @@
     "what": "A decorator of the project gives a value the database of one of its plugins cannot do: the plugin declares it with `@refuses` (ADR-backend-0004), and the platform never emulates it",
     "fix": "another value (`onDelete = \"restrict\"`), or do it in a use case (remove the children before the parent)",
     "example": "`@manyToOne(onDelete = \"cascade\")` in a project with a database whose plugin has `@refuses(onDelete = [\"cascade\", \"set null\"])`"
+   }
+  },
+  {
+   "id": "error:N0314",
+   "type": "diagnostic",
+   "title": "N0314 — a decorator written outside the kinds it belongs to",
+   "summary": "A decorator is written outside the kinds its platform ties it to (`[decorators.kinds]` of `platform.toml`), where it would do nothing",
+   "body": [
+    "`N0314` · projects and architecture · error",
+    "",
+    "**What it is.** A decorator is written outside the kinds its platform ties it to (`[decorators.kinds]` of `platform.toml`), where it would do nothing",
+    "",
+    "**Why.** A platform's contract ties some decorators to the kinds where they mean something (`[decorators.kinds]` of its platform.toml: `tool = [\"mcp\"]`). Written on a declaration, a method, a field or a parameter of another kind, it would do nothing, so it is refused. Move it into a declaration of one of its kinds, or remove it.",
+    "",
+    "**Example.** `@tool` on a method of a `usecase` (the backend ties `@tool` to `mcp`)",
+    "",
+    "**Fix.** move it into a declaration of one of its kinds, or remove it"
+   ],
+   "keys": [
+    "n0314",
+    "a decorator written outside the kinds it belongs to"
+   ],
+   "sources": [
+    "nuclearlang/docs/07-reference/diagnostics.md",
+    "nuclearlang/crates/nuclear-diag/src/lib.rs"
+   ],
+   "meta": {
+    "code": "N0314",
+    "family": "project",
+    "severity": "error"
+   },
+   "data": {
+    "stage": "projects and architecture",
+    "title": "a decorator written outside the kinds it belongs to",
+    "what": "A decorator is written outside the kinds its platform ties it to (`[decorators.kinds]` of `platform.toml`), where it would do nothing",
+    "fix": "move it into a declaration of one of its kinds, or remove it",
+    "example": "`@tool` on a method of a `usecase` (the backend ties `@tool` to `mcp`)"
+   }
+  },
+  {
+   "id": "error:N0315",
+   "type": "diagnostic",
+   "title": "N0315 — a parameter of a route that the method does not have",
+   "summary": "A name of a route given to a decorator the platform lists in `[decorators] routes` (`:name`, or any name of a URI template's expression: `{name}`, `{name*}`, `{?a,b}`) names no parameter of the method, as written or in another case (`{task_id}` is `taskId`)",
+   "body": [
+    "`N0315` · projects and architecture · error",
+    "",
+    "**What it is.** A name of a route given to a decorator the platform lists in `[decorators] routes` (`:name`, or any name of a URI template's expression: `{name}`, `{name*}`, `{?a,b}`) names no parameter of the method, as written or in another case (`{task_id}` is `taskId`)",
+    "",
+    "**Why.** A decorator whose first argument is a route (`[decorators] routes` of the platform: `@resource(\"tasks://{taskId}\")`) passes each `{name}` of it to the method's parameter of that name. The name is matched as written or in another case (`{task_id}` is the parameter `taskId`), so the target's naming never needs to be repeated. Give the method the parameter, or correct the name in the route.",
+    "",
+    "**Example.** `@resource(\"tasks://{taskId}\")` on `task(id: int)`; `@resource(\"notes://all{?limt}\")` on `all(limit: int = 1)`",
+    "",
+    "**Fix.** name the parameter `taskId`, or write `{id}`"
+   ],
+   "keys": [
+    "n0315",
+    "a parameter of a route that the method does not have"
+   ],
+   "sources": [
+    "nuclearlang/docs/07-reference/diagnostics.md",
+    "nuclearlang/crates/nuclear-diag/src/lib.rs"
+   ],
+   "meta": {
+    "code": "N0315",
+    "family": "project",
+    "severity": "error"
+   },
+   "data": {
+    "stage": "projects and architecture",
+    "title": "a parameter of a route that the method does not have",
+    "what": "A name of a route given to a decorator the platform lists in `[decorators] routes` (`:name`, or any name of a URI template's expression: `{name}`, `{name*}`, `{?a,b}`) names no parameter of the method, as written or in another case (`{task_id}` is `taskId`)",
+    "fix": "name the parameter `taskId`, or write `{id}`",
+    "example": "`@resource(\"tasks://{taskId}\")` on `task(id: int)`; `@resource(\"notes://all{?limt}\")` on `all(limit: int = 1)`"
    }
   }
  ]

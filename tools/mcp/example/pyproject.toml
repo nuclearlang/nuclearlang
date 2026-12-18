@@ -1,0 +1,27 @@
+[project]
+name = "notes-mcp-example"
+version = "0.1.0"
+description = "Modular FastMCP example server written in NuclearLang."
+requires-python = ">=3.12"
+dependencies = ["fastmcp>=2.10"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+notes-mcp = "notes_mcp.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+artifacts = ["build/notes_mcp/**/*.py"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["build/notes_mcp"]
+exclude = ["build/notes_mcp/tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["build"]
+testpaths = ["build/notes_mcp/tests"]

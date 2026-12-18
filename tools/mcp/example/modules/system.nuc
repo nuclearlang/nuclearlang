@@ -1,0 +1,25 @@
+use json
+use fastmcp{ FastMCP }
+use fastmcp/tools{ Tool }
+use fastmcp/resources{ Resource }
+
+// Operational tools for observing server state and store counters.
+SystemTools(store: NoteStore, version: string)
+  // Return server version and live note statistics.
+  status() <string, any>
+    { "version": version, "notes": store.stats() }
+
+// Operational resources for system metadata.
+SystemResources(store: NoteStore, version: string)
+  // Server metadata and current note statistics as JSON.
+  info() string
+    json.dumps({ "server": "notes-mcp", "version": version, "notes": store.stats() }, indent = 2)
+
+// Builds the System FastMCP sub-server (mounted under the 'system' namespace).
+createSystemModule(store: NoteStore, version: string) FastMCP
+  sub = FastMCP("system")
+  tools = SystemTools(store, version)
+  sub.addTool(Tool.fromFunction(tools.status))
+  resources = SystemResources(store, version)
+  sub.addResource(Resource.fromFunction(resources.info, uri = "system://info", mimeType = "application/json"))
+  sub

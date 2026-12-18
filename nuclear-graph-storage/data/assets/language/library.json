@@ -42,6 +42,53 @@
    }
   },
   {
+   "id": "lib:Console",
+   "type": "library",
+   "title": "`Console` — Nuclear's standard library",
+   "summary": "The members of `Console` in Nuclear's standard library, the same in every dialect: readLine, readLines, readAll, write, error.",
+   "body": "Methods: `readLine()` → string?, `readLines()` → string[], `readAll()` → string, `write()` → void, `error()` → void.",
+   "keys": [
+    "console members"
+   ],
+   "sources": [
+    "nuclearlang/crates/nuclear-dialect/src/library.rs",
+    "nuclearlang/docs/07-reference/library.md"
+   ],
+   "meta": {
+    "base": "Console"
+   },
+   "data": {
+    "members": [
+     {
+      "name": "readLine",
+      "property": false,
+      "gives": "string?"
+     },
+     {
+      "name": "readLines",
+      "property": false,
+      "gives": "string[]"
+     },
+     {
+      "name": "readAll",
+      "property": false,
+      "gives": "string"
+     },
+     {
+      "name": "write",
+      "property": false,
+      "gives": "void"
+     },
+     {
+      "name": "error",
+      "property": false,
+      "gives": "void"
+     }
+    ],
+    "wrong": []
+   }
+  },
+  {
    "id": "lib:DateTime",
    "type": "library",
    "title": "`DateTime` — Nuclear's standard library",
@@ -154,6 +201,88 @@
       "name": "new",
       "property": false,
       "gives": "Error"
+     }
+    ],
+    "wrong": []
+   }
+  },
+  {
+   "id": "lib:Files",
+   "type": "library",
+   "title": "`Files` — Nuclear's standard library",
+   "summary": "The members of `Files` in Nuclear's standard library, the same in every dialect: read, readLines, readBytes, write, writeBytes, append, exists, isFolder, list, makeFolder, rename, remove.",
+   "body": "Methods: `read()` → string, `readLines()` → string[], `readBytes()` → Bytes, `write()` → void, `writeBytes()` → void, `append()` → void, `exists()` → boolean, `isFolder()` → boolean, `list()` → string[], `makeFolder()` → void, `rename()` → void, `remove()` → void.",
+   "keys": [
+    "files members"
+   ],
+   "sources": [
+    "nuclearlang/crates/nuclear-dialect/src/library.rs",
+    "nuclearlang/docs/07-reference/library.md"
+   ],
+   "meta": {
+    "base": "Files"
+   },
+   "data": {
+    "members": [
+     {
+      "name": "read",
+      "property": false,
+      "gives": "string"
+     },
+     {
+      "name": "readLines",
+      "property": false,
+      "gives": "string[]"
+     },
+     {
+      "name": "readBytes",
+      "property": false,
+      "gives": "Bytes"
+     },
+     {
+      "name": "write",
+      "property": false,
+      "gives": "void"
+     },
+     {
+      "name": "writeBytes",
+      "property": false,
+      "gives": "void"
+     },
+     {
+      "name": "append",
+      "property": false,
+      "gives": "void"
+     },
+     {
+      "name": "exists",
+      "property": false,
+      "gives": "boolean"
+     },
+     {
+      "name": "isFolder",
+      "property": false,
+      "gives": "boolean"
+     },
+     {
+      "name": "list",
+      "property": false,
+      "gives": "string[]"
+     },
+     {
+      "name": "makeFolder",
+      "property": false,
+      "gives": "void"
+     },
+     {
+      "name": "rename",
+      "property": false,
+      "gives": "void"
+     },
+     {
+      "name": "remove",
+      "property": false,
+      "gives": "void"
      }
     ],
     "wrong": []
@@ -370,6 +499,38 @@
       "fix": "Math.e"
      }
     ]
+   }
+  },
+  {
+   "id": "lib:Program",
+   "type": "library",
+   "title": "`Program` — Nuclear's standard library",
+   "summary": "The members of `Program` in Nuclear's standard library, the same in every dialect: env, exit.",
+   "body": "Methods: `env()` → string?, `exit()` → void.",
+   "keys": [
+    "program members"
+   ],
+   "sources": [
+    "nuclearlang/crates/nuclear-dialect/src/library.rs",
+    "nuclearlang/docs/07-reference/library.md"
+   ],
+   "meta": {
+    "base": "Program"
+   },
+   "data": {
+    "members": [
+     {
+      "name": "env",
+      "property": false,
+      "gives": "string?"
+     },
+     {
+      "name": "exit",
+      "property": false,
+      "gives": "void"
+     }
+    ],
+    "wrong": []
    }
   },
   {
@@ -1256,7 +1417,6 @@
     "- `elementAt` → `xs[i]`"
    ],
    "keys": [
-    "append",
     "at",
     "concat",
     "contains",

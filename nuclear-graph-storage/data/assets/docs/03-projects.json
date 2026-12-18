@@ -150,7 +150,32 @@
    }
   },
   {
-   "id": "doc:nuclearlang/docs/02-architecture/projects.md#the-build.276023",
+   "id": "doc:nuclearlang/docs/02-architecture/projects.md#the-build.6606db",
+   "type": "context",
+   "title": "Projects — The build",
+   "summary": "`decorated.<d>`, `files`, `has.<kind>`, `has.@<decorator>`, `components`, `uses`); a project file whose template renders empty is not written; it imports the files whose names its code writes.",
+   "body": [
+    "`decorated.<d>`, `files`, `has.<kind>`, `has.@<decorator>`, `components`, `uses`); a project file whose template",
+    "  renders empty is not written; it imports the files whose names its code writes.",
+    "- `[project] sources/kinds/files/outputs/assets/marker/output`. Kind by folder (`[project.kinds]`). Assets: text",
+    "  files go to `generated`, others to `ProjectOutput.copies` (path → source).",
+    "- Output: `Output::lines` / `BuiltFile::lines` (the line map for debuggers); `project::line_map` writes it as",
+    "  JSON.",
+    "- `build` first turns the contracts the manifest declares into `contracts/<name>/*.nuc` (`contract::sync`). Its",
+    "  callers then call `project::write_metadata`, which writes the project's own contract, the project map and the",
+    "  project card ([integrations.md](integrations.md))."
+   ],
+   "sources": [
+    "nuclearlang/docs/02-architecture/projects.md"
+   ],
+   "meta": {
+    "section": "03-projects",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
+   "id": "doc:nuclearlang/docs/02-architecture/projects.md#the-build.bf5188",
    "type": "context",
    "title": "Projects — The build",
    "summary": "file with that table.",
@@ -164,33 +189,10 @@
     "  project's files as `plugins/<file>` (`PLUGINS_DIR`), with `ProjectCtx::package_values` for its templates'",
     "  `package.<key>`; it skips the architecture rules and the map. A folder with a `kind.toml` is never one of the",
     "  project's sources (`sources`). Before pass 2, `refused_values` gives N0313 for each decorator argument a plugin's",
-    "  `@refuses` lists (`Dialect::decorator_refusals`, from `[decorators.refusals]` of the platform).",
-    "- Result runtime in `nuclear/result`; `[project.files]` templates (`project_context`: `decls`, `kinds.<k>`,",
-    "  `decorated.<d>`, `files`, `has.<kind>`, `has.@<decorator>`, `components`, `uses`); a project file whose template",
-    "  renders empty is not written; it imports the files whose names its code writes."
-   ],
-   "sources": [
-    "nuclearlang/docs/02-architecture/projects.md"
-   ],
-   "meta": {
-    "section": "03-projects",
-    "repo": "nuclearlang",
-    "dialect": ""
-   }
-  },
-  {
-   "id": "doc:nuclearlang/docs/02-architecture/projects.md#the-build.cf04b2",
-   "type": "context",
-   "title": "Projects — The build",
-   "summary": "files go to `generated`, others to `ProjectOutput.copies` (path → source).",
-   "body": [
-    "- `[project] sources/kinds/files/outputs/assets/marker/output`. Kind by folder (`[project.kinds]`). Assets: text",
-    "  files go to `generated`, others to `ProjectOutput.copies` (path → source).",
-    "- Output: `Output::lines` / `BuiltFile::lines` (the line map for debuggers); `project::line_map` writes it as",
-    "  JSON.",
-    "- `build` first turns the contracts the manifest declares into `contracts/<name>/*.nuc` (`contract::sync`). Its",
-    "  callers then call `project::write_metadata`, which writes the project's own contract, the project map and the",
-    "  project card ([integrations.md](integrations.md))."
+    "  `@refuses` lists (`Dialect::decorator_refusals`, from `[decorators.refusals]` of the platform). Each top",
+    "  declaration's decorators are checked against `[decorators.kinds]` (`check_decorator_kinds`, N0314), and a method's",
+    "  route against its parameters for the decorators of `[decorators] routes` (`check_route_params`, N0315).",
+    "- Result runtime in `nuclear/result`; `[project.files]` templates (`project_context`: `decls`, `kinds.<k>`,"
    ],
    "sources": [
     "nuclearlang/docs/02-architecture/projects.md"
@@ -501,6 +503,37 @@
    }
   },
   {
+   "id": "doc:nuclearlang/docs/05-standards/testing.md#checking-against-the-real-target.4b0cd0",
+   "type": "context",
+   "title": "Testing — Checking against the real target",
+   "summary": "conformance programs (below).",
+   "body": [
+    "conformance programs ([below](#the-conformance-programs)).",
+    "- **The exercises for scripts:** `DIR=examples/scripting tools/stdlib-check.sh` the same way: algorithms that read",
+    "  `<name>.in`, with the official answers of Exercism (`examples/scripting/README.md`).",
+    "- **The rules a target could break:** `DIR=examples/semantics tools/stdlib-check.sh` the same way, over the programs",
+    "  of `examples/semantics/`: a name that a target's function has, a lambda made in a loop, a default list, a static",
+    "  field, `~/` with negatives, a chain after `?.`, a variable of the file a function changes, `==` of two lists or",
+    "  maps, a decimal and a missing value printed, named arguments, a function type of types only, an argument or a",
+    "  spread next to an operator (`operands`). Each passed",
+    "  `nuclear check` and was wrong in a target once; a fix of that kind adds its case here.",
+    "- **TypeScript by hand:** `tools/node/node_modules/.bin/tsc --strict --noEmit --target es2022 --lib es2022,dom x.ts`.",
+    "- **Dart and Flutter:** the mobile platform's",
+    "  `../nuclear-synapsis-framework/platforms/mobile/checks/analyze-flutter.sh [file.nuc...]` (its host project is",
+    "  `tools/defs/flutter_project`; `flutter_lints`, 0 warnings).",
+    "- **A platform with a dialect** (the example built, the analyzer in strict mode, its tests, a live run):",
+    "  `../nuclear-synapsis-framework/platforms/<platform>/checks/`."
+   ],
+   "sources": [
+    "nuclearlang/docs/05-standards/testing.md"
+   ],
+   "meta": {
+    "section": "03-projects",
+    "repo": "nuclearlang",
+    "dialect": ""
+   }
+  },
+  {
    "id": "doc:nuclearlang/docs/05-standards/testing.md#checking-against-the-real-target.a44c64",
    "type": "context",
    "title": "Testing — Checking against the real target",
@@ -531,24 +564,11 @@
    }
   },
   {
-   "id": "doc:nuclearlang/docs/05-standards/testing.md#checking-against-the-real-target.bef54e",
+   "id": "doc:nuclearlang/docs/05-standards/testing.md#checking-against-the-real-target.b0908b",
    "type": "context",
    "title": "Testing — Checking against the real target",
-   "summary": "conformance programs (below).",
+   "summary": "ask first.",
    "body": [
-    "conformance programs ([below](#the-conformance-programs)).",
-    "- **The rules a target could break:** `DIR=examples/semantics tools/stdlib-check.sh` the same way, over the programs",
-    "  of `examples/semantics/`: a name that a target's function has, a lambda made in a loop, a default list, a static",
-    "  field, `~/` with negatives, a chain after `?.`, a variable of the file a function changes, `==` of two lists or",
-    "  maps, a decimal and a missing value printed, named arguments, a function type of types only, an argument or a",
-    "  spread next to an operator (`operands`). Each passed",
-    "  `nuclear check` and was wrong in a target once; a fix of that kind adds its case here.",
-    "- **TypeScript by hand:** `tools/node/node_modules/.bin/tsc --strict --noEmit --target es2022 --lib es2022,dom x.ts`.",
-    "- **Dart and Flutter:** the mobile platform's",
-    "  `../nuclear-synapsis-framework/platforms/mobile/checks/analyze-flutter.sh [file.nuc...]` (its host project is",
-    "  `tools/defs/flutter_project`; `flutter_lints`, 0 warnings).",
-    "- **A platform with a dialect** (the example built, the analyzer in strict mode, its tests, a live run):",
-    "  `../nuclear-synapsis-framework/platforms/<platform>/checks/`.",
     "- **Agents:** `../nuclear-synapsis-framework/eval/agent-eval/run.py --mode agent` spends the user's Claude quota:",
     "  ask first."
    ],
@@ -825,11 +845,19 @@
    }
   },
   {
-   "id": "doc:nuclearlang/docs/07-reference/projects.md#1-manifest-1-2-the-contract-nuclear-contract-json-and-contracts.382cbd",
+   "id": "doc:nuclearlang/docs/07-reference/projects.md#1-manifest-1-2-the-contract-nuclear-contract-json-and-contracts.4aea55",
    "type": "spec",
    "title": "Multi-file projects — 1.2 The contract: `.nuclear/contract.json` and `contracts(...)`",
-   "summary": "`default` is the first one written (none: no use has one); `required` when a use has no default and no other use gives one; `client` for a web or mobile project (its build carries the values: a secret read by one is N0311); `uses`: every call, file relative to the project and line.",
+   "summary": "\"env\": [ { \"name\": \"DATABASE\", \"default\": \"tasks.sqlite\", \"required\": false, \"client\": false, \"uses\": [{ \"file\": \"config/project_config.nuc\", \"line\": 5 }] }, { \"name\": \"TASKS_TOKEN\", \"required\": true, \"client\": false, \"uses\": [{ \"file\": \"config/project_config.nuc\", \"line\": 6 }] } ] `default` is…",
    "body": [
+    "```json",
+    "\"env\": [",
+    "  { \"name\": \"DATABASE\", \"default\": \"tasks.sqlite\", \"required\": false, \"client\": false,",
+    "    \"uses\": [{ \"file\": \"config/project_config.nuc\", \"line\": 5 }] },",
+    "  { \"name\": \"TASKS_TOKEN\", \"required\": true, \"client\": false, \"uses\": [{ \"file\": \"config/project_config.nuc\", \"line\": 6 }] }",
+    "]",
+    "```",
+    "",
     "`default` is the first one written (none: no use has one); `required` when a use has no default and no other use",
     "gives one; `client` for a web or mobile project (its build carries the values: a secret read by one is N0311);",
     "`uses`: every call, file relative to the project and line. `nuclear env`, `run`, `build` and `check` read it.",
@@ -914,29 +942,22 @@
    }
   },
   {
-   "id": "doc:nuclearlang/docs/07-reference/projects.md#1-manifest-1-2-the-contract-nuclear-contract-json-and-contracts.a9fce0",
+   "id": "doc:nuclearlang/docs/07-reference/projects.md#1-manifest-1-2-the-contract-nuclear-contract-json-and-contracts.ea1e6c",
    "type": "spec",
    "title": "Multi-file projects — 1.2 The contract: `.nuclear/contract.json` and `contracts(...)`",
-   "summary": "Every project of a platform also lists its environment variables (spec 021, ADR-platform-0012), one per name of every `env(\"NAME\")` / `env(\"NAME\", \"default\")` of its code (both texts written as they are, else N0310), sorted by name: \"env\": [ { \"name\": \"DATABASE\", \"default\": \"tasks.sqlite\",…",
+   "summary": "Every project of a platform also lists its environment variables (spec 021, ADR-platform-0012), one per name of every `env(\"NAME\")` / `env(\"NAME\", \"default\")` of its code (both texts written as they are, else N0310), sorted by name:",
    "body": [
     "| Field | Holds |",
     "|---|---|",
     "| `webSocket` | the path of the app's WebSocket (`\"/ws\"`), or `null` when its config has no `WebSocketServer` |",
     "| `controllers.<C>.transports` | `[\"http\"]`, or `[\"http\", \"websocket\"]` when the app has a WebSocket |",
     "| `guards`, `controllers.<C>.guards` | the app's guards and each controller's own, in order: `{\"guard\": \"token\", \"header\": \"X-Token\"}`, `{\"guard\": \"noOrigin\"}`; a token's value is never written |",
+    "| `mcp.<Server>` | each `mcp` of the backend (spec 026): its `name` (the `name` field, else the declaration's in kebab-case), its `component`, the `path` it is served at (`/mcp`, or `/mcp/<name>` when the app has several) and its `description` when it has one; `{}` when it has none |",
     "| `events.<topic>` | each topic the app publishes (`~publish(\"topic\", value)`): the `component` that publishes it and its `payload`: the model built in place, a typed parameter's type, or `<string, any>` with the map's `fields`; `any` when the source does not say |",
     "",
     "Every project of a platform also lists its environment variables (spec 021, ADR-platform-0012), one per name of",
     "every `env(\"NAME\")` / `env(\"NAME\", \"default\")` of its code (both texts written as they are, else N0310), sorted by",
-    "name:",
-    "",
-    "```json",
-    "\"env\": [",
-    "  { \"name\": \"DATABASE\", \"default\": \"tasks.sqlite\", \"required\": false, \"client\": false,",
-    "    \"uses\": [{ \"file\": \"config/project_config.nuc\", \"line\": 5 }] },",
-    "  { \"name\": \"TASKS_TOKEN\", \"required\": true, \"client\": false, \"uses\": [{ \"file\": \"config/project_config.nuc\", \"line\": 6 }] }",
-    "]",
-    "```"
+    "name:"
    ],
    "sources": [
     "nuclearlang/docs/07-reference/projects.md"

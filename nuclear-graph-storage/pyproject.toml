@@ -5,13 +5,13 @@ name = "nuclear-graph"
 version = "0.103.0"
 description = "Nuclear Smart Graph: the local, private knowledge base of NuclearLang and Synapsis (shelves of cards and a table of exact facts), and their MCP server."
 license = "Apache-2.0"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 # the client and the tools for agents need only httpx; the graph's server and its store are the `server` extra (the MCP
 # server is a project of its own: tools/mcp)
 dependencies = ["httpx>=0.28"]
 
 [project.optional-dependencies]
-server = ["chromadb>=1.5", "numpy>=2", "onnxruntime>=1.20", "tokenizers>=0.20", "huggingface-hub>=0.25", "fastapi>=0.115", "uvicorn>=0.30", "cryptography>=44"]
+server = ["chromadb>=1.5", "numpy>=2", "onnxruntime>=1.20", "tokenizers>=0.20", "fastapi>=0.115", "uvicorn>=0.30", "cryptography>=44"]
 test = ["pytest>=8"]
 
 [project.scripts]
