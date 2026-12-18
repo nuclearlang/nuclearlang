@@ -1,8 +1,10 @@
 //! `options.snake_case_names` (Python): the camelCase names of the `.nuc` (variables, functions, methods, fields,
 //! parameters, named arguments, members) are written in snake_case, as the target's convention asks. The `.nuc`
 //! keeps Nuclear's rule (camelCase, nuclearlang/docs/07-reference/nuclear-base.md §2.4): only the output changes. A name that exists as
-//! it is in the dialect's type definitions (`getLogger` of logging) is kept. Strings and map keys are data and
-//! are never renamed.
+//! it is in the dialect's type definitions (`getLogger` of logging) is kept, unless the project declares it
+//! ([`declared`]: a method `formatMessage` of the project is `format_message`, though `logging.Formatter` has one);
+//! a member that overrides one of a class of the definitions the declaration extends or implements keeps its name.
+//! Strings and map keys are data and are never renamed.
 
 use nuclear_dialect::Dialect;
 use nuclear_syntax::ast::*;
@@ -51,9 +53,61 @@ pub fn camel(name: &str) -> String {
     out
 }
 
+/// The members of the classes of the definitions a declaration extends or implements (`: Formatter`): its members of
+/// those names override them and keep the definitions' names.
+fn inherited(decl: &Decl, d: &Dialect) -> HashSet<String> {
+    decl.bases
+        .iter()
+        .chain(&decl.implements)
+        .filter_map(|t| match &t.kind {
+            TypeKind::Named { name, .. } => Some(name.clone()),
+            _ => None,
+        })
+        .flat_map(|n| d.typedefs.members(&n).into_iter().map(|(_, m)| m.name.clone()).collect::<Vec<_>>())
+        .collect()
+}
+
+/// The names the files declare (functions, methods, fields, parameters) that the type definitions also have: they are
+/// the project's, written in the target's case. A member that overrides one of a class of the definitions the
+/// declaration extends or implements (`: Formatter` with `formatMessage`) is not: it keeps the definitions' name.
+pub fn declared<'f>(files: impl IntoIterator<Item = &'f File>, d: &Dialect) -> HashSet<String> {
+    let mut out = HashSet::new();
+    if !d.options.snake_case_names {
+        return out;
+    }
+    for file in files {
+        for item in &file.items {
+            let Item::Decl(decl) = item else { continue };
+            let inherited = inherited(decl, d);
+            let mut add = |n: &str| {
+                if !inherited.contains(n) {
+                    out.insert(n.to_string());
+                }
+            };
+            add(&decl.name.name);
+            decl.params.iter().flat_map(|p| &p.list).for_each(|p| add(&p.name.name));
+            if let Body::Members(ms) = &decl.body {
+                for m in ms {
+                    match m {
+                        Member::Field(f) => add(&f.name.name),
+                        Member::Method(md) => {
+                            add(&md.name.name);
+                            md.params.iter().flat_map(|p| &p.list).for_each(|p| add(&p.name.name));
+                        }
+                        Member::Ctor(c) => c.params.list.iter().for_each(|p| add(&p.name.name)),
+                        Member::EnumItem(_) => {}
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Renames the file's names when the dialect asks for it; answers each output name with the source name it came from
-/// (only the renamed ones), so messages can name what the `.nuc` writes ([`restore`]).
-pub fn apply(file: &mut File, d: &Dialect) -> HashMap<String, String> {
+/// (only the renamed ones), so messages can name what the `.nuc` writes ([`restore`]). `own`: the names the project
+/// declares ([`declared`]), renamed even where the type definitions have them.
+pub fn apply(file: &mut File, d: &Dialect, own: &HashSet<String>) -> HashMap<String, String> {
     if !d.options.snake_case_names {
         return HashMap::new();
     }
@@ -66,9 +120,18 @@ pub fn apply(file: &mut File, d: &Dialect) -> HashMap<String, String> {
                 .chain(decl.params.iter().map(|p| p.name.clone()))
                 .chain(decl.constructors.iter().flat_map(|c| c.params.iter().map(|p| p.name.clone())))
         })
-        .filter(|n| n.chars().any(char::is_uppercase))
+        .filter(|n| n.chars().any(char::is_uppercase) && !own.contains(n))
         .collect();
-    let r = Renamer { keep, renamed: RefCell::default() };
+    let overrides = file
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Decl(decl) => Some((decl.name.name.clone(), inherited(decl, d))),
+            _ => None,
+        })
+        .filter(|(_, names)| !names.is_empty())
+        .collect();
+    let r = Renamer { keep, overrides, renamed: RefCell::default() };
     for item in &mut file.items {
         match item {
             Item::Use(u) => u.names.iter_mut().for_each(|n| r.ident(n)),
@@ -107,6 +170,8 @@ pub fn restore(diags: &mut [Diagnostic], names: &HashMap<String, String>) {
 
 struct Renamer {
     keep: HashSet<String>,
+    /// a declaration's members that override those of a class of the definitions it extends: their names stay
+    overrides: HashMap<String, HashSet<String>>,
     renamed: RefCell<HashMap<String, String>>,
 }
 
@@ -126,6 +191,7 @@ impl Renamer {
     }
 
     fn decl(&self, d: &mut Decl) {
+        let overridden = self.overrides.get(&d.name.name).cloned().unwrap_or_default();
         self.ident(&mut d.name);
         d.decorators.iter_mut().for_each(|x| self.decorator(x));
         if let Some(p) = &mut d.params {
@@ -139,13 +205,21 @@ impl Renamer {
                 for m in ms {
                     match m {
                         Member::Field(f) => {
-                            self.ident(&mut f.name);
+                            if !overridden.contains(&f.name.name) {
+                                self.ident(&mut f.name);
+                            }
                             f.decorators.iter_mut().for_each(|x| self.decorator(x));
                             if let Some(e) = &mut f.default {
                                 self.expr(e);
                             }
                         }
-                        Member::Method(md) => self.decl(md),
+                        Member::Method(md) => {
+                            let name = overridden.contains(&md.name.name).then(|| md.name.name.clone());
+                            self.decl(md);
+                            if let Some(name) = name {
+                                md.name.name = name; // it overrides the definitions' member: its name stays
+                            }
+                        }
                         Member::Ctor(c) => {
                             c.params.list.iter_mut().for_each(|p| self.param(p));
                             if let Some(b) = &mut c.body {

@@ -18,6 +18,9 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   template writes is N0218 instead of being lost in silence. A port uses Nuclear's equivalent: unions
   (`Data | string`), asynchronous methods (`~name`), a field's wire name and the text a method writes
   (`McpToolResult`) are FastMCP's tests of them.
+- In Python, a name the project declares is written in snake case even where Python's type definitions have it (a
+  method `formatMessage` was kept in camelCase, a member of `logging.Formatter`); a member that overrides one of a
+  class of the definitions it extends keeps its name.
 
 - **The Synapsis device and ▷ Run of a mobile app work again with the Flutter extension 3.148** (Dart-Code skips every
   folder named `build`, where the app is generated, so it saw no Flutter app: "VS Code refused the launch",

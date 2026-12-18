@@ -26,9 +26,7 @@ mcp LenientServer
   greet(name: string, age: int) string
     "Hello ${name}, you are ${age} years old"
 
-  // named: `formatMessage` is a member of Python's `logging.Formatter`, so the compiler keeps it in camelCase
-  // (nuclearlang's roadmap, "A method of the project named as a member of the type definitions")
-  @tool("format_message")
+  @tool
   formatMessage(text: string, repeat: int = 1) string
     text.repeat(repeat)
 

@@ -67,12 +67,6 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## Pending
 
-- **A method of the project named as a member of the type definitions keeps camelCase in Python** (found porting
-  FastMCP's tests, spec 026, 2026-12-17): `naming::apply` keeps every name that a declaration of the definitions has
-  (`getLogger`), so a tool `formatMessage` of an `mcp` stays `formatMessage` (a member of `logging.Formatter`) and
-  its MCP name is not `format_message`. The right rule needs the receiver's type: a member of the project is the
-  target's case unless it overrides one of a class of the definitions it extends.
-
 - **A union is not narrowed after an early return** (found porting FastMCP's tests, spec 026, 2026-12-17):
   `if vals is string` + `return vals`, then `vals.join("")` is written as a method of the target (`vals.join("")` in
   Python, a failure at run time), because the rest of the function still sees `string[] | string`. Inside

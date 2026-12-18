@@ -114,8 +114,8 @@ tests Calculator
     expect(result.data == 5)
 ```
 
-`mcpClient` calls the server in memory: `listTools`, `callTool`, `listResources`, `listResourceTemplates`,
-`readResource`, `listPrompts`, `getPrompt`. `nuclear test` runs them.
+`mcpClient` calls the server in memory: `initialize` (its name and instructions), `listTools`, `callTool`,
+`listResources`, `listResourceTemplates`, `readResource`, `listPrompts`, `getPrompt`. `nuclear test` runs them.
 
 ## 5. Run it and connect
 

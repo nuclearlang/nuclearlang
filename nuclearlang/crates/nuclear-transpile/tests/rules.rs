@@ -219,6 +219,10 @@ fn ranges_and_for() {
     let code = ts("run(m: <string, int>)\n  for i in 0..3\n    print(i)\n  for k, v in m\n    print(k)\n");
     has(&code, "for (let i = 0; i < 3; i++) {");
     has(&code, "for (const [k, v] of Object.entries(m)) {");
+    // a bound looser than the comparison keeps its parentheses
+    for (dialect, want) in [("typescript", "i < (n ?? 0);"), ("dart", "i < (n ?? 0);"), ("python", "in range(0, n if n is not None else 0):")] {
+        has(&build("run(n: int?)\n  for i in 0..(n ?? 0)\n    print(i)\n  for i in 0..10 + 1\n    print(i)\n", dialect), want);
+    }
 }
 
 #[test]
@@ -1594,4 +1598,20 @@ fn a_name_of_the_definitions_written_only_as_a_member_is_not_imported() {
     assert!(!member.contains("dart:math"), "{member}");
     let function = build("f(n: int) void\n  print(n ** 3)\n", "dart");
     assert!(function.contains("import 'dart:math'"), "{function}");
+}
+
+/// options.snake_case_names: a name the program declares is the target's case even where the type definitions have
+/// it (`formatMessage` is a member of logging's `Formatter`); a member that overrides one of a class of the
+/// definitions it extends keeps the definitions' name, and a name only the definitions have is kept.
+#[test]
+fn a_declared_name_is_the_targets_case_unless_it_overrides_the_definitions() {
+    let py = build(
+        "Messages\n  formatMessage(text: string) string\n    text\n\n  shown() string\n    formatMessage(\"hi\")\n\nPlain: Formatter\n  formatMessage(record: any) string\n    \"plain\"\n\nlogger() any\n  getLogger(\"app\")\n",
+        "python",
+    );
+    has(&py, "def format_message(self, text: str) -> str:");
+    has(&py, "self.format_message(\"hi\")");
+    has(&py, "class Plain(Formatter):");
+    has(&py, "def formatMessage(self, record: Any) -> str:");
+    has(&py, "getLogger(\"app\")");
 }

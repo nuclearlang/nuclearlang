@@ -33,6 +33,7 @@ from fastmcp.server.middleware.timing import TimingMiddleware
 from fastmcp.tools.tool import ToolResult
 from fastmcp.utilities.types import Audio, File, Image
 from mcp.types import ContentBlock, PromptMessage, Role, TextContent
+from pydantic import AnyUrl
 
 from .errors import AppError
 from .result import Result
@@ -315,13 +316,15 @@ class McpView:
 
 def mcp_view(value: Any) -> Any:
     """`value` as Nuclear reads it: a model or a result in an `McpView`, a list's items one by one, a map's values;
-    a text, a number, a boolean or `None` as they are."""
+    a URL as its text; a text, a number, a boolean or `None` as they are."""
     if isinstance(value, list):
         return [mcp_view(v) for v in cast(list[Any], value)]
     if isinstance(value, dict):
         return {k: mcp_view(v) for k, v in cast(dict[Any, Any], value).items()}
     if value is None or isinstance(value, (str, int, float, bool, bytes, McpView)):
         return value
+    if isinstance(value, AnyUrl):  # a resource's `uri`: a text, as Nuclear compares it
+        return str(value)
     return McpView(value)
 
 
@@ -336,6 +339,12 @@ class McpClient:
     async def _session(self) -> AsyncGenerator[Client[Any]]:
         async with Client(self._server) as client:
             yield client
+
+    async def initialize(self) -> Any:
+        """The server's answer to the handshake: its `serverInfo` (`name`, `version`), `instructions` and
+        `capabilities`."""
+        async with self._session() as c:
+            return mcp_view(c.initialize_result)
 
     async def list_tools(self) -> list[Any]:
         async with self._session() as c:

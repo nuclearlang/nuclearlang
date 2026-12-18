@@ -12,7 +12,9 @@
 - **Names:** the `.nuc` follows Nuclear's rule (`camelCase` for variables, functions, methods, fields and parameters;
   `PascalCase` for classes). The dialect writes them in Python's `snake_case` (options.snake_case_names):
   `getOne()` → `get_one()`, `addNode` → `add_node`, `minLength = 1` → `min_length=1`. A name that exists as it is in
-  the type definitions (`getLogger` of logging) is kept. Strings and map keys are data and never change
+  the type definitions (`getLogger` of logging) is kept, unless the project declares it (a method `formatMessage` is
+  `format_message`); a member that overrides one of a class of the definitions it extends (`Plain: Formatter` with
+  `formatMessage`) keeps the definitions' name. Strings and map keys are data and never change
   (`where({ "user_id": id })`).
 - **The library is Python's:** `len(xs)`, `xs.append(x)`, `s.upper()`, `list(map(f, xs))`, `sorted(xs)`. There is
   no comprehension syntax: use `map`, `filter` and loops.

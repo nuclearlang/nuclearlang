@@ -1,0 +1,365 @@
+// FastMCP 2.14.7 tests/server/test_server.py, ported (spec 026, T2.3). A FastMCP() and its decorators are an `mcp` and
+// its annotations (components/server/mcp/server_servers.nuc); `get_tools`, `get_resources`, `get_prompts` are the
+// client's lists, where a component's `tags` are its `meta["_fastmcp"]["tags"]`.
+// Not ported, a form of Python only: test_change_instruction (an attribute changed after the server is made),
+// test_add_tool_at_init, test_tool_direct_function_call (a function given to the constructor or called as
+// `mcp.tool(fn)`), the classmethod and staticmethod tests (16: a tool, a resource, a template or a prompt as a
+// `@classmethod` or `@staticmethod`, and the order of their decorators), test_tool_decorator_conflicting_names_error,
+// test_prompt_decorator_conflicting_names_error, test_resource_decorator_incorrect_usage,
+// test_template_decorator_incorrect_usage (a decorator written wrong in Python), test_tool_with_field_defaults
+// (`Field()` as a default: its goal is test_tool_with_annotated_arguments, `@param`),
+// test_tool_decorator_with_output_schema (an `outputSchema` that is no object refuses the server as it starts, so no
+// test of a suite can hold it), test_prompt_direct_function_call, TestResourcePrefixHelpers (6: FastMCP's functions of
+// a prefix; their goal is TestResourcePrefixMounting), test_mounted_server_matching_and_stripping (the same
+// functions), test_import_server_with_new_prefix_format (`import_server`: Nuclear joins servers with `@mount`),
+// TestSettingsFromEnvironment (FastMCP's settings from the process's environment), TestAbstractCollectionTypes (3:
+// Python's tuple and mapping types given to the constructor).
+// gap (postponed by the user): test_remove_tool_successfully (`enable`/`disable`).
+tests ServerServer
+  named(items: any[], name: string) any
+    found = items.filter((i) => i.name == name)
+    if found.length == 0
+      return null
+    found[0]
+
+  tagsOf(item: any) string[]
+    item.meta["_fastmcp"]["tags"]
+
+  toolNames(server: any) string[]
+    tools: any[] = ~mcpClient(server).listTools()
+    tools.map((t) => t.name)
+
+  readText(server: any, uri: string) string
+    contents: any[] = ~mcpClient(server).readResource(uri)
+    contents[0].text
+
+  promptText(name: string, arguments: <string, any> = {}) string
+    result = ~mcpClient(inject<PromptDecoratorServer>()).getPrompt(name, arguments)
+    result.messages[0].content.text
+
+  callData(name: string, arguments: <string, any>) any
+    result = ~mcpClient(inject<ToolDecoratorServer>()).callTool(name, arguments)
+    result.data
+
+  // TestCreateServer
+  @test("create_server")
+  createServer() void
+    info = ~mcpClient(inject<CreatedServer>()).initialize()
+    expect(info.serverInfo.name == "created-server")
+    expect(info.instructions == "Server instructions")
+
+  @test("non_ascii_description")
+  nonAsciiDescription() void
+    client = mcpClient(inject<UnicodeServer>())
+    tools: any[] = ~client.listTools()
+    expect(tools.length == 1)
+    description: string = tools[0].description
+    expect("🌟" in description)
+    expect("漢字" in description)
+    expect("🎉" in description)
+    result = ~client.callTool("hello_world", {})
+    expect(result.data == "¡Hola, 世界! 👋")
+
+  // TestTools
+  @test("mcp_tool_name")
+  mcpToolName() void
+    expect("fn" in ~toolNames(inject<ToolDecoratorServer>()))
+
+  @test("mcp_tool_custom_name")
+  mcpToolCustomName() void
+    names = ~toolNames(inject<ToolDecoratorServer>())
+    expect("custom_name" in names)
+    expect(not ("custom_named" in names))
+
+  // TestToolDecorator
+  @test("no_tools_before_decorator")
+  noToolsBeforeDecorator() void
+    result = ~mcpClient(inject<EmptyServer>()).callTool("add", { "x": 1, "y": 2 })
+    expect(result.isError)
+    text: string = result.content[0].text
+    expect("Unknown tool: add" in text)
+
+  @test("tool_decorator")
+  toolDecorator() void
+    expect(~callData("add", { "x": 1, "y": 2 }) == 3)
+
+  @test("tool_decorator_without_parentheses")
+  toolDecoratorWithoutParentheses() void
+    expect("add" in ~toolNames(inject<ToolDecoratorServer>()))
+    expect(~callData("add", { "x": 1, "y": 2 }) == 3)
+
+  @test("tool_decorator_with_name")
+  toolDecoratorWithName() void
+    expect(~callData("custom-add", { "x": 1, "y": 2 }) == 3)
+
+  @test("tool_decorator_with_description")
+  toolDecoratorWithDescription() void
+    tools: any[] = ~mcpClient(inject<ToolDecoratorServer>()).listTools()
+    expect(named(tools, "described_add").description == "Add two numbers")
+
+  @test("tool_decorator_instance_method")
+  toolDecoratorInstanceMethod() void
+    expect(~callData("instance_add", { "y": 2 }) == 12)
+
+  @test("tool_decorator_async_function")
+  toolDecoratorAsyncFunction() void
+    expect(~callData("async_add", { "x": 1, "y": 2 }) == 3)
+
+  @test("tool_decorator_with_tags")
+  toolDecoratorWithTags() void
+    tools: any[] = ~mcpClient(inject<ToolDecoratorServer>()).listTools()
+    tags = tagsOf(named(tools, "sample_tool"))
+    expect(tags.length == 2)
+    expect("example" in tags)
+    expect("test-tag" in tags)
+
+  @test("add_tool_with_custom_name")
+  addToolWithCustomName() void
+    names = ~toolNames(inject<ToolDecoratorServer>())
+    expect("custom_multiply" in names)
+    expect(~callData("custom_multiply", { "a": 5, "b": 3 }) == 15)
+    expect(not ("multiply" in names))
+
+  @test("tool_with_annotated_arguments")
+  toolWithAnnotatedArguments() void
+    tools: any[] = ~mcpClient(inject<ToolDecoratorServer>()).listTools()
+    properties = named(tools, "described_arguments").inputSchema["properties"]
+    expect(properties["x"]["description"] == "x is an int")
+    expect(properties["y"]["description"] == "y is not an int")
+
+  @test("tool_decorator_with_string_name")
+  toolDecoratorWithStringName() void
+    names = ~toolNames(inject<ToolDecoratorServer>())
+    expect("string_named_tool" in names)
+    expect(not ("my_function" in names))
+    expect(~callData("string_named_tool", { "x": 42 }) == "Result: 42")
+
+  @test("tool_decorator_with_meta")
+  toolDecoratorWithMeta() void
+    tools: any[] = ~mcpClient(inject<ToolDecoratorServer>()).listTools()
+    meta = named(tools, "meta_multiply").meta
+    expect(meta["version"] == "1.0")
+    expect(meta["author"] == "test")
+
+  // TestResourceDecorator
+  @test("no_resources_before_decorator")
+  noResourcesBeforeDecorator() void
+    message = ""
+    try
+      ~mcpClient(inject<EmptyServer>()).readResource("resource://data")
+    catch error
+      message = "${error}"
+    expect("Unknown resource" in message)
+
+  @test("resource_decorator")
+  resourceDecorator() void
+    expect(~readText(inject<ResourceDecoratorServer>(), "resource://data") == "Hello, world!")
+
+  @test("resource_decorator_with_name")
+  resourceDecoratorWithName() void
+    resources: any[] = ~mcpClient(inject<ResourceDecoratorServer>()).listResources()
+    expect(named(resources, "custom-data").uri == "resource://named")
+    expect(~readText(inject<ResourceDecoratorServer>(), "resource://named") == "Hello, world!")
+
+  @test("resource_decorator_with_description")
+  resourceDecoratorWithDescription() void
+    resources: any[] = ~mcpClient(inject<ResourceDecoratorServer>()).listResources()
+    expect(named(resources, "described_data").description == "Data resource")
+
+  @test("resource_decorator_with_tags")
+  resourceDecoratorWithTags() void
+    resources: any[] = ~mcpClient(inject<ResourceDecoratorServer>()).listResources()
+    tags = tagsOf(named(resources, "tagged_data"))
+    expect(tags.length == 2)
+    expect("example" in tags)
+    expect("test-tag" in tags)
+
+  @test("resource_decorator_instance_method")
+  resourceDecoratorInstanceMethod() void
+    expect(~readText(inject<ResourceDecoratorServer>(), "resource://instance") == "My prefix: Hello, world!")
+
+  @test("resource_decorator_async_function")
+  resourceDecoratorAsyncFunction() void
+    expect(~readText(inject<ResourceDecoratorServer>(), "resource://async") == "Async Hello, world!")
+
+  @test("resource_decorator_with_meta")
+  resourceDecoratorWithMeta() void
+    resources: any[] = ~mcpClient(inject<ResourceDecoratorServer>()).listResources()
+    meta = named(resources, "meta_data").meta
+    expect(meta["version"] == "1.0")
+    expect(meta["author"] == "test")
+
+  // TestTemplateDecorator
+  @test("template_decorator")
+  templateDecorator() void
+    templates: any[] = ~mcpClient(inject<TemplateDecoratorServer>()).listResourceTemplates()
+    expect(named(templates, "get_data").uriTemplate == "resource://{name}/data")
+    expect(~readText(inject<TemplateDecoratorServer>(), "resource://test/data") == "Data for test")
+
+  @test("template_decorator_with_name")
+  templateDecoratorWithName() void
+    templates: any[] = ~mcpClient(inject<TemplateDecoratorServer>()).listResourceTemplates()
+    expect(named(templates, "custom-template").uriTemplate == "named://{name}/data")
+    expect(~readText(inject<TemplateDecoratorServer>(), "named://test/data") == "Data for test")
+
+  @test("template_decorator_with_description")
+  templateDecoratorWithDescription() void
+    templates: any[] = ~mcpClient(inject<TemplateDecoratorServer>()).listResourceTemplates()
+    expect(named(templates, "described_data").description == "Template description")
+
+  @test("template_decorator_instance_method")
+  templateDecoratorInstanceMethod() void
+    expect(~readText(inject<TemplateDecoratorServer>(), "instance://test/data") == "My prefix: Data for test")
+
+  @test("template_decorator_async_function")
+  templateDecoratorAsyncFunction() void
+    expect(~readText(inject<TemplateDecoratorServer>(), "async://test/data") == "Async Data for test")
+
+  @test("template_decorator_with_tags")
+  templateDecoratorWithTags() void
+    templates: any[] = ~mcpClient(inject<TemplateDecoratorServer>()).listResourceTemplates()
+    tags = tagsOf(named(templates, "template_resource"))
+    expect(tags.length == 2)
+    expect("template" in tags)
+    expect("test-tag" in tags)
+
+  @test("template_decorator_wildcard_param")
+  templateDecoratorWildcardParam() void
+    templates: any[] = ~mcpClient(inject<TemplateDecoratorServer>()).listResourceTemplates()
+    expect(named(templates, "wild_resource").uriTemplate == "wild://{param*}")
+    expect(~readText(inject<TemplateDecoratorServer>(), "wild://a/b") == "Template resource: a/b")
+
+  @test("template_decorator_with_meta")
+  templateDecoratorWithMeta() void
+    templates: any[] = ~mcpClient(inject<TemplateDecoratorServer>()).listResourceTemplates()
+    meta = named(templates, "get_template_data").meta
+    expect(meta["version"] == "2.0")
+    expect(meta["template"] == "test")
+
+  // TestPromptDecorator
+  @test("prompt_decorator")
+  promptDecorator() void
+    prompts: any[] = ~mcpClient(inject<PromptDecoratorServer>()).listPrompts()
+    expect(named(prompts, "fn") != null)
+    expect(~promptText("fn") == "Hello, world!")
+
+  @test("prompt_decorator_without_parentheses")
+  promptDecoratorWithoutParentheses() void
+    expect(~promptText("fn") == "Hello, world!")
+
+  @test("prompt_decorator_with_name")
+  promptDecoratorWithName() void
+    prompts: any[] = ~mcpClient(inject<PromptDecoratorServer>()).listPrompts()
+    expect(named(prompts, "custom_name") != null)
+    expect(named(prompts, "custom_named") == null)
+    expect(~promptText("custom_name") == "Hello, world!")
+
+  @test("prompt_decorator_with_description")
+  promptDecoratorWithDescription() void
+    prompts: any[] = ~mcpClient(inject<PromptDecoratorServer>()).listPrompts()
+    expect(named(prompts, "described").description == "A custom description")
+    expect(~promptText("described") == "Hello, world!")
+
+  @test("prompt_decorator_with_parameters")
+  promptDecoratorWithParameters() void
+    prompts: any[] = ~mcpClient(inject<PromptDecoratorServer>()).listPrompts()
+    arguments: any[] = named(prompts, "test_prompt").arguments
+    expect(arguments.length == 2)
+    expect(arguments[0].name == "name")
+    expect(arguments[0].required == true)
+    expect(arguments[1].name == "greeting")
+    expect(arguments[1].required == false)
+    expect(~promptText("test_prompt", { "name": "World" }) == "Hello, World!")
+    expect(~promptText("test_prompt", { "name": "World", "greeting": "Hi" }) == "Hi, World!")
+
+  @test("prompt_decorator_instance_method")
+  promptDecoratorInstanceMethod() void
+    expect(~promptText("instance_prompt") == "My prefix: Hello, world!")
+
+  @test("prompt_decorator_async_function")
+  promptDecoratorAsyncFunction() void
+    expect(~promptText("async_prompt") == "Async Hello, world!")
+
+  @test("prompt_decorator_with_tags")
+  promptDecoratorWithTags() void
+    prompts: any[] = ~mcpClient(inject<PromptDecoratorServer>()).listPrompts()
+    tags = tagsOf(named(prompts, "sample_prompt"))
+    expect(tags.length == 2)
+    expect("example" in tags)
+    expect("test-tag" in tags)
+
+  @test("prompt_decorator_with_string_name")
+  promptDecoratorWithStringName() void
+    prompts: any[] = ~mcpClient(inject<PromptDecoratorServer>()).listPrompts()
+    expect(named(prompts, "string_named_prompt") != null)
+    expect(named(prompts, "my_function") == null)
+    expect(~promptText("string_named_prompt") == "Hello from string named prompt!")
+
+  @test("prompt_decorator_with_meta")
+  promptDecoratorWithMeta() void
+    prompts: any[] = ~mcpClient(inject<PromptDecoratorServer>()).listPrompts()
+    meta = named(prompts, "meta_prompt").meta
+    expect(meta["version"] == "3.0")
+    expect(meta["type"] == "prompt")
+
+  // TestResourcePrefixMounting
+  @test("mounted_server_resource_prefixing")
+  mountedServerResourcePrefixing() void
+    client = mcpClient(inject<PrefixMainServer>())
+    resources: any[] = ~client.listResources()
+    uris = resources.map((r) => r.uri)
+    expect("resource://prefix/test-resource" in uris)
+    expect("resource://prefix//absolute/path" in uris)
+    templates: any[] = ~client.listResourceTemplates()
+    expect("resource://prefix/{param}/template" in templates.map((t) => t.uriTemplate))
+    main = inject<PrefixMainServer>()
+    expect(~readText(main, "resource://prefix/test-resource") == "Resource content")
+    expect(~readText(main, "resource://prefix//absolute/path") == "Absolute resource content")
+    expect(~readText(main, "resource://prefix/param-value/template") == "Template resource with param-value")
+
+  // TestShouldIncludeComponent: a component is listed when the server's filters let it in
+  @test("no_filters_returns_true")
+  noFiltersReturnsTrue() void
+    expect("test_tool" in ~toolNames(inject<NoFilterServer>()))
+
+  @test("exclude_string_tag_present_returns_false")
+  excludeStringTagPresentReturnsFalse() void
+    expect(not ("excluded" in ~toolNames(inject<ExcludeTagServer>())))
+
+  @test("exclude_string_tag_absent_returns_true")
+  excludeStringTagAbsentReturnsTrue() void
+    expect("kept" in ~toolNames(inject<ExcludeTagServer>()))
+
+  @test("multiple_exclude_tags_any_match_returns_false")
+  multipleExcludeTagsAnyMatchReturnsFalse() void
+    expect(not ("test_tool" in ~toolNames(inject<ExcludeAnyTagServer>())))
+
+  @test("include_string_tag_present_returns_true")
+  includeStringTagPresentReturnsTrue() void
+    expect("included" in ~toolNames(inject<IncludeTagServer>()))
+
+  @test("include_string_tag_absent_returns_false")
+  includeStringTagAbsentReturnsFalse() void
+    expect(not ("other" in ~toolNames(inject<IncludeTagServer>())))
+
+  @test("multiple_include_tags_any_match_returns_true")
+  multipleIncludeTagsAnyMatchReturnsTrue() void
+    expect("matched" in ~toolNames(inject<IncludeAnyTagServer>()))
+
+  @test("multiple_include_tags_none_match_returns_false")
+  multipleIncludeTagsNoneMatchReturnsFalse() void
+    expect(not ("unmatched" in ~toolNames(inject<IncludeAnyTagServer>())))
+
+  @test("exclude_takes_precedence_over_include")
+  excludeTakesPrecedenceOverInclude() void
+    expect(not ("test_tool" in ~toolNames(inject<IncludeExcludeServer>())))
+
+  @test("empty_include_exclude_sets")
+  emptyIncludeExcludeSets() void
+    expect(not ("test_tool" in ~toolNames(inject<EmptyIncludeServer>())))
+    expect("test_tool" in ~toolNames(inject<EmptyExcludeServer>()))
+
+  @test("empty_tags_with_filters")
+  emptyTagsWithFilters() void
+    expect(not ("untagged" in ~toolNames(inject<RequiredTagServer>())))
+    expect("untagged" in ~toolNames(inject<ExcludeTagServer>()))
