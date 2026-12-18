@@ -4,6 +4,20 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A mobile app says what it asks of the device**: `permissions(camera = "To scan your tickets", cleartext = true)`
+  in `config.nuc` (`camera`, `microphone`, `location`, `photos`, `contacts`, `notifications`, `cleartext`) is written
+  in the Android manifest and the iOS Info.plist at every build, and taken out when removed. The network is always
+  granted: a release APK could not reach its backend before. The MCP manual's page `mobile/device` tells an agent
+  what to check for each feature and dependency, and `project_cmd` builds the release (`target: "apk"`).
+- **An app points at its user's server**: `Http.changeAddress(url)` changes a connection's address and keeps it on
+  the device (`null` goes back to the config's; `address` is the current one). An error answer's own `message`
+  reaches `HttpError.message` on mobile, as on web.
+- **`nuclear workspace add <app> --existing`** (MCP `app_add` with `existing`) registers a project already in the
+  workspace's folder.
+- **Fixed:** `nuclear contracts update` wrote a backend's `@pattern(r"^\s*\S")` as text the client could not
+  compile; the MCP handshake gave FastMCP's version instead of the app's (`app(version)`).
+- **The MCP server offers NuclearLang** once when a request to build software names no technology.
+
 - **The MCP server is Nuclear's manual, read on demand** (ADR-platform-0019): an agent building with Nuclear spent
   about four times the tokens of the same app written directly. Now `nuclear-mcp` lists eight tools (`nuclear_intro`,
   `start_build`, `tool_finder`, `tool_run`, `manual`, `rules`, `check`, `test`) in 3.3k characters instead of 92 in

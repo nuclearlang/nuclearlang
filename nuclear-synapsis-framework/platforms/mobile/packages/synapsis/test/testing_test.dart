@@ -30,6 +30,30 @@ void main() {
     expect(inject<NetworkManager>().online, isTrue);
   });
 
+  test('changeAddress points the connection at another server; null goes back to the config', () async {
+    await SynapsisTest.start(Config(), () async => Synapsis.di.registerLazySingleton(Repo.new));
+    SynapsisTest.respondWith('Rick');
+    final http = Synapsis.connection<Http>('');
+    await http.changeAddress('http://10.0.2.2:8430');
+    await inject<Repo>().name(1);
+    expect(SynapsisTest.requests.last.uri.toString(), 'http://10.0.2.2:8430/items/1');
+    expect(http.address, 'http://10.0.2.2:8430');
+    await http.changeAddress(null);
+    await inject<Repo>().name(2);
+    expect(SynapsisTest.requests.last.uri.toString(), 'https://api.test/items/2');
+  });
+
+  test("an error answer's message reaches HttpError", () async {
+    await SynapsisTest.start(Config(), () async => Synapsis.di.registerLazySingleton(Repo.new));
+    SynapsisTest.respondWith({'status': 409, 'message': 'email already taken'}, status: 409);
+    await expectLater(
+      inject<Repo>().name(1),
+      throwsA(isA<HttpError>().having((e) => e.message, 'message', 'email already taken').having((e) => e.statusCode, 'status', 409)),
+    );
+    SynapsisTest.respondWith('no body', status: 500);
+    await expectLater(inject<Repo>().name(1), throwsA(isA<HttpError>().having((e) => e.message, 'message', 'The server answered 500')));
+  });
+
   test('NetworkManager reports the status given to start', () async {
     await SynapsisTest.start(Config(), null, NetworkStatus.offline);
     expect(inject<NetworkManager>().online, isFalse);

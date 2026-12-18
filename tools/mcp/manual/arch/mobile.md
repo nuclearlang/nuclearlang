@@ -29,7 +29,8 @@ the app is N0311.
 
 **Rules per kind:** `rules("mobile", [...])`: model, repository, usecase (appcomponent, service), state (state
 model, statemanager), screen (stateless, stateful, widget, navigation, texts), forms, global (event, component,
-session, guard), app (main.nuc, the theme, the splash, tabs, dialogs and popups), tests, genkit.
+session, guard), app (main.nuc, the theme, the splash, tabs, dialogs and popups), device (permissions, plain http, the
+backend's address, release), tests, genkit.
 
 **Generators first:** `gen_resource` with `screen` writes a resource's models, HTTP repository, use cases, facade,
 a list screen with its manager and state model, and a test; a client of a Synapsis backend generates its models and

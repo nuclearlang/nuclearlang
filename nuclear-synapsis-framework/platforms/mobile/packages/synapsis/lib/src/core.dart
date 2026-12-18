@@ -80,6 +80,7 @@ abstract final class Synapsis {
         throw StateError('two connections are named "${c.name}"; each connectionName is used once');
       }
       _connections[c.name] = c;
+      if (c is Http) await c.restoreAddress();
     }
     for (final g in config.globals) {
       g.register(di);

@@ -30,6 +30,7 @@ from synapsis.mcp import configure as configure_mcp
 
 # mcp(...) of config.nuc: the settings of the platform's MCP middleware
 configure_mcp(
+    app_version="{{app.version|json}}",
 {{#options.mcp}}
     {{name|snake}}={{#text}}"{{value|json}}"{{/text}}{{#bool}}{{#on}}True{{/on}}{{^on}}False{{/on}}{{/bool}}{{^text}}{{^bool}}{{value}}{{/bool}}{{/text}},
 {{/options.mcp}}

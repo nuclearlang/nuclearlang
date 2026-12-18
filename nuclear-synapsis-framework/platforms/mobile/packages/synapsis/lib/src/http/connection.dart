@@ -3,6 +3,7 @@ import 'dart:io' as io;
 
 import 'package:dio/dio.dart';
 
+import '../local/local.dart';
 import 'interceptor.dart';
 
 /// A named connection of the project config: [Http] or [WebSocket].
@@ -32,7 +33,40 @@ class Http implements Connection {
 
   @override
   final String name;
+
+  /// The address of the project config.
   final String baseUrl;
+  String? _address;
+
+  /// Where the requests go: the address [changeAddress] kept on the device, else [baseUrl].
+  String get address => _address ?? baseUrl;
+
+  /// Sends the requests to [url] from now on and keeps it on the device (the next start reads it back);
+  /// `null` goes back to [baseUrl]. A settings screen that lets the user point the app at their server.
+  Future<void> changeAddress(String? url) async {
+    _address = url == null || url.isEmpty ? null : url;
+    dio.options.baseUrl = _slashed(address);
+    if (Local.memory) return;
+    final a = _address;
+    a == null ? await Local.storage.delete(key: _storageKey) : await Local.storage.write(key: _storageKey, value: a);
+  }
+
+  /// Reads the address [changeAddress] kept ([Synapsis.start] does it for every connection).
+  Future<void> restoreAddress() async {
+    if (Local.memory) return;
+    // a device without a secure storage (a Linux desktop without libsecret) starts with the config's address
+    final kept = await Local.storage.read(key: _storageKey).catchError((Object _) => null);
+    if (kept == null || kept.isEmpty) return;
+    _address = kept;
+    dio.options.baseUrl = _slashed(kept);
+  }
+
+  String get _storageKey => 'synapsis.http.$name.address';
+
+  // dio joins the base and a relative path as text: without a final `/`, `https://host` + `todos` would be the
+  // host `hosttodos`
+  static String _slashed(String url) => url.isEmpty || url.endsWith('/') ? url : '$url/';
+
   final Duration? connectTimeout;
   final Duration? receiveTimeout;
   final Duration? sendTimeout;
@@ -55,9 +89,7 @@ class Http implements Connection {
   Dio _build() {
     final d = Dio(
       BaseOptions(
-        // dio joins the base and a relative path as text: without a final `/`, `https://host` + `todos` would
-        // be the host `hosttodos`
-        baseUrl: baseUrl.isEmpty || baseUrl.endsWith('/') ? baseUrl : '$baseUrl/',
+        baseUrl: _slashed(address),
         connectTimeout: connectTimeout,
         receiveTimeout: receiveTimeout,
         sendTimeout: sendTimeout,

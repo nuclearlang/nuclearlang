@@ -36,6 +36,7 @@ nuclear workspace new citofony --description "An intercom for buildings"
 cd citofony
 nuclear workspace add citofony_api --platform backend            # nuclear new, in the workspace, then the marker
 nuclear workspace add citofony_web --platform web --dialect react
+nuclear workspace add citofony_app --existing                     # a project already in the folder: only the marker
 nuclear workspace list
 ```
 

@@ -11,6 +11,7 @@ from synapsis.mcp import configure as configure_mcp
 
 # mcp(...) of config.nuc: the settings of the platform's MCP middleware
 configure_mcp(
+    app_version="0.1.0",
     rate_limit=50,
     rate_limit_burst=100,
     errors_traceback=False,

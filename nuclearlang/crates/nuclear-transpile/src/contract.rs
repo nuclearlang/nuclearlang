@@ -1038,7 +1038,7 @@ pub fn generate(name: &str, contract: &Value, dialect: &Dialect) -> Vec<(PathBuf
                     Value::Bool(true) => text.push_str(&format!("  @{rule}\n")),
                     // the bound of an exact field is its text in JSON and a literal of its type in Nuclear
                     Value::String(s) if is_exact_text(ty) && is_number_text(s) => text.push_str(&format!("  @{rule}({s})\n")),
-                    Value::String(s) => text.push_str(&format!("  @{rule}(\"{s}\")\n")),
+                    Value::String(_) => text.push_str(&format!("  @{rule}({})\n", nuclear_literal(v))),
                     other => text.push_str(&format!("  @{rule}({other})\n")),
                 }
             }
@@ -1159,9 +1159,27 @@ fn literal_of(v: &Value, t: &str) -> String {
     }
 }
 
+/// The text of a Nuclear string literal: a pattern's `\d` stays `\d`, and `${` is not an interpolation.
+fn nuclear_escaped(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            '\r' => out.push_str("\\r"),
+            '$' if chars.peek() == Some(&'{') => out.push_str("\\$"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 fn nuclear_literal(v: &Value) -> String {
     match v {
-        Value::String(s) => format!("\"{}\"", s.replace('"', "\\\"")),
+        Value::String(s) => format!("\"{}\"", nuclear_escaped(s)),
         Value::Null => "null".into(),
         other => other.to_string(),
     }
@@ -1225,5 +1243,17 @@ mod tests {
         let defaults: Vec<&Value> = m["fields"].as_array().unwrap().iter().map(|f| &f["default"]).collect();
         assert_eq!(defaults, [&json!([]), &json!(["a"]), &json!({})]);
         assert_eq!(nuclear_literal(&json!({})), "{}");
+    }
+
+    /// A rule's text written back as Nuclear reads as the same text (`@pattern(r"^\d+$")` of a contract).
+    #[test]
+    fn a_pattern_written_back_reads_the_same() {
+        let text = "^[\\p{L} '\\-]+$ \"q\" ${x}\n";
+        let source = format!("M\n  @pattern({})\n  name: string\n", nuclear_literal(&json!(text)));
+        let parsed = nuclear_syntax::parse(&source);
+        assert!(parsed.diagnostics.is_empty(), "{source}");
+        let Item::Decl(d) = &parsed.file.items[0] else { panic!() };
+        let m = model(d, &Lines::new("", &[]));
+        assert_eq!(m["fields"][0]["rules"]["pattern"], json!(text));
     }
 }

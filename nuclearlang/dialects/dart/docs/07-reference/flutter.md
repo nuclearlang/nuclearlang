@@ -164,6 +164,21 @@ Its first line names the platform the project is written for and the dialect it 
 googleAI = true)` enables the optional parts of Synapsis (§6.20, [projects.md](../../../../docs/07-reference/projects.md) §3.3): the CLI adds
 their packages to the app only when they are enabled.
 
+`permissions(camera = "To scan your tickets", cleartext = true)` is what the app asks of the device. At every
+build the CLI writes each word in the native projects, marked so the next build takes out what config.nuc dropped
+(`[project.manifest.permissions]` of the dialect):
+
+| Nuclear | `android/app/src/main/AndroidManifest.xml` | `ios/Runner/Info.plist` (the text is the reason) |
+|---|---|---|
+| (always) | `android.permission.INTERNET` | |
+| `camera` | `CAMERA` | `NSCameraUsageDescription` |
+| `microphone` | `RECORD_AUDIO` | `NSMicrophoneUsageDescription` |
+| `location` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | `NSLocationWhenInUseUsageDescription` |
+| `photos` | `READ_MEDIA_IMAGES` | `NSPhotoLibraryUsageDescription` |
+| `contacts` | `READ_CONTACTS` | `NSContactsUsageDescription` |
+| `notifications` | `POST_NOTIFICATIONS` | |
+| `cleartext = true` | `<application android:usesCleartextTraffic="true">` | `NSAppTransportSecurity` → `NSAllowsArbitraryLoads` |
+
 The project's pubspec written in Nuclear. It is not transpiled: `synapsis` writes the app's `pubspec.yaml`
 with it and loads the type definitions of its packages. They are calls with named arguments; each value is a
 string, a number or a boolean:

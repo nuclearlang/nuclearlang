@@ -3,6 +3,8 @@ use pathlib{ Path }
 // The commands `nuclear` may run for an agent in a project (`project_cmd`): none changes a database, a machine or a
 // package (those have their tools).
 PROJECT_COMMANDS = ["build", "install", "analyze", "doctor", "clean", "repair"]
+// what `build` of a mobile app makes for the device, in release
+BUILD_TARGETS = ["apk", "appbundle", "ios"]
 
 // The set `cli`: the command line of NuclearLang on pieces of code and on projects.
 mcp CliTools(toolchain: ToolchainAppComponent)
@@ -107,12 +109,16 @@ mcp CliTools(toolchain: ToolchainAppComponent)
     ranText(~runIn(toolchain, ["nuclear", "monitor"], project), 4000)
 
   // A `nuclear` command in a project: build, install (the runtime and the packages: once, and after config.nuc
-  // changes), analyze (the target's analyzer on build/), doctor (what the machine lacks), clean, repair.
+  // changes), analyze (the target's analyzer on build/), doctor (what the machine lacks), clean, repair. target:
+  // with build of a mobile app, the release for the device (apk, appbundle, ios).
   @tool
-  projectCmd(project: string, command: string) string
+  projectCmd(project: string, command: string, target: string = "") string
     if not (command in PROJECT_COMMANDS)
       return refused("'${command}' is not allowed here (${PROJECT_COMMANDS.join(", ")}); the others have their tools")
+    if not target.isEmpty and (command != "build" or not (target in BUILD_TARGETS))
+      return refused("target is only for build: ${BUILD_TARGETS.join(", ")}")
     root = projectOf(project)
     if root == null and command != "doctor"
       return refused("${project} is not inside a Synapsis project (no config.nuc)")
-    ranText(~runIn(toolchain, ["nuclear", command], root == null ? project : "${root}"))
+    args = target.isEmpty ? ["nuclear", command] : ["nuclear", command, target]
+    ranText(~runIn(toolchain, args, root == null ? project : "${root}"))

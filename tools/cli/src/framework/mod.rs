@@ -17,6 +17,7 @@ mod doctor;
 mod explain;
 mod landing;
 mod monitor;
+mod native;
 mod packages;
 pub mod projects;
 mod runlog;
@@ -90,6 +91,7 @@ nuclear help workspace)
   workspace add <app> --platform mobile|web|backend [--dialect <d>]
                                              nuclear new of the app in the workspace's folder, written in the marker
                                              (nuclear new anywhere inside a workspace does the same)
+  workspace add <app> --existing             a project already in the workspace's folder, written in the marker
   workspace remove <app> [--delete]          out of the marker; --delete also deletes its folder
   workspace rename <app> <new> [--project-name] | rename --workspace-name <n>
                                              the app's folder and its entry (--project-name: also its app(name))
@@ -1548,6 +1550,7 @@ fn build(root: &Path) -> Result<PathBuf, String> {
     let written = write_app(&app, &out)?;
     write_line_map(&app, &out)?;
     assets::write(&app, &written)?;
+    native::write(root, &app, &d)?;
     // the machine's Flutter SDK: for the tasks (FLUTTER_ROOT) and for the Dart extension
     let (mut env, mut machine) = (serde_json::Map::new(), serde_json::Map::new());
     if let Some(f) = flutter_root() {

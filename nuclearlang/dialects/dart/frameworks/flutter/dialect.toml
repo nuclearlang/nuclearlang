@@ -298,7 +298,7 @@ assets = ["assets"]
 # type definitions of the `dependencies` packages.
 [project.manifest]
 file = "config.nuc"
-sections = ["synapsis", "app", "environment", "dependencies", "devDependencies", "plugins", "contracts"]
+sections = ["synapsis", "app", "environment", "dependencies", "devDependencies", "plugins", "contracts", "permissions"]
 # only third-party packages the framework does not use: the ones in `defs` (dio, go_router, flutter_bloc...) and
 # these, which Synapsis or `flutter create` add on their own, cannot be written (N0303)
 packages = ["dependencies", "devDependencies"]
@@ -306,6 +306,27 @@ reserved = [
   "fpdart", "build_runner", "json_serializable", "mocktail", "bloc_test", "integration_test",
   "flutter_native_splash", "flutter_test", "flutter_lints", "cupertino_icons",
 ]
+
+# permissions(camera = "To scan your tickets", cleartext = true): what the app asks of the device, each with the
+# reason the user reads. The CLI writes them in the Android manifest and the iOS Info.plist at every build; the
+# network (INTERNET) is always there. cleartext: plain http:// to a backend (a local one); never for production.
+[project.manifest.options.permissions]
+camera = "text"
+microphone = "text"
+location = "text"
+photos = "text"
+contacts = "text"
+notifications = "text"
+cleartext = "bool"
+
+[project.manifest.permissions]
+internet = { android = ["android.permission.INTERNET"] }
+camera = { android = ["android.permission.CAMERA"], ios = "NSCameraUsageDescription" }
+microphone = { android = ["android.permission.RECORD_AUDIO"], ios = "NSMicrophoneUsageDescription" }
+location = { android = ["android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"], ios = "NSLocationWhenInUseUsageDescription" }
+photos = { android = ["android.permission.READ_MEDIA_IMAGES"], ios = "NSPhotoLibraryUsageDescription" }
+contacts = { android = ["android.permission.READ_CONTACTS"], ios = "NSContactsUsageDescription" }
+notifications = { android = ["android.permission.POST_NOTIFICATIONS"] }
 
 # the kind of declarations without a header word, by folder
 [project.kinds]

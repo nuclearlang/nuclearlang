@@ -23,7 +23,7 @@ budget: 3000
 8. **Verify.** `check` until `[]` (apply each `fix`; `fix` applies them all), then `test` until green. A failing
    test: decide whether the code or the test is wrong by the criterion; never weaken a test.
 9. **Run it.** backend: `migrate` for a schema change, `project_run`, `http_request` end to end; mobile/web: `project_run`,
-   a device.
+   a device. Mobile: what the device must allow and the release build, `rules("mobile", ["device"])`.
 10. **Document.** The project's `AGENTS.md` and `docs/` in the same change (`manual("context-docs")`).
 
 Stop and say so when a tool cannot do something: it is a limit of Nuclear, reported, never patched.
