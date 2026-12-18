@@ -8,7 +8,7 @@ from pydantic import Field
 from typing import Annotated
 
 from synapsis import AppError, Err, Model, Ok, Result
-from synapsis.mcp import Mcp, McpMessage, mcp_client
+from synapsis.mcp import Mcp, McpContext, McpElicitResult, McpMessage, mcp_client
 
 
 class Notes(Mcp):
@@ -212,3 +212,30 @@ def test_the_settings_of_config_nuc_reach_the_middleware(monkeypatch: pytest.Mon
     assert (limit.max_requests_per_second, limit.burst_capacity) == (5, 7)
     assert mcp.McpErrors().include_traceback is True
     assert mcp.McpCache()._call_tool_settings == {"ttl": 30}
+
+
+class Asking(Mcp):
+    @Mcp.tool()
+    async def ask(self, ctx: McpContext) -> str:
+        """Logs, reports progress, samples, elicits and counts the roots."""
+        await ctx.info("hello?")
+        await ctx.report_progress(1, 2, "half")
+        reply = await ctx.sample("Hi")
+        answer = await ctx.elicit("Name?", response_type=str)
+        roots = await ctx.list_roots()
+        return f"{getattr(reply, 'text', '')}|{answer.action}|{len(roots)}"
+
+
+async def test_the_test_client_answers_what_the_server_asks() -> None:
+    seen: list[object] = []
+    client = mcp_client(
+        Asking(),
+        on_log=lambda m: seen.append(m.data["msg"]),
+        on_progress=lambda p, t, m: seen.append((p, t, m)),
+        on_sampling=lambda messages, params: f"re: {messages[0].content.text}",
+        on_elicitation=lambda message, params: McpElicitResult(action="decline"),
+        roots=["file:///a", "file:///b"],
+    )
+    result = await client.call_tool("ask", {})
+    assert result.data == "re: Hi|decline|2"
+    assert seen == ["hello?", (1, 2, "half")]

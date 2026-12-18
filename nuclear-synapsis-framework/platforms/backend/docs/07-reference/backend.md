@@ -953,6 +953,11 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
   (its `data` is the structured result), `listResources`, `listResourceTemplates`, `readResource(uri)`,
   `listPrompts`, `getPrompt(name, arguments)`; their answers are read with Nuclear's names (`mimeType`,
   `uriTemplate`), whatever the target's.
+  What the server asks the client is answered by the handlers given to `mcpClient`: `onLog = (message) => ...`
+  (`level`, `data`, `logger`), `onProgress = (progress, total, message) => ...`, `onSampling = (messages, params) =>
+  "a reply"` (`params.systemPrompt`, `maxTokens`...), `onElicitation = (message, params) => { "name": "Ana" }` (the
+  content, an acceptance; `McpElicitResult(action = "decline")` or `"cancel"`, or `"accept"` with its `content`;
+  `params.requestedSchema`) and `roots = ["file:///home/ana"]`. Without `onElicitation`, a tool that elicits fails.
 
 ## 3. What the dialect decides
 

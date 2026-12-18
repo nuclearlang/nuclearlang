@@ -1,0 +1,13 @@
+// The models of FastMCP's tests/utilities/test_json_schema.py, as a tool's parameters. A model's comment is its
+// description in a schema: the original's models have none, so neither do these.
+
+Street
+  street: string
+
+Account
+  title: string
+  address: Street
+
+TreeNode
+  value: int
+  children: TreeNode[] = []

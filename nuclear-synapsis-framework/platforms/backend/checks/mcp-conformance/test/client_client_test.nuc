@@ -1,0 +1,203 @@
+// FastMCP 2.14.7 tests/client/test_client.py, ported (spec 026, T2.3), on components/client/mcp/client_servers.nuc,
+// called with the test client (`mcpClient`). FastMCP's client has a method and its `_mcp` twin for each request
+// (the parsed answer, the raw one): Nuclear has one answer, so each pair is one test. An unexpected failure is an
+// index out of range (Nuclear raises no exception of its own); a refusal is an `Err`.
+// Not ported, a form of Python only: test_client_serialization_error (an object Python cannot write as JSON),
+// test_read_resource_invalid_uri (a URI the Python client refuses before sending it), test_client_connection,
+// test_initialize_called_once, test_initialize_result_disconnected, test_client_nested_context_manager,
+// test_client_context_entry_cancelled_starter_cleans_up, test_cancelled_context_entry_waiter_does_not_close_active_session,
+// test_concurrent_client_context_managers, TestInitialize but test_initialize_with_instructions (8: the Python client's
+// session, opened and closed by `async with`; the test client opens one per call), TestInferTransport (9) and TestAuth
+// (10) (the Python client's transports and authentication).
+// Not ported, not in the kind: test_call_tool_with_meta (a request's `_meta` sent by the client), TestTimeout (4: a
+// client's timeout).
+tests ClientClient
+  test() any
+    mcpClient(inject<TestServer>())
+
+  @test("list_tools, list_tools_mcp")
+  listTools() void
+    tools: any[] = ~test().listTools()
+    expect(tools.length == 3)
+    expect(tools.map((t) => t.name).sorted() == ["add", "greet", "sleep"])
+
+  @test("call_tool, call_tool_mcp")
+  callTool() void
+    result = ~test().callTool("greet", { "name": "World" })
+    expect(result.content[0].text == "Hello, World!")
+    expect(result.structuredContent == { "result": "Hello, World!" })
+    expect(result.data == "Hello, World!")
+    expect(result.isError == false)
+
+  @test("list_resources, list_resources_mcp, mcp_resource_generation")
+  listResources() void
+    resources: any[] = ~test().listResources()
+    expect(resources.length == 1)
+    expect(resources[0].uri == "data://users")
+    expect(resources[0].name == "get_users")
+
+  @test("list_prompts, list_prompts_mcp")
+  listPrompts() void
+    prompts: any[] = ~test().listPrompts()
+    expect(prompts.length == 1)
+    expect(prompts[0].name == "welcome")
+
+  @test("get_prompt, get_prompt_mcp")
+  getPrompt() void
+    result = ~test().getPrompt("welcome", { "name": "Developer" })
+    expect(result.messages[0].content.text == "Welcome to FastMCP, Developer!")
+    expect(result.description == "Example greeting prompt.")
+
+  @test("client_serializes_all_non_string_arguments")
+  clientSerializesAllNonStringArguments() void
+    result = ~mcpClient(inject<PromptArgumentsServer>()).getPrompt("echo_args", { "arg1": "hello", "arg2": [1, 2, 3], "arg3": { "key": "value" } })
+    content: string = result.messages[0].content.text
+    expect("arg1: hello" in content)
+    expect("arg2: [1,2,3]" in content)
+    expect("arg3: {\"key\":\"value\"}" in content)
+
+  @test("client_server_type_conversion_integration")
+  clientServerTypeConversionIntegration() void
+    result = ~mcpClient(inject<PromptArgumentsServer>()).getPrompt("typed_prompt", { "numbers": [1, 2, 3, 4], "config": { "theme": "dark", "lang": "en" } })
+    content: string = result.messages[0].content.text
+    expect("Got 4 numbers and 2 config items" in content)
+
+  @test("server_deserialization_error")
+  serverDeserializationError() void
+    failure = ""
+    try
+      ~mcpClient(inject<PromptArgumentsServer>()).getPrompt("strict_typed_prompt", { "numbers": "not valid json" })
+    catch error
+      failure = "${error}"
+    expect("Could not convert argument 'numbers'" in failure)
+
+  @test("read_resource, read_resource_mcp")
+  readResource() void
+    contents: any[] = ~test().readResource("data://users")
+    text: string = contents[0].text
+    expect("Alice" in text)
+    expect("Bob" in text)
+    expect("Charlie" in text)
+
+  @test("initialize_result_connected")
+  initializeResultConnected() void
+    info = ~test().initialize()
+    expect(info.serverInfo.name == "TestServer")
+    expect(info.serverInfo.version != null)
+
+  @test("server_info_custom_version")
+  serverInfoCustomVersion() void
+    info = ~mcpClient(inject<CustomVersionServer>()).initialize()
+    expect(info.serverInfo.name == "CustomVersionServer")
+    expect(info.serverInfo.version == "1.2.3")
+    plain = ~mcpClient(inject<TaggedResourcesServer>()).initialize()
+    expect(plain.serverInfo.name == "TaggedResourcesServer")
+    expect(plain.serverInfo.version != null)
+
+  @test("initialize_with_instructions")
+  initializeWithInstructions() void
+    info = ~mcpClient(inject<InstructionsServer>()).initialize()
+    expect(info.instructions == "Use the greet tool!")
+
+  @test("resource_template, list_resource_templates_mcp, mcp_template_generation")
+  resourceTemplate() void
+    templates: any[] = ~test().listResourceTemplates()
+    expect(templates.length == 1)
+    expect("data://user/{user_id}" in templates[0].uriTemplate)
+    expect(templates[0].name == "get_user")
+    contents: any[] = ~test().readResource("data://user/123")
+    text: string = contents[0].text
+    expect("\"id\": \"123\"" in text)
+    expect("\"name\": \"User 123\"" in text)
+    expect("\"active\": true" in text)
+
+  @test("template_access_via_client")
+  templateAccessViaClient() void
+    contents: any[] = ~test().readResource("data://user/456")
+    text: string = contents[0].text
+    expect("\"id\": \"456\"" in text)
+
+  @test("tagged_resource_metadata")
+  taggedResourceMetadata() void
+    resources: any[] = ~mcpClient(inject<TaggedResourcesServer>()).listResources()
+    expect(resources.length == 1)
+    expect(resources[0].uri == "data://tagged")
+    expect(resources[0].description == "A tagged resource")
+
+  @test("tagged_template_metadata")
+  taggedTemplateMetadata() void
+    templates: any[] = ~mcpClient(inject<TaggedResourcesServer>()).listResourceTemplates()
+    expect(templates.length == 1)
+    expect("template://{id}" in templates[0].uriTemplate)
+    expect(templates[0].description == "A tagged template")
+
+  @test("tagged_template_functionality")
+  taggedTemplateFunctionality() void
+    contents: any[] = ~mcpClient(inject<TaggedResourcesServer>()).readResource("template://123")
+    text: string = contents[0].text
+    expect("\"id\": \"123\"" in text)
+    expect("\"type\": \"template_data\"" in text)
+
+  // TestErrorHandling
+  callError(server: any, name: string, arguments: <string, any> = {}) string
+    result = ~mcpClient(server).callTool(name, arguments)
+    expect(result.isError == true)
+    result.content[0].text
+
+  readError(server: any, uri: string) string
+    failure = ""
+    try
+      ~mcpClient(server).readResource(uri)
+    catch error
+      failure = "${error}"
+    failure
+
+  @test("general_tool_exceptions_are_not_masked_by_default")
+  generalToolExceptionsAreNotMaskedByDefault() void
+    expect("index out of range" in ~callError(inject<ErrorsServer>(), "error_tool"))
+
+  @test("general_tool_exceptions_are_masked_when_enabled")
+  generalToolExceptionsAreMaskedWhenEnabled() void
+    expect(not ("index out of range" in ~callError(inject<MaskedErrorsServer>(), "error_tool")))
+
+  @test("validation_errors_are_not_masked_when_enabled")
+  validationErrorsAreNotMaskedWhenEnabled() void
+    expect("Input should be a valid integer" in ~callError(inject<MaskedErrorsServer>(), "validated_tool", { "x": "abc" }))
+
+  @test("specific_tool_errors_are_sent_to_client")
+  specificToolErrorsAreSentToClient() void
+    text = ~callError(inject<ErrorsServer>(), "custom_error_tool")
+    expect("test error" in text)
+    expect("abc" in text)
+
+  @test("general_resource_exceptions_are_not_masked_by_default")
+  generalResourceExceptionsAreNotMaskedByDefault() void
+    failure = ~readError(inject<ErrorsServer>(), "exception://resource")
+    expect("Error reading resource" in failure)
+    expect("index out of range" in failure)
+
+  @test("general_resource_exceptions_are_masked_when_enabled")
+  generalResourceExceptionsAreMaskedWhenEnabled() void
+    failure = ~readError(inject<MaskedErrorsServer>(), "exception://resource")
+    expect("Error reading resource" in failure)
+    expect(not ("index out of range" in failure))
+
+  @test("resource_errors_are_sent_to_client")
+  resourceErrorsAreSentToClient() void
+    expect("This is a resource error (xyz)" in ~readError(inject<ErrorsServer>(), "error://resource"))
+
+  @test("general_template_exceptions_are_not_masked_by_default")
+  generalTemplateExceptionsAreNotMaskedByDefault() void
+    failure = ~readError(inject<ErrorsServer>(), "exception://resource/123")
+    expect("Error reading resource" in failure)
+    expect("index out of range" in failure)
+
+  @test("general_template_exceptions_are_masked_when_enabled")
+  generalTemplateExceptionsAreMaskedWhenEnabled() void
+    failure = ~readError(inject<MaskedErrorsServer>(), "exception://resource/123")
+    expect("Error reading resource" in failure)
+    expect(not ("index out of range" in failure))
+
+  @test("template_errors_are_sent_to_client")
+  templateErrorsAreSentToClient() void
+    expect("This is a resource error (xyz)" in ~readError(inject<ErrorsServer>(), "error://resource/123"))

@@ -1,0 +1,24 @@
+// FastMCP 2.14.7 tests/client/test_logs.py, ported (spec 026, T2.3), on components/client/mcp/handler_servers.nuc: the
+// logs a tool sends reach the test client's `onLog`.
+// Not ported, a form of Python only: what the original's handler writes to Python's `logging` (caplog), and
+// TestDefaultLogHandler (5: FastMCP's default handler writing to Python's `logging`).
+tests ClientLogs
+  @test("log")
+  log() void
+    logs: any[] = []
+    ~mcpClient(inject<LogServer>(), onLog = (m) => logs.add(m)).callTool("log", {})
+    expect(logs.length == 1)
+    expect(logs[0].data["msg"] == "hello?")
+
+  @test("echo_log")
+  echoLog() void
+    logs: any[] = []
+    client = mcpClient(inject<LogServer>(), onLog = (m) => logs.add(m))
+    ~client.callTool("echo_log", { "message": "this is a log" })
+    expect(logs.length == 1)
+    ~client.callTool("echo_log", { "message": "this is a warning log", "level": "warning" })
+    expect(logs.length == 2)
+    expect(logs[0].data["msg"] == "this is a log")
+    expect(logs[0].level == "info")
+    expect(logs[1].data["msg"] == "this is a warning log")
+    expect(logs[1].level == "warning")

@@ -1,0 +1,60 @@
+// FastMCP 2.14.7 tests/utilities/test_json_schema.py, ported by its goal (spec 026, T2.3), on
+// components/utilities/mcp/schema_servers.nuc: the original calls FastMCP's helpers on schemas written by hand; here
+// each goal is checked on the schema the kind writes for a tool, as a client lists it.
+// Not ported, a form of Python only: the helpers called by hand on a schema written for the test, where the kind
+// writes no such schema (TestPruneParam's test_nonexistent; TestPruneUnusedDefs's test_nested_references_kept,
+// test_nested_references_removed, test_nested_references_with_recursion_removed,
+// test_multiple_nested_references_with_recursion_kept,
+// test_multiple_nested_references_with_recursion_removed, test_array_references_kept,
+// test_removes_defs_field_when_empty; TestPruneAdditionalProperties (3: FastMCP 3 writes `additionalProperties: false`
+// on a tool's input, tools_tool_test.nuc); TestCompressSchema's test_prune_params, test_prune_defs,
+// test_disable_prune_defs, test_pruning_additional_properties, test_disable_pruning_additional_properties,
+// test_combined_operations, test_prune_nested_additional_properties; TestDereferenceRefs's
+// test_preserves_sibling_keywords, test_preserves_siblings_in_lists, test_preserves_nested_siblings; TestResolveRootRef's
+// test_does_not_modify_schema_with_type_at_root, test_does_not_modify_schema_without_ref,
+// test_does_not_modify_schema_without_defs, test_does_not_modify_external_ref, test_handles_missing_def_gracefully).
+tests UtilitiesJsonSchema
+  tool(name: string) any
+    tools: any[] = ~mcpClient(inject<SchemaServer>()).listTools()
+    tools.filter((t) => t.name == name)[0]
+
+  @test("TestPruneParam: exists, last_property, from_required, last_required")
+  pruneParam() void
+    schema = (~tool("save")).inputSchema
+    properties: <string, any> = schema["properties"]
+    expect(properties.keys == ["account"])
+    expect(schema["required"] == ["account"])
+
+  @test("TestPruneUnusedDefs: removes_unreferenced_defs")
+  removesUnreferencedDefs() void
+    schema = (~tool("save")).inputSchema
+    expect(not ("$defs" in schema))
+    address = schema["properties"]["account"]["properties"]["address"]
+    expect(address == { "properties": { "street": { "type": "string" } }, "required": ["street"], "type": "object" })
+
+  @test("TestPruneUnusedDefs: nested_references_with_recursion_kept; TestDereferenceRefs: falls_back_for_circular_refs")
+  fallsBackForCircularRefs() void
+    schema = (~tool("tree")).inputSchema
+    expect(schema["properties"]["node"] == { "$ref": "#/$defs/TreeNode" })
+    expect(schema["$defs"]["TreeNode"]["properties"]["children"]["items"] == { "$ref": "#/$defs/TreeNode" })
+
+  @test("TestCompressSchema: prune_titles, title_pruning_with_nested_properties")
+  pruneTitles() void
+    schema = (~tool("save")).inputSchema
+    expect(not ("title" in schema))
+    expect(not ("title" in schema["properties"]["account"]))
+    expect(not ("title" in schema["properties"]["account"]["properties"]["address"]))
+
+  @test("TestCompressSchema: title_pruning_preserves_parameter_named_title")
+  titlePruningPreservesParameterNamedTitle() void
+    schema = (~tool("titled")).inputSchema
+    expect(schema["properties"]["title"] == { "type": "string" })
+    expect(schema["required"] == ["title"])
+
+  @test("TestResolveRootRef: resolves_simple_root_ref, resolves_self_referential_model, preserves_all_defs_for_nested_references")
+  resolvesSelfReferentialModel() void
+    schema = (~tool("root")).outputSchema
+    expect(not ("$ref" in schema))
+    expect(schema["type"] == "object")
+    expect(schema["properties"]["value"] == { "type": "integer" })
+    expect("TreeNode" in schema["$defs"])

@@ -1,0 +1,56 @@
+// FastMCP 2.14.7 tests/contrib/test_mcp_mixin.py, adapted (spec 026, T2.3), on components/contrib/mcp/mixin_servers.nuc:
+// an `MCPMixin` is the kind `mcp` itself, so each test checks that a method is served as its annotation says.
+// Not ported, a form of Python only: test_initialization (the mixin's Python constructor). Not ported, not in the kind:
+// the prefixed cases of test_tool_registration, test_resource_registration and test_prompt_registration (2 each) and
+// test_register_all_with_prefix_default_separators, test_register_all_with_prefix_custom_separators (the mixin's own
+// prefix and separators: Nuclear's prefix is `@mount`'s, tested in server_mount_test.nuc).
+tests ContribMcpMixin
+  client() any
+    mcpClient(inject<MixinServer>())
+
+  @test("tool_registration[No prefix]")
+  toolRegistration() void
+    tools: any[] = ~client().listTools()
+    expect("sample_tool" in tools.map((t) => t.name))
+
+  @test("resource_registration[No prefix]")
+  resourceRegistration() void
+    resources: any[] = ~client().listResources()
+    found = resources.filter((r) => r.uri == "test://resource")
+    expect(found.length == 1)
+    expect(found[0].name == "sample_resource")
+
+  @test("prompt_registration[No prefix]")
+  promptRegistration() void
+    prompts: any[] = ~client().listPrompts()
+    expect("sample_prompt" in prompts.map((p) => p.name))
+
+  @test("register_all_no_prefix")
+  registerAllNoPrefix() void
+    tools: any[] = ~client().listTools()
+    resources: any[] = ~client().listResources()
+    prompts: any[] = ~client().listPrompts()
+    expect("tool_all" in tools.map((t) => t.name))
+    expect("res://all" in resources.map((r) => r.uri))
+    expect("prompt_all" in prompts.map((p) => p.name))
+
+  @test("tool_with_title_and_meta")
+  toolWithTitleAndMeta() void
+    tools: any[] = ~mcpClient(inject<MixinMetaServer>()).listTools()
+    expect(tools[0].annotations.title == "My Tool Title")
+    expect(tools[0].meta["version"] == "1.0")
+    expect(tools[0].meta["author"] == "test")
+
+  @test("resource_with_meta")
+  resourceWithMeta() void
+    resources: any[] = ~mcpClient(inject<MixinMetaServer>()).listResources()
+    expect(resources[0].title == "My Resource Title")
+    expect(resources[0].meta["category"] == "data")
+    expect(resources[0].meta["internal"] == true)
+
+  @test("prompt_with_title_and_meta")
+  promptWithTitleAndMeta() void
+    prompts: any[] = ~mcpClient(inject<MixinMetaServer>()).listPrompts()
+    expect(prompts[0].title == "My Prompt Title")
+    expect(prompts[0].meta["priority"] == "high")
+    expect(prompts[0].meta["category"] == "analysis")

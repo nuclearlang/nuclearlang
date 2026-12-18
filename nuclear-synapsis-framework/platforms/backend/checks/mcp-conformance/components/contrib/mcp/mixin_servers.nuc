@@ -1,0 +1,43 @@
+// The classes of FastMCP's tests/contrib/test_mcp_mixin.py: an `MCPMixin` (a class whose methods register as tools,
+// resources and prompts) is the kind `mcp` itself.
+// MyToolMixin, MyResourceMixin, MyPromptMixin, MyFullMixin
+mcp MixinServer
+
+  @tool
+  sampleTool() void
+    return
+
+  @resource("test://resource")
+  sampleResource() string
+    ""
+
+  @prompt
+  samplePrompt() string
+    ""
+
+  @tool
+  toolAll() void
+    return
+
+  @resource("res://all")
+  resourceAll() string
+    ""
+
+  @prompt
+  promptAll() string
+    ""
+
+// MyToolWithMeta, MyResourceWithMeta, MyPromptWithMeta
+mcp MixinMetaServer
+
+  @tool(annotations = { "title": "My Tool Title" }, meta = { "version": "1.0", "author": "test" })
+  sampleTool() void
+    return
+
+  @resource("test://resource", title = "My Resource Title", meta = { "category": "data", "internal": true })
+  sampleResource() string
+    ""
+
+  @prompt(title = "My Prompt Title", meta = { "priority": "high", "category": "analysis" })
+  samplePrompt() string
+    ""

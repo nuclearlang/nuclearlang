@@ -60,6 +60,15 @@ The pending work of the language, the compiler and the language server. A done i
   TypeScript build would not compile. Still written so: `nuclear-synapsis-framework/platforms/mobile/examples/
   examples-flutter-dialect/flutter_app.nuc`, `widgets_tour.nuc`, `extensions/tools/nuclear-builder/spec_line.nuc`.
   To decide: a diagnostic for an unknown type name (with the fix `boolean`), which changes what builds today.
+- **A type used as a value is accepted in silence** (found 2026-12-17 by spec 026's port of FastMCP's elicitation):
+  `~ctx.elicit("Age?", responseType = string)` builds as Python's `response_type=string`, a name Python does not have
+  (a `NameError` when it runs). A model's or an enum's name as a value works (the class). To decide: a diagnostic for
+  a type of the language written as a value, or a meaning for it.
+- **The text of an enum and of an `any` in an interpolation depends on the target** (found the same day):
+  `"${choice}"` of an enum is `ResponseChoice.y` in Python (no conformance example prints one), and a value typed
+  `any` is written as the target writes it (`"${flag}"` is `True` in Python when `flag` is `any`); a typed `boolean`
+  is `true`. To decide: an enum's text (its name, or its value), and whether an interpolated `any` goes through the
+  runtime's text of a value.
 
 - A quick fix for N0217 (`data.fix` in the diagnostic; the language server would already apply it): offered, no
   answer.

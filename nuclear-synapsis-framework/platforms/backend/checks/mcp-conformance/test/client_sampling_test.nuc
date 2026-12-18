@@ -1,0 +1,18 @@
+// FastMCP 2.14.7 tests/client/test_sampling.py, ported (spec 026, T2.3), on components/client/mcp/handler_servers.nuc:
+// what a tool samples is answered by the test client's `onSampling`.
+// Not ported, not in the kind: test_sampling_with_messages (an assistant's message among the ones sampled),
+// test_sampling_with_image (an image as a sampled message), test_sampling_with_fallback (the server's own sampling
+// handler), TestSamplingWithTools (6), TestAutomaticToolLoop (4), TestSamplingResultType (4), TestSampleStep (4)
+// (FastMCP's tools of sampling, a result's type and `sample_step`).
+tests ClientSampling
+  @test("simple_sampling")
+  simpleSampling() void
+    client = mcpClient(inject<SamplingServer>(), onSampling = (messages, params) => "This is the sample message!")
+    result = ~client.callTool("simple_sample", { "message": "Hello, world!" })
+    expect(result.data == "This is the sample message!")
+
+  @test("sampling_with_system_prompt")
+  samplingWithSystemPrompt() void
+    client = mcpClient(inject<SamplingServer>(), onSampling = (messages, params) => params.systemPrompt)
+    result = ~client.callTool("sample_with_system_prompt", { "message": "Hello, world!" })
+    expect(result.data == "You love FastMCP")

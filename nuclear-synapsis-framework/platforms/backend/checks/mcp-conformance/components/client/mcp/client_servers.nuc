@@ -1,0 +1,118 @@
+// The servers of FastMCP's tests/client/test_client.py.
+// fastmcp_server
+mcp TestServer
+  name: string = "TestServer"
+
+  // Greet someone by name.
+  @tool
+  greet(name: string) string
+    "Hello, ${name}!"
+
+  // Add two numbers together.
+  @tool
+  add(a: int, b: int) int
+    a + b
+
+  // Sleep for a given number of seconds.
+  @tool
+  ~sleep(seconds: double) string
+    ~delay((seconds * 1000).round())
+    "Slept for ${seconds} seconds"
+
+  // get_users
+  @resource("data://users")
+  getUsers() string[]
+    ["Alice", "Bob", "Charlie"]
+
+  // get_user
+  @resource("data://user/{userId}")
+  getUser(userId: string) <string, any>
+    { "id": userId, "name": "User ${userId}", "active": true }
+
+  // Example greeting prompt.
+  @prompt
+  welcome(name: string) string
+    "Welcome to FastMCP, ${name}!"
+
+// tagged_resources_server
+mcp TaggedResourcesServer
+  name: string = "TaggedResourcesServer"
+
+  @resource("data://tagged", tags = ["test", "metadata"], description = "A tagged resource")
+  getTaggedData() <string, string>
+    { "type": "tagged_data" }
+
+  @resource("template://{id}", tags = ["template", "parameterized"], description = "A tagged template")
+  getTemplateData(id: string) <string, string>
+    { "id": id, "type": "template_data" }
+
+// test_client_serializes_all_non_string_arguments, test_client_server_type_conversion_integration,
+// test_server_deserialization_error
+mcp PromptArgumentsServer
+
+  // Server accepts all string args but client sends mixed types.
+  @prompt
+  echoArgs(arg1: string, arg2: string, arg3: string) string
+    "arg1: ${arg1}, arg2: ${arg2}, arg3: ${arg3}"
+
+  // Server expects typed args - will convert from JSON strings.
+  @prompt
+  typedPrompt(numbers: int[], config: <string, string>) string
+    "Got ${numbers.length} numbers and ${config.length} config items"
+
+  // Expects list of integers but will receive invalid JSON.
+  @prompt
+  strictTypedPrompt(numbers: int[]) string
+    "Got ${numbers.length} numbers"
+
+// test_server_info_custom_version
+mcp CustomVersionServer
+  name: string = "CustomVersionServer"
+  version: string = "1.2.3"
+
+// test_initialize_with_instructions
+mcp InstructionsServer
+  name: string = "InstructionsServer"
+  instructions: string = "Use the greet tool!"
+
+  @tool
+  greet(name: string) string
+    "Hello, ${name}!"
+
+// TestErrorHandling: an unexpected failure (an index out of range) and a refusal (an Err), unmasked
+mcp ErrorsServer
+
+  @tool
+  errorTool() int
+    items: int[] = []
+    items[1]
+
+  @tool
+  validatedTool(x: int) int
+    x
+
+  @tool
+  customErrorTool() Result<Error, string>
+    Err(Error("This is a test error (abc)"))
+
+  @resource("exception://resource")
+  exceptionResource() string
+    items: string[] = []
+    items[1]
+
+  @resource("error://resource")
+  errorResource() Result<Error, string>
+    Err(Error("This is a resource error (xyz)"))
+
+  @resource("exception://resource/{id}")
+  exceptionTemplate(id: string) string
+    items: string[] = []
+    items[1]
+
+  @resource("error://resource/{id}")
+  errorTemplate(id: string) Result<Error, string>
+    Err(Error("This is a resource error (xyz)"))
+
+// TestErrorHandling, with mask_error_details=True
+mcp MaskedErrorsServer: ErrorsServer
+  maskErrorDetails: boolean = true

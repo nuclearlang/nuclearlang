@@ -1,0 +1,31 @@
+// The types of FastMCP's tests/utilities/test_types.py (Image, Audio, File), as a tool answers them: made from their
+// data (a path of the disk is not in the kind).
+mcp TypeServer
+
+  @tool
+  image(text: string, format: string? = null) McpImage
+    if format == null
+      return McpImage(data = text.toBytes())
+    McpImage(data = text.toBytes(), format = format)
+
+  @tool
+  noImage() McpImage
+    McpImage()
+
+  @tool
+  audio(text: string, format: string? = null) McpAudio
+    if format == null
+      return McpAudio(data = text.toBytes())
+    McpAudio(data = text.toBytes(), format = format)
+
+  @tool
+  noAudio() McpAudio
+    McpAudio()
+
+  @tool
+  file(text: string, format: string? = null, name: string? = null) McpFile
+    McpFile(data = text.toBytes(), format = format, name = name)
+
+  @tool
+  noFile() McpFile
+    McpFile()

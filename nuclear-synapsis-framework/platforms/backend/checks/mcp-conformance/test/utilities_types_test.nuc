@@ -1,0 +1,80 @@
+// FastMCP 2.14.7 tests/utilities/test_types.py, adapted (spec 026, T2.3), on components/utilities/mcp/type_servers.nuc:
+// `Image`, `Audio` and `File` are the kind's `McpImage`, `McpAudio` and `McpFile`, made from their data and checked
+// as the content a client receives from a tool.
+// Not ported, a form of Python only: TestIsClassMemberOfType (13), TestIsSubclassSafe (4), TestReplaceType (1),
+// TestCreateFunctionWithoutParams (4), TestAnnotationStringDescriptions (5) (FastMCP's helpers of Python types), and
+// the error of a content made after its data was removed by hand (test_to_image_content_error,
+// test_to_audio_content_error, test_to_resource_content_error) and `to_data_uri` (test_to_data_uri: a Python helper).
+// Not ported, not in the kind: a value made from a path of the disk (TestImage 5, TestAudio 6, TestFile 7:
+// initialization_with_path, path_expansion_with_tilde, path_expansion_with_env_var, both_data_and_path_raises_error,
+// get_mime_type_from_path, to_*_content with a path, with_override_mime_type).
+tests UtilitiesTypes
+  call(name: string, arguments: <string, any> = {}) any
+    ~mcpClient(inject<TypeServer>()).callTool(name, arguments)
+
+  @test("TestImage: image_initialization_with_data, to_image_content")
+  imageInitializationWithData() void
+    result = ~call("image", { "text": "fake image data" })
+    expect(result.content[0].type == "image")
+    expect(result.content[0].mimeType == "image/png")
+    expect(result.content[0].data == "ZmFrZSBpbWFnZSBkYXRh")
+
+  @test("TestImage: image_initialization_with_format")
+  imageInitializationWithFormat() void
+    result = ~call("image", { "text": "test", "format": "jpeg" })
+    expect(result.content[0].mimeType == "image/jpeg")
+    expect(result.content[0].data == "dGVzdA==")
+
+  @test("TestImage: missing_data_and_path_raises_error")
+  imageMissingData() void
+    result = ~call("no_image")
+    expect(result.isError == true)
+    expect("Either path or data must be provided" in result.content[0].text)
+
+  @test("TestAudio: audio_initialization_with_data, to_audio_content")
+  audioInitializationWithData() void
+    result = ~call("audio", { "text": "fake audio data" })
+    expect(result.content[0].type == "audio")
+    expect(result.content[0].mimeType == "audio/wav")
+    expect(result.content[0].data == "ZmFrZSBhdWRpbyBkYXRh")
+
+  @test("TestAudio: audio_initialization_with_format")
+  audioInitializationWithFormat() void
+    result = ~call("audio", { "text": "test", "format": "mp3" })
+    expect(result.content[0].mimeType == "audio/mp3")
+
+  @test("TestAudio: missing_data_and_path_raises_error")
+  audioMissingData() void
+    result = ~call("no_audio")
+    expect(result.isError == true)
+    expect("Either path or data must be provided" in result.content[0].text)
+
+  @test("TestFile: file_initialization_with_data")
+  fileInitializationWithData() void
+    result = ~call("file", { "text": "test data", "format": "octet-stream" })
+    expect(result.content[0].type == "resource")
+    expect(result.content[0].resource.mimeType == "application/octet-stream")
+
+  @test("TestFile: file_initialization_with_format, to_resource_content_with_data")
+  fileInitializationWithFormat() void
+    result = ~call("file", { "text": "test file data", "format": "pdf" })
+    expect(result.content[0].resource.mimeType == "application/pdf")
+    expect(result.content[0].resource.uri == "file:///resource.pdf")
+    expect(result.content[0].resource.blob == "dGVzdCBmaWxlIGRhdGE=")
+
+  @test("TestFile: file_initialization_with_name")
+  fileInitializationWithName() void
+    result = ~call("file", { "text": "test", "name": "custom" })
+    expect("custom" in result.content[0].resource.uri)
+
+  @test("TestFile: to_resource_content_with_text_data")
+  toResourceContentWithTextData() void
+    result = ~call("file", { "text": "hello world", "format": "plain" })
+    expect(result.content[0].resource.mimeType == "text/plain")
+    expect(result.content[0].resource.text == "hello world")
+
+  @test("TestFile: missing_data_and_path_raises_error")
+  fileMissingData() void
+    result = ~call("no_file")
+    expect(result.isError == true)
+    expect("Either path or data must be provided" in result.content[0].text)

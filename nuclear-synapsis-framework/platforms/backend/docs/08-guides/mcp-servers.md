@@ -117,6 +117,20 @@ tests Calculator
 `mcpClient` calls the server in memory: `initialize` (its name and instructions), `listTools`, `callTool`,
 `listResources`, `listResourceTemplates`, `readResource`, `listPrompts`, `getPrompt`. `nuclear test` runs them.
 
+A tool that logs, reports progress, samples, elicits or lists the roots is answered by the client's handlers:
+
+```nuclear
+  @test("summarizes with the client's model")
+  summarizes() void
+    client = mcpClient(inject<NotebookServer>(), onSampling = (messages, params) => "short")
+    result = ~client.callTool("summarize", { "text": "a long text" })
+    expect(result.data == "short")
+```
+
+The others are `onLog = (message) => ...`, `onProgress = (progress, total, message) => ...`, `onElicitation = (message,
+params) => { "value": "red" }` (the content is an acceptance; `McpElicitResult(action = "decline")` declines) and
+`roots = ["file:///home/ana"]`.
+
 ## 5. Run it and connect
 
 `nuclear run` serves every `mcp` over Streamable HTTP at `/mcp` (at `/mcp/<name>` when the backend has several,

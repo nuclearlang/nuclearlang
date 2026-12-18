@@ -194,7 +194,7 @@ description the client reads. Its fields are FastMCP's settings (`instructions`,
 dependencies are injected (a facade, `McpTiming` and the other middleware, another `mcp` with `@mount`). A parameter
 `McpContext` gives the call's context (`~ctx.info(...)`, progress, sampling, elicitation) and is never in a schema.
 The middleware's settings are `mcp(...)` of `config.nuc` (`mcp(rateLimit = 50, errorsTraceback = true)`).
-The app serves it at `/mcp`; `python -m synapsis.mcp <Name>` serves it over stdio; `mcpClient(inject<Name>())`
+The app serves it at `/mcp`; `python -m synapsis.mcp <Name>` serves it over stdio; `mcpClient(inject<Name>(), onSampling = ...)`
 calls it in a test.
 
 ```nuclear
