@@ -41,6 +41,9 @@ async def test_arguments_and_uri_parameters_are_linked_in_any_case() -> None:
     assert templates[0].mimeType == "text/plain"
     read = await client.read_resource("notes://7/a/b")
     assert read[0].text == "7:a/b"
+    assert read[0].uri == "notes://7/a/b"  # a URL is its text, as Nuclear compares it
+    info = await client.initialize()
+    assert info.serverInfo.name == "notes"
 
 
 def test_a_middleware_hook_has_a_hooks_name() -> None:

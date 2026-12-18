@@ -1,0 +1,283 @@
+// The servers of FastMCP's tests/server/test_server.py: one per test class, its decorators' arguments as Nuclear's
+// annotations write them.
+
+// TestCreateServer
+mcp CreatedServer
+  instructions: string = "Server instructions"
+
+  // A tool, so the server answers a list.
+  @tool
+  ping() string
+    "pong"
+
+// test_non_ascii_description
+mcp UnicodeServer
+
+  @tool(description = "🌟 This tool uses emojis and UTF-8 characters: á é í ó ú ñ 漢字 🎉")
+  helloWorld(name: string = "世界") string
+    "¡Hola, ${name}! 👋"
+
+// TestTools, TestToolDecorator
+mcp ToolDecoratorServer
+  x: int = 10
+
+  @tool
+  fn(x: int) int
+    x + 1
+
+  @tool(name = "custom_name")
+  customNamed(x: int) int
+    x + 1
+
+  @tool
+  add(x: int, y: int) int
+    x + y
+
+  @tool(name = "custom-add")
+  customAdd(x: int, y: int) int
+    x + y
+
+  @tool(description = "Add two numbers")
+  describedAdd(x: int, y: int) int
+    x + y
+
+  @tool(tags = ["example", "test-tag"])
+  sampleTool(x: int) int
+    x * 2
+
+  @tool("custom_multiply")
+  multiply(a: int, b: int) int
+    a * b
+
+  @tool("string_named_tool")
+  myFunction(x: int) string
+    "Result: ${x}"
+
+  // @param x x is an int
+  // @param y y is not an int
+  @tool
+  describedArguments(x: int, y: string) void
+    return
+
+  @tool(meta = { "version": "1.0", "author": "test" })
+  metaMultiply(a: int, b: int) int
+    a * b
+
+  // the server's own state, as an instance method reads it
+  @tool
+  instanceAdd(y: int) int
+    $x + y
+
+  @tool
+  ~asyncAdd(x: int, y: int) int
+    x + y
+
+// test_no_tools_before_decorator, test_no_resources_before_decorator
+mcp EmptyServer
+  instructions: string = "Nothing yet."
+
+// TestResourceDecorator
+mcp ResourceDecoratorServer
+  prefix: string = "My prefix:"
+
+  @resource("resource://data")
+  getData() string
+    "Hello, world!"
+
+  @resource("resource://named", name = "custom-data")
+  namedData() string
+    "Hello, world!"
+
+  @resource("resource://described", description = "Data resource")
+  describedData() string
+    "Hello, world!"
+
+  @resource("resource://tagged", tags = ["example", "test-tag"])
+  taggedData() string
+    "Hello, world!"
+
+  @resource("resource://instance", name = "instance-resource")
+  instanceData() string
+    "${$prefix} Hello, world!"
+
+  @resource("resource://async")
+  ~asyncData() string
+    "Async Hello, world!"
+
+  @resource("resource://meta", meta = { "version": "1.0", "author": "test" })
+  metaData() string
+    "Hello, world!"
+
+// TestTemplateDecorator
+mcp TemplateDecoratorServer
+  prefix: string = "My prefix:"
+
+  @resource("resource://{name}/data")
+  getData(name: string) string
+    "Data for ${name}"
+
+  @resource("named://{name}/data", name = "custom-template")
+  namedData(name: string) string
+    "Data for ${name}"
+
+  @resource("described://{name}/data", description = "Template description")
+  describedData(name: string) string
+    "Data for ${name}"
+
+  @resource("instance://{name}/data", name = "instance-template")
+  instanceData(name: string) string
+    "${$prefix} Data for ${name}"
+
+  @resource("async://{name}/data")
+  ~asyncData(name: string) string
+    "Async Data for ${name}"
+
+  @resource("tagged://{param}", tags = ["template", "test-tag"])
+  templateResource(param: string) string
+    "Template resource: ${param}"
+
+  @resource("wild://{param*}")
+  wildResource(param: string) string
+    "Template resource: ${param}"
+
+  @resource("meta://{param}/data", meta = { "version": "2.0", "template": "test" })
+  getTemplateData(param: string) string
+    "Data for ${param}"
+
+// TestPromptDecorator
+mcp PromptDecoratorServer
+  prefix: string = "My prefix:"
+
+  @prompt
+  fn() string
+    "Hello, world!"
+
+  @prompt(name = "custom_name")
+  customNamed() string
+    "Hello, world!"
+
+  @prompt(description = "A custom description")
+  described() string
+    "Hello, world!"
+
+  @prompt
+  testPrompt(name: string, greeting: string = "Hello") string
+    "${greeting}, ${name}!"
+
+  @prompt(name = "instance_prompt")
+  instancePrompt() string
+    "${$prefix} Hello, world!"
+
+  @prompt
+  ~asyncPrompt() string
+    "Async Hello, world!"
+
+  @prompt(tags = ["example", "test-tag"])
+  samplePrompt() string
+    "Hello, world!"
+
+  @prompt("string_named_prompt")
+  myFunction() string
+    "Hello from string named prompt!"
+
+  @prompt(meta = { "version": "3.0", "type": "prompt" })
+  metaPrompt(message: string) string
+    "Response: ${message}"
+
+// TestResourcePrefixMounting
+mcp PrefixedResourceServer
+
+  @resource("resource://test-resource")
+  getResource() string
+    "Resource content"
+
+  @resource("resource:///absolute/path")
+  getAbsoluteResource() string
+    "Absolute resource content"
+
+  @resource("resource://{param}/template")
+  getTemplateResource(param: string) string
+    "Template resource with ${param}"
+
+mcp PrefixMainServer(@mount("prefix") inner: PrefixedResourceServer)
+  instructions: string = "Mounts a server under a prefix."
+
+// TestShouldIncludeComponent: a server per filter, its tools tagged as the test's
+mcp NoFilterServer
+
+  @tool(tags = ["tag1", "tag2"])
+  testTool() string
+    "shown"
+
+mcp ExcludeTagServer
+  excludeTags: string[] = ["exclude_me"]
+
+  @tool(tags = ["tag1", "tag2", "exclude_me"])
+  excluded() string
+    "hidden"
+
+  @tool(tags = ["tag1", "tag2"])
+  kept() string
+    "shown"
+
+  @tool
+  untagged() string
+    "shown"
+
+mcp ExcludeAnyTagServer
+  excludeTags: string[] = ["not_present", "tag2", "also_not_present"]
+
+  @tool(tags = ["tag1", "tag2", "tag3"])
+  testTool() string
+    "hidden"
+
+mcp IncludeTagServer
+  includeTags: string[] = ["include_me"]
+
+  @tool(tags = ["tag1", "include_me", "tag2"])
+  included() string
+    "shown"
+
+  @tool(tags = ["tag1", "tag2"])
+  other() string
+    "hidden"
+
+mcp IncludeAnyTagServer
+  includeTags: string[] = ["not_present", "tag2", "also_not_present"]
+
+  @tool(tags = ["tag1", "tag2", "tag3"])
+  matched() string
+    "shown"
+
+  @tool(tags = ["tag1", "tag3"])
+  unmatched() string
+    "hidden"
+
+mcp IncludeExcludeServer
+  includeTags: string[] = ["tag1"]
+  excludeTags: string[] = ["exclude_me"]
+
+  @tool(tags = ["tag1", "tag2", "exclude_me"])
+  testTool() string
+    "hidden"
+
+mcp EmptyIncludeServer
+  includeTags: string[] = []
+
+  @tool(tags = ["tag1", "tag2"])
+  testTool() string
+    "hidden"
+
+mcp EmptyExcludeServer
+  excludeTags: string[] = []
+
+  @tool(tags = ["tag1", "tag2"])
+  testTool() string
+    "shown"
+
+mcp RequiredTagServer
+  includeTags: string[] = ["required_tag"]
+
+  @tool
+  untagged() string
+    "hidden"

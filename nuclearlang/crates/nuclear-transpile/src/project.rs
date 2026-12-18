@@ -727,8 +727,7 @@ fn build_with(
             });
             continue;
         }
-        let mut p = nuclear_syntax::parse(&source);
-        names.extend(crate::naming::apply(&mut p.file, dialect));
+        let p = nuclear_syntax::parse(&source);
         let ok = !p.diagnostics.iter().any(Diagnostic::is_error);
         let path = stem_path(&rel);
         parsed.push(Parsed {
@@ -750,8 +749,7 @@ fn build_with(
             let source = std::fs::read_to_string(file).unwrap_or_default();
             let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
             let path = format!("{PLUGINS_DIR}/{stem}");
-            let mut p = nuclear_syntax::parse(&source);
-            names.extend(crate::naming::apply(&mut p.file, dialect));
+            let p = nuclear_syntax::parse(&source);
             let ok = !p.diagnostics.iter().any(Diagnostic::is_error);
             package_values.insert(path.clone(), plugin.values.clone());
             parsed.push(Parsed {
@@ -765,6 +763,14 @@ fn build_with(
         }
     }
 
+    // the target's names (`naming`), once every file is read: a name the project declares anywhere is the project's
+    let declared = crate::naming::declared(parsed.iter().filter_map(|p| p.file.as_ref()), dialect);
+    for p in parsed.iter_mut() {
+        if let Some(file) = p.file.as_mut() {
+            names.extend(crate::naming::apply(file, dialect, &declared));
+        }
+    }
+
     // the helpers the project uses (`helpers.rs`): one more file, written by the build, that the others import
     // from by name
     let own: HashSet<String> =
@@ -773,7 +779,9 @@ fn build_with(
     if !used.is_empty() {
         let source = format!("{}\n", crate::helpers::source(used, &own));
         let mut p = nuclear_syntax::parse(&source);
-        names.extend(crate::naming::apply(&mut p.file, dialect));
+        let mut declared = declared.clone();
+        declared.extend(crate::naming::declared([&p.file], dialect));
+        names.extend(crate::naming::apply(&mut p.file, dialect, &declared));
         parsed.push(Parsed {
             default_kind: None,
             rel: PathBuf::from(format!("{}.nuc", crate::helpers::PATH)),

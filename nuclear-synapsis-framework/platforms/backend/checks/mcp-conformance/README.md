@@ -32,7 +32,8 @@ input and the same expected answer, as an MCP client sees them (`mcpClient`). Fa
 | `tools/test_tool.py` | 94 | 69 | 18 | 7 (`execution`, an MCP content block answered as it is) |
 | `tools/test_tool_manager.py` | 60 | 39 | 16 | 5 (`enable`/`disable`, transformations) |
 | `server/test_input_validation.py` | 17 | 16 | 0 | 0 (1 to decide with the user: a model's field converted without strict validation) |
-| **12 of 50 files** | **328** | **249** | **61** | **17** |
+| `server/test_server.py` | 93 | 54 | 38 | 1 |
+| **13 of 50 files** | **421** | **303** | **99** | **18** |
 
 A test's count is FastMCP's tests of the file (a helper named `test_...` inside a test is not one); a ported test
 covers several originals where Nuclear has one form for them (its `@test` names them).

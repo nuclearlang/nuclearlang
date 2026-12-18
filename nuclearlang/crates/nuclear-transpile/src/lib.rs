@@ -73,7 +73,8 @@ fn emit_alone(
     lazy_imports: bool,
 ) -> (Output, std::collections::BTreeSet<String>) {
     let mut diagnostics = Vec::new();
-    let names = naming::apply(&mut file, dialect);
+    let own = naming::declared([&file], dialect);
+    let names = naming::apply(&mut file, dialect, &own);
     diagnostics.extend(alias::expand(&mut file, &Default::default(), &|d| alias_via(dialect, d)));
     let mut emitter = emit::Emitter::new(dialect, file.comments.clone()).with_source(src).with_plugins(plugins);
     emitter.lazy_alone = lazy_imports;

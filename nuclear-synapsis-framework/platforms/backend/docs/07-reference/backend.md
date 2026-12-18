@@ -941,7 +941,8 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
   limits and origins; `nuclear run` starts it. The contract lists them (`mcp`), so HTTP Connections opens each in its
   MCP inspector. Over stdio, for a client that starts the server, the project's
   runtime has a command of its own (the dialect's reference names it).
-- In a test, `mcpClient(inject<CalculatorServer>())` calls it in memory: `listTools`, `callTool(name, arguments)`
+- In a test, `mcpClient(inject<CalculatorServer>())` calls it in memory: `initialize` (the server's `serverInfo`,
+  `instructions` and `capabilities`), `listTools`, `callTool(name, arguments)`
   (its `data` is the structured result), `listResources`, `listResourceTemplates`, `readResource(uri)`,
   `listPrompts`, `getPrompt(name, arguments)`; their answers are read with Nuclear's names (`mimeType`,
   `uriTemplate`), whatever the target's.
