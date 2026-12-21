@@ -161,7 +161,7 @@ comes from its role's template (`templates/<name>.md`, another role's when its o
   `checks.json`; a list seeded before it takes it from the role's data), never a name in the code; the user's checks,
   the gates, QA's plan and the delivery are parts of their own, never among them. **The money**: each check starts
   with its share of what is left (the run's budget less its cost, less what the running checks still hold of their
-  shares, over the checks still to start), its provider's budget: together they never spend more than the run has;
+  shares, read at once under the run's lock, over the checks still to start), its provider's budget: together they never spend more than the run has;
   with nothing left a check does not start (it fails, *the check did not start*, a failure no retry fixes alone), and
   one that ends over the budget fails. The station waits for all of them, then decides as before. **Their retries**
   are the same levels: a call of one check again in its step (`process`); the part `checks` again (`node`) and the
