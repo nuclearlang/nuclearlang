@@ -37,9 +37,13 @@ CharactersTest
   `isErrWith(e)`; states and models compare by value. `~` only before what waits (`check` says when not: N0224).
 - `@states`: the states the body makes, in order. A manager that loads in its constructor (`load()` under its
   header, as `gen_screen` writes it) is already loading when the body starts, and a state equal to the last one is
-  not emitted again: `expect = [UsersState.full([ada()])]`, without `loading()`.
-- `setUp()`, `tearDown()` without decorator; helpers (`rick()`) in the same file, each name once in the project;
-  `@offline` on the group.
+  not emitted again: `expect = [UsersState.full([ada()])]`, without `loading()`; a `save` in its body, only
+  `[UsersState.saved(...)]`. A manager that loads nothing first lists `loading()`. A wrong list: `test`'s
+  `failed_tests` has the Expected and the Actual.
+- `setUp()`, `tearDown()` without decorator; helpers (`rick()`) at the file's top level (never inside a test:
+  N0016), each name once in the project; `@offline` on the group.
+- A screen whose manager loads from the backend: `@mock([UsersRepository])` and its `when(...)` before
+  `pumpScreen`; without it the test's HTTP answers `404 no fake answer`.
 - A view: `~tester.pumpScreen(S())`, `~tester.tapText("Save")`, `~tester.enterTextIn("Email", "a@b.c")` (the label
   of a `FormTextField`), `find.text(...)`. A confirmation's buttons are `Accept` and `Close` (`es`: Aceptar,
   Cerrar).

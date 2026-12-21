@@ -2406,8 +2406,10 @@ import 'package:clean_flutter_project/shared/screens/not_found_screen.dart';
 import 'package:clean_flutter_project/shared/screens/start_screen.dart';
 import 'package:clean_flutter_project/shared/widgets/main_shell.dart';
 
-/// Starts Synapsis: main calls it before runApp.
+/// Starts Synapsis: main calls it before runApp. Called again in the same process (each integration test starts
+/// the app), it starts from nothing.
 Future<void> startSynapsis() async {
+  if (Synapsis.started) await Synapsis.reset();
   await registerModels();
   // Flutter's errors with Synapsis's format: the app's frames first in sight
   Log.catchFlutterErrors(app: 'clean_flutter_project');

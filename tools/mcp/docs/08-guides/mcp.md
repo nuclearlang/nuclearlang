@@ -83,7 +83,7 @@ back only on the user's yes.
 | `manual(topic, section)` | A page of the manual (by its id, or its name alone); a topic of `nuclear help`, its sections first |
 | `rules(platform, kinds)` | The rules of only those kinds; an unknown kind answers the platform's kinds |
 | `check(project, code, target)` | The errors of a project or of a piece of Nuclear, each with its fix; `ok` when none |
-| `test(project, integration, device)` | `{ok, passed, failed, failures (on the .nuc), hint, output}`; `integration`: a mobile app's `integration_test/` on `device` (`devices_list`), its backend running |
+| `test(project, integration, device)` | `{ok, passed, failed, failed_tests (each with its Expected, Actual, Which), failures (`file.nuc:line`), hint, output (only when no failed test could be read)}`; `integration`: a mobile app's `integration_test/` on `device` (`devices_list`), its backend running |
 
 ### `cli`: the compiler and the command line
 
