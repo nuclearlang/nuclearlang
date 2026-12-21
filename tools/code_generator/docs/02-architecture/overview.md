@@ -77,7 +77,8 @@ A contract's resource (mobile) writes a use case per route, the facade's aliases
 validated by hand first: the state (`full`, `editing`, `error`, `loading`), the manager (`load`, `edit`, `save`,
 `remove`, each message an event), the form with the input's rules and its form manager, the screen (the list, the
 form as its `editing` state, the delete confirmation, the `EventListener`s), the tests (`@mock` of the contract's
-repository) and an integration test that adds, changes and removes one against the running backend.
+repository) and an integration test that adds, changes and removes one against the running backend (its own row: what the
+backend already holds stays).
 `gen connection [component]` (`connection_context`) writes the settings screen of the backend's address: it is
 changed and kept on the device and tested with the contract's first GET that needs no value. `--outline` prints,
 after writing, what each file declares without bodies (`outline`): an agent calls it without reading the files;

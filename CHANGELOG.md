@@ -4,6 +4,9 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A generated integration test removes the row it added.** `gen resource --source contract --screen` wrote a test
+  that pressed the first *Delete* of the list: against a backend that already held rows it removed another one's
+  row, failed, and left its own behind. It presses the button of its own row.
 - **An `is T ->` arm of a `match` narrows its subject**, as `if x is T` does: the members of `T` are translated
   inside the arm, in a statement and in a value (`is string -> value.length` was `value.length` in Python).
   TypeScript: `x is int` is `(typeof x === 'number' && Number.isInteger(x))`, which narrows the variable

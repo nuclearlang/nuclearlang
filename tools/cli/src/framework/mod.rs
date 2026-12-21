@@ -2830,6 +2830,8 @@ mod tests {
         assert!(screen.contains("FormTextField(\"joined\", label = \"Joined\", keyboardType = TextInputType.datetime)") && screen.contains("FormCheckbox(\"active\", label = Text(\"Active\"))"), "{screen}");
         let integration = read("integration_test/users_integration_test.nuc");
         assert!(integration.contains("enterTextIn(\"Age\", \"1\")") && integration.contains("enterTextIn(\"Joined\", \"2026-01-15 09:30\")") && !integration.contains("\"Active\""), "{integration}");
+        // the row it added is the one it removes: the first row of a backend that holds others is not its own
+        assert!(integration.contains("find.descendant(of = find.widgetWithText(ListTile, \"Dan Ford\"), matching = find.byTooltip(\"Delete\"))") && !integration.contains(".first"), "{integration}");
         assert!(read("components/settings/domain/usecases/test_connection.nuc").contains("~repository.list(1)"));
         let m = nuclear_transpile::project::Manifest::read(&root).unwrap();
         let out = nuclear_transpile::project::build(&root, &m, &d);
