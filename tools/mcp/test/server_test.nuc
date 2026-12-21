@@ -56,6 +56,38 @@ tests Plan
     expect("call start_build first" in "${said.content[0].text}")
     expect([...folder.iterdir()].isEmpty)
 
+  @test("a tool that writes waits for the user's yes to the inventory; a no keeps it closed")
+  inventory() void
+    theManual()
+    folder = scratch()
+    asks: string[] = []
+    answer = ["decline"]
+    client = mcpClient(inject<NuclearServer>(), session = true, onElicitation = (message, params) => McpElicitResult(action = answer[0]))
+    plan = { "request": "a users API", "platforms": ["backend"], "plan": "resource-db", "user_chose_nuclear": true }
+    planned = "${(~client.callTool("start_build", plan)).content[0].text}"
+    expect("# The inventory" in planned)
+    make = { "tool": "make", "args": { "project": "${folder}", "kind": "entity", "component": "x", "name": "Y" } }
+    closed = "${(~client.callTool("tool_run", make)).content[0].text}"
+    expect("approves the inventory" in closed, closed)
+    declined = "${(~client.callTool("start_build", { ...plan, "inventory": "- [ ] Resources: User" })).content[0].text}"
+    expect("declined" in declined, declined)
+    expect("approves the inventory" in "${(~client.callTool("tool_run", make)).content[0].text}")
+    answer[0] = "accept"
+    approved = "${(~client.callTool("start_build", { ...plan, "inventory": "- [ ] Resources: User" })).content[0].text}"
+    expect("Approved by the user" in approved, approved)
+    opened = "${(~client.callTool("tool_run", make)).content[0].text}"
+    expect(not ("approves the inventory" in opened), opened)
+
+  @test("a client that cannot ask approves the inventory with the preview's token")
+  inventoryToken() void
+    theManual()
+    client = mcpClient(inject<NuclearServer>(), onElicitation = (message, params) => McpElicitResult(action = "cancel"))
+    plan = { "request": "a users API", "platforms": ["backend"], "plan": "resource-db", "user_chose_nuclear": true, "inventory": "- [ ] Resources: User" }
+    preview = jsonOf("${(~client.callTool("start_build", plan)).content[0].text}")!
+    expect("Resources: User" in "${preview["preview"]}")
+    approved = "${(~client.callTool("start_build", { ...plan, "confirm": "${preview["confirm"]}" })).content[0].text}"
+    expect("Approved by the user" in approved, approved)
+
 tests Sets
   @test("tool_finder lists every set; each tool of a set has a description and a signature")
   finder() void

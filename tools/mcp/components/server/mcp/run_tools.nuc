@@ -73,7 +73,8 @@ mcp RunTools(toolchain: ToolchainAppComponent, research: ResearchAppComponent)
 
   // A request to an app running on this machine (localhost, 127.0.0.1 or [::1] only), as the editor's HTTP
   // Connections sends it: method (GET, POST...), url ("http://127.0.0.1:8000/users/1"), body (JSON), headers.
-  // Answers the status and the body: the end-to-end test of a backend. Its API's documentation: GET /openapi.json.
+  // Answers {request, status, body}, the body as JSON when it is: the end-to-end test of a backend. Its API's
+  // documentation: GET /openapi.json.
   @tool
   httpRequest(method: string, url: string, body: any = null, headers: <string, string> = {}) string
     match ~research.callLocal(method, url, body, headers)

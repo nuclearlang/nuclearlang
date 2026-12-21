@@ -490,8 +490,9 @@ def _handler(fn: Callable[..., Any], view: Callable[..., tuple[Any, ...]]) -> Ca
 
 
 class McpClient:
-    """A client of an `mcp` in the same process, for tests (`mcpClient(inject<Server>())`): each call opens a session.
-    Its answers are read with Nuclear's names (`McpView`). The handlers answer what the server asks the client:
+    """A client of an `mcp` in the same process, for tests (`mcpClient(inject<Server>())`): each call opens a session;
+    with `session = true` every call goes through one session, as a real client's do, so what a tool keeps in the
+    session (`ctx.setState`) is there for the next call. Its answers are read with Nuclear's names (`McpView`). The handlers answer what the server asks the client:
     `onLog(message)` (`level`, `data`, `logger`), `onProgress(progress, total, message)`, `onSampling(messages,
     params)` (a text), `onElicitation(message, params)` (the content, or `McpElicitResult(action = "decline")`) and
     `roots` (the client's roots, URIs)."""
@@ -504,8 +505,12 @@ class McpClient:
         on_sampling: Callable[..., Any] | None = None,
         on_elicitation: Callable[..., Any] | None = None,
         roots: list[str] | None = None,
+        session: bool = False,
     ) -> None:
         self._server = server.mcp_server()
+        self._keep = session
+        self._kept: Client[Any] | None = None
+        self._stack = contextlib.AsyncExitStack()
         handlers: dict[str, Any] = {}
         if on_log is not None:
             handlers["log_handler"] = _handler(on_log, lambda message: (mcp_view(message),))
@@ -525,8 +530,18 @@ class McpClient:
 
     @contextlib.asynccontextmanager
     async def _session(self) -> AsyncGenerator[Client[Any]]:
-        async with Client(self._server, **self._handlers) as client:
-            yield client
+        if not self._keep:
+            async with Client(self._server, **self._handlers) as client:
+                yield client
+            return
+        if self._kept is None:
+            self._kept = await self._stack.enter_async_context(Client(self._server, **self._handlers))
+        yield self._kept
+
+    async def close(self) -> None:
+        """Ends the session `session = true` keeps open."""
+        self._kept = None
+        await self._stack.aclose()
 
     async def initialize(self) -> Any:
         """The server's answer to the handshake: its `serverInfo` (`name`, `version`), `instructions` and

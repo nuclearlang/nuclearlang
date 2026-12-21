@@ -60,7 +60,7 @@ done
 # what a build or a test leaves inside a package is never part of an installation (a stale build/ would also make
 # pip reuse an old wheel)
 find "$DEST/packages" -depth \( -name build -o -name .dart_tool -o -name node_modules -o -name __pycache__ \
-  -o -name .pytest_cache -o -name '*.egg-info' -o -name dist-test \) -type d -exec rm -rf {} +
+  -o -name .pytest_cache -o -name .venv -o -name '*.egg-info' -o -name dist-test \) -type d -exec rm -rf {} +
 find "$DEST/packages" -name pubspec.lock -type f -exec rm -f {} +
 # the definitions generator `nuclear flutter add` runs (its `dart pub get` happens on first use)
 mkdir -p "$DEST/tools/defs"

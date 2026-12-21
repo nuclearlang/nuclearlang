@@ -53,7 +53,7 @@ mcp CliTools(toolchain: ToolchainAppComponent)
   @tool
   defsSearch(text: string, dialect: string) string
     ran = ~runIn(toolchain, ["nuclear", "defs", "search", text, "--dialect", dialect])
-    ran.code == 0 and ran.out.trim().isEmpty ? "no declaration of ${dialect}'s definitions holds '${text}' (a test's words, find and tester, are not in them: manual(\"mobile/tests\"))" : ranText(ran)
+    ran.code == 0 and ran.out.trim().isEmpty ? "no declaration or member of ${dialect}'s definitions holds '${text}'" : ranText(ran)
 
   // The documentation of one word: a kind (statemanager), a decorator (@screen) or a header word, for target: a
   // platform (backend, mobile, web) or a dialect. Shorter than manual; rules(platform, kinds) first.

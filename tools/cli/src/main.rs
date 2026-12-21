@@ -139,6 +139,13 @@ fn dialect_word(l: &Loader, dialect: &str, word: &str) -> Result<String, String>
     if let Some(text) = help_topic(word) {
         return Ok(text);
     }
+    // a class of the target (Duration, EdgeInsets): what its type definitions say
+    if let Some((package, decl)) = d.typedefs.get(word) {
+        return Ok(format!(
+            "'{word}' is a class of the target, not a word of Nuclear: its type definitions (inherited members too: nuclear defs show {word} --inherited --dialect {dialect})\n{}",
+            nuclear_dialect::defs::render(package, decl)
+        ));
+    }
     let elsewhere = match atlas::mentions(word).as_slice() {
         [] => String::new(),
         found => format!("; it is explained in: {} (nuclear help <topic>)", found.join(", ")),
@@ -158,6 +165,7 @@ fn help_topic(topic: &str) -> Option<String> {
     (!lines.is_empty()).then(|| format!("usage:\n{}\n", lines.join("\n")))
 }
 
+#[derive(Default)]
 struct Args {
     positional: Vec<String>,
     json: bool,
@@ -721,11 +729,11 @@ fn contracts_update(args: &Args, only: &[&str]) -> ExitCode {
             }
         };
         match contract::install(&root, &name, &value, &dialect) {
-            Ok(()) => println!(
-                "✓ contract {name} {} from {source} → {}/{name}/",
-                value["version"].as_str().unwrap_or(""),
-                contract::CONTRACTS_DIR
-            ),
+            Ok(()) => {
+                println!("✓ contract {name} {} from {source} → {}/{name}/", value["version"].as_str().unwrap_or(""), contract::CONTRACTS_DIR);
+                // what it declares, so nobody reads the files to call it
+                framework::print_contract_outline(&root, &name);
+            }
             Err(e) => {
                 eprintln!("error[N0307]: contract '{name}': {e}");
                 code = ExitCode::FAILURE;
@@ -1133,6 +1141,12 @@ fn defs_search(args: &Args, text: &str) -> ExitCode {
         let lib = decl.library.as_deref().unwrap_or("");
         println!("{:<40} {:<10} {:<44} {}", decl.name, decl.kind, lib, p.id());
     }
+    // the members too (`find.byIcon` is CommonFinders.byIcon): a name found nowhere is then really not there
+    for (p, decl) in d.typedefs.declarations().filter(|(_, x)| x.library.is_some()) {
+        for m in decl.members.iter().filter(|m| m.name.to_lowercase().contains(&needle)) {
+            println!("{:<40} {:<10} {:<44} {}", format!("{}.{}", decl.name, m.name), m.kind, decl.library.as_deref().unwrap_or(""), p.id());
+        }
+    }
     ExitCode::SUCCESS
 }
 
@@ -1182,6 +1196,18 @@ fn kind_new(name: &str, platform: Option<&str>, dialect: Option<&str>) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A class of the target asked to `help` answers its type definitions, not "not a documented word".
+    #[test]
+    fn help_on_a_target_class_answers_its_definitions() {
+        let l = loader(&Args::default());
+        if l.load("flutter").0.is_none() {
+            return;
+        }
+        let said = dialect_word(&l, "flutter", "Duration").unwrap();
+        assert!(said.starts_with("'Duration' is a class of the target") && said.contains("\nDuration"), "{said}");
+        assert!(dialect_word(&l, "flutter", "NoSuchThing").is_err());
+    }
 
     /// Every guide chapter and every reference file of the language is embedded in TOPICS (a new one must be added
     /// there); every reference of a dialect or a platform is a topic, embedded or found.

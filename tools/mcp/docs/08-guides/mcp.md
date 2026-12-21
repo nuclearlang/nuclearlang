@@ -92,7 +92,7 @@ back only on the user's yes.
 | `build_code(code, target)` | What a piece of Nuclear becomes in a platform's or a dialect's language |
 | `fmt(code, project)` | A piece of Nuclear in the canonical layout; with `project`, every `.nuc` file of the project |
 | `fix(project)` | Applies every exact fix of a project's errors, then says what is left |
-| `defs_show(name, dialect, project)`, `defs_search(text, dialect)` | A declaration of the type definitions; the ones whose name holds a text |
+| `defs_show(name, dialect, project)`, `defs_search(text, dialect)` | A declaration of the type definitions; the declarations and members whose name holds a text (`byIcon`: `CommonFinders.byIcon`) |
 | `kind_help(word, target)` | The documentation of a kind, a decorator or a header word |
 | `explain(project, output)` | A run-time error or a test's output at its `.nuc` lines |
 | `env(project, action, name, value, env, local)` | The environments of a project and their values (a secret's value is never set here) |
@@ -103,15 +103,17 @@ back only on the user's yes.
 
 | Tool | What it does |
 |---|---|
-| `project_new(folder, name, platform, dialect)` | A new project of a platform in `folder/name` (the project's own folder given as `folder` is taken as its parent; a missing folder is made) |
+| `project_new(folder, name, platform, dialect, backend)` | A new project of a platform in `folder/name` (the project's own folder given as `folder` is taken as its parent; a missing folder is made); a mobile app with `backend` gets its contract and the connection at its port, and answers their signatures |
 | `gen_inspect(project)` | The project's platform, dialect, components and their declarations, its generators |
 | `gen_component(project, component)` | A component with its facade |
-| `gen_resource(project, component, name, from_json, from_spec, fields, source, path, actions, screen, plural, dry_run)` | The finished code of a resource, with its tests |
+| `gen_resource(project, component, name, from_json, from_spec, fields, source, path, actions, screen, plural, dry_run)` | The finished code of a resource, with its tests; `fields` take rules (`email:string@email@unique`); `source: "contract"` writes a mobile app's client of its backend (use cases, screen, form, events, tests, integration test). It answers the signatures it wrote |
+| `gen_connection(project, component)` | A mobile app's settings screen: the backend's address, changed and tested |
+| `docs_update(project, about)` | The README, the architecture's map and the workspace's README written from the code (between markers) |
 | `gen_usecase(project, component, name, calls, route, dry_run)` | A use case wired into its component (and its route) |
 | `gen_screen(project, component, screen, route)` | A screen with its state manager and state model |
 | `make(project, kind, name, component, screen, route)` | The smallest file of any kind of the platform at its place; `component` only for a kind of a component, `route` for a screen or a page |
 | `api_inspect(url, project, component, name)` | The shape of a public API's JSON, and the files `gen_resource` would write |
-| `contracts_update(project)` | The contracts of an app's backends fetched again |
+| `contracts_update(project)` | The contracts of an app's backends fetched again; it answers their signatures |
 | `install_dependency(project, packages, module)`, `remove_dependency(project, packages)` | Packages of the target added (with type definitions) or taken out |
 
 ### `backend`
@@ -128,7 +130,7 @@ back only on the user's yes.
 | `project_run(project, monitor, device, env)` | Starts the app in the background and answers where it serves or why it failed |
 | `project_stop(project)` | Stops it |
 | `devices_list(project)` | The devices a mobile app can run on |
-| `http_request(method, url, body, headers)` | A request to an app on this machine (loopback only): the end-to-end test of a backend |
+| `http_request(method, url, body, headers)` | A request to an app on this machine (loopback only): `{request, status, body}`, the body as JSON when it is; the end-to-end test of a backend |
 
 ### `research`
 

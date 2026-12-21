@@ -13,6 +13,7 @@ mod assets;
 mod collector;
 mod console;
 mod dependencies;
+mod docs;
 mod doctor;
 mod explain;
 mod landing;
@@ -42,6 +43,7 @@ project
       [--org com.example]                    only .nuc files (+ the Flutter app in build/app for mobile)
       [--websocket] [--token <ENV_VAR>]      backend: the app's WebSocket, guards with the token of ENV_VAR;
                                              web: a WebSocket connection instead of Http
+      [--backend <folder>]                   mobile: its Synapsis backend's contract and the connection at its port
   code                                       open the project in VS Code (Flutter run, debug, devices, hot reload)
   watch                                      transpile every time a .nuc changes (VS Code starts it by itself)
   build [apk|appbundle|ios|ipa|web|macos|linux|windows] [-- <flutter build args>]
@@ -154,9 +156,11 @@ finished code from a resource's data (every platform; ADR-codegen-0001): nuclear
   component <component>                 a component and its facade
   resource <component> <Name>           models, repository, a use case per action, the facade's aliases, the
                                         controller (backend) or the screen (mobile, web), the tests
-      --from-json <file|url> | --from-spec <spec.md> | --fields \"id:int name:string origin:Origin?\"
-      [--source rest[:<base url>]|db] [--path p] [--actions list,get,search,create,update,delete]
-      [--screen <screen>] [--plural Names] [--dry-run]       (nuclear gen alone prints every option)
+      --from-json <file|url> | --from-spec <spec.md> | --fields \"id:int email:string@email@unique\"
+      [--source rest[:<base url>]|db|contract[:<name>]] [--path p] [--actions list,get,search,create,update,delete]
+      [--screen <screen>] [--plural Names] [--dry-run] [--outline]   (nuclear gen alone prints every option)
+  connection [component]                mobile: the settings screen of the backend's address, tested
+  docs [--about \"<what it is>\"]          the README and the docs' map, written from the code
   usecase <component> <Name>            a use case wired into its component: its alias in the facade and, with
                                         --route, its route in the controller (backend)
       [--calls <Repository>.<method>] [--route \"POST orders/{id}/cancel\"] [--dry-run]
@@ -1383,11 +1387,12 @@ fn new_project_in(rest: Vec<String>, workspace: Option<&Path>) -> Result<(), Str
     let websocket = rest.iter().any(|a| a == "--websocket");
     rest.retain(|a| a != "--websocket");
     let token = take_option(&mut rest, "--token");
+    let backend = take_option(&mut rest, "--backend");
     let options = scaffold::NewOptions { websocket, token };
     let platform = take_option(&mut rest, "--platform").or_else(|| take_option(&mut rest, "-p"));
     let dialect = take_option(&mut rest, "--dialect").or_else(|| take_option(&mut rest, "-d"));
     let (platform, dialect) = platform_and_dialect(platform, dialect)?;
-    let usage = "usage: nuclear new <name> [-p mobile|backend|web] [-d flutter|fastapi|nestjs|react] [--org com.example] [--websocket] [--token <ENV_VAR>]";
+    let usage = "usage: nuclear new <name> [-p mobile|backend|web] [-d flutter|fastapi|nestjs|react] [--org com.example] [--websocket] [--token <ENV_VAR>] [--backend <folder of a Synapsis backend>]";
     let name = new_name(rest.first().ok_or(usage)?)?;
     if let Some(extra) = rest.get(1) {
         return Err(format!("unexpected argument '{extra}' ({})\n{usage}", hint_for(extra)));
@@ -1416,6 +1421,9 @@ fn new_project_in(rest: Vec<String>, workspace: Option<&Path>) -> Result<(), Str
             "'{dialect}' is a dialect of the {} platform, not of '{platform}'",
             d.platform.as_deref().unwrap_or("no")
         ));
+    }
+    if backend.is_some() && platform != MOBILE {
+        return Err("--backend is for a mobile app: it gets the backend's contract and its connection".into());
     }
     if platform == MOBILE && (options.websocket || options.token.is_some()) {
         return Err("--websocket and --token are for a backend or a web project".into());
@@ -1452,8 +1460,13 @@ fn new_project_in(rest: Vec<String>, workspace: Option<&Path>) -> Result<(), Str
         eprintln!("  {}", landing::dim("add pieces with: nuclear make <kind> <component> <Name>"));
         return Ok(());
     }
+    // the backend is read before anything is written: a wrong folder leaves nothing behind
+    let backend = backend.map(|b| backend_of(&b)).transpose()?;
     let report = scaffold::write(&root, &scaffold::project(&name)).map_err(|e| e.to_string())?;
     eprintln!("{}", written(&report));
+    if let Some((folder, url)) = &backend {
+        connect_backend(&root, folder, url)?;
+    }
     register()?;
     // AI agents: AGENTS.md, CLAUDE.md, the Cursor rule and the check hook (not fatal: nuclear may be missing)
     new_agent_files(&root, &name, &platform, &d);
@@ -1469,6 +1482,57 @@ fn new_project_in(rest: Vec<String>, workspace: Option<&Path>) -> Result<(), Str
     );
     eprintln!("  {}      {}", landing::cmd("nuclear run"), landing::dim("(from the terminal)"));
     Ok(())
+}
+
+/// `--backend <folder>`: the Synapsis backend's folder (from the current one) and the address it answers at in
+/// development (the registry of projects; else its dialect's).
+fn backend_of(folder: &str) -> Result<(PathBuf, String), String> {
+    let path = std::env::current_dir().unwrap_or_default().join(folder);
+    let path = path.canonicalize().map_err(|_| format!("--backend {folder}: no such folder"))?;
+    let m = Manifest::read(&path).map_err(|_| format!("--backend {folder}: not a Nuclear project (no config.nuc)"))?;
+    if m.platform.as_deref() != Some("backend") {
+        return Err(format!("--backend {folder}: a project of the {} platform, not a backend", m.platform.as_deref().unwrap_or("?")));
+    }
+    let url = projects::here(&path).and_then(|e| e["url"].as_str().map(str::to_string));
+    let url = url.or_else(|| loader().load(&m.dialect).0.and_then(|d| d.tool("url").map(str::to_string))).unwrap_or_else(|| "http://127.0.0.1:8000".into());
+    Ok((path, format!("{}/", url.trim_end_matches('/'))))
+}
+
+/// A new app connected to its backend: `contracts(api = ...)` in config.nuc (a plain-HTTP backend in development
+/// needs `cleartext`), the connection `api` at the backend's address (API_URL changes it), and the contract
+/// installed (`nuclear contracts update`): its models, its repositories and its error.
+fn connect_backend(root: &Path, backend: &Path, url: &str) -> Result<(), String> {
+    let app = root.canonicalize().map_err(|e| e.to_string())?;
+    let source = relative(&app, backend);
+    let config = root.join(packages::CONFIG);
+    let mut text = std::fs::read_to_string(&config).map_err(|e| e.to_string())?;
+    if url.starts_with("http://") {
+        text.push_str("\npermissions(cleartext = true)\n");
+    }
+    text.push_str(&format!("\ncontracts(api = \"{source}\")\n"));
+    std::fs::write(&config, text).map_err(|e| e.to_string())?;
+    let project = root.join("config/project_config.nuc");
+    let text = std::fs::read_to_string(&project).map_err(|e| e.to_string())?;
+    let connected = text.replacen("      baseUrl = \"https://api.example.com/\",", &format!("      connectionName = \"api\",\n      baseUrl = env(\"API_URL\", \"{url}\"),"), 1);
+    std::fs::write(&project, connected).map_err(|e| e.to_string())?;
+    let m = manifest(root)?;
+    let d = loader().load(&m.dialect).0.ok_or("the mobile dialect could not be loaded")?;
+    let contract = nuclear_transpile::contract::fetch(&source, root).map_err(|e| format!("the contract of {}: {e}", backend.display()))?;
+    let value: serde_json::Value = serde_json::from_str(&contract).map_err(|e| format!("the contract of {}: {e}", backend.display()))?;
+    nuclear_transpile::contract::install(root, "api", &value, &d).map_err(|e| e.to_string())?;
+    eprintln!("  {} contract api from {source} → contracts/api/ (connection api: {url})", landing::ok("connected"));
+    print_contract_outline(root, "api");
+    Ok(())
+}
+
+/// `to` as a path from `from` (`../users_api`): both absolute.
+fn relative(from: &Path, to: &Path) -> String {
+    let a: Vec<_> = from.components().collect();
+    let b: Vec<_> = to.components().collect();
+    let same = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let mut parts: Vec<String> = std::iter::repeat_n("..".to_string(), a.len() - same).collect();
+    parts.extend(b[same..].iter().map(|c| c.as_os_str().to_string_lossy().to_string()));
+    if parts.is_empty() { ".".into() } else { parts.join("/") }
 }
 
 /// What a new project gets for the people and the agents who work on it (spec 016): its context documents
@@ -2055,13 +2119,22 @@ const GEN_USAGE: &str = "usage:
 options of gen resource:
   --from-json <file|url>     the fields from an example answer of the API (a url also gives --source rest)
   --from-spec <spec.md>      the fields from the spec's Key | Type | Description table
-  --fields \"id:int name:string origin:Origin?\"
-  --source rest:<base url> | rest | db     another API (an HTTP repository) or the database (default: db; rest with a url)
+  --fields \"id:int name:string@minLength(2) email:string@email@unique origin:Origin?\"   rules follow the type
+  --source rest:<base url> | rest | db | contract:<name>
+                             another API (an HTTP repository), the database (default: db; rest with a url), or the
+                             contract of a Synapsis backend of this app (its routes give the actions; no --fields)
   --path <path>              the API's path of the resource (default: the url's last segment, or the name)
   --actions list,get,search,create,update,delete   (default: list,get for rest; every one for db)
   --screen <screen>          mobile and web: a screen that lists the resource
   --plural <Names>           when the English plural is not the right one
   --dry-run                  show the files, write nothing
+  --outline                  after writing, what each file declares (heads, no bodies)
+  nuclear gen docs [--about \"<what it is>\"]           the README (commands, endpoints or screens) and the map in
+                                                          docs/02-architecture/overview.md, from the code; in a
+                                                          workspace, its README too (between markers: the rest stays)
+  nuclear gen connection [component] [--source contract:<name>]
+                                                        mobile and web: the screen that changes the backend's
+                                                          address and tests it (component: settings)
   nuclear gen usecase <component> <Name> [options]      a use case wired into its component: its alias in the facade
                                                           and, with --route, its route in the controller (backend)
 options of gen usecase:
@@ -2113,10 +2186,41 @@ fn ensure_http(root: &Path, d: &nuclear_dialect::Dialect, base: &str, name: &str
     Ok((Some(place.clone()), connection))
 }
 
+/// The resource `name` of a contract of this app (`contracts/<contract>/contract.json`, `nuclear contracts update`):
+/// the one named, or the only one the app has.
+fn generate_contract(root: &std::path::Path, contract: Option<&str>, name: &str) -> Result<(generate::Model, generate::Contract), String> {
+    let (json, chosen) = read_contract(root, contract)?;
+    generate::from_contract(&json, &chosen, name)
+}
+
+/// A contract of this app and its name: the one named, or the only one the app has.
+fn read_contract(root: &std::path::Path, contract: Option<&str>) -> Result<(serde_json::Value, String), String> {
+    let dir = root.join("contracts");
+    let names: Vec<String> = std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().join("contract.json").is_file())
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .collect();
+    let chosen = match (contract, names.as_slice()) {
+        (Some(c), _) => c.to_string(),
+        (None, [one]) => one.clone(),
+        (None, []) => return Err("this app has no contract: `contracts(api = \"../<backend>\")` in config.nuc, then `nuclear contracts update`".into()),
+        (None, many) => return Err(format!("say which contract: --source contract:<name> ({})", many.join(", "))),
+    };
+    let path = dir.join(&chosen).join("contract.json");
+    let text = std::fs::read_to_string(&path).map_err(|_| format!("no contract {chosen} in this app ({}): `nuclear contracts update`", path.display()))?;
+    let json: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok((json, chosen))
+}
+
 fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
     let mut rest = rest;
     let dry = rest.iter().any(|a| a == "--dry-run");
-    rest.retain(|a| a != "--dry-run");
+    // after writing, what each file declares (its heads, no bodies): what an agent calls without reading the files
+    let outline = rest.iter().any(|a| a == "--outline");
+    rest.retain(|a| a != "--dry-run" && a != "--outline");
     let m = any_manifest(root)?;
     let (dialect, _) = loader().load(&m.dialect);
     let d = dialect.ok_or_else(|| format!("dialect '{}' could not be loaded", m.dialect))?;
@@ -2125,6 +2229,13 @@ fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
     let mut new_component: Option<String> = None;
     let mut http_base: Option<(String, String)> = None;
     let ctx = match what.as_str() {
+        "docs" => {
+            let about = take_option(&mut rest, "--about");
+            for f in docs::command(root, about.as_deref())? {
+                eprintln!("  {:>9}  {f}", landing::ok("written"));
+            }
+            return Ok(());
+        }
         "inspect" => {
             let all = nuclear_transpile::map::inventory(root, &m, &d);
             let mut components: std::collections::BTreeMap<String, Vec<serde_json::Value>> = Default::default();
@@ -2148,6 +2259,17 @@ fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
                 ("Component".into(), nuclear_dialect::template::Value::Str(scaffold::pascal(&c))),
             ]))
         }
+        "connection" => {
+            let source = take_option(&mut rest, "--source");
+            let component = generated_name(rest.get(1).map(String::as_str).unwrap_or("settings"), Some(&d))?;
+            let named = match source.as_deref() {
+                None | Some("contract") => None,
+                Some(s) => Some(s.strip_prefix("contract:").ok_or_else(|| format!("--source {s}: contract:<name> (a backend's contract of this app)"))?),
+            };
+            let (json, chosen) = read_contract(root, named)?;
+            new_component = (!root.join("components").join(&component).is_dir() && d.generators.contains_key("component")).then(|| component.clone());
+            generate::connection_context(&json, &chosen, &component)?
+        }
         "resource" => {
             let from_json = take_option(&mut rest, "--from-json");
             let from_spec = take_option(&mut rest, "--from-spec");
@@ -2161,7 +2283,13 @@ fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
             let [_, component, name] = rest.as_slice() else { return Err(GEN_USAGE.into()) };
             let name = scaffold::pascal(&generated_name(name, Some(&d))?);
             let component = generated_name(component, Some(&d))?;
+            // a resource of a backend's contract: its models and repository come with the contract
+            let contract = match source.as_deref() {
+                Some(s) if s == "contract" || s.starts_with("contract:") => Some(generate_contract(root, s.strip_prefix("contract:"), &name)?),
+                _ => None,
+            };
             let (models, page) = match (&from_json, &fields, &from_spec) {
+                _ if contract.is_some() => (vec![contract.as_ref().map(|c| c.0.clone()).unwrap()], None),
                 (Some(src), _, _) => {
                     let text = fetch_text(src)?;
                     let json: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("{src} is not JSON: {e}"))?;
@@ -2188,7 +2316,7 @@ fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
             };
             // every type a field names must be known: basic, a model of this answer, or declared in the project
             let declared: Vec<String> = nuclear_transpile::map::inventory(root, &m, &d).into_iter().map(|x| x.name).collect();
-            for f in models.iter().flat_map(|x| &x.fields) {
+            for f in models.iter().flat_map(|x| &x.fields).filter(|_| contract.is_none()) {
                 let ty = f.ty.trim_end_matches("[]");
                 if !generate::BASIC.contains(&ty) && !models.iter().any(|x| x.name == ty) && !declared.iter().any(|x| x == ty) {
                     return Err(format!("{}: the type {ty} is not declared (declare the model first, e.g. `nuclear gen resource ... --fields` for it, or take the fields from --from-json, which makes nested models)", f.name));
@@ -2198,13 +2326,14 @@ fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
             let spec_url = from_spec.as_ref().and_then(|f| fetch_text(f).ok()).and_then(|t| generate::spec_url(&t));
             let url = from_json.as_ref().filter(|u| u.starts_with("http")).or(spec_url.as_ref()).map(|u| u.split('?').next().unwrap_or(u).trim_end_matches('/').to_string());
             let source = match source.as_deref() {
+                _ if contract.is_some() => generate::Source::Contract(Box::new(contract.clone().unwrap().1)),
                 Some("db") => generate::Source::Db,
                 Some(s) if s.starts_with("rest") => {
                     let base = s.strip_prefix("rest:").map(str::to_string).or_else(|| url.as_ref().and_then(|u| u.rsplit_once('/').map(|(b, _)| b.to_string())));
                     let p = path.clone().or_else(|| url.as_ref().and_then(|u| u.rsplit_once('/').map(|(_, p)| p.to_string()))).unwrap_or_else(|| scaffold::snake(&name));
                     generate::Source::Rest { base, path: p }
                 }
-                Some(other) => return Err(format!("--source {other}: rest:<base url>, rest or db")),
+                Some(other) => return Err(format!("--source {other}: rest:<base url>, rest, db or contract:<name> (a backend's contract of this app)")),
                 None => match &url {
                     Some(u) => {
                         let (b, p) = u.rsplit_once('/').unwrap_or((u, ""));
@@ -2218,11 +2347,18 @@ fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
             }
             let actions: Vec<String> = match actions {
                 Some(a) => a.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect(),
+                // a contract's resource does what its routes do
+                None if contract.is_some() => contract.as_ref().map(|c| c.1.methods.iter().map(|(a, _)| a.clone()).collect()).unwrap_or_default(),
                 None if matches!(source, generate::Source::Rest { .. }) => vec!["list".into(), "get".into()],
                 None => generate::ACTIONS.iter().filter(|a| **a != "search").map(|a| a.to_string()).collect(),
             };
             if let Some(bad) = actions.iter().find(|a| !generate::ACTIONS.contains(&a.as_str())) {
                 return Err(format!("unknown action '{bad}' (actions: {})", generate::ACTIONS.join(", ")));
+            }
+            if let Some((_, c)) = &contract
+                && let Some(bad) = actions.iter().find(|a| !c.methods.iter().any(|(x, _)| x == *a))
+            {
+                return Err(format!("{} has no route for '{bad}' (it does: {})", c.repository, c.methods.iter().map(|(a, _)| a.as_str()).collect::<Vec<_>>().join(", ")));
             }
             // which column a stored resource is searched by is a decision: a query of its repository, then wired
             if matches!(source, generate::Source::Db) && actions.iter().any(|a| a == "search") {
@@ -2242,9 +2378,21 @@ fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
                 screen: screen.map(|s| scaffold::snake(&s)),
             };
             // a source the platform has no pieces for (mobile and web keep no database of resources) is refused
-            let wanted = if matches!(source, generate::Source::Db) { "db" } else { "rest" };
+            let wanted = match source {
+                generate::Source::Db => "db",
+                generate::Source::Contract(_) => "contract",
+                _ => "rest",
+            };
             if !d.generators.get("resource").is_some_and(|ps| ps.iter().any(|p| p.when.as_deref() == Some(wanted))) {
-                return Err(format!("the {} platform generates no `{wanted}` resources: {}", m.platform.as_deref().unwrap_or("?"), if wanted == "db" { "give the API: --source rest:<base url> or --from-json <url>" } else { "use --source db" }));
+                return Err(format!(
+                    "the {} platform generates no `{wanted}` resources: {}",
+                    m.platform.as_deref().unwrap_or("?"),
+                    match wanted {
+                        "db" => "give the API: --source rest:<base url> or --from-json <url>",
+                        "contract" => "a contract's client is a mobile or web app (`contracts(...)` in its config.nuc)",
+                        _ => "use --source db",
+                    }
+                ));
             }
             let mut connection = String::new();
             if let generate::Source::Rest { base: Some(b), .. } = &source {
@@ -2363,7 +2511,39 @@ fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
     for (file, how) in generate::write(root, &files).map_err(|e| e.to_string())? {
         eprintln!("  {:>9}  {file}", if how == "created" { landing::ok(how) } else { landing::dim(how) });
     }
+    if outline {
+        print_outline(root, files.iter().map(|(p, _, _)| p.clone()));
+    }
     Ok(())
+}
+
+/// What a contract installed in the app declares (contracts/<name>/): its models, repositories and error, heads only.
+pub(crate) fn print_contract_outline(root: &Path, name: &str) {
+    fn nuc_files(dir: &Path, out: &mut Vec<PathBuf>) {
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                nuc_files(&p, out);
+            } else if p.extension().is_some_and(|x| x == "nuc") {
+                out.push(p);
+            }
+        }
+    }
+    let mut files = Vec::new();
+    nuc_files(&root.join("contracts").join(name), &mut files);
+    files.sort();
+    print_outline(root, files.iter().filter_map(|f| f.strip_prefix(root).ok().map(Path::to_path_buf)));
+}
+
+/// The heads of what each file declares, file by file (`--outline`).
+fn print_outline(root: &Path, files: impl Iterator<Item = PathBuf>) {
+    for p in files {
+        let text = std::fs::read_to_string(root.join(&p)).unwrap_or_default();
+        println!("{}", p.display());
+        for l in generate::outline(&text) {
+            println!("  {l}");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -2449,7 +2629,13 @@ mod tests {
             let planets = std::fs::read_to_string(root.join(d.layout["repository"].replace("{component}", "planets").replace("{file}", "planet_repository"))).unwrap();
             assert!(planets.contains("  search(name: string)"), "{dialect}: {planets}");
             if db {
-                gen_command(&root, args(&["resource", "catalog", "Book", "--fields", "title:string year:int", "--source", "db"])).unwrap();
+                // rules follow the type: the input model keeps them, the column takes its length and uniqueness, and the
+                // use cases answer a Conflict for a taken value
+                gen_command(&root, args(&["resource", "catalog", "Book", "--fields", "title:string@minLength(2)@maxLength(80)@unique year:int", "--source", "db"])).unwrap();
+                let book = std::fs::read_to_string(root.join(d.layout["entity"].replace("{component}", "catalog").replace("{file}", "book"))).unwrap();
+                assert!(book.contains("  @column(length = 80, unique = true)\n  title: string\n"), "{dialect}: {book}");
+                let create = std::fs::read_to_string(root.join(d.layout["usecase"].replace("{component}", "catalog").replace("{file}", "create_book"))).unwrap();
+                assert!(create.contains("Conflict(\"title '${input.title}' is already taken\")"), "{dialect}: {create}");
                 // the exact numbers are basic types: a column and a model field of their own (ADR-lang-0015)
                 gen_command(&root, args(&["resource", "catalog", "Price", "--fields", "code:bigint amount:bigdouble", "--source", "db"])).unwrap();
                 let price = std::fs::read_to_string(root.join(d.layout["entity"].replace("{component}", "catalog").replace("{file}", "price"))).unwrap();
@@ -2486,6 +2672,67 @@ mod tests {
             assert!(out.files.iter().any(|f| f.source_path.ends_with("character_repository.nuc")), "{dialect}");
             let _ = std::fs::remove_dir_all(&root);
         }
+    }
+
+    /// The client of a backend's contract (`gen resource --source contract:<name>`, `gen connection`): the use cases,
+    /// the screen with its form, the tests and the integration test come from `contract.json` alone, and compile.
+    #[test]
+    fn a_contract_gives_its_client() {
+        let l = loader();
+        let Some(d) = l.load("flutter").0 else { return };
+        let root = std::env::temp_dir().join(format!("synapsis-contract-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let head = "// Generated from the contract demo_api 0.1.0 (nuclear contracts).\n";
+        let mut files = scaffold::project("demo_app");
+        files.extend([
+            ("contracts/api/models/api_error.nuc".into(), format!("{head}ApiError\n  message: string\n")),
+            ("contracts/api/models/new_user.nuc".into(), format!("{head}NewUser\n  @minLength(2)\n  name: string\n  @email\n  email: string\n  nick?: string\n")),
+            ("contracts/api/models/user.nuc".into(), format!("{head}User\n  @primary\n  id: int\n  name: string\n  email: string\n  nick?: string\n")),
+            (
+                "contracts/api/users_repository.nuc".into(),
+                format!("{head}@repository(path = \"users\", connection = \"api\")\nrepository UsersRepository\n  @get\n  list(page: int = 1) Result<ApiError, User[]>\n\n  @post\n  create(@body input: NewUser) Result<ApiError, User>\n\n  @put(path = \":id\")\n  update(id: int, @body input: NewUser) Result<ApiError, User>\n\n  @delete(path = \":id\")\n  remove(id: int) Result<ApiError, boolean>\n"),
+            ),
+            (
+                "contracts/api/contract.json".into(),
+                r#"{"controllers": {"UsersController": {"routes": [
+                    {"verb": "get", "path": "", "name": "list", "returns": "User[]", "params": [{"name": "page", "type": "int", "in": "query", "default": 1}]},
+                    {"verb": "post", "path": "", "name": "create", "returns": "User", "params": [{"name": "input", "type": "NewUser", "in": "body"}]},
+                    {"verb": "put", "path": "{id}", "name": "update", "returns": "User", "params": [{"name": "id", "type": "int", "in": "path"}, {"name": "input", "type": "NewUser", "in": "body"}]},
+                    {"verb": "delete", "path": "{id}", "name": "remove", "returns": "boolean", "params": [{"name": "id", "type": "int", "in": "path"}]}]}},
+                  "models": {
+                    "NewUser": {"fields": [{"name": "name", "type": "string", "rules": {"minLength": 2}}, {"name": "email", "type": "string", "rules": {"email": true}}, {"name": "nick", "type": "string", "optional": true}]},
+                    "User": {"fields": [{"name": "id", "type": "int", "key": "primary"}, {"name": "name", "type": "string"}, {"name": "email", "type": "string"}, {"name": "nick", "type": "string", "optional": true}]}}}"#
+                    .into(),
+            ),
+        ]);
+        for (path, text) in &files {
+            let f = root.join(path);
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(f, text).unwrap();
+        }
+        let args = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        // what the contract has no route for, or no model of, is refused
+        assert!(gen_command(&root, args(&["resource", "users", "User", "--source", "contract:api", "--actions", "list,get"])).is_err_and(|e| e.contains("no route for 'get'")));
+        assert!(gen_command(&root, args(&["resource", "users", "Order", "--source", "contract"])).is_err_and(|e| e.contains("no model Order")));
+        gen_command(&root, args(&["resource", "users", "User", "--source", "contract", "--screen", "users"])).unwrap();
+        gen_command(&root, args(&["connection"])).unwrap();
+        let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+        // the delete calls the contract's own method; the form keeps the input's rules; the samples keep them too
+        assert!(read("components/users/domain/usecases/delete_user.nuc").contains("~usersRepository.remove(id)"));
+        let form = read("components/users/presentation/users/forms/user_form.nuc");
+        assert!(form.contains("  @required\n  @email\n  email: string\n") && form.contains("  nick?: string\n") && !form.contains("@required\n  nick"), "{form}");
+        assert!(read("test/users_test.nuc").contains("email = \"ana@example.com\""));
+        assert!(read("integration_test/users_integration_test.nuc").contains("enterTextIn(\"Email\", \"cleo@example.com\")"));
+        assert!(read("components/settings/domain/usecases/test_connection.nuc").contains("~repository.list(1)"));
+        let m = nuclear_transpile::project::Manifest::read(&root).unwrap();
+        let out = nuclear_transpile::project::build(&root, &m, &d);
+        let errors: Vec<String> = out
+            .files
+            .iter()
+            .flat_map(|f| f.diagnostics.iter().filter(|x| x.is_error()).map(move |x| format!("{}: {}", f.source_path.display(), x.message)))
+            .collect();
+        assert!(errors.is_empty(), "{errors:?}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

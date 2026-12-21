@@ -19,7 +19,9 @@ generator wrote); `build/` is not.
 | A class of the target or the runtime (a widget, `Popups`, `ThemeData`, `Icons.x`) | `defs_show {name, dialect}`, `defs_search {text, dialect}` |
 | One word (a kind, a decorator) | `kind_help {word, target}` |
 | A project, component, resource, use case, screen, any file | `project_new`, `gen_component`, `gen_resource`, `gen_usecase`, `gen_screen`, `make` |
-| An app's models and repositories from its backend | `contracts(api = "../x_api")` in `config.nuc`, `contracts_update` |
+| An app's models and repositories from its backend | `project_new {backend}` (mobile), or `contracts(api = "../x_api")` in `config.nuc` and `contracts_update` |
+| A mobile app's screens, use cases and tests from its backend's contract | `gen_resource {source: "contract", screen}`, `gen_connection` |
+| A project's README and the map in its docs, from its code | `docs_update` |
 | A package of the target | `install_dependency` (never edit pubspec, package.json, pyproject) |
 | The errors and their fixes | `check`, `fix` |
 | Tests | `test {project}`; a mobile app on a device: `test {project, integration: true, device}` |

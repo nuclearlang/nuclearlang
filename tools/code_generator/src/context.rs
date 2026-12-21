@@ -49,6 +49,22 @@ pub fn oracle_section() -> &'static str {
     }
 }
 
+/// The sections `nuclear gen docs` writes from a project's code (templates are data: `context/generated/`):
+/// `readme` (a project's README), `map` (the map in its architecture document) and `workspace` (a workspace's README).
+pub fn generated(name: &str) -> &'static str {
+    match name {
+        "readme" => include_str!("../context/generated/readme.md"),
+        "map" => include_str!("../context/generated/map.md"),
+        "workspace" => include_str!("../context/generated/workspace.md"),
+        _ => "",
+    }
+}
+
+/// A template with its `{{key}}` values put in.
+pub fn fill(template: &str, values: &[(&str, String)]) -> String {
+    values.iter().fold(template.to_string(), |t, (k, v)| t.replace(&format!("{{{{{k}}}}}"), v))
+}
+
 /// What is known of a new project.
 pub struct Project<'a> {
     pub name: &'a str,

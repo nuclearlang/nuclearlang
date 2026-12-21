@@ -53,7 +53,7 @@ SDK's and the packages' classes. Look one up with `nuclear defs show BlocBuilder
 | Dialect | `defs` |
 |---|---|
 | `dart` | `dart@3.13.5`: `dart:core` (implicit: never imported), `dart:async`, `dart:math`, `dart:convert`, `dart:collection`, `dart:io`, `dart:typed_data`, `dart:isolate`, `dart:developer` |
-| `flutter` (added to the parent's) | `flutter@3.47.7` (`package:flutter/{widgets,material,cupertino,services,foundation,painting,rendering,gestures,animation,scheduler,semantics,physics}.dart`), `synapsis@0.1.0`, `flutter_bloc@9.1.1` (which brings `bloc@9.2.1`), `get_it@9.3.0`, `dio@5.11.1`, `go_router@18.1.1`, `connectivity_plus@7.3.2`, `flutter_secure_storage@11.2.0`, `json_annotation@4.12.0` |
+| `flutter` (added to the parent's) | `flutter@3.47.7` (`package:flutter/{widgets,material,cupertino,services,foundation,painting,rendering,gestures,animation,scheduler,semantics,physics}.dart`), `flutter_test@3.47.8` (`package:flutter_test/flutter_test.dart`: the tests' `WidgetTester`, finders and matchers), `synapsis@0.1.0`, `flutter_bloc@9.1.1` (which brings `bloc@9.2.1`), `get_it@9.3.0`, `dio@5.11.1`, `go_router@18.1.1`, `connectivity_plus@7.3.2`, `flutter_secure_storage@11.2.0`, `json_annotation@4.12.0` |
 | `flutter` with the plugin `genkit` | `genkit@1.0.1`, `schemantic@1.0.0`, `synapsis_genkit@0.1.0` |
 
 Which package gives a name: the parent's first, then the order of `defs`, each package before its dependencies,

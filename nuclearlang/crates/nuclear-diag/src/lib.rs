@@ -252,6 +252,16 @@ pub mod codes {
         title: "a plain name writes an inherited attribute (warning)",
         explanation: "Inside a method, a name assigned that is a member of the module is that member, also when a base class declares it: `given = x` in a method of `Member: Chat` writes Chat's `given`. The subclass may not know the base has it. Write `$given = x` to say the attribute is meant (it silences the warning), or rename the local.",
     };
+    pub const NEEDLESS_NON_NULL: Code = Code {
+        id: "N0121",
+        title: "a `!` on a value already known not to be null (warning)",
+        explanation: "Inside `if user != null`, `user` is not null: `user!.id` asserts what is already known, and the target's checker warns about it (Dart's analyzer). Write `user.id`. It holds while the branch does not assign the name again; inside a lambda the check does not reach.",
+    };
+    pub const CONTEXT_AFTER_AWAIT: Code = Code {
+        id: "N0229",
+        title: "the screen's context used after a `~` (warning)",
+        explanation: "A method of a screen that waits (`ok = ~Popups.confirm(context, ...)`) may go on after the screen is gone, and what it reaches through the screen's `context` then (a manager of its `providers`, a toast, a navigation) fails; the target's checker warns about it (Flutter's use_build_context_synchronously). Do not wait in the screen: a confirmation calls on its answer (`SynapsisDialog.danger(..., onAccept = () => UsersManager.remove(user)).show(context)`), and an effect after a call is the manager's, said with an event (`Events.publish`, `EventListener`). Where waiting is needed, check the screen first: `if not context.mounted` then `return`.",
+    };
     pub const INSTANCE_ON_MODULE: Code = Code {
         id: "N0227",
         title: "a method of an object called on its module",
@@ -509,6 +519,8 @@ pub mod codes {
         BIG_MIX,
         BIG_UNSUPPORTED,
         INHERITED_ASSIGN,
+        NEEDLESS_NON_NULL,
+        CONTEXT_AFTER_AWAIT,
         NOT_ASYNC,
         INSTANCE_ON_MODULE,
         PROVIDED_WITHOUT_CONTEXT,

@@ -4,6 +4,30 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **The app of a backend is generated from its contract**: `nuclear new users_app -p mobile --backend users_api`
+  installs the backend's contract and points the connection `api` at its port; `nuclear gen resource users User
+  --source contract --screen users` writes the use cases, the screen (the list, the form with the contract's rules
+  as its `editing` state, the confirmation of a delete, a message from an event), its tests and an integration test
+  against the running backend; `nuclear gen connection` writes the settings screen of the backend's address.
+  Generated and verified end to end: `check`, `test`, `analyze` and the integration test green with nothing
+  written by hand. MCP: `project_new {backend}`, `gen_resource {source: "contract"}`, `gen_connection`.
+- **Rules in a resource's fields**: `--fields "email:string@email@maxLength(255)@unique"`: the model validates
+  them, the column is `length` and `unique`, creating or changing to a taken value answers 409, and the tests'
+  samples keep the rules.
+- **What a generator wrote, without opening it**: `gen --outline`, `contracts update` and `new --backend` answer the
+  signatures of what they wrote; the MCP's `gen_*`, `contracts_update` and `project_new` give them to the agent.
+- **`nuclear gen docs`** (MCP `docs_update`): a project's README (its commands with the real address, its
+  endpoints or screens, components, backends, tests), the map in its architecture document and the workspace's
+  README, written from the code between markers.
+- **The plan has an inventory the user approves**: `start_build` answers the checklist to present, and with
+  `inventory` asks the user; no tool writes before the yes.
+- **`nuclear check` says what Dart's analyzer would warn**: a `!` on a value the `if` above proved not null (N0121,
+  with its fix), and the screen's `context` used after a `~` of its method (N0229, with the pattern to write).
+- **Flutter's test library has type definitions** (`flutter_test@3.47.8`), and `defs search` finds members too
+  (`byIcon`: `CommonFinders.byIcon`); `nuclear help Duration` answers a target class's definitions.
+- **`http_request` answers JSON** (`{request, status, body}`), the body parsed when it is JSON.
+- **`mcpClient(..., session = true)`** keeps one session for every call of a test, as a real client does.
+
 - **What a checked app still got wrong, now named by `nuclear check`**: `toString()` of a value without a type (a
   test's `answer.body["id"]`) is every value's, never a boolean's (`"true"` in a URL before); `Duration(milliseconds:
   300)` says named arguments use `=`, with its fix, instead of "not defined"; a `@state` method that gives another

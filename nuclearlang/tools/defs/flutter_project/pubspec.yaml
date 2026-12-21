@@ -24,6 +24,8 @@ dependencies:
     path: ../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_genkit
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   bloc_test: 10.0.0
   flutter_lints: any
   mocktail: 1.0.5

@@ -33,9 +33,10 @@ session, guard), app (main.nuc, the theme, the splash, tabs, dialogs and popups)
 backend's address, release), tests, genkit.
 
 **Generators first:** `gen_resource` with `screen` writes a resource's models, HTTP repository, use cases, facade,
-a list screen with its manager and state model, and a test; a client of a Synapsis backend generates its models and
-repositories from the backend's contract (`contracts(name = "http://127.0.0.1:8000")` in `config.nuc`, then
-`contracts_update`). `make`: screen, statemanager, statemodel, usecase, repository, model, event, guard, widget,
+a list screen with its manager and state model, and a test; a client of a Synapsis backend gets its models and
+repositories from the backend's contract (`project_new {backend}`), then `gen_resource {source: "contract",
+screen}` writes its use cases, the screen with its form, the events and the tests, and `gen_connection` the settings
+of the backend's address. `make`: screen, statemanager, statemodel, usecase, repository, model, event, guard, widget,
 page, test.
 
 **Plugins:** `genkit` with `googleAI`, `firebaseAI`, `vertexAI`, `openAI`, `anthropic`.
