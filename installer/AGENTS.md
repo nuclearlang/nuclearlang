@@ -104,7 +104,7 @@ irm https://nuclearlang.github.io/install.ps1 | iex
 
 | Read | When |
 |---|---|
-| [docs/01-product/roadmap.md](docs/01-product/roadmap.md) | You look for what is half done or untested: the first release, macOS and Windows, the local models on standby |
+| [docs/01-product/roadmap.md](docs/01-product/roadmap.md) | You look for what is half done or untested: macOS and Windows, the local models on standby, what `version.sh` leaves behind |
 | [docs/02-architecture/overview.md](docs/02-architecture/overview.md) | You change a script: what each one does, the layout of an installation, the folders and variables, how the AI services are installed |
 | [docs/03-adr/README.md](docs/03-adr/README.md) | You need why the release is archives and one-line installers, or why the AI services come with the installer and how their set-up is shaped |
 | [docs/06-runbooks/release.md](docs/06-runbooks/release.md) | You publish a release, build an archive by hand, or test an installer without touching your machine |

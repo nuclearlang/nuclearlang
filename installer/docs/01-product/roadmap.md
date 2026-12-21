@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-17
+updated: 2026-12-21
 related: [installer/docs/08-guides/ai-setup.md, installer/docs/06-runbooks/release.md, extensions/tools/nuclear-builder/setup.json]
 ---
 # Roadmap of the installers and the release
@@ -24,9 +24,11 @@ The pending work of the installers, the release and the set-up of the AI service
   The set-up is Nuclear's and comes in the archive; only Nuclear Builder's pipeline still runs on node
   (its roadmap).
 
-- **The first release.** The installers and the release workflow are written (ADR-installer-0001): binaries for
-  Linux, macOS and Windows and a one-command installer. They work once a tag `v*` exists. Left: the first release
-  tag `v0.1.0`; `release.yml` never ran, and the public one-line installer fails without a release.
+- **`version.sh` leaves two generated files behind.** The copy of Nuclear Chat's contract in `nuclear-chat/ui`
+  (`contracts/nuclear_chat/`: the backend's version is in the header of its 40 files) and the lock of the
+  definitions' project (`nuclearlang/tools/defs/flutter_project/pubspec.lock`: the runtimes' version) are rewritten
+  by the next build, which leaves the tree changed after a release. Until `version.sh` does it: build
+  `nuclear-chat/nuclear_chat`, then `nuclear contracts update` in `nuclear-chat/ui`, in the commit of the version.
 - **The extension in the stores.** The job `marketplaces` of `release.yml` publishes the `.vsix`
   ([the runbook](../06-runbooks/release.md)); both stores have 0.86.0. The Open VSX namespace `nuclearlang` is verified
   (EclipseFdn/open-vsx.org#16010, 2026-11-20); the job publishes with Trusted Publishing as soon as `OVSX_PAT` is gone.
