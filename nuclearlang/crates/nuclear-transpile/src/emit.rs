@@ -497,6 +497,8 @@ pub struct Emitter<'a> {
     /// Objects provided to the declaration being written (`@provider([...])`, a kind's `provide`):
     /// name → how it is read.
     provided: HashMap<String, Template>,
+    /// The local a provided name's read needs (`context` in Flutter): N0228 where it is missing.
+    provided_needs: HashMap<String, String>,
     /// Decorators already checked against `[decorators.args]` (by position), so each is reported once.
     checked_decorators: HashSet<usize>,
     /// The kind being written.
@@ -770,6 +772,7 @@ impl<'a> Emitter<'a> {
             default_kind: None,
             kinds_used: BTreeSet::new(),
             provided: HashMap::new(),
+            provided_needs: HashMap::new(),
             checked_decorators: HashSet::new(),
             cur_kind: None,
             owner: String::new(),
@@ -3254,6 +3257,7 @@ impl<'a> Emitter<'a> {
             std::mem::replace(&mut self.type_params, d.generics.iter().map(|g| g.name.clone()).collect());
         let prev_owner = std::mem::replace(&mut self.owner, d.name.name.clone());
         let prev_provided = std::mem::take(&mut self.provided);
+        let prev_needs = std::mem::take(&mut self.provided_needs);
         // the kind is known before the declaration's own decorators are read (N0314)
         let prev_kind_name =
             std::mem::replace(&mut self.kind_name, kind.as_ref().map(|(n, _)| n.clone()).unwrap_or_default());
@@ -3295,6 +3299,9 @@ impl<'a> Emitter<'a> {
                     for i in items {
                         if let ExprKind::Name(n) = &i.kind {
                             self.provided.insert(n.clone(), tpl.clone());
+                            if let Some(needs) = self.d.provide_needs.get(key) {
+                                self.provided_needs.insert(n.clone(), needs.clone());
+                            }
                         }
                     }
                 }
@@ -3778,6 +3785,7 @@ impl<'a> Emitter<'a> {
         self.type_params = prev_type_params;
         self.owner = prev_owner;
         self.provided = prev_provided;
+        self.provided_needs = prev_needs;
         self.owner_decor = prev_owner_decor;
         result
     }
@@ -7697,7 +7705,18 @@ impl<'a> Emitter<'a> {
         }
         // a member of the module is not a free name: only what reaches outside the file may import another
         self.free_names.insert(n.to_string());
-        if let Some(t) = self.provided.get(n) {
+        if let Some(t) = self.provided.get(n).cloned() {
+            if let Some(needs) = self.provided_needs.get(n).cloned()
+                && self.lookup_local(&needs).is_none()
+            {
+                self.error(
+                    codes::PROVIDED_WITHOUT_CONTEXT,
+                    span,
+                    format!(
+                        "'{n}' is the screen's, reached through its `{needs}`, which this method does not have: give the method a parameter `{needs}: BuildContext` and pass the screen's (`build` has it)"
+                    ),
+                );
+            }
             let name = self.decl_names.get(n).cloned().unwrap_or_else(|| n.to_string());
             return t.render(&Ctx::new().set("name", name).into_value());
         }

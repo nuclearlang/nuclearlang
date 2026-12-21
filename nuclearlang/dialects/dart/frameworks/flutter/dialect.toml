@@ -82,7 +82,7 @@ void = ["state"]
 # objects provided to a declaration: with @screen(providers = [CharactersManager]) on a screen,
 # CharactersManager.load() is that screen's manager
 [decorators.provide]
-"screen.providers" = "context.read<{{name}}>()"
+"screen.providers" = { template = "context.read<{{name}}>()", needs = "context" }
 
 # the arguments of each decorator (N0217); `!` = required, `a.b` = field of object a
 [decorators.args]
@@ -444,6 +444,8 @@ provide = { template = "inject<{{name}}>()", kinds = ["repository", "usecase", "
 imports = ["Mock", "SynapsisTest", "synapsisConfig", "registerSynapsis", "NetworkStatus", "group", "setUp", "test", "testWidgets", "blocTest", "inject", "expect", "isTrue"]
 [kinds.tests.syntax]
 method = { file = "templates/tests_method.tpl" }
+# a test without a body (`@states` of a manager that loads in its constructor): the same test, nothing to run
+method_signature = { file = "templates/tests_method.tpl" }
 
 # integration tests: the real app on a device or emulator (nuclear test --integration)
 [kinds.integration]

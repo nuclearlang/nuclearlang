@@ -16,7 +16,7 @@ enum {{class_name}}Status { initial{{#params_list}}, {{name}}{{/params_list}} }
   final {{class_name}}Status status;
 {{#params_list}}
 {{^tinfo.is.boolean}}
-  final {{type}}? {{name}};
+  final {{type}}{{^tinfo.nullable}}?{{/tinfo.nullable}} {{name}};
 {{/tinfo.is.boolean}}
 {{/params_list}}
 
@@ -54,7 +54,7 @@ class {{class_name}}Builder<M extends StateStreamable<{{class_name}}>> extends S
             switch (state.status) {
               {{class_name}}Status.initial => initial?.call(),
 {{#params_list}}
-              {{class_name}}Status.{{name}} => {{name}}?.call({{^tinfo.is.boolean}}state.{{name}}!{{/tinfo.is.boolean}}),
+              {{class_name}}Status.{{name}} => {{name}}?.call({{^tinfo.is.boolean}}state.{{name}}{{^tinfo.nullable}}!{{/tinfo.nullable}}{{/tinfo.is.boolean}}),
 {{/params_list}}
             } ??
             orElse?.call() ??

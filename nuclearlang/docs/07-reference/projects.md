@@ -417,6 +417,6 @@ Kind fields for frameworks:
 | Key | What it does |
 |---|---|
 | `consumed` | decorators the templates read and that are not written to the target |
-| `[decorators.provide]` | decorator (or `decorator.argument`) → template: with `"screen.providers" = "context.read<{{name}}>()"`, in a declaration with `@screen(providers = [Manager])`, `Manager.x()` is `context.read<Manager>().x()` |
+| `[decorators.provide]` | decorator (or `decorator.argument`) → template: with `"screen.providers" = "context.read<{{name}}>()"`, in a declaration with `@screen(providers = [Manager])`, `Manager.x()` is `context.read<Manager>().x()`. `{ template = "...", needs = "context" }`: the read needs that local, and a method without it is N0228 |
 | `[decorators.args]` | decorator → its named arguments: `["route", "loggedIn", "loggedIn.forward!"]` (`a.b` = field of object `a`; `!` = required). One that is not listed, or a required one that is missing, is `N0217` |
 | `void` | a method with that decorator returns nothing to its caller |

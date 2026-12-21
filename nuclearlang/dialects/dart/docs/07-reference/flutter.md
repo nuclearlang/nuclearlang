@@ -1181,7 +1181,7 @@ screen. Its arguments (objects are written `{ field: value }`; an unknown one or
 | Argument | What it does |
 |---|---|
 | `route = "/characters/:id"` | the screen is a route of `appRouter` (go_router). A `:name` is a parameter of the screen; the other parameters go in the query (`?tab=bio`) |
-| `providers = [Manager, ...]` | creates those statemanagers (with the injector) for the screen; inside, `Manager.method()` uses the screen's |
+| `providers = [Manager, ...]` | creates those statemanagers (with the injector) for the screen; inside, `Manager.method()` uses the screen's (`context.read<Manager>()`): in `build` and in a method of the screen that takes `context: BuildContext` (without it, N0228) |
 | `loggedIn = { forward: LoginScreen }` | without an active session, the router goes to `forward` (required) |
 | `acl = { roles: [...], permissions: [...], guards: [...], forward: DeniedScreen }` | the session must pass the rule (§6.13); otherwise the router goes to `forward` (required), or to `loggedIn`'s when there is no session |
 | `shell = { widget: MainShell, tab: 0 }` | the screen is tab `tab` of `widget` (tabs or a bottom bar; each keeps its stack) |
@@ -2538,7 +2538,7 @@ if it says nothing), the session lives in memory and the network is connected.
 | `Class.method()` | the injector's instance (the mock, or the real class): `GetPageUseCase.exec(1)` |
 | `setUp()`, `tearDown()`, `setUpAll()`, `tearDownAll()` | methods without a decorator: run before or after the tests |
 | `@test("description")` | a unit test |
-| `@states("description", expect = [...], seed = ..., wait = ..., skip = n)` | a test of a statemanager (bloc_test): the parameter is the manager (from the injector) and the body, what it does; `expect`, the states it emits |
+| `@states("description", expect = [...], seed = ..., wait = ..., skip = n)` | a test of a statemanager (bloc_test): the parameter is the manager (from the injector) and the body, what it does (none: the states its constructor makes); `expect`, the states it emits |
 | `@widget("description")` | a widget test: the parameter is the `WidgetTester` |
 | `@offline` (on the group) | the network is disconnected (`NetworkManager`) |
 | a `Result` | does not propagate: it is compared with `isOk`, `isErr`, `isOkWith(value)`, `isErrWith(error)` |

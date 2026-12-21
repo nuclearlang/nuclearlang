@@ -29,7 +29,8 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   needed 18 written directly: the page `map` (what Nuclear and the server do, the tool or page of each need, what
   they do not do), the rule that nothing about Nuclear is read outside the server (not the installation, `build/`
   or a runtime's sources), the plan of an app of a backend step by step (its contract named `api`, the use cases,
-  the screens, the integration tests against the running backend, the release). Each tool says its parameters and
+  the screens, `check` and the unit tests as what finds and names each error to fix, the release; tests of the real
+  app against its backend only when the user asks). Each tool says its parameters and
   where it fits; `tool_run` answers a tool's parameters when a call does not match them and runs the eight tools
   always listed too; `test` runs a mobile app's integration tests on a device (`integration`, `device`);
   `project_new` takes the project's own folder as its parent and makes a missing one. The manual says what the
@@ -41,6 +42,15 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   Expected, Actual and Which), the failing `.nuc` lines once and relative to the project, and the raw output only
   when no failed test could be read: an agent ran Flutter on `build/` to see why a `@states` failed, and the same
   29 runs answered 137k characters.
+- **What a checked mobile app still got wrong in Dart, found by `nuclear check` or fixed**: a method of a screen
+  that reaches its managers without a `context` (N0228: Dart had no `context` there); a state model's field that
+  may be missing (`editing: User?`) was `User??` and its builder read it with `!`; a `@states` test without a body
+  (the states of the manager's constructor) was not a test. A new app (`nuclear new -p mobile`) registers
+  `Translations(locales = ["en"])` and gives the app its locale: another language's texts were never read. The
+  manual says how a screen shows a message after saving (an event and `EventListener`, never in a state's
+  callback, where Flutter refuses it), that the form of a list is a state of its screen, the toast's colors and
+  that a test showing a toast waits for it. The plans ask `check` and the unit tests to find each error, and the
+  agent to fix only what they name; tests of the real app against its backend only when the user asks.
 - **Fixed:** `nuclear gen resource ... --plural users` wrote `usersController`, `Listusers` and `usersTest`, which do
   not compile: the plural is taken as the name is (`users` and `Users` are the same). A `,` after the last line of
   a multi-line lambda given as an argument is named as such, with its fix (delete it), instead of "expected end of
