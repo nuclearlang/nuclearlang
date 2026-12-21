@@ -106,7 +106,7 @@ nuclear help workspace)
                                              dialect, exists}]} (find: or null), {error} when it fails
   check (in a workspace's folder)            checks every app in turn (--json: run it in one app)
 
-projects of this machine (the registry ~/.local/share/nuclearlang/projects.json: every project of yours made,
+projects of this machine (the registry ~/.local/state/nuclearlang/projects.json: every project of yours made,
 built or run; never a temporary folder nor Nuclear's own projects)
   projects [--json]                          each project, its platform, dialect, workspace and development address;
                                              its port never moves by itself: the dialect's, or the PORT the project
@@ -2163,7 +2163,7 @@ options of gen resource:
   --fields \"id:int name:string@minLength(2) email:string@email@unique origin:Origin?\"   rules follow the type
   --source rest:<base url> | rest | db | contract:<name>
                              another API (an HTTP repository), the database (default: db; rest with a url), or the
-                             contract of a Synapsis backend of this app (its routes give the actions; no --fields)
+                             contract of a Synapsis backend of this app (mobile: its routes give the actions; no --fields)
   --path <path>              the API's path of the resource (default: the url's last segment, or the name)
   --actions list,get,search,create,update,delete   (default: list,get for rest; every one for db)
   --screen <screen>          mobile and web: a screen that lists the resource
@@ -2174,7 +2174,7 @@ options of gen resource:
                                                           docs/02-architecture/overview.md, from the code; in a
                                                           workspace, its README too (between markers: the rest stays)
   nuclear gen connection [component] [--source contract:<name>]
-                                                        mobile and web: the screen that changes the backend's
+                                                        mobile: the screen that changes the backend's
                                                           address and tests it (component: settings)
   nuclear gen usecase <component> <Name> [options]      a use case wired into its component: its alias in the facade
                                                           and, with --route, its route in the controller (backend)

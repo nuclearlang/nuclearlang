@@ -1,6 +1,6 @@
 //! The machine's registry of Nuclear projects and where each one runs in development: `projects.json` in the user's
-//! data folder (`$XDG_DATA_HOME/nuclearlang/`, else `~/.local/share/nuclearlang/`; `%LOCALAPPDATA%\nuclearlang\` on
-//! Windows; `NUCLEAR_PROJECTS` names another file). Every build, check, run and `nuclear new` of a platform project
+//! state folder (`$XDG_STATE_HOME/nuclearlang/`, else `~/.local/state/nuclearlang/`; `%APPDATA%\nuclearlang\` on
+//! Windows; `NUCLEAR_PROJECTS` names another file), never in the installation, which every install replaces. Every build, check, run and `nuclear new` of a platform project
 //! records it: its name, folder, platform, dialect, workspace and its development address. The address is the
 //! project's own and never moves by itself: the dialect's (`[toolchain] url`), with the `PORT` the project sets
 //! (`nuclear env set PORT <port>`, its `.env` files); the registry only records it. `nuclear run` serves there and,
@@ -28,15 +28,22 @@ pub fn path() -> Option<PathBuf> {
     if cfg!(test) {
         return Some(std::env::temp_dir().join(format!("nuclear-projects-test-{}.json", std::process::id())));
     }
-    let data = if cfg!(windows) {
-        std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
+    home(false).map(|d| d.join("projects.json"))
+}
+
+/// NuclearLang's folder of the user's state, where the registry is; `installed`: of the user's data, which is the
+/// installation and held the registry until 0.104 (every install deleted it with the folder).
+fn home(installed: bool) -> Option<PathBuf> {
+    let base = if cfg!(windows) {
+        std::env::var_os(if installed { "LOCALAPPDATA" } else { "APPDATA" }).map(PathBuf::from)
     } else {
-        std::env::var_os("XDG_DATA_HOME")
+        let (var, folder) = if installed { ("XDG_DATA_HOME", "share") } else { ("XDG_STATE_HOME", "state") };
+        std::env::var_os(var)
             .filter(|d| !d.is_empty())
             .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local").join("share")))
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local").join(folder)))
     };
-    data.map(|d| d.join("nuclearlang").join("projects.json"))
+    base.map(|d| d.join("nuclearlang"))
 }
 
 /// Whether a project at `root` stays out of the registry: a temporary folder (unless the registry is the one
@@ -48,7 +55,7 @@ fn excluded(root: &Path) -> bool {
     if !mine && temp.iter().any(|t| root.starts_with(t) || t.canonicalize().is_ok_and(|t| root.starts_with(t))) {
         return true;
     }
-    let installation = nuclear_dialect::install_dir().into_iter().chain(path().and_then(|p| p.parent().map(Path::to_path_buf)).filter(|_| !mine));
+    let installation = nuclear_dialect::install_dir().into_iter().chain(home(true).filter(|_| !mine));
     if installation.into_iter().any(|i| root.starts_with(&i)) {
         return true;
     }
@@ -57,7 +64,10 @@ fn excluded(root: &Path) -> bool {
 
 /// Every project of the registry whose folder still holds its `config.nuc` and that belongs there (`excluded`).
 pub fn read() -> Vec<Value> {
-    let text = path().and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+    // a registry written by 0.104 or older that an install has not deleted yet is read where it was; the next
+    // record writes it to its place
+    let before = || home(true).filter(|_| !cfg!(test) && std::env::var_os(FILE_ENV).is_none_or(|p| p.is_empty())).map(|d| d.join("projects.json"));
+    let text = path().and_then(|p| std::fs::read_to_string(p).ok()).or_else(|| before().and_then(|p| std::fs::read_to_string(p).ok())).unwrap_or_default();
     let all: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
     all["projects"]
         .as_array()
@@ -209,6 +219,13 @@ mod tests {
 
     fn project(root: &str, port: u64) -> Value {
         json!({ "name": root, "root": root, "platform": "backend", "dialect": "fastapi", "workspace": null, "port": port })
+    }
+
+    #[test]
+    fn the_registry_is_outside_the_installation() {
+        // every install replaces NuclearLang's folder of the user's data: the registry is in the state folder
+        let (state, installed) = (home(false).unwrap(), home(true).unwrap());
+        assert!(state != installed && !state.starts_with(&installed), "{} in {}", state.display(), installed.display());
     }
 
     #[test]

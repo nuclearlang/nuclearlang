@@ -1,0 +1,9 @@
+// A name TypeScript reserves in strict mode is still a name of Nuclear: a function, a parameter, a local.
+eval(n: int) int = n + 1
+
+count(arguments: string[]) int
+  eval = arguments.length
+  eval * 2
+
+main() void
+  print(eval(1), count(["a", "b"]))

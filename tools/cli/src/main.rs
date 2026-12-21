@@ -15,6 +15,7 @@ const USAGE: &str = "usage:
   nuclear help [<topic>|<command>]                            this help, a documentation topic or the usage of a command
   nuclear help start                                          begin here (an agent with no context too): what Nuclear is, the rules, the cycle
   nuclear help atlas [--json]                                 every documentation topic, by group
+  nuclear --version                                           the version installed (also -V and version)
   nuclear update [--reinstall]                                install the latest release now (the installer, run again; nothing when it
                                                               is already here, --reinstall: all the same). Automatic: a newer release
                                                               (looked for once a day, on a use) installs itself when you stop working
@@ -291,6 +292,11 @@ fn main() -> ExitCode {
     if let Err(e) = env::take_flag_of_command(&mut raw) {
         eprintln!("{e}");
         return ExitCode::from(2);
+    }
+    // `nuclear --version` (`-V`, `version`): what is installed, in one line
+    if matches!(raw.as_slice(), [a] if ["--version", "-V", "version"].contains(&a.as_str())) {
+        println!("nuclear {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
     }
     if raw.first().map(String::as_str) == Some("update") {
         return update::command(&raw[1..]);

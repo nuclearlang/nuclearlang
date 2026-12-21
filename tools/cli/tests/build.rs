@@ -29,6 +29,15 @@ fn a_removed_source_takes_its_output_with_it() {
 
 /// `nuclear fix` applies the compiler's exact fixes (an async call used without `~`) and reports what is left.
 #[test]
+fn the_version_is_one_line() {
+    for flag in ["--version", "-V", "version"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_nuclear")).arg(flag).output().unwrap();
+        assert!(out.status.success(), "{flag}");
+        assert_eq!(String::from_utf8_lossy(&out.stdout), format!("nuclear {}\n", env!("CARGO_PKG_VERSION")), "{flag}");
+    }
+}
+
+#[test]
 fn fix_applies_the_exact_fixes() {
     let dir = std::env::temp_dir().join(format!("nuclear-fix-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

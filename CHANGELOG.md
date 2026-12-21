@@ -4,6 +4,16 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **TypeScript: a function, a parameter or a local named `eval` or `arguments` builds** (renamed `eval_`,
+  `arguments_`: a module cannot name them, TS1215).
+- **`nuclear help gen` says what the web platform has**: the client of a contract and `gen connection` are mobile's.
+- **`nuclear --version`** (also `-V` and `nuclear version`) prints the version installed; it printed the whole help.
+- **The registry of projects survives an install.** `projects.json` was kept inside the installation
+  (`~/.local/share/nuclearlang/`, `%LOCALAPPDATA%\nuclearlang\`), which every installer replaces: each update
+  forgot every project of the machine until it was built again. It is now in the user's state folder
+  (`~/.local/state/nuclearlang/projects.json`; `%APPDATA%\nuclearlang\` on Windows), which the uninstaller removes.
+- **A fix names what the source writes** in the Python dialects too: the quick fix of N0121 wrote the name as Python
+  has it (`team_of_channel`) into the `.nuc`; it writes `teamOfChannel`.
 - **Python: the receiver of a `?.` is evaluated once, whatever follows it.** `find(1)?.describe() ?? "none"` made
   the call twice (another output than TypeScript and Dart, and a `reportOptionalMemberAccess` of pyright), and
   `find()?.name.length` wrote a member Python does not have. The rest of the chain is now a function of the
