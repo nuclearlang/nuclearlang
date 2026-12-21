@@ -610,7 +610,7 @@ main(argv: string[]? = null) void
     return
   try
     rest = args.skip(1)
-    // `member` and `mcp` load the `mcp` library (some 300 ms): `lazy_imports` (nuclear.toml) imports each in its
+    // `member` and `mcp` load FastMCP (some 300 ms): `lazy_imports` (nuclear.toml) imports each in its
     // arm, so every other command starts without it
     code = match args[0]
       "setup" -> setup(rest)

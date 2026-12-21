@@ -27,7 +27,9 @@ is called done; that check is being built into the delivery gate (`installer/doc
    v<version>`; `cargo test`; `cargo clippy --all-targets -- -D warnings`; this tree's `nuclear` staged in a temporary
    installation and put first on `PATH`; `extensions/vscode` `npm run compile` and `npm test` (every text has its
    Spanish, no local-model setting); Nuclear Builder (`nuclear check`, `nuclear build`, pytest); the MCP server
-   (`nuclear check`, build, pytest); the backend runtimes (synapsis-py pytest, synapsis-nest `npm test`); both backend dialects on the four databases in
+   (`nuclear check`, build, pytest); the backend runtimes (synapsis-py pytest, synapsis-nest `npm test`); the AI archive
+   of this machine, built and tried as the release's job `ai` does (`installer/release/ai-runtime.sh`: its services share
+   one Python, so one version of each package); both backend dialects on the four databases in
    Docker, every pair at the same time (`database-check/check.sh --parallel`; Docker must be running); the website
    exactly as `.github/workflows/website.yml` (`node tools/content.mjs` without `UPDATE_EXAMPLES`, so an onboarding
    example that is no longer what `nuclear new` writes fails here, then `nuclear build`, `install`, `test`, the bundle);
@@ -44,7 +46,8 @@ is called done; that check is being built into the delivery gate (`installer/doc
    some steps, to try them; never before a tag. Each check was added after a release that shipped without it: a
    website that had failed three releases (the site kept an old `install.sh`), a tag with a failing `cargo test`,
    internal text and cut boxes in the installer's output, `nuclear update` broken on macOS by the installer's link,
-   `nuclear run` failing on every backend project 0.95 had installed (`No module named synapsis.server`).
+   `nuclear run` failing on every backend project 0.95 had installed (`No module named synapsis.server`), the AI archives
+   of 0.104.0 (the MCP server's path dependency taken for a constraint; Nuclear Builder on `mcp` 2 beside FastMCP 3).
 3. Push the tag `v<version>`. `.github/workflows/release.yml` builds the six archives, the AI archives, the VS Code
    extension, and publishes them, with `install.sh` and
    `install.ps1`, in the GitHub release of that tag. It can also be started

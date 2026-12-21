@@ -4,6 +4,11 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **The AI archives build again (0.104.1; the release of 0.104.0 had none).** The MCP server's lock carried the runtime
+  as a path, which `uv` refuses as a constraint, and Nuclear Builder's own MCP server was on `mcp` 2 while FastMCP 3
+  needs `mcp` 1: the services share one Python. `nuclear-builder mcp` is now on FastMCP 3, as the kind `mcp` and the
+  Nuclear MCP server are; the same tools, names and answers. The delivery gate builds and tries the AI archive (`ai`).
+
 - **Nuclear Builder's checks at the same time share the budget evenly under load.** A check's share read what the
   budget had left and what the running checks held at two moments: a check that spent between them made the next
   share too big and the last one empty. Both are now read under the run's lock.
