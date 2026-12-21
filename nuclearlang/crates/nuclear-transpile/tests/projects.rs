@@ -567,6 +567,23 @@ fn a_form_default_and_a_test_helper() {
 }
 
 /// Copies a project's sources (not its `build/`).
+/// Generated code has no warning of its target: an app with no component yet registers nothing, and
+/// `flutter analyze` called its injector an unused variable.
+#[test]
+fn an_app_with_no_component_has_no_unused_injector() {
+    let root = std::env::temp_dir().join(format!("nuclear-project-test-{}-empty-app", std::process::id())).join("mobile");
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("config")).unwrap();
+    std::fs::write(root.join("config.nuc"), "synapsis(platform = \"mobile\", dialect = \"flutter\")\n\napp(name = \"mobile\")\n").unwrap();
+    std::fs::write(root.join("main.nuc"), "main() void\n  ~startSynapsis()\n").unwrap();
+    std::fs::write(root.join("config/project_config.nuc"), "appConfig ProjectConfig\n  connections: Connection[] = []\n").unwrap();
+    let dialects: Vec<_> = ["flutter"].iter().map(|n| loader(None).load(n).0.unwrap()).collect();
+    let (_, manifest) = Manifest::find(&root.join("main.nuc"), &dialects).unwrap();
+    let out = project::build(&root, &manifest.unwrap(), &dialects[0]);
+    let (_, registry) = out.generated.iter().find(|(path, _)| path == "lib/synapsis.g.dart").unwrap();
+    assert!(registry.contains("  // ignore: unused_local_variable\n  final di = Synapsis.di;\n}"), "{registry}");
+}
+
 fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
     std::fs::create_dir_all(to).unwrap();
     for entry in std::fs::read_dir(from).unwrap().flatten() {

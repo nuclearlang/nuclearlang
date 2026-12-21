@@ -57,6 +57,8 @@ Future<void> registerSynapsis() async {
 {{#kinds.config}}
   await Synapsis.addConfig({{name}}(), component: '{{component}}');
 {{/kinds.config}}
+  // an app with no component registers nothing
+  // ignore: unused_local_variable
   final di = Synapsis.di;
 {{#kinds.model}}
 {{^generics}}

@@ -38,6 +38,8 @@ Future<void> registerModels() async {
 
 /// The components' configs, every class of the injector, and the global components' events.
 Future<void> registerSynapsis() async {
+  // an app with no component registers nothing
+  // ignore: unused_local_variable
   final di = Synapsis.di;
   di.registerLazySingleton(() => NoteTools());
   // a new conversation each time it is asked for (its history is its own)
