@@ -19,11 +19,11 @@ service Routing
         team = ws.teams.find((t) => t.id.lower() == word or handleOf(t.name) == word)
         member = team == null ? null : leadOf(ws, team!)
       if member != null and not found.any((f) => f.id == member!.id)
-        found.add(member!)
+        found.add(member)
     if not mentionedMember and teamOfChannel != null
-      lead = leadOf(ws, teamOfChannel!)
+      lead = leadOf(ws, teamOfChannel)
       if lead != null and not found.any((f) => f.id == lead!.id)
-        found.add(lead!)
+        found.add(lead)
     found
 
   // A member by id, name (whole, without spaces) or first name.

@@ -61,7 +61,7 @@ serviceToken(keyring: Keyring, wait: int = KEYRING_WAIT) string
     waited += 1
     found = keyring.lookup(TOKEN_ACCOUNT)
   if found != null
-    return found!
+    return found
   if noted
     throw KeyringError("the keyring that keeps Nuclear Chat's token is closed: open it (log in) and start the service again")
   made: string = secrets.tokenUrlsafe(32)
