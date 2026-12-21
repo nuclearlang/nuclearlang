@@ -573,6 +573,9 @@ pub struct Dialect {
     /// (`provider = "context.read<{{name}}>()"`: with `@provider([CounterManager])`, `CounterManager.x()`
     /// is `context.read<CounterManager>().x()`).
     pub provide: BTreeMap<String, Template>,
+    /// `"screen.providers" = { template = "context.read<{{name}}>()", needs = "context" }`: the local the read
+    /// needs; a method without it cannot reach the object (N0228).
+    pub provide_needs: BTreeMap<String, String>,
     /// `[decorators] void`: a method with one of these decorators returns nothing to its callers (the
     /// template uses its value: `@state` turns it into a state).
     pub void_decorators: BTreeSet<String>,
@@ -2350,7 +2353,15 @@ impl Layer<'_> {
                 "consumed" => self.d.consumed_decorators.extend(Self::string_list(Some(v))),
                 "provide" => {
                     for (dec, tv) in v.as_table().cloned().unwrap_or_default() {
+                        // `{ template, needs }`: the template, and the local it reads
+                        let (tv, needs) = match tv.as_table().filter(|t| t.contains_key("template")) {
+                            Some(t) => (t["template"].clone(), t.get("needs").and_then(|n| n.as_str()).map(str::to_string)),
+                            None => (tv.clone(), None),
+                        };
                         if let Some(t) = self.template(file, &["decorators", "provide"], &dec, &tv) {
+                            if let Some(n) = needs {
+                                self.d.provide_needs.insert(dec.clone(), n);
+                            }
                             self.d.provide.insert(dec, t);
                         }
                     }

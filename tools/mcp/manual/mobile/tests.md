@@ -46,11 +46,11 @@ CharactersTest
   `pumpScreen`; without it the test's HTTP answers `404 no fake answer`.
 - A view: `~tester.pumpScreen(S())`, `~tester.tapText("Save")`, `~tester.enterTextIn("Email", "a@b.c")` (the label
   of a `FormTextField`), `find.text(...)`. A confirmation's buttons are `Accept` and `Close` (`es`: Aceptar,
-  Cerrar).
+  Cerrar). A test that shows a toast ends with `~tester.pump(Duration(seconds = 3))` (its timer).
 
 ## Integration: the real app
 
-`integration_test/<name>_test.nuc` (`make integration`): each test starts the app and talks to the real backend
+Only when the user asks for it. `integration_test/<name>_test.nuc` (`make integration`): each test starts the app and talks to the real backend
 at the config's address (run it first: `project_run`). A test makes its own data and removes it; one that changes
 the address puts it back (`changeAddress(null)`). Run: `test {project, integration: true, device: "linux"}`.
 

@@ -257,6 +257,11 @@ pub mod codes {
         title: "a method of an object called on its module",
         explanation: "`Module.method()` written on the module itself is a call of a `static` method: any other method needs an object, and the target would refuse the call (Dart, TypeScript) or fail when it runs (Python). Call it on a value of the module, declare the method `static`, or reach the object the platform gives: a use case or a component is injected, and a statemanager is given only to the @screen that lists it in `providers` (and to the tests), never to another widget or a dialog: call it from the screen's methods, or give the widget a callback the screen fills.",
     };
+    pub const PROVIDED_WITHOUT_CONTEXT: Code = Code {
+        id: "N0228",
+        title: "an object of the screen reached where the screen's context is not",
+        explanation: "A statemanager or a form manager listed in the @screen's `providers` is read through the screen's `context` (Flutter's `context.read`). `build` has it; any other method of the screen that reaches a manager takes it as a parameter, `formFor(context: BuildContext, user: User?)`, and the screen passes its own: `formFor(context, user)`.",
+    };
     pub const NOT_ASYNC: Code = Code {
         id: "N0224",
         title: "`~` on a call that is not asynchronous",
@@ -506,6 +511,7 @@ pub mod codes {
         INHERITED_ASSIGN,
         NOT_ASYNC,
         INSTANCE_ON_MODULE,
+        PROVIDED_WITHOUT_CONTEXT,
         SINGLE_BASE,
         KIND_REQUIRES_MEMBER,
         UNKNOWN_TEMPLATE_VAR,

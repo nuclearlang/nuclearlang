@@ -2,7 +2,7 @@
 id: mobile/screen
 title: screens and views (mobile): stateless, stateful, @screen, navigation, texts, popups
 kinds: [screen, stateless, stateful, widget, navigation, page]
-budget: 3400
+budget: 4600
 ---
 # Screens and views
 
@@ -33,14 +33,53 @@ stateless CharacterListScreen
   guards: [G], forward: DeniedScreen }, shell = { widget: MainShell, tab: 0 }, notFound = true,
   transition = ScreenTransition.fade)`. `:id` is a parameter of the screen.
 - Inside a screen `Manager.method()` calls its provider; `<State>Builder<Manager>` has one callback per state
-  (`initial`, `orElse` optional). Only the screen and its methods reach its managers: a widget or a dialog of its
-  own gets a callback the screen fills (`onSave: (form: NewUserForm) => void`), else N0227.
+  (`initial`, `orElse` optional). Only the screen reaches its managers: `build`, and a method of the screen that
+  takes `context: BuildContext` (else N0228); a widget or a dialog of its own gets a callback the screen fills
+  (`onSave: (form: NewUserForm) => void`), else N0227.
+- **A `<State>Builder` callback only returns a widget**: a toast, `goBack` or a popup there runs while Flutter
+  builds and it refuses it. A form of a list is a state of the same screen (`editing(user)` shows it in the body;
+  saving goes back to `full`). A message after a success: the manager publishes an event and the screen listens:
+
+```nuclear
+// in UsersManager.save, after the repository answered: Events.publish(UserSaved(name = form.name))
+@screen(route = "/users", providers = [UsersManager, UserFormManager])
+stateless UsersScreen
+  build(context: BuildContext) Widget
+    Scaffold(
+      floatingActionButton = FloatingActionButton(onPressed = () => openForm(context, null), child = Icon(Icons.add)),
+      body = EventListener<UserSaved>(
+        onEvent = (context, e) => Popups.toast(context, "users.saved".tr({ "name": e.name }), type = PopupType.success),
+        child = UsersStateBuilder<UsersManager>(
+          full = (users) => ListView(children = users.map((u) => ListTile(title = Text(u.name), onTap = () => openForm(context, u)))),
+          editing = (user) => userForm(context, user),
+          error = (e) => Center(child = Text(e.message)),
+        ),
+      ),
+    )
+
+  // fills the form, then shows it: the manager's state `editing`
+  openForm(context: BuildContext, user: User?) void
+    UserFormManager.reset()
+    if user != null
+      UserFormManager.change("name", user!.name)
+    UsersManager.edit(user)
+
+  // the form in the body; saving makes the state `full` again
+  userForm(context: BuildContext, user: User?) Widget
+    SynapsisForm(
+      manager = UserFormManager,
+      onSubmit = (form) => UsersManager.save(user, form),
+      child = Column(children = [FormTextField("name", label = "users.form.name".tr()), FormSubmit(child = Text("users.form.save".tr()))]),
+    )
+```
 - `stateful Name` has fields, `initState()` and `setState(() => ...)`. Shared widgets: `shared/widgets/`.
 - Navigation: `context.goTo(Screen(...))` (replace), `~context.pushTo(Screen())` (stack, may return a value),
   `context.goBack(value)`. Never by address.
 - Texts: `"users.list.title".tr()` reads `{"list": {"title": "Users"}}` of `assets/i18n/<locale>/users.json`
   (nested keys; the first part names the file); `"users.delete.message".tr({ "name": n })` fills `{name}`. The
-  framework's own texts (Accept, Close, the forms' messages) come translated.
-- Popups: `Popups.toast(context, text)`, `SynapsisDialog(header = ..., child = ...).show(context)`. Logs:
+  framework's own texts (Accept, Close, the forms' messages) come translated. Each language is listed in
+  `Translations(locales = ["en", "es"])` of `config/project_config.nuc`; one not listed is never read.
+- Popups (from an event handler or an `EventListener`): `Popups.toast(context, text, type = PopupType.success)`
+  (`info`, `success`, `warning`, `danger`), `~Popups.confirm(context, title, text)`. Logs:
   `Log.d/i/s/w/e("message", data = {...})`.
-- A lambda block as a named argument: `onPressed = () =>` + indented lines, then the next argument.
+- A lambda block as a named argument: `onPressed = () =>` + indented lines, then the next argument (no `,`).

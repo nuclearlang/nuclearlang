@@ -24,11 +24,13 @@ the installation, `build/` or a runtime's sources to learn Nuclear; a missing fa
 6. **Tests first.** One `@test` per acceptance criterion: the normal case, the edges, each error.
 7. **Write what is left.** Before each kind, `rules(platform, [kinds])`; copy the shape of the generated files.
    Unsure of a word: `manual(topic)`; of a target class: `defs_show`.
-8. **Verify.** `check` until `[]` (apply each `fix`; `fix` applies them all), then `test` until green. A failing
-   test: decide whether the code or the test is wrong by the criterion; never weaken a test.
-9. **Run it.** backend: `migrate` for a schema change, `project_run`, `http_request` end to end; mobile: its
-   backend running, `test {project, integration: true, device}` (the real app), what the device must allow and the
-   release build (`rules("mobile", ["device"])`); web: `project_run`.
+8. **Verify.** `check` until `ok`, then `test` until green: they find the errors. Fix only what they name, at the
+   line they give (`check`'s fix; `test`'s `failed_tests`: Expected, Actual); never rewrite a file that passes,
+   never run the target's tools on `build/`. A failing test: by the criterion, is the code or the test wrong? Never
+   weaken a test.
+9. **Run it.** backend: `migrate` for a schema change, `project_run`, one `http_request` per route; mobile: what the
+   device must allow and the release build (`rules("mobile", ["device"])`); web: `project_run`. Integration tests
+   only when the user asks for them.
 10. **Document.** The project's `AGENTS.md` and `docs/` in the same change (`manual("context-docs")`).
 
 Stop and say so when a tool cannot do something: it is a limit of Nuclear, reported, never patched.

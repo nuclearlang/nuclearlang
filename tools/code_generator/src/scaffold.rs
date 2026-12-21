@@ -74,6 +74,9 @@ stateless App
   build(context: BuildContext) Widget
     MaterialApp.router(
       title = "{Name}",
+      locale = Translations.locale,
+      supportedLocales = Translations.supportedLocales,
+      localizationsDelegates = Translations.delegates,
       routerConfig = appRouter,
       builder = (context, child) => NetworkWrapper(child = child!),
     )
@@ -93,6 +96,8 @@ appConfig ProjectConfig
     Events(),
     SessionManager(timeout = Duration(minutes = 30)),
     NetworkManager(),
+    // the app's languages: each one has its texts in assets/i18n/<locale>/<component>.json
+    Translations(locales = ["en"]),
   ]
 "#;
 

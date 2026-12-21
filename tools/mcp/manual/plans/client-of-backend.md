@@ -15,16 +15,18 @@ budget: 3200
    `gen_usecase` without `calls`.
 4. **Tests first** (`rules(platform, ["tests"])`): `@states` per manager, `@widget` per screen.
 5. **Screens.** `gen_screen {component, screen, route}`: the view, its manager (it loads in its constructor) and its
-   state model; `rules(platform, ["state", "screen"])` (web: `"view"`). Only the screen reaches its managers: a
-   dialog or a form's content is a method of the screen (N0227).
+   state model; `rules(platform, ["state", "screen"])` (web: `"view"`). The create and edit form is a state of
+   the list's screen (`editing`), a method of the screen with `context`; a message after saving comes from an
+   event (`make {kind: "event"}`) through `EventListener`; never a toast or `goBack` in a state's callback.
 6. **Forms** (mobile): `rules("mobile", ["forms"])`; the rules come from the contract's model; their messages come
    translated.
 7. **The app** (mobile): `rules("mobile", ["app"])`: `main.nuc`, the Material 3 theme, the splash, tabs, the
    confirmation of a delete; texts in `assets/i18n/<locale>/<component>.json`.
 8. **The server's address** chosen by the user (a settings screen): `rules("mobile", ["device"])`.
-9. **Verify.** `check` until `ok`, `test`, `project_cmd {command: "analyze"}`.
-10. **End to end.** `project_run` on the backend; then `test {project, integration: true, device: "linux"}` (or an
-    emulator from `devices_list`): the real app against it. Show it: `project_run {project, device}`.
+9. **Verify.** `check` until `ok`, `test` until green, `project_cmd {command: "analyze"}`; fix only what they
+   name, at its line.
+10. **Run it.** `project_run` on the backend, then the app: `project_run {project, device}` (`devices_list`). The
+    real app tested against it (`test {integration: true}`) only when the user asks.
 11. **Release** (mobile): `project_cmd {command: "build", target: "apk"}`; the device's permissions and plain http:
     `rules("mobile", ["device"])`.
 12. **Document** the app's `AGENTS.md` and `docs/`, and how to run both in a README.
