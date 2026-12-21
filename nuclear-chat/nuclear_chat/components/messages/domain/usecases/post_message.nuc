@@ -24,9 +24,9 @@ usecase PostMessage(store: MessageStore, events: EventsAppComponent, gifs: GifsA
       // the message is posted even when its GIF cannot be chosen: that failure is logged
       chosen: Result<Error, Gif?> = Ok(null)
       if posted.gif != null
-        chosen = gifs.pick(member!, posted.gif!, "${entry["id"]}", posted.answersGif)
+        chosen = gifs.pick(member, posted.gif!, "${entry["id"]}", posted.answersGif)
       else
-        chosen = gifs.choose(member!, posted.moment!, "${entry["id"]}")
+        chosen = gifs.choose(member, posted.moment!, "${entry["id"]}")
       if chosen.isErr
         print("warning: no GIF after the message ${entry["id"]} of ${posted.author}: ${chosen.error.message}")
       else if chosen.value != null

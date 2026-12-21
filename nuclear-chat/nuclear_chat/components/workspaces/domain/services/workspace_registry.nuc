@@ -72,13 +72,13 @@ mergedChannels(kept: Channel[], wanted: Channel[], members: string[] = []) Chann
       continue
     before = kept.find((k) => k.id == w.id)
     if before != null
-      w.lastRead = before!.lastRead
-      w.agent = before!.agent
-      w.model = before!.model
-      w.state = before!.state
+      w.lastRead = before.lastRead
+      w.agent = before.agent
+      w.model = before.model
+      w.state = before.state
       if w.kind == "channel"
-        w.name = before!.name
-        w.topic = before!.topic
+        w.name = before.name
+        w.topic = before.topic
     found.add(w)
   for k in kept
     if (k.kind == "channel" or k.members.any((m) => m in members)) and not found.any((f) => f.id == k.id)

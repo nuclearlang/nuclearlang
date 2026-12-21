@@ -329,7 +329,7 @@ tests Chat
       g = choice.choose(loud, "failure", "m-${i}")
       if g != null
         sent += 1
-        expect(choice.choose(loud, "failure", "m-${i}")!.src == g!.src)
+        expect(choice.choose(loud, "failure", "m-${i}")!.src == g.src)
         expect(choice.all().find((p) => "pack/${p.file}" == g!.src)!.tags.any((t) => t == "failure"))
     // often is one in two
     expect(sent > 70 and sent < 130, "${sent}")
