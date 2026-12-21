@@ -79,11 +79,11 @@ back only on the user's yes.
 | `nuclear_intro` | What NuclearLang is, its capabilities and how to work with the server (also the resource `nuclear://intro`) |
 | `start_build(request, platforms, plan, user_chose_nuclear)` | How to work, the architecture of each platform and the plan's steps |
 | `tool_finder(set, tool)` | Every set and its tools; a set's tools with their parameters; one tool whole |
-| `tool_run(tool, args)` | Runs a tool of a set |
+| `tool_run(tool, args)` | Runs a tool of a set: one object `{tool, args}`, the tool's parameters by name in `args`; a refused call answers the tool's parameters; a tool always listed named here answers as if called directly |
 | `manual(topic, section)` | A page of the manual (by its id, or its name alone); a topic of `nuclear help`, its sections first |
 | `rules(platform, kinds)` | The rules of only those kinds; an unknown kind answers the platform's kinds |
 | `check(project, code, target)` | The errors of a project or of a piece of Nuclear, each with its fix; `ok` when none |
-| `test(project)` | `{ok, passed, failed, failures (on the .nuc), hint, output}` |
+| `test(project, integration, device)` | `{ok, passed, failed, failures (on the .nuc), hint, output}`; `integration`: a mobile app's `integration_test/` on `device` (`devices_list`), its backend running |
 
 ### `cli`: the compiler and the command line
 
@@ -103,7 +103,7 @@ back only on the user's yes.
 
 | Tool | What it does |
 |---|---|
-| `project_new(folder, name, platform, dialect)` | A new project of a platform |
+| `project_new(folder, name, platform, dialect)` | A new project of a platform in `folder/name` (the project's own folder given as `folder` is taken as its parent; a missing folder is made) |
 | `gen_inspect(project)` | The project's platform, dialect, components and their declarations, its generators |
 | `gen_component(project, component)` | A component with its facade |
 | `gen_resource(project, component, name, from_json, from_spec, fields, source, path, actions, screen, plural, dry_run)` | The finished code of a resource, with its tests |
@@ -188,6 +188,7 @@ server (`nuclear-builder mcp`). **By design** marks what never becomes a tool: a
 | `no tool '<name>': tool_finder lists them` | `tool_finder()` names every set and its tools |
 | `<tool> does the work: this agent only informs` | the server runs with `--informs`: say who does the work (a team's tech lead) |
 | `... is not inside a Synapsis project (no config.nuc)` | give the project's folder: `project_new` creates one |
+| `error: ...` and `its parameters: <tool>(...)` | the arguments did not match the tool: call it again with those names |
 | `'<command>' is not allowed here` | `project_cmd` runs only its commands; a database's migrations are `migrate` |
 | `no run log yet in ...` | the app never ran in that project: `project_run` it once |
 | `{"declined": …}` | the user said no: nothing changed; ask what to do instead |

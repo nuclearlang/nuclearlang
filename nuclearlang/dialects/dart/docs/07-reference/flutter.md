@@ -2540,6 +2540,7 @@ if it says nothing), the session lives in memory and the network is connected.
 | `@widget("description")` | a widget test: the parameter is the `WidgetTester` |
 | `@offline` (on the group) | the network is disconnected (`NetworkManager`) |
 | a `Result` | does not propagate: it is compared with `isOk`, `isErr`, `isOkWith(value)`, `isErrWith(error)` |
+| `expect(condition)` | the condition is true, as in the backend: `expect(condition, isTrue)`; `expect(actual, matcher)` is flutter_test's |
 | `when(() => X.method(...)).thenReturnAsync(Ok(...))` | what the mock answers (`thenReturn` for non-async methods; `verify(() => ...)` checks a call) |
 
 ```nuclear
@@ -2667,7 +2668,7 @@ void main() {
 - A test file has a single group. Helper functions (`character(...)`) are declared in the same file.
 - The states of a statemanager are compared by value: state models and models have `==`.
 - An integration test (`integration_test/`) uses the real app: it calls `~startSynapsis()` and
-  `~tester.pumpWidget(App())`.
+  `~tester.pumpWidget(App())`. Each test of the file may call it: a second call starts the app from nothing.
 
 ### 8.1 Generated tests
 

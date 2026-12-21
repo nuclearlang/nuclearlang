@@ -2,7 +2,7 @@
 id: mobile/tests
 title: tests (mobile): units, states, widgets, mocks
 kinds: [tests, integration]
-budget: 2500
+budget: 3300
 ---
 # tests
 
@@ -33,6 +33,32 @@ CharactersTest
 
 - `@mock([Repo])` on the group; `Class.method()` is the injector's instance; `when(() => X.m(...))
   .thenReturnAsync(Ok(...))` (`thenReturn` for non-async), `verify(() => ...)`.
-- A `Result` is compared with `isOk`, `isErr`, `isOkWith(v)`, `isErrWith(e)`; states and models compare by value.
-- `setUp()`, `tearDown()` without decorator; helpers (`rick()`) in the same file; `@offline` on the group.
-- Integration (`integration_test/`, `make integration`): the real app on a device.
+- `expect(condition)`, or `expect(actual, matcher)`. A `Result` is compared with `isOk`, `isErr`, `isOkWith(v)`,
+  `isErrWith(e)`; states and models compare by value. `~` only before what waits (`check` says when not: N0224).
+- `@states`: the states the body makes, in order. A manager that loads in its constructor (`load()` under its
+  header, as `gen_screen` writes it) is already loading when the body starts, and a state equal to the last one is
+  not emitted again: `expect = [UsersState.full([ada()])]`, without `loading()`.
+- `setUp()`, `tearDown()` without decorator; helpers (`rick()`) in the same file, each name once in the project;
+  `@offline` on the group.
+- A view: `~tester.pumpScreen(S())`, `~tester.tapText("Save")`, `~tester.enterTextIn("Email", "a@b.c")` (the label
+  of a `FormTextField`), `find.text(...)`. A confirmation's buttons are `Accept` and `Close` (`es`: Aceptar,
+  Cerrar).
+
+## Integration: the real app
+
+`integration_test/<name>_test.nuc` (`make integration`): each test starts the app and talks to the real backend
+at the config's address (run it first: `project_run`). A test makes its own data and removes it; one that changes
+the address puts it back (`changeAddress(null)`). Run: `test {project, integration: true, device: "linux"}`.
+
+```nuclear
+AppTest
+  @widget("a user is created from the app")
+  creates(tester: WidgetTester)
+    ~startSynapsis()
+    ~tester.pumpWidget(App())
+    ~tester.pumpAndSettle()
+    ~tester.tapText("New user")
+    ~tester.enterTextIn("Name", "Ada")
+    ~tester.tapText("Save")
+    expect(find.text("Ada"), findsOneWidget)
+```

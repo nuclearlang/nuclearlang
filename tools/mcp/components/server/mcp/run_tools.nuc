@@ -10,9 +10,11 @@ RUNNING: <string, any> = {}
 mcp RunTools(toolchain: ToolchainAppComponent, research: ResearchAppComponent)
   instructions: string = "Run an app in the background, stop it, its devices, requests to it."
 
-  // Starts the app of a project in the background (`nuclear run`: a backend's server, a web app's development
-  // server, a mobile app on device) and answers its first lines: where it serves, or why it failed (run_log reads
-  // the rest). monitor: measure each function (then monitor). device: a mobile app's device (devices_list).
+  // Starts the app of a project (its folder) in the background, as the editor's Run does (`nuclear run`: a
+  // backend's server at its port, a web app's development server, a mobile app on a device) and answers its first
+  // lines: where it serves, or why it failed (run_log reads the rest). It builds first. device: a mobile app's
+  // device (devices_list: `linux` for the desktop, an emulator's id). monitor: measure each function (then monitor).
+  // env: the environment whose .env it reads.
   @tool
   projectRun(project: string, monitor: boolean = false, device: string = "", env: string = "") string
     root = projectOf(project)
@@ -61,7 +63,8 @@ mcp RunTools(toolchain: ToolchainAppComponent, research: ResearchAppComponent)
       p.kill()
     "stopped"
 
-  // The devices a mobile app can run on (Flutter's devices and emulators) and the test devices of Nuclear.
+  // The devices a mobile app can run on (Flutter's devices and emulators: their ids are project_run's and test's
+  // device) and the screen sizes of Nuclear's device frames.
   @tool
   devicesList(project: string) string
     phones = ranText(~runIn(toolchain, ["nuclear", "devices"], project))
@@ -70,7 +73,7 @@ mcp RunTools(toolchain: ToolchainAppComponent, research: ResearchAppComponent)
 
   // A request to an app running on this machine (localhost, 127.0.0.1 or [::1] only), as the editor's HTTP
   // Connections sends it: method (GET, POST...), url ("http://127.0.0.1:8000/users/1"), body (JSON), headers.
-  // Answers the status and the body: the end-to-end test of a backend.
+  // Answers the status and the body: the end-to-end test of a backend. Its API's documentation: GET /openapi.json.
   @tool
   httpRequest(method: string, url: string, body: any = null, headers: <string, string> = {}) string
     match ~research.callLocal(method, url, body, headers)

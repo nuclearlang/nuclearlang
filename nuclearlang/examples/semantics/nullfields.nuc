@@ -1,0 +1,23 @@
+// A field that may be missing, read after a check that it is there: every target takes it as there.
+Box(id?: int)
+  label?: string
+
+  describe() string
+    if id == null
+      return "no id"
+    "id ${twice(id)}"
+
+  name() string
+    if label != null and id != null
+      return "${label.upper()} ${twice(id)}"
+    else
+      return "unnamed"
+
+  twice(n: int) int
+    n * 2
+
+main() void
+  a = Box()
+  b = Box(4)
+  b.label = "box"
+  print(a.describe(), b.describe(), a.name(), b.name())

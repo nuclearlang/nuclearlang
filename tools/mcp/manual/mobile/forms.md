@@ -2,7 +2,7 @@
 id: mobile/forms
 title: forms (mobile): form model, formmanager, SynapsisForm
 kinds: [form, formmanager]
-budget: 2000
+budget: 2900
 ---
 # Forms
 
@@ -32,12 +32,16 @@ formmanager SignUpManager
       Err(e) -> e.message
 ```
 
-- Rules (each takes `message = "key"`): `@required @email @url @minLength(n) @maxLength(n) @min(n) @max(n)
-  @pattern(r"...") @matches("field")`. `@validate("field")` on a manager method: a remote check, 400 ms after the
+- Rules: `@required @email @url @minLength(n) @maxLength(n) @min(n) @max(n) @pattern(r"...") @matches("field")`.
+  Their messages come translated (English, Spanish): write no key for them; `message = "key"` only for a text of
+  your own. `@validate("field")` on a manager method: a remote check, 400 ms after the
   last key; it returns the message or `null`. Business rules stay in the use case.
-- The form manager goes in the screen's `providers`; the statemanager receives the form model on submit.
+- The form manager goes in the screen's `providers`; the statemanager receives the form model on submit. To edit
+  a row: `UserFormManager.reset()`, then `UserFormManager.change("name", user.name)` for each field.
+- In a dialog: its content is a method of the screen (`formDialog(context: BuildContext) Widget`), shown with
+  `Popups.show(context, formDialog(context))`; only the screen reaches its managers (a separate widget: N0227).
 - View: `SynapsisForm(manager = SignUpManager, onSubmit = (form) => AccountManager.signUp(form), child =
   Column(children = [FormTextField("email", label = "Email"), FormSubmit(child = Text("Send"))]))`; also
   `FormCheckbox`, `FormInput<T>("field", builder = ...)`.
 - Tests: `form = inject<SignUpManager>()`, `form.change("email", "x")`, `~form.submit((f) => null)`,
-  `form.state.errorOf("email")`.
+  `form.state.errorOf("email")`; in a view, `~tester.enterTextIn("Email", "x")` fills the field by its label.

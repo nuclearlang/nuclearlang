@@ -40,7 +40,8 @@ mcp WorkspaceTools(toolchain: ToolchainAppComponent)
     ~workspaceRun(toolchain, args)
 
   // A workspace and its apps: {root, name, description, apps: [{name, folder, platform, dialect, exists}]}. workspace:
-  // its folder or any folder inside it. Read it first: the apps are the projects to work in.
+  // the absolute path of its folder or of any folder inside it ({workspace: "/home/me/shop"}). Read it first: the
+  // apps are the projects to work in. None there: workspace_create.
   @tool
   workspaceShow(workspace: string) string
     if not Path(workspace).isDir()

@@ -343,6 +343,11 @@ one as the dialect's `named_arg` writes it: Python's `print(line, flush=True)`),
 as Nuclear prints them, through `[syntax] show_double`, `show_nullable` and `show_bool` when the dialect has them:
 TypeScript's `print` is `console.log({{shown}})`).
 
+`args = n` keeps the template for a call with that many positional arguments; any other call is the target's own
+function, imported by `[auto_imports]` (which may list the name too): flutter's
+`expect = { template = "expect({{arg0}}, isTrue)", args = 1 }` makes `expect(found.isOk)` a test of a condition, as
+in the backend, and leaves `expect(found, isOk)` to flutter_test.
+
 #### 5.3.1 `[call_site]`: where a call was written
 
 ```toml
@@ -561,7 +566,7 @@ same rules every time it loads a dialect:
 | A shortcut is defined only once across the dialect's files | N0204 |
 | A child dialect does not redefine a parent's shortcut, unless it lists it in `[dialect] replaces` | N0204 |
 | Kinds, modifiers and clauses share a namespace | N0204 |
-| `[functions]` and `[auto_imports]` share a namespace | N0204 |
+| `[functions]` and `[auto_imports]` share a namespace (a function with `args` may be in both) | N0204 |
 | A symbol of `[auto_imports]` comes from a single module | N0204 |
 | No shortcut is named like a reserved word of the base language | N0212 |
 | Two shortcuts that differ only in case or in one character (names of 6+ letters) | N0205 (warning) |

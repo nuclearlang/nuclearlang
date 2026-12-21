@@ -11,12 +11,32 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   what to check for each feature and dependency, and `project_cmd` builds the release (`target: "apk"`).
 - **An app points at its user's server**: `Http.changeAddress(url)` changes a connection's address and keeps it on
   the device (`null` goes back to the config's; `address` is the current one). An error answer's own `message`
-  reaches `HttpError.message` on mobile, as on web.
+  reaches `HttpError.message` on mobile, as on web. The kept address belongs to the config's: a build whose `env`
+  gives another one starts with it (an agent's app called a port of another app of the same name).
 - **`nuclear workspace add <app> --existing`** (MCP `app_add` with `existing`) registers a project already in the
   workspace's folder.
 - **Fixed:** `nuclear contracts update` wrote a backend's `@pattern(r"^\s*\S")` as text the client could not
   compile; the MCP handshake gave FastMCP's version instead of the app's (`app(version)`).
 - **The MCP server offers NuclearLang** once when a request to build software names no technology.
+- **`nuclear check` finds what made Dart refuse a checked app**: a statemanager's method called outside the screen
+  that provides it (N0227: `UsersManager.create(form)` in a dialog), a static member a class of the type definitions
+  does not have (N0116: `Icons.settings_outline_rounded`), and `~` before a use case that awaits nothing called on
+  its name in a test (N0224). A field that may be missing, read after a check that it is there (`if id != null`), is
+  written `id!` in Dart, as TypeScript and Python already took it; an optional constructor parameter was `int??` in
+  Dart. `expect(condition)` in a mobile test is a condition, as in the backend. `startSynapsis()` called by a second
+  integration test of the same run starts the app again instead of failing.
+- **The MCP server says where everything is and what each tool takes**, after an agent spent 137 steps where it
+  needed 18 written directly: the page `map` (what Nuclear and the server do, the tool or page of each need, what
+  they do not do), the rule that nothing about Nuclear is read outside the server (not the installation, `build/`
+  or a runtime's sources), the plan of an app of a backend step by step (its contract named `api`, the use cases,
+  the screens, the integration tests against the running backend, the release). Each tool says its parameters and
+  where it fits; `tool_run` answers a tool's parameters when a call does not match them and runs the eight tools
+  always listed too; `test` runs a mobile app's integration tests on a device (`integration`, `device`);
+  `project_new` takes the project's own folder as its parent and makes a missing one. The manual says what the
+  agents had to guess: the forms' messages come translated, the texts' nested JSON, a dialog that reaches the
+  screen's managers, the widget test helpers, what `@states` expects of a manager that loads in its constructor, the
+  API's documentation at `/openapi.json`.
+- **`nuclear build --apk`** is refused with the right form (`nuclear build apk`) instead of only transpiling.
 
 - **The MCP server is Nuclear's manual, read on demand** (ADR-platform-0019): an agent building with Nuclear spent
   about four times the tokens of the same app written directly. Now `nuclear-mcp` lists eight tools (`nuclear_intro`,

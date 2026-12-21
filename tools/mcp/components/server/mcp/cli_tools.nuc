@@ -10,21 +10,23 @@ BUILD_TARGETS = ["apk", "appbundle", "ios"]
 mcp CliTools(toolchain: ToolchainAppComponent)
   instructions: string = "The command line: build, format and fix Nuclear, type definitions, environments, logs."
 
-  // What a piece of Nuclear becomes in a platform's (backend, mobile, web) or a dialect's language.
+  // What a piece of Nuclear becomes in a platform's (backend, mobile, web) or a dialect's language (fastapi, nestjs,
+  // flutter, react, python, typescript, dart): to see an equivalence, never to copy target code into a project.
   @tool
   buildCode(code: string, target: string = "backend") string
     match ~toolchain.build(code, target)
       Ok(ran) -> compact(ran.out)
       Err(e) -> refused(e.message)
 
-  // A piece of Nuclear in the canonical layout.
+  // A piece of Nuclear (code) in the canonical layout, the editor's format.
   @tool
   fmt(code: string) string
     match ~toolchain.format(code)
       Ok(ran) -> ran.out
       Err(e) -> refused(e.message)
 
-  // Applies every exact fix of a project's errors (the editor's quick fixes), then says what is left.
+  // Applies every exact fix of a project's errors (the fixes check shows, the editor's quick fixes) in its .nuc
+  // files, then says what is left. project: its folder.
   @tool
   fix(project: string) string
     root = projectOf(project)
@@ -32,24 +34,28 @@ mcp CliTools(toolchain: ToolchainAppComponent)
       return refused("${project} is not inside a Synapsis project (no config.nuc)")
     ranText(~runIn(toolchain, ["nuclear", "fix", "${root}"]))
 
-  // A declaration of the type definitions: a class or Class.member of a library of the dialect (fastapi, nestjs,
-  // react, flutter); with project, also of a package the project added.
+  // A class of the target's libraries and the framework's runtime, as Nuclear writes it: its constructor's named
+  // parameters, its members and their types. name: a class or Class.member ("FormTextField", "Popups.confirm",
+  // "ThemeData", "Icons"); dialect: fastapi, nestjs, react, flutter; with project, also a package it added. The only
+  // place to learn a target class: never the runtime's sources.
   @tool
   defsShow(name: string, dialect: string, project: string = "") string
     ranText(~runIn(toolchain, ["nuclear", "defs", "show", name, "--dialect", dialect], project.isEmpty ? null : project))
 
-  // The declarations of the type definitions whose name holds this text (the real name of a class).
+  // The classes and members of the type definitions whose name holds this text ("Navigation", "settings_outl"): the
+  // real name of a class or an icon before using it. dialect: fastapi, nestjs, react, flutter.
   @tool
   defsSearch(text: string, dialect: string) string
     ran = ~runIn(toolchain, ["nuclear", "defs", "search", text, "--dialect", dialect])
     ran.code == 0 and ran.out.trim().isEmpty ? "no declaration of ${dialect}'s definitions holds '${text}'" : ranText(ran)
 
-  // The documentation of a kind, a decorator or a header word, for a platform or a dialect.
+  // The documentation of one word: a kind (statemanager), a decorator (@screen) or a header word, for target: a
+  // platform (backend, mobile, web) or a dialect. Shorter than manual; rules(platform, kinds) first.
   @tool
   kindHelp(word: string, target: string = "backend") string
     ranText(~runIn(toolchain, ["nuclear", "help", word, ...targetArgs(target)]), 4000)
 
-  // A run-time error or a test's output at its .nuc lines, explained.
+  // A run-time error or a test's output (output: its text) at its .nuc lines, explained, with what to change.
   @tool
   explain(project: string, output: string) string
     root = projectOf(project)
@@ -108,9 +114,10 @@ mcp CliTools(toolchain: ToolchainAppComponent)
   monitor(project: string) string
     ranText(~runIn(toolchain, ["nuclear", "monitor"], project), 4000)
 
-  // A `nuclear` command in a project: build, install (the runtime and the packages: once, and after config.nuc
-  // changes), analyze (the target's analyzer on build/), doctor (what the machine lacks), clean, repair. target:
-  // with build of a mobile app, the release for the device (apk, appbundle, ios).
+  // A `nuclear` command in a project (its folder): build (the .nuc to build/; with target, a mobile app's release for
+  // the device: apk, appbundle, ios), install (the runtime and the packages: once, and after config.nuc changes),
+  // analyze (the target's own analyzer on build/: its warnings), doctor (what the machine lacks), clean, repair.
+  // Tests are `test`; running is project_run; migrations are migrate.
   @tool
   projectCmd(project: string, command: string, target: string = "") string
     if not (command in PROJECT_COMMANDS)

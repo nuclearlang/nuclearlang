@@ -1,10 +1,14 @@
+use pathlib{ Path }
+
 // The set `generators`: what writes a project's standard code, finished and compiling (ADR-codegen-0001), and its
 // packages. Every one refuses until start_build planned the work.
 mcp GeneratorTools(toolchain: ToolchainAppComponent, research: ResearchAppComponent)
   instructions: string = "The generators: projects, components, resources, use cases, screens, any kind; packages."
 
-  // A new project of a platform (backend: fastapi or nestjs; mobile: flutter; web: react) in a folder: name is its
-  // folder. Inside a workspace it becomes one of its apps.
+  // A new project of a platform (backend: fastapi or nestjs; mobile: flutter; web: react), finished and building:
+  // folder is where its folder is made (a workspace's root: /w with name users_api makes /w/users_api; the project's
+  // own folder is taken as its parent); name, its folder and its name (snake_case). Inside a workspace it becomes
+  // one of its apps. Its answer lists the files.
   @tool
   projectNew(folder: string, name: string, platform: string, dialect: string = "") string
     bad = optionLike([name, platform, dialect])
@@ -13,24 +17,30 @@ mcp GeneratorTools(toolchain: ToolchainAppComponent, research: ResearchAppCompon
     args = ["nuclear", "new", name, "-p", platform]
     if not dialect.isEmpty
       args = [...args, "-d", dialect]
-    ranText(~runIn(toolchain, args, folder))
+    given = Path(folder).expanduser()
+    parent = given.name == name and not given.joinpath("config.nuc").exists() ? given.parent : given
+    parent.mkdir(parents = true, existOk = true)
+    ranText(~runIn(toolchain, args, "${parent}"))
 
-  // What a project has: its platform and dialect, its components with their declarations by kind, the generators
-  // of its platform. Read it before generating or writing, so nothing is declared twice.
+  // What a project has: its platform and dialect, its components with their declarations by kind (the files to
+  // read), the generators of its platform. Read it before generating or writing, so nothing is declared twice.
   @tool
   genInspect(project: string) string
     ranText(~runIn(toolchain, ["nuclear", "gen", "inspect"], project), 6000)
 
-  // A new component of the project with its facade (appcomponent).
+  // A new component of the project (components/<component>/) with its facade (appcomponent), the only part other
+  // components use. gen_resource makes its own component; this is for one with no resource.
   @tool
   genComponent(project: string, component: string) string
     ranText(~runIn(toolchain, ["nuclear", "gen", "component", component], project))
 
   // The finished code of a resource: its models, the repository, a use case per action, the facade's aliases, the
   // controller (backend) or, with screen, a list screen with its manager (mobile, web), and the tests. The fields:
-  // fromJson (a real answer: a url or a file), fromSpec (a spec.md) or fields ("id:int name:string origin:Origin?").
-  // source: "rest:<base url>", "rest" or "db" (backend). actions: list, get, search, create, update, delete. dryRun
-  // shows the files without writing them. Nothing is overwritten; a name declared elsewhere stops it.
+  // fromJson (a real answer: a url or a file), fromSpec (a spec.md) or fields ("id:int name:string phone?:string").
+  // source: "db" (a backend's table), "rest:<base url>" or "rest" (a public API). actions: list, get, search,
+  // create, update, delete. dryRun shows the files without writing them. Nothing is overwritten; a name declared
+  // elsewhere stops it. Not for an app of a Synapsis backend: its contract gives the models and repositories
+  // (contracts_update), then gen_usecase with calls.
   @tool
   genResource(project: string, component: string, name: string, fromJson: string = "", fromSpec: string = "", fields: string = "", source: string = "", path: string = "", actions: string[] = [], screen: string = "", plural: string = "", dryRun: boolean = false) string
     args = ["nuclear", "gen", "resource", component, name]
@@ -45,8 +55,9 @@ mcp GeneratorTools(toolchain: ToolchainAppComponent, research: ResearchAppCompon
     ranText(~runIn(toolchain, args, project))
 
   // A use case wired into its component: its alias in the facade and, with route (backend: "POST orders/{id}/cancel"),
-  // its route in the controller. With calls ("OrderRepository.pending") the use case is written too, because it
-  // only calls that method; without it the use case must exist.
+  // its route in the controller. With calls ("UsersRepository.create", a repository of the component or of a
+  // contract) the use case is written too, because it only calls that method. A use case with rules of its own is
+  // written first (make kind usecase, then its body), then wired here without calls.
   @tool
   genUsecase(project: string, component: string, name: string, calls: string = "", route: string = "", dryRun: boolean = false) string
     args = ["nuclear", "gen", "usecase", component, name]
@@ -58,7 +69,8 @@ mcp GeneratorTools(toolchain: ToolchainAppComponent, research: ResearchAppCompon
       args.add("--dry-run")
     ranText(~runIn(toolchain, args, project))
 
-  // A screen of a mobile or web project with its state manager and state model.
+  // A screen of a mobile or web project (presentation/<screen>/): the @screen view with its route, its statemanager
+  // (it loads in its constructor) and its state model. The view's managers are reached only from the screen.
   @tool
   genScreen(project: string, component: string, screen: string, route: string = "") string
     args = ["nuclear", "make", "screen", component, screen]
@@ -66,9 +78,11 @@ mcp GeneratorTools(toolchain: ToolchainAppComponent, research: ResearchAppCompon
       args.addAll(["--route", route])
     ranText(~runIn(toolchain, args, project))
 
-  // The smallest file of any kind of the platform at its place, to fill in: kind (entity, repository, model,
-  // usecase, service, controller, mcp, agent, tools, listener, statemanager, statemodel, widget, event, guard, page,
-  // test...), component and name (screen for the kinds of a screen).
+  // The smallest file of a kind at its place, to fill in. kind: backend: entity, repository, model, usecase, service,
+  // aggregate, controller, config, listener, mcp, agent, state, tools, tests; mobile and web: component, screen,
+  // statemanager, statemodel, usecase, repository, model, service, config, test, event, widget, stateful, guard,
+  // global, page, integration (mobile). component, name; screen: the screen a statemanager or statemodel goes in.
+  // Its answer is the file written; rules(platform, [kind]) says how to fill it.
   @tool
   make(project: string, kind: string, component: string, name: string = "", screen: string = "") string
     bad = optionLike([kind, component, name, screen])
@@ -93,14 +107,17 @@ mcp GeneratorTools(toolchain: ToolchainAppComponent, research: ResearchAppCompon
       out = "${out}\n\n${written}"
     out
 
-  // The contracts of an app's backends (contracts(...) of config.nuc) fetched again: its models and repositories
-  // regenerated in contracts/<name>/.
+  // An app's backends (contracts(api = "../users_api") in config.nuc, the backend's folder or its url) read again:
+  // their models, their error model (<Name>Error) and a repository per controller, regenerated in contracts/<name>/
+  // (never written by hand). The contract's name is the Http connection's connectionName. After the backend
+  // changes; a folder's contract is also read at every build.
   @tool
   contractsUpdate(project: string) string
     ranText(~runIn(toolchain, ["nuclear", "contracts", "update"], project))
 
   // Packages of the target (PyPI, npm, pub.dev) added to a project: installed, written in config.nuc and given
-  // type definitions, so their names are known. module: the module to import from, when it differs.
+  // type definitions, so their names are known (defs_show). module: the module to import from, when it differs.
+  // Only what the framework does not have already (its HTTP, storage, state, forms, navigation).
   @tool
   installDependency(project: string, packages: string[], module: string = "") string
     bad = optionLike(packages)

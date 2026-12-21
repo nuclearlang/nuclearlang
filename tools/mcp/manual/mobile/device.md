@@ -2,7 +2,7 @@
 id: mobile/device
 title: "what the device must allow (mobile): Android and iOS permissions, plain http, the backend's address, release"
 kinds: [device, permissions, android, ios, release, cleartext, address]
-budget: 2600
+budget: 2800
 ---
 # What the device must allow
 
@@ -33,7 +33,8 @@ page (`web_read`) and add the words above.
 - Per environment: `baseUrl = env("API_URL", "http://127.0.0.1:8000/")` (`env` tool). The Android emulator reaches
   the machine at `http://10.0.2.2:<port>`, a phone at the machine's LAN address; both are plain http: `cleartext`.
 - Chosen by the user (a settings screen): `~Synapsis.connection<Http>("api").changeAddress(url)` points the app at it
-  and keeps it on the device; `changeAddress(null)` goes back to the config's; `.address` is the current one.
+  and keeps it on the device; `changeAddress(null)` goes back to the config's; `.address` (not awaited) is the
+  current one. The kept one belongs to the config's address: a new `API_URL` starts with that one.
 - An error answer's `message` (`{status, message}` of a Synapsis backend) is `HttpError.message`: show it.
 
 ## 3. What has no Nuclear word yet
