@@ -43,10 +43,12 @@ The pending work of `nuclear gen` and `nuclear make`. A done item is deleted.
 - **Found making a backend with timestamps (2026-11-23):** `gen resource --fields` has no way to give an
   entity `@created()` / `@updated()` (`createdAt:DateTime?` becomes a plain column, and a field of the model too):
   they were written by hand in the entity.
-- **Found making the backend's `store_api` (2026-11-21):** `gen resource --source db` with a `DateTime` field writes
-  a test that does not parse (`NewOrder(..., placedAt =)`: no example value for a `DateTime`); the test says "adds a
-  order"; a use case made with `--calls` drops the defaults of the repository method's parameters
-  (`page: int = 1` becomes a required `page: int`).
+- **Found making the backend's `store_api` (2026-11-21):** the test of a resource says "adds a order"; a use case
+  made with `--calls` drops the defaults of the repository method's parameters (`page: int = 1` becomes a required
+  `page: int`).
+- **A form's field of a list or of a model** (`tags: string[]`, `address: Address` in a contract's input) is drawn
+  as a text field its form cannot read: the generator has no widget for them yet (`FormInput<T>` by hand).
+- **A date is typed as text** (`2026-01-15 09:30`) in a generated form: the mobile runtime has no date picker field.
 
 - **Found making Nuclear Chat's service (spec 013, 2026-11-18):**
   - `nuclear make component <c>` is listed by `nuclear help` but refused in a backend project (its kinds have no

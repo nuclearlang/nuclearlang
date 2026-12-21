@@ -107,8 +107,10 @@ template = """..."""
 ```
 
 The values: `Name`/`name`, `Names`/`names` (the plural), `component`/`Component`, `fields` (`name`, `type`,
-`optional`, `id`, `last`, `sample` and `sample2` that keep the field's rules, `rules` as `@email`, `unique`, `column`
-(`length = 255, unique = true`, or false), `required`, `label` (`First name`), `keyboard` (`emailAddress`, `number`,
+`optional`, `id`, `last`, `sample` and `sample2` that keep the field's rules (a value of every basic type), `json`
+and `json2` (the same as a request's JSON carries them: an exact number is its text), `rules` as `@email`, `unique`,
+`column` (`length = 255, unique = true`, or false), `required`, `mustFill` (required and no boolean: what a form
+marks `@required`), `checkbox` (a boolean), `label` (`First name`), `keyboard` (`emailAddress`, `number`, `datetime`,
 `url`)), `data` (the fields without the key), `models` (`Model`, `fields`, `main`), `rest`, `db`, `contract`,
 `restScreen`, `restList`, `contractScreen`, `uniqueField`, `path`, `baseUrl`, `connection`, `paged`, `Page`, `items`
 (the page's field with the list), `idType`, `label` (what a list shows of an item), `listParam`/`listArg`,

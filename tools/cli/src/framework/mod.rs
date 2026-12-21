@@ -2681,6 +2681,14 @@ mod tests {
                 gen_command(&root, args(&["resource", "catalog", "Price", "--fields", "code:bigint amount:bigdouble", "--source", "db"])).unwrap();
                 let price = std::fs::read_to_string(root.join(d.layout["entity"].replace("{component}", "catalog").replace("{file}", "price"))).unwrap();
                 assert!(price.contains("  code: bigint\n  amount: bigdouble\n"), "{dialect}: {price}");
+                // every basic type has a value in the generated tests: a date too
+                gen_command(&root, args(&["resource", "catalog", "Visit", "--fields", "at:DateTime done:boolean", "--source", "db"])).unwrap();
+                let visits = std::fs::read_to_string(root.join("test/visits_test.nuc")).unwrap();
+                assert!(visits.contains("NewVisit(at = DateTime.utc(2026, 1, 15, 9, 30), done = true)"), "{dialect}: {visits}");
+                // a request's JSON carries an exact number as its text: the test of a 400 sends it so
+                gen_command(&root, args(&["resource", "catalog", "Fee", "--fields", "label:string@minLength(3) amount:bigdouble", "--source", "db"])).unwrap();
+                let fees = std::fs::read_to_string(root.join("test/fees_test.nuc")).unwrap();
+                assert!(fees.contains("\"amount\": \"1.5\" })") && fees.contains("NewFee(label = \"Ana Lee\", amount = 1.5)"), "{dialect}: {fees}");
                 // which column a stored resource is searched by is not the generator's to choose
                 let search = gen_command(&root, args(&["resource", "catalog", "Book", "--fields", "title:string year:int", "--source", "db", "--actions", "search"]));
                 assert!(search.is_err_and(|e| e.contains("no generated search") && e.contains("gen usecase catalog SearchBooks --calls BookRepository.<method>")), "{dialect}");
@@ -2745,8 +2753,8 @@ mod tests {
         let mut files = scaffold::project("demo_app");
         files.extend([
             ("contracts/api/models/api_error.nuc".into(), format!("{head}ApiError\n  message: string\n")),
-            ("contracts/api/models/new_user.nuc".into(), format!("{head}NewUser\n  @minLength(2)\n  name: string\n  @email\n  email: string\n  @minLength(3)\n  nick?: string\n")),
-            ("contracts/api/models/user.nuc".into(), format!("{head}User\n  @primary\n  id: int\n  name: string\n  email: string\n  nick?: string\n")),
+            ("contracts/api/models/new_user.nuc".into(), format!("{head}NewUser\n  @minLength(2)\n  name: string\n  @email\n  email: string\n  @minLength(3)\n  nick?: string\n  age: int\n  joined: DateTime\n  active: boolean\n")),
+            ("contracts/api/models/user.nuc".into(), format!("{head}User\n  @primary\n  id: int\n  name: string\n  email: string\n  nick?: string\n  age: int\n  joined: DateTime\n  active: boolean\n")),
             (
                 "contracts/api/users_repository.nuc".into(),
                 format!("{head}@repository(path = \"users\", connection = \"api\")\nrepository UsersRepository\n  @get\n  list(page: int = 1) Result<ApiError, User[]>\n\n  @post\n  create(@body input: NewUser) Result<ApiError, User>\n\n  @put(path = \":id\")\n  update(id: int, @body input: NewUser) Result<ApiError, User>\n\n  @delete(path = \":id\")\n  remove(id: int) Result<ApiError, boolean>\n"),
@@ -2759,8 +2767,8 @@ mod tests {
                     {"verb": "put", "path": "{id}", "name": "update", "returns": "User", "params": [{"name": "id", "type": "int", "in": "path"}, {"name": "input", "type": "NewUser", "in": "body"}]},
                     {"verb": "delete", "path": "{id}", "name": "remove", "returns": "boolean", "params": [{"name": "id", "type": "int", "in": "path"}]}]}},
                   "models": {
-                    "NewUser": {"fields": [{"name": "name", "type": "string", "rules": {"minLength": 2}}, {"name": "email", "type": "string", "rules": {"email": true}}, {"name": "nick", "type": "string", "optional": true, "rules": {"minLength": 3}}]},
-                    "User": {"fields": [{"name": "id", "type": "int", "key": "primary"}, {"name": "name", "type": "string"}, {"name": "email", "type": "string"}, {"name": "nick", "type": "string", "optional": true}]}}}"#
+                    "NewUser": {"fields": [{"name": "name", "type": "string", "rules": {"minLength": 2}}, {"name": "email", "type": "string", "rules": {"email": true}}, {"name": "nick", "type": "string", "optional": true, "rules": {"minLength": 3}}, {"name": "age", "type": "int"}, {"name": "joined", "type": "DateTime"}, {"name": "active", "type": "boolean"}]},
+                    "User": {"fields": [{"name": "id", "type": "int", "key": "primary"}, {"name": "name", "type": "string"}, {"name": "email", "type": "string"}, {"name": "nick", "type": "string", "optional": true}, {"name": "age", "type": "int"}, {"name": "joined", "type": "DateTime"}, {"name": "active", "type": "boolean"}]}}}"#
                     .into(),
             ),
         ]);
@@ -2782,6 +2790,13 @@ mod tests {
         assert!(form.contains("  @required\n  @email\n  email: string\n") && form.contains("  nick?: string\n") && !form.contains("@required\n  @minLength(3)\n  nick"), "{form}");
         assert!(read("test/users_test.nuc").contains("email = \"ana@example.com\""));
         assert!(read("integration_test/users_integration_test.nuc").contains("enterTextIn(\"Email\", \"cleo@example.com\")"));
+        // a field of each type has its place in the form: a number and a date are typed, a boolean is a checkbox
+        // that may stay unchecked (no `@required`); the integration test types every one the form asks
+        assert!(form.contains("  @required\n  joined: DateTime\n  active: boolean\n"), "{form}");
+        let screen = read("components/users/presentation/users/users_screen.nuc");
+        assert!(screen.contains("FormTextField(\"joined\", label = \"Joined\", keyboardType = TextInputType.datetime)") && screen.contains("FormCheckbox(\"active\", label = Text(\"Active\"))"), "{screen}");
+        let integration = read("integration_test/users_integration_test.nuc");
+        assert!(integration.contains("enterTextIn(\"Age\", \"1\")") && integration.contains("enterTextIn(\"Joined\", \"2026-01-15 09:30\")") && !integration.contains("\"Active\""), "{integration}");
         assert!(read("components/settings/domain/usecases/test_connection.nuc").contains("~repository.list(1)"));
         let m = nuclear_transpile::project::Manifest::read(&root).unwrap();
         let out = nuclear_transpile::project::build(&root, &m, &d);
@@ -2795,6 +2810,8 @@ mod tests {
         // test leaves it empty
         let form = out.files.iter().find(|f| f.out_path.ends_with("/user_form.dart")).map(|f| f.code.clone()).unwrap();
         assert!(form.contains("Rules.asText(v['nick'])"), "{form}");
+        // a date is read from its text, never cast from it
+        assert!(form.contains("Rules.dateTime(),") && form.contains("Rules.asDateTime(v['joined'])!") && !form.contains("as DateTime") && form.contains("v['active'] == true,"), "{form}");
         assert!(!read("integration_test/users_integration_test.nuc").contains("\"Nick\""));
         let _ = std::fs::remove_dir_all(&root);
     }
