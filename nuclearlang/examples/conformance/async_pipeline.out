@@ -1,0 +1,21 @@
+first done> #1 fetch [Done]
+log> fetch took 1
+retry> parse attempt 1: parse is busy
+retry> parse attempt 2: parse is busy
+log> parse took 3
+retry> index attempt 1: index is busy
+retry> index attempt 2: index is busy
+retry> index attempt 3: index is busy
+log> render took 1
+retry> publish attempt 1: no budget for publish: 10+1 > 10
+failures: index: 503 index is busy | publish: 402 no budget for publish: 10+1 > 10
+done: 3 10 1 1 false
+#1 fetch [Done] 1 FETCH:4 4
+#2 parse [Done] 3 PARSE:6 6
+#3 index [Failed] 3 - 0
+#4 render [Done] 1 RENDER:10 10
+#5 publish [Failed] 1 - 0
+Done 1,2,4 10 5
+Failed 3,5 5 4
+1 4 9 16 25 55 3
+21 4321

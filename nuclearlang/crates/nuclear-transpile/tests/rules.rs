@@ -1781,6 +1781,26 @@ fn is_empty_of_an_untyped_value_asks_for_its_type() {
     assert!(!codes(typed, "python").contains(&"N0115"));
 }
 
+/// What `awaitAll` gives is the list of what its futures give: its members are the library's. `length` of a value
+/// without a type is asked for where the bases write it differently (`Bytes` has a `length` too, which hid the rule:
+/// Python wrote `.length`, an AttributeError).
+#[test]
+fn await_all_gives_a_typed_list_and_length_of_an_untyped_value_asks_for_its_type() {
+    let src = "square(n: int) int\n  ~delay(1)\n  n * n\n\n\
+        main() void\n  squares = ~awaitAll((1..4).map((n) => square(n)))\n  \
+        print(squares.filter((s) => s % 2 == 1).length, squares.first, squares.isEmpty)\n";
+    for d in ["python", "typescript", "dart"] {
+        assert!(!codes(src, d).contains(&"N0115"), "{d}");
+    }
+    has(&build(src, "python"), "len([s for s in squares if s % 2 == 1]), squares[0], len(squares) == 0");
+    has(&ts(src), "squares.filter((s) => s % 2 === 1).length, squares[0], squares.length === 0");
+    let untyped = "size(answer: <string, any>) int\n  answer[\"items\"].length\n";
+    for d in ["python", "typescript"] {
+        assert!(codes(untyped, d).contains(&"N0115"), "{d}");
+    }
+    assert!(!codes(untyped, "dart").contains(&"N0115"));
+}
+
 /// A required parameter after one with a value is N0122 in every dialect (Python and Dart refuse it); named
 /// parameters have no order.
 #[test]

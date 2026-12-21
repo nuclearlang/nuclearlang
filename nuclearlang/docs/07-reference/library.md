@@ -194,7 +194,7 @@ does not exist (`2026-02-30`, `25:00`).
 ## 10. Asynchrony
 
 A value not awaited yet has the type `Future<T>`. `~delay(ms)` waits; `~awaitAll([a(), b()])` waits for all and
-gives their results in order. `~` and generators: [nuclear-base.md](nuclear-base.md) §4.1.
+gives their results in order: a `T[]` for futures of `T`. `~` and generators: [nuclear-base.md](nuclear-base.md) §4.1.
 
 ## 11. `Bytes`
 

@@ -6971,7 +6971,7 @@ impl<'a> Emitter<'a> {
                         .into_iter()
                         .filter(|b| library::member(b, &member_name).is_some_and(|m| m.property))
                         .collect();
-                    let containers = ["string", "list", "map", "set"];
+                    let containers = ["string", "list", "map", "set", "bytes"];
                     let bases = if bases.iter().all(|b| containers.contains(b)) { bases } else { Vec::new() };
                     let plain = format!("_recv.{member_name}");
                     let written_otherwise = bases.iter().any(|b| {
@@ -7549,6 +7549,19 @@ impl<'a> Emitter<'a> {
                         };
                         return (self.decl_info(c).is_some() || self.d.defs.contains_key(c.as_str()))
                             .then(|| named_type(c, type_args, sp));
+                    }
+                    // `~awaitAll([a(), b()])`: the results of its futures, in order
+                    if self.decl_info(c).is_none()
+                        && !self.is_member(c)
+                        && self.src_text(callee.span).as_deref().unwrap_or(c) == "awaitAll"
+                        && let [list] = args.as_slice()
+                        && let Some(Type { kind: TypeKind::List(elem), .. }) = self.static_type(&list.value)
+                    {
+                        let result = match elem.kind {
+                            TypeKind::Named { name, mut args } if (name == "Future" || name == "Promise") && args.len() == 1 => args.remove(0),
+                            kind => Type { span: elem.span, kind },
+                        };
+                        return Some(named_type("Future", vec![Type { span: sp, kind: TypeKind::List(Box::new(result)) }], sp));
                     }
                     // `env("PORT")`: a function of the type definitions returns what they declare
                     if self.decl_info(c).is_none() && !self.module.as_ref().is_some_and(|m| m.members.contains(c)) {
