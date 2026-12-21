@@ -57,7 +57,7 @@ never returns).
 | Nuclear | TypeScript | Why |
 |---|---|---|
 | `a == b` / `a != b` | `a === b` / `a !== b`; with `null` on a side, `a == null` / `a != null` | `null` is "no value": the loose form also covers `undefined` (an optional property, a missing argument) |
-| `x is T` | `x instanceof T`; `typeof x === 'string'`, `Number.isInteger(x)` for `int`, `Array.isArray(x)` for a list | basic types have no class at run time |
+| `x is T` | `x instanceof T`; `typeof x === 'string'`, `(typeof x === 'number' && Number.isInteger(x))` for `int`, `Array.isArray(x)` for a list | basic types have no class at run time |
 | `a in b` | `b.includes(a)` for a list; `a in b` for a map literal or `<K, V>`; `b.has(a)` for a `Map` or a `Set` | |
 | `a ~/ b` | `Math.trunc(a / b)` | |
 | `a ** b` | `a ** b`, parenthesized under unary minus | |
@@ -93,8 +93,9 @@ never returns).
 ## The standard library
 
 `library.toml` writes [Nuclear's library](../../../../docs/07-reference/library.md) with TypeScript's: lists are
-arrays, maps `<K, V>` are plain objects (`Object.keys`), sets are `Set`. `DateTime`'s parts are read in UTC (`Date`
-has no UTC flag). A `Regex` is a `RegExp` with the `g` flag, so `matchAll` and `replaceAll` work, and `test`, `find`
+arrays, maps `<K, V>` are plain objects (`Object.keys`), sets are `Set`. A `DateTime` in UTC is a plain `Date` and a local one a
+`Dates.Local` (`Date` has no UTC flag): the class `Dates` (`templates/datetime.tpl`, written once per file) reads the
+parts of each as it is and parses a text. A `Regex` is a `RegExp` with the `g` flag, so `matchAll` and `replaceAll` work, and `test`, `find`
 and `findAll` never depend on `lastIndex`. `Error(message)` is `new Error(message)` and `e.message` is
 `(e as Error).message`. Members without a one-line form are helpers written once per file (`_toInt`, `_remove`,
 `_min`, `_sortBy`, `_groupBy`, `_round`: half away from zero, `_replaceWith`: a callback with a `Match`). The full

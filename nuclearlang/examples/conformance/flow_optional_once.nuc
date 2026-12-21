@@ -1,0 +1,26 @@
+// The receiver of a `?.` is evaluated once, whatever follows it.
+Pet(name: string)
+  shout() string
+    name.upper()
+
+Owner(name: string, pet: Pet?)
+  describe() string
+    "owner ${name}"
+  findPet() Pet?
+    pet
+
+calls: int = 0
+
+find(id: int) Owner?
+  calls += 1
+  id == 1 ? Owner("ana", Pet("rex")) : (id == 2 ? Owner("ben", null) : null)
+
+main() void
+  owners = [find(1), find(2)]
+  print(find(1)?.describe() ?? "none", find(3)?.describe() ?? "none", calls)
+  print(find(1)?.name.length ?? -1, find(3)?.name.upper() ?? "NONE", calls)
+  print(find(1)?.findPet()?.shout() ?? "no pet", find(2)?.findPet()?.shout() ?? "no pet", find(3)?.findPet()?.shout() ?? "no pet", calls)
+  first = owners[0]
+  print(first?.findPet()?.name ?? "-", owners[1]?.pet?.name ?? "-", calls)
+  for i in 0..2
+    print(i, find(i + 1)?.name.padStart(4 + i, ".") ?? "?", calls)

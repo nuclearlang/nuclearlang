@@ -755,7 +755,7 @@ impl Dialect {
             "show_enum_name_nullable",
             "show_enum_value_nullable",
             "method_ref",
-            "optional_member_once",
+            "optional_once",
             "map_get_or",
             "map_compound",
             "global_decl",

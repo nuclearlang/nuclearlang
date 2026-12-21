@@ -43,6 +43,8 @@ while      = { level = "reserved", via = "base" }
 with       = { level = "reserved", via = "none", note = "obsolete in JS; never emitted" }
 
 # --- strict: reserved in modules ---
+arguments  = { level = "strict", via = "none", note = "a name of the program called arguments is an error in a module (TS1100)" }
+eval       = { level = "strict", via = "none", note = "a name of the program called eval is an error in a module (TS1215)" }
 implements = { level = "strict", via = "base", nuclear = "Circle > Shape" }
 interface  = { level = "strict", via = "auto", note = "module with only attributes and signatures → interface" }
 let        = { level = "strict", via = "auto", note = "x = 1 reassigned later → let x = 1" }

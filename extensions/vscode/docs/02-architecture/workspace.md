@@ -23,6 +23,20 @@ The container `nuclear` (activity bar) has one view, the webview view `nuclear.w
 
 In this order: the AI factory, the tools of a running project, the ones not built yet, the settings last.
 
+**`builder`, `teams`, `reports` and `atlas` are experimental** (`src/experimental.ts`): `tools()` lists them only
+while the setting `nuclear.experimental` is on (off by default; the button *Experimental* in the header of Settings
+and integrations turns it on and off, with no reload). Off:
+
+- their keys and commands are not offered (`when: config.nuclear.experimental` in `package.json`; a command run
+  anyway, `whenExperimental`, says where it is turned on);
+- nothing of the Builder or the chat starts with the extension (`followChatNotices`, `followBuilderChat`,
+  `resumeOrphans`);
+- the welcome has no *Do it with me by chat* and no card of theirs, the workspace's menu no chat;
+- a tab saved on a hidden tool opens HTTP Connections (`activeKey`).
+
+Turned off with their pages open, the pages close (`closeExperimental`) and the chat's connection ends. Nothing of
+theirs is deleted: the teams, the specs, the runs and the settings are there when it is turned on again.
+
 | id | Label | Word | Key | State | Project |
 |---|---|---|---|---|---|
 | `builder` | Nuclear Builder | BUILD | `Ctrl+Alt+P` | built | [`nuclear-builder`](../../../tools/nuclear-builder/AGENTS.md) |

@@ -68,6 +68,12 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
   @tool(outputSchema = null)
   toolFinder(set: string = "", tool: string = "") string
     sets = ~catalogOf()
+    if set.isEmpty and not tool.isEmpty
+      for name, tools in sets
+        one = tools.find((t) => "${t.name}" == tool)
+        if one != null
+          return "${signature(one)}\n${one.description ?? ""}"
+      return refused("no tool '${tool}': tool_finder lists them")
     if set.isEmpty
       lines = ["Call a tool with tool_run(tool, args); its parameters: tool_finder(set).", ""]
       for name, tools in sets

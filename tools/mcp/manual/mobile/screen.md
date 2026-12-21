@@ -33,8 +33,9 @@ stateless CharacterListScreen
   guards: [G], forward: DeniedScreen }, shell = { widget: MainShell, tab: 0 }, notFound = true,
   transition = ScreenTransition.fade)`. `:id` is a parameter of the screen.
 - Inside a screen `Manager.method()` calls its provider; `<State>Builder<Manager>` has one callback per state
-  (`initial`, `orElse` optional). Only the screen reaches its managers: `build`, and a method of the screen that
-  takes `context: BuildContext` (else N0228); a widget or a dialog of its own gets a callback the screen fills
+  (`initial`, `orElse` optional). Only the screen reaches its managers: `build`, a method of the screen that
+  takes `context: BuildContext` and every method of a `stateful` screen (else N0228); a widget or a dialog of its
+  own gets a callback the screen fills
   (`onSave: (form: NewUserForm) => void`), else N0227.
 - **A `<State>Builder` callback only returns a widget**: a toast, `goBack` or a popup there runs while Flutter
   builds and it refuses it. A form of a list is a state of the same screen (`editing(user)` shows it in the body;

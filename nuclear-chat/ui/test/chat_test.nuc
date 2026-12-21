@@ -105,7 +105,7 @@ ChatTest
     renderScreen(ChatScreen(workspace = "w1", channel = "backend"))
     ~screen.findByText("Mensajes directos")
     ~screen.findByText("Líder técnico: Ada Lovelace")
-    expect(screen.getAllByText("hi").length).toBe(1)
+    expect(screen.getAllByText("hi")).toHaveLength(1)
 
   @widget("a host's log is folded under its message: closed, opened by its line")
   foldedLog()

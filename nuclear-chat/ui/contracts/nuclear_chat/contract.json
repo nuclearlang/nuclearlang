@@ -616,6 +616,7 @@
       "header": "X-Chat-Token"
     }
   ],
+  "mcp": {},
   "models": {
     "AgentChoice": {
       "description": "The agent a direct message is answered by: a choice of its member (empty: the host's default) and its model.",
@@ -1900,6 +1901,6 @@
   },
   "platform": "backend",
   "repositories": {},
-  "version": "0.94.1",
+  "version": "0.105.0",
   "webSocket": "/ws"
 }

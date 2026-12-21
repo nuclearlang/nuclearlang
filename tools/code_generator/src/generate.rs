@@ -415,9 +415,15 @@ fn fields_value(fields: &[Field]) -> Value {
                     // a nested model is left out: optional), and another one
                     ("sample".into(), s(field_sample(f, 0))),
                     ("sample2".into(), s(field_sample(f, 1))),
+                    // the same values as the JSON of a request carries them: an exact number is its text
+                    ("json".into(), s(json_sample(f, 0))),
+                    ("json2".into(), s(json_sample(f, 1))),
                     // a value its rules refuse (`"not-an-email"`), for the test of a 400; none: false
                     ("invalid".into(), invalid_sample(f).map(Value::Str).unwrap_or(Value::Bool(false))),
                     ("text".into(), Value::Bool(f.ty == "string")),
+                    // a form draws it as a checkbox, and `false` is a value of it: no `@required`
+                    ("checkbox".into(), Value::Bool(f.ty == "boolean")),
+                    ("mustFill".into(), Value::Bool(!f.optional && f.ty != "boolean")),
                     // its rules as a model writes them (`@email`), apart from `unique`, which is the table's
                     ("rules".into(), Value::List(f.rules.iter().filter(|r| *r != "unique").map(|r| s(format!("@{r}"))).collect())),
                     ("unique".into(), Value::Bool(f.rules.iter().any(|r| r == "unique"))),
@@ -486,11 +492,28 @@ fn invalid_sample(f: &Field) -> Option<String> {
     Some(format!("\"{text}\""))
 }
 
+fn json_sample(f: &Field, variant: usize) -> String {
+    let v = field_sample(f, variant);
+    if ["bigint", "bigdouble"].contains(&f.ty.as_str()) { format!("\"{v}\"") } else { v }
+}
+
 fn field_sample(f: &Field, variant: usize) -> String {
     if f.ty != "string" {
         return sample(&f.ty, &f.name);
     }
     format!("\"{}\"", valid_text(&f.name, &f.rules, variant))
+}
+
+/// What a person types in a form's text field for a field: a text that keeps its rules, a number, a date and time;
+/// `None` for what a text field does not take (a checkbox, a list, a model).
+fn typed(f: &Field, variant: usize) -> Option<String> {
+    match f.ty.as_str() {
+        "string" => Some(valid_text(&f.name, &f.rules, variant)),
+        "int" | "bigint" => Some("1".into()),
+        "double" | "bigdouble" => Some("1.5".into()),
+        "DateTime" => Some("2026-01-15 09:30".into()),
+        _ => None,
+    }
 }
 
 /// A text that keeps the rules of a field (`email`, `url`, `minLength(n)`, `maxLength(n)`).
@@ -549,6 +572,8 @@ fn keyboard(f: &Field) -> &'static str {
         "url"
     } else if ["int", "double", "bigint", "bigdouble"].contains(&f.ty.as_str()) {
         "number"
+    } else if f.ty == "DateTime" {
+        "datetime"
     } else {
         ""
     }
@@ -559,7 +584,8 @@ fn sample(ty: &str, name: &str) -> String {
         "int" | "bigint" => "1".into(),
         "double" | "bigdouble" => "1.5".into(),
         "boolean" => "true".into(),
-        "string" => format!("\"{name}\""),
+        "string" | "any" => format!("\"{name}\""),
+        "DateTime" => "DateTime.utc(2026, 1, 15, 9, 30)".into(),
         t if t.ends_with("[]") => "[]".into(),
         _ => String::new(),
     }
@@ -711,7 +737,7 @@ fn contract_values(m: &mut BTreeMap<String, Value>, r: &Resource, c: &Contract) 
     m.insert("itemSample".into(), s(call(&r.name, &item)));
     let entries = |variant: usize| -> Value {
         Value::List(
-            c.input.fields.iter().filter(|f| !f.optional && f.ty == "string").map(|f| Value::Map(BTreeMap::from([("label".into(), s(title(&f.name))), ("text".into(), s(valid_text(&f.name, &f.rules, variant)))]))).collect(),
+            c.input.fields.iter().filter(|f| !f.optional).filter_map(|f| Some(Value::Map(BTreeMap::from([("label".into(), s(title(&f.name))), ("text".into(), s(typed(f, variant)?))])))).collect(),
         )
     };
     m.insert("created".into(), entries(2));
@@ -991,6 +1017,13 @@ mod tests {
         assert_eq!(valid_text("email", &f[0].rules, 1), "ben@example.com");
         assert_eq!(valid_text("code", &f[1].rules, 0).len(), 8);
         assert_eq!(valid_text("name", &f[2].rules, 0), "Ana");
+        // every basic type has a value for a test, and what a person types of it in a form (a checkbox: nothing)
+        let d = parse_fields("at:DateTime done:boolean note:any count:int").unwrap();
+        assert_eq!(field_sample(&d[0], 0), "DateTime.utc(2026, 1, 15, 9, 30)");
+        assert_eq!(field_sample(&d[2], 0), "\"note\"");
+        assert!(BASIC.iter().all(|t| !sample(t, "x").is_empty()));
+        assert_eq!(json_sample(&parse_fields("price:bigdouble").unwrap()[0], 0), "\"1.5\"");
+        assert_eq!(d.iter().map(|f| typed(f, 0)).collect::<Vec<_>>(), [Some("2026-01-15 09:30".into()), None, None, Some("1".into())]);
     }
 
     #[test]

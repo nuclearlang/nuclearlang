@@ -6,6 +6,7 @@ export const WELCOME = dictionary({
   en: {
     welcome: 'Welcome to NuclearLang',
     lead3: 'Three steps: your workspace, its apps, a tour of the tools. Do each one here, or with your agent: <i>Do it with me by chat</i> opens Nuclear Atlas with the request written, and the agent asks you before each change.',
+    lead3Plain: 'Three steps: your workspace, its apps, a tour of the tools.',
     byChat: 'Do it with me by chat',
     resumes: 'Your progress is kept: if the editor reloads or closes, the welcome comes back at this step.',
     skip: 'Skip the welcome',
@@ -75,6 +76,7 @@ export const WELCOME = dictionary({
   es: {
     welcome: 'Bienvenido a NuclearLang',
     lead3: 'Tres pasos: tu espacio de trabajo, sus apps y un recorrido por las herramientas. Haz cada uno aquí o con tu agente: <i>Hazlo conmigo por chat</i> abre Nuclear Atlas con la petición escrita, y el agente te pregunta antes de cada cambio.',
+    lead3Plain: 'Tres pasos: tu espacio de trabajo, sus apps y un recorrido por las herramientas.',
     byChat: 'Hazlo conmigo por chat',
     resumes: 'Tu progreso se guarda: si el editor se recarga o se cierra, la bienvenida vuelve a este paso.',
     skip: 'Saltar la bienvenida',

@@ -77,7 +77,9 @@ An HTTP client that already knows your API: every route of every backend project
 - **A tab per request**, with environments.
 - **HTTP, REST and WebSockets**.
 
-## Nuclear Builder · `Ctrl+Alt+P`
+## Nuclear Builder · `Ctrl+Alt+P` · experimental
+
+> **Experimental.** Hidden until you turn on **Experimental** in the header of *Settings and integrations* (`Ctrl+Alt+S`); the same button hides it again. Nothing is deleted while it is hidden.
 
 ![The spec assistant: the kind of work, the spec written or imported from Jira or GitHub, its acceptance criteria](https://nuclearlang.github.io/shots/specs.webp)
 
@@ -92,7 +94,9 @@ From a spec to a deploy. You write what you want, or import it from Jira or GitH
 - **The tools first**: the code comes from `nuclear gen` and the transpiler, and the acceptance criteria are checked
   at the end.
 
-## Nuclear Atlas · `Ctrl+Alt+A`
+## Nuclear Atlas · `Ctrl+Alt+A` · experimental
+
+> **Experimental.** Hidden until you turn on **Experimental** in the header of *Settings and integrations* (`Ctrl+Alt+S`); the same button hides it again. Nothing is deleted while it is hidden.
 
 ![Nuclear Atlas: a question about the ecosystem answered from Nuclear's manual](https://nuclearlang.github.io/shots/atlas.webp)
 

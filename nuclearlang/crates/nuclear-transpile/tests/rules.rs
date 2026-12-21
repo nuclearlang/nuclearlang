@@ -733,7 +733,7 @@ fn result_errors_propagate_automatically() {
     let dart = build(&src, "dart");
     has(
         &dart,
-        "final userResult = findUser(id);\n  if (userResult case Left(:final value)) return Left(value);\n  final user = (userResult as Right<String, User>).value;",
+        "final userResult = findUser(id);\n  if (userResult case Left(:final value)) return Left(value);\n  final user = _resultValue(userResult);",
     );
 }
 
@@ -804,7 +804,7 @@ fn result_match_binds_ok_and_err() {
     let dart = build(&src, "dart");
     has(
         &dart,
-        "final findUserResult = findUser(id);\n  final label = findUserResult.isRight() ? (findUserResult as Right<String, User>).value.name : (findUserResult as Left<String, User>).value;",
+        "final findUserResult = findUser(id);\n  final label = findUserResult.isRight() ? _resultValue(findUserResult).name : _resultError(findUserResult);",
     );
     // a variable is matched as it is; Err first
     let src = format!("{FIND}f(r: Result<string, User>) string\n  match r\n    Err(e) -> e\n    _ -> 'ok'\n");
@@ -1119,6 +1119,12 @@ fn a_value_of_another_basic_type_is_reported() {
         assert!(codes(src, "python").contains(&"N0117"), "{src}");
     }
     build("f(n: int) void\n  h: double = 3\n  m: double = n\n  s: string? = null\n  print(h, m, s)\n", "python");
+    // the two names of a `for` are a map's: a list, a set, a text or a range has no keys (each target read another thing)
+    for iter in ["xs", "[1, 2]", "\"ab\"", "0..3", "Set<int>()"] {
+        let src = format!("f(xs: int[]) void\n  for a, b in {iter}\n    print(a, b)\n");
+        assert!(codes(&src, "typescript").contains(&"N0117"), "{src}");
+    }
+    build("f(m: <string, int>, n: Map<string, int>) void\n  for k, v in m\n    print(k, v)\n  for k, v in n\n    print(k, v)\n", "dart");
 }
 
 #[test]
@@ -1415,8 +1421,116 @@ fn a_parameter_list_split_over_lines_has_no_comma_after_its_optional_group_in_da
 
 #[test]
 fn an_optional_member_of_a_call_makes_the_call_once_in_python() {
-    let src = "User(name: string)\n\nfind(id: int) User?\n  id == 1 ? User(\"a\") : null\n\nmain() void\n  print(find(1)?.name)\n";
-    has(&build(src, "python"), "_opt(find(1), lambda v: v.name)");
+    let src = "User(name: string)\n  describe() string\n    name\n  twin() User?\n    this\n\nfind(id: int) User?\n  id == 1 ? User(\"a\") : null\n\nmain() void\n  u = find(1)\n  \
+        print(find(1)?.name, find(1)?.describe(), find(1)?.name.length, find(1)?.twin()?.name, u?.twin()?.name, u?.name.length)\n";
+    let code = build(src, "python");
+    has(&code, "_opt(find(1), lambda _v2: _v2.name)");
+    // whatever follows the `?.` waits for the same value, with its own translation (a call, a member of the library)
+    has(&code, "_opt(find(1), lambda _v2: _v2.describe())");
+    has(&code, "_opt(find(1), lambda _v2: len(_v2.name))");
+    // each receiver that is more than a path once: the call, then what the first `?.` gave
+    has(&code, "_opt(find(1), lambda _v2: _opt(_v2.twin(), lambda _v3: _v3.name))");
+    has(&code, "_opt((u.twin() if u is not None else None), lambda _v2: _v2.name)");
+    // a path is read as before
+    has(&code, "(len(u.name) if u is not None else None)");
+    assert!(!code.contains("find(1) is not None"), "{code}");
+}
+
+#[test]
+fn a_member_of_the_library_after_an_optional_read_is_translated() {
+    let src = "pick(flag: boolean) string?\n  flag ? \"a\" : null\n\nitems() int[]?\n  [3, 1]\n\nmain() void\n  a = pick(true)\n  xs = items()\n  \
+        print(a?.length, a?.upper(), a?.trim().length, xs?.first, xs?.max(), xs?.isEmpty, pick(true)?.upper())\n";
+    // where `?.` is the target's own, a member written as `value.member` keeps it
+    let code = ts(src);
+    has(&code, "(a?.length ?? null), (a?.toUpperCase() ?? null), (a?.trim().length ?? null)");
+    has(&code, "pick(true)?.toUpperCase()");
+    // and one written another way is a function of the value, null with it
+    has(&code, "_opt(xs, (_v2) => _v2[0])");
+    has(&code, "_opt(xs, (_v2) => _max(_v2))");
+    has(&code, "_opt(xs, (_v2) => _v2.length === 0)");
+    has(&code, "function _opt<T, R>(value: T | null | undefined, read: (value: T) => R): R | null");
+    let code = build(src, "dart");
+    has(&code, "a?.length, a?.toUpperCase(), a?.trim().length, xs?.first, _opt(xs, (_v2) => _max(_v2)), xs?.isEmpty");
+    // the last link too where `?.` is written as a condition
+    let code = build(src, "python");
+    has(&code, "(len(a) if a is not None else None)");
+    has(&code, "(a.upper() if a is not None else None)");
+    has(&code, "(xs[0] if xs is not None else None)");
+    has(&code, "(len(xs) == 0 if xs is not None else None)");
+    // a name that is not Nuclear's is refused in every dialect, after a `?.` too
+    for d in ["typescript", "dart", "python"] {
+        assert_eq!(codes("f(a: string?) string? = a?.toUpperCase()\n", d), ["N0114"], "{d}");
+    }
+}
+
+#[test]
+fn the_name_an_arm_binds_has_the_type_of_the_result() {
+    let src = "find(id: int) Result<string, int[]>\n  id == 1 ? Ok([1, 2]) : Err(\"none\")\n\nmain() void\n  match find(1)\n    Ok(xs) -> print(xs.length, xs.first)\n    Err(e) -> print(e.length, e.upper())\n";
+    let code = build(src, "python");
+    has(&code, "len(find_result.value), find_result.value[0]");
+    has(&code, "len(find_result.error), find_result.error.upper()");
+    has(&ts(src), "findResult.value.length, findResult.value[0]");
+}
+
+#[test]
+fn the_value_of_a_result_is_read_without_a_cast_at_each_read_in_dart() {
+    let src = "User(name: string, age: int)\n\nfind(id: int) Result<string, User>\n  id == 1 ? Ok(User(\"a\", 3)) : Err(\"none\")\n\nmain() void\n  match find(1)\n    Ok(user) -> print(user.name, user.age)\n    Err(e) -> print(e, e.length)\n";
+    let code = build(src, "dart");
+    // a cast at each read is `unnecessary_cast` from the second one: the first promotes the variable
+    has(&code, "print([_resultValue(findResult).name, _resultValue(findResult).age].join(' '));");
+    has(&code, "print([_resultError(findResult), _resultError(findResult).length].join(' '));");
+    has(&code, "R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;");
+    assert_eq!(code.matches(" as Right<").count(), 1, "{code}");
+}
+
+#[test]
+fn a_member_named_like_a_function_of_the_definitions_imports_nothing_in_dart() {
+    let class = "Journal\n  log: string[] = []\n\n  add(line: string) void\n    log.add(line)\n\n";
+    let code = build(&format!("{class}main() void\n  j = Journal()\n  j.add(\"a\")\n  print(j.log.length)\n"), "dart");
+    assert!(!code.contains("dart:math"), "{code}");
+    // the function itself, written by other code of the file, is still imported
+    let code = build(&format!("{class}main() void\n  print(Journal().log.length, Math.log(Math.e))\n"), "dart");
+    has(&code, "import 'dart:math';");
+}
+
+#[test]
+fn an_is_arm_narrows_the_subject_as_an_if_does() {
+    let src = "size(value: (int | string | string[])?) int\n  match value\n    is int -> value + 1\n    is string -> value.length + value.upper().length\n    is string[] -> value.first.length\n    _ -> 0\n\n\
+        label(value: int | string) string = match value\n  is string -> value.upper()\n  _ -> \"number\"\n";
+    // the library's members of the arm's type, where the target writes them another way
+    let code = build(src, "python");
+    has(&code, "return len(value) + len(value.upper())");
+    has(&code, "return len(value[0])");
+    has(&code, "value.upper() if isinstance(value, str) else \"number\"");
+    let code = ts(src);
+    has(&code, "return value.length + value.toUpperCase().length;");
+    // `Number.isInteger` alone narrows nothing for TypeScript
+    has(&code, "if ((typeof value === 'number' && Number.isInteger(value))) {\n    return value + 1;");
+    has(&build(src, "dart"), "return value.length + value.toUpperCase().length;");
+}
+
+#[test]
+fn a_date_is_read_as_it_is_and_two_are_equal_at_the_same_instant() {
+    let src = "same(a: DateTime, b: DateTime?) boolean = a == b or a != DateTime.now()\n\n\
+        clock(ms: int) string\n  t = DateTime.fromMillis(ms).toLocal()\n  \"${t.hour}:${t.minute} ${t.isUtc} ${t.add(Duration(hours = 1)).toIso()}\"\n\n\
+        read(text: string) DateTime? = DateTime.parse(text)\n";
+    // TypeScript: a local date is a `Dates.Local`, and the class reads the parts of each date as it is
+    let code = ts(src);
+    has(&code, "return _sameMoment(a, b) || !_sameMoment(a, new Dates.Local());");
+    has(&code, "const t = new Dates.Local(new Date(ms).getTime());");
+    has(&code, "${Dates.hour(t)}:${Dates.minute(t)} ${!(t instanceof Dates.Local)} ${Dates.add(t, (1 * 3600000 + 0)).toISOString()}");
+    has(&code, "return Dates.parse(text);");
+    has(&code, "static readonly Local = class extends Date {};");
+    // Dart's own `==` also asks whether both are local, and its text keeps the local hour and the microseconds
+    let code = build(src, "dart");
+    has(&code, "_sameMoment(a, b) || !_sameMoment(a, DateTime.now())");
+    has(&code, "DateTime.fromMillisecondsSinceEpoch(t.add(Duration(hours: 1)).millisecondsSinceEpoch, isUtc: true).toIso8601String()");
+    has(&code, "return _parseDate(text);");
+    // Python: a local date has no zone and takes the machine's where it meets one in UTC
+    let code = build(src, "python");
+    has(&code, "return _same_moment(a, b) or not _same_moment(a, datetime.datetime.now())");
+    has(&code, "t = datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).astimezone().replace(tzinfo=None)");
+    has(&code, "u = d.astimezone(datetime.timezone.utc)\n");
 }
 
 #[test]
@@ -1665,6 +1779,26 @@ fn is_empty_of_an_untyped_value_asks_for_its_type() {
     assert!(!codes(src, "dart").contains(&"N0115"));
     let typed = "empty(answer: <string, any>) boolean\n  items: any[] = answer[\"items\"]\n  items.isEmpty\n";
     assert!(!codes(typed, "python").contains(&"N0115"));
+}
+
+/// What `awaitAll` gives is the list of what its futures give: its members are the library's. `length` of a value
+/// without a type is asked for where the bases write it differently (`Bytes` has a `length` too, which hid the rule:
+/// Python wrote `.length`, an AttributeError).
+#[test]
+fn await_all_gives_a_typed_list_and_length_of_an_untyped_value_asks_for_its_type() {
+    let src = "square(n: int) int\n  ~delay(1)\n  n * n\n\n\
+        main() void\n  squares = ~awaitAll((1..4).map((n) => square(n)))\n  \
+        print(squares.filter((s) => s % 2 == 1).length, squares.first, squares.isEmpty)\n";
+    for d in ["python", "typescript", "dart"] {
+        assert!(!codes(src, d).contains(&"N0115"), "{d}");
+    }
+    has(&build(src, "python"), "len([s for s in squares if s % 2 == 1]), squares[0], len(squares) == 0");
+    has(&ts(src), "squares.filter((s) => s % 2 === 1).length, squares[0], squares.length === 0");
+    let untyped = "size(answer: <string, any>) int\n  answer[\"items\"].length\n";
+    for d in ["python", "typescript"] {
+        assert!(codes(untyped, d).contains(&"N0115"), "{d}");
+    }
+    assert!(!codes(untyped, "dart").contains(&"N0115"));
 }
 
 /// A required parameter after one with a value is N0122 in every dialect (Python and Dart refuse it); named

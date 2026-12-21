@@ -1,5 +1,7 @@
 ## Unreleased
 
+- `Rules.dateTime`, `Rules.asDateTime`: a `DateTime` field of a form is the text a person types (`2026-01-15 09:30`),
+  checked and read as its value; the message `synapsis.form.dateTime` (en, es).
 - `Exact`, `BigIntJson`, `BigDoubleJson`: Nuclear's exact numbers in JSON (texts both ways); `LocalTable(exact:)`
   compares and sorts their text by value; `Rules.bigint`, `Rules.bigdouble`, `Rules.minExact`, `Rules.maxExact`,
   `Rules.asBigInt`, `Rules.asBigDouble`. Depends on `decimal`.

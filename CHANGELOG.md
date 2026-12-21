@@ -4,6 +4,94 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A command ended from outside ends what it started.** `kill <pid>` of `nuclear run` (a process manager, an
+  agent's script that started it in the background) ended only the command: the server stayed and held its port, so
+  the next `nuclear run` found it busy; a `nuclear device` left its `flutter run` and its window. On SIGTERM or SIGHUP
+  the command now ends every process below it and waits for them.
+- `nuclear install` of a `fastapi` project no longer prints setuptools' warning block of an editable install
+  (`BuildBackendWarning ... !!`) each time; `nuclear explain` with nothing on its input says so (it printed
+  `✗ Error` and left with 0).
+- **Security: a backend's guards check its MCP endpoint.** A `fastapi` backend with `guards` (`nuclear new --token`)
+  and an `mcp` answered at `/mcp` without the token. It is refused as every route is (the backend platform's
+  CHANGELOG).
+- **Web: a stream listened to while the WebSocket connects no longer throws `the socket is not open`** (the web
+  platform's CHANGELOG).
+- **The MCP server's `tool_finder(tool = "gen_resource")` finds a tool without its set** (it answered the list of
+  every set). A test calls every tool of every set through `tool_run`.
+- **What `awaitAll` gives has a type**: the list of what its futures give. `squares = ~awaitAll(...)` then
+  `squares.first` or `squares.isEmpty` asked to declare the type (N0115), and `squares.filter(...).length` passed the
+  check and was written `.length` in Python (an `AttributeError`). `length` of a value without a type asks for its
+  type in Python and TypeScript, as the reference says (`Bytes` has a `length` too, which hid the rule). **A project
+  that built before can get N0115 on such a line** (a test that counts a list of a JSON body,
+  `page.body["results"].length`): declare it, `results: any[] = page.body["results"]`, then `results.length`.
+- **A date is the same in every dialect.** In TypeScript every date was read in UTC: `DateTime(2026, 3, 9, 23).hour`
+  gave the hour in UTC, `toLocal()` changed nothing and `isUtc` was always true (Nuclear Chat's web page showed its
+  hours in UTC), and `==` of two dates compared the objects. A local date is now a `Dates.Local`, read in local time.
+  In Python, a local date met with one in UTC (`difference`, `isBefore`, `isAfter`) raised a `TypeError`, and `toIso()`
+  of a local date wrote the local hour with a `Z`. `toIso()` is the instant in UTC with its milliseconds everywhere
+  (Dart wrote a local date without `Z`, and microseconds), and `==` of two dates asks for the same instant.
+- **`DateTime.parse` reads the same texts in every dialect** (the reference says which): `2026-02-30` was the 2nd of
+  March in TypeScript and Dart and `null` in Python; `March 9, 2026`, `2026-3-9` and `2026` were dates only in
+  TypeScript, `20260309T090000Z` only in Dart and Python; with an offset (`+02:00`) Python kept the hour of that
+  zone. **Changed**: a text that only one target took for a date is `null` now.
+- **A generated integration test removes the row it added.** `gen resource --source contract --screen` wrote a test
+  that pressed the first *Delete* of the list: against a backend that already held rows it removed another one's
+  row, failed, and left its own behind. It presses the button of its own row.
+- **An `is T ->` arm of a `match` narrows its subject**, as `if x is T` does: the members of `T` are translated
+  inside the arm, in a statement and in a value (`is string -> value.length` was `value.length` in Python).
+  TypeScript: `x is int` is `(typeof x === 'number' && Number.isInteger(x))`, which narrows the variable
+  (`Number.isInteger` alone did not: `value + 1` did not compile on a union).
+- **`nuclear test --integration` runs each file of `integration_test/` in its own run** (Flutter on a desktop
+  device cannot start a second file of the same run: an app with two resources failed), and a file named after
+  `--` is run instead of the whole folder.
+- **A member of Nuclear's library after a `?.` is translated in every dialect.** `name?.upper()`, `xs?.first`,
+  `xs?.max()`, `found?.text` kept Nuclear's name in TypeScript and Dart (it did not compile, and a name that is not
+  Nuclear's passed `check`), and `a?.length` did in Python. Where `?.` is native the chain stays the target's own
+  when the member is `value.member` there (`a?.toUpperCase()`); otherwise it is a function of the value
+  (`_opt(xs, (_v2) => _max(_v2))`), null with its receiver.
+- **The name an arm binds has the Result's type** (`Err(e) -> print(e.length)`): the library's members on it are
+  translated (Python wrote `e.length` and failed at run time).
+- **Dart: no `unnecessary_cast` when an arm reads its value more than once.** The value of a `Result` is read
+  through `_resultValue(r)` / `_resultError(r)`, written once in the file, instead of a cast at each read.
+- **Dart: a member named like a function of `dart:math`** (`log`, `max`, `min`) no longer imports the library
+  (`unused_import`).
+- **TypeScript: a function, a parameter or a local named `eval` or `arguments` builds** (renamed `eval_`,
+  `arguments_`: a module cannot name them, TS1215).
+- **`nuclear help gen` says what the web platform has**: the client of a contract and `gen connection` are mobile's.
+- **`nuclear --version`** (also `-V` and `nuclear version`) prints the version installed; it printed the whole help.
+- **The registry of projects survives an install.** `projects.json` was kept inside the installation
+  (`~/.local/share/nuclearlang/`, `%LOCALAPPDATA%\nuclearlang\`), which every installer replaces: each update
+  forgot every project of the machine until it was built again. It is now in the user's state folder
+  (`~/.local/state/nuclearlang/projects.json`; `%APPDATA%\nuclearlang\` on Windows), which the uninstaller removes.
+- **A fix names what the source writes** in the Python dialects too: the quick fix of N0121 wrote the name as Python
+  has it (`team_of_channel`) into the `.nuc`; it writes `teamOfChannel`.
+- **Python: the receiver of a `?.` is evaluated once, whatever follows it.** `find(1)?.describe() ?? "none"` made
+  the call twice (another output than TypeScript and Dart, and a `reportOptionalMemberAccess` of pyright), and
+  `find()?.name.length` wrote a member Python does not have. The rest of the chain is now a function of the
+  receiver's value (`_opt(find(1), lambda _v2: _v2.describe())`), with every member translated as anywhere else.
+- **`nuclear gen resource` with a `DateTime` or a `boolean` field writes code that works.** The generated tests
+  had no value for a date (`at =,`: the new project did not pass `check`); a client's form drew a boolean as a text
+  field it could never send, and its integration test typed only the texts, so a required number or date stopped the
+  save. Now every basic type has its value, a boolean is a checkbox that may stay unchecked, a date is typed as
+  `2026-01-15 09:30`, and the integration test fills every field the form asks.
+- **A form's `DateTime` field (mobile) is read from its text**, with its rule and its message, instead of failing at
+  the first save; **a date outside a model travels as its ISO text** in both backend dialects (a test's request body,
+  an HTTP repository's query).
+- **Nuclear Builder and the chat are experimental in the editors.** In VS Code, Nuclear Builder, Your software
+  company, Reports, Nuclear Atlas and Nuclear Chat are hidden until the button *Experimental* of Settings and
+  integrations is on (`nuclear.experimental`, off by default, for everyone: who used the Builder turns it on once;
+  nothing is deleted). In JetBrains the Builder's tool window is behind a checkbox *Experimental*. The MCP server,
+  the command line and the chat's own service are unchanged.
+- **Fix: a `stateful` screen reaches its managers again.** `Manager.method()` in `initState` (or any method) of a
+  `stateful` screen with `@screen(providers = [Manager])` was refused with N0228 since 0.104.0, though its `State`
+  has the `context` the read needs. N0228 stays for a method of a `stateless` screen that takes no `context`.
+- **A `match` that names every item of an enum gives a value in every target.** As the last line of a function it
+  was written without its last case (TypeScript TS2366, Dart `body_might_complete_normally`), and as the value of a
+  variable it asked for a `_` arm no item was left for. Its last arm is now the other case; a value that may be
+  missing (`Tax?`) still needs its `_`.
+- **`for a, b in` over a list, a set, a text or a range is an error (N0117).** Its two names are a map's key and
+  value; on a list `check` passed, Dart and Python did not compile and TypeScript ran with the names crossed.
+
 - **The Windows archives build again (0.104.2; 0.104.0 and 0.104.1 have no release).** Staging NuclearLang's own
   Python and Node.js on Windows failed: Git Bash on the runner has no `unzip`, and GNU tar took the runner's `D:\` path
   for a remote host. A `.zip` is unpacked with the system's own `tar.exe` there, and the path is given in its POSIX form.

@@ -55,7 +55,9 @@ extension runs it as a process, one call per action, and keeps no process of it 
   *assignment*: a provider chosen by kind and a model, checked by `applySetting`), 9 a summary with *Change* on every line (the toolchains' line: the platforms and where each toolchain is).
   *Keep the defaults of the rest* jumps to the summary. `SetupPanel.offer` asks once while the welcome was never
   finished (`nuclear.onboarding.done`); *Settings and integrations* runs it again. Without the AI archive the
-  machine steps say to run the installer again and the other steps still work.
+  machine steps say to run the installer again and the other steps still work. The steps 5 to 7 (the providers, the
+  team, the spending), their lines of the summary and `nuclear.chat.theme` are Nuclear Builder's: shown only with
+  `nuclear.experimental` on (`HIDDEN.steps`); the page is written again when the setting changes.
 
 ## The toolchains (`toolchains.ts`, `toolchainHost.ts`)
 
@@ -101,6 +103,9 @@ The tool `settings` of the strip (`Ctrl+Alt+S`).
   - **the toolchains** follow it: the cards above and the paths' form;
   - **the language** is the first section (as it is the onboarding's first step): `nuclear.language`, *Automatic*
     with what it resolves to here (`autoResolved`: *Español (from the editor)*), English, Español;
+  - **Experimental**, the button of the header (`#experimental`, `aria-pressed`): it writes `nuclear.experimental`
+    at the user's level (`setSetting`, checked by `applySetting` as any setting). Off, the sections Nuclear Builder,
+    the spending and Nuclear Chat are not listed (`HIDDEN.sections` of `experimental.ts`) and the teams are not read;
   - **the other sections** (Nuclear Builder, the spending, Nuclear Chat, Nuclear Atlas, HTTP Connections, the
     devices): `settingSections` reads `contributes.configuration` with the texts of `package.nls*.json` in the
     editor's language and the values now; the page draws each as a form (`FORM_JS`) and `applySetting` checks a

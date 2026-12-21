@@ -105,6 +105,15 @@ describe('the repository over a WebSocket', () => {
     expect(FakeSocket.seen.at(-1)).toEqual({ unsubscribe: 'notes.added' });
   });
 
+  test('a stream listened to while the socket connects is subscribed when it opens', async () => {
+    vi.stubGlobal('WebSocket', FakeSocket);
+    await Synapsis.start(new SocketConfig());
+    const manager = new NotesManager(new NoteRepository());
+    await vi.waitFor(() => expect(manager.state).toEqual(['pushed']));
+    expect(FakeSocket.seen).toEqual([{ subscribe: 'notes.added' }]);
+    await manager.close();
+  });
+
   test('a connection that cannot push says so', async () => {
     const { Http } = await import('../src/index.js');
     class HttpConfig extends AppConfig {

@@ -151,23 +151,23 @@ toBase64 = "btoa(String.fromCharCode(...{{recv}}))"
 toHex = "[...{{recv}}].map((b) => b.toString(16).padStart(2, '0')).join('')"
 
 [library.datetime]
-year = "{{recv}}.getUTCFullYear()"
-month = "({{recv}}.getUTCMonth() + 1)"
-day = "{{recv}}.getUTCDate()"
-hour = "{{recv}}.getUTCHours()"
-minute = "{{recv}}.getUTCMinutes()"
-second = "{{recv}}.getUTCSeconds()"
-millisecond = "{{recv}}.getUTCMilliseconds()"
-weekday = "({{recv}}.getUTCDay() || 7)"
+year = { template = "Dates.year({{recv}})", helper = { file = "templates/datetime.tpl" } }
+month = { template = "Dates.month({{recv}})", helper = { file = "templates/datetime.tpl" } }
+day = { template = "Dates.day({{recv}})", helper = { file = "templates/datetime.tpl" } }
+hour = { template = "Dates.hour({{recv}})", helper = { file = "templates/datetime.tpl" } }
+minute = { template = "Dates.minute({{recv}})", helper = { file = "templates/datetime.tpl" } }
+second = { template = "Dates.second({{recv}})", helper = { file = "templates/datetime.tpl" } }
+millisecond = { template = "Dates.millisecond({{recv}})", helper = { file = "templates/datetime.tpl" } }
+weekday = { template = "Dates.weekday({{recv}})", helper = { file = "templates/datetime.tpl" } }
 millis = "{{recv}}.getTime()"
-isUtc = "true"
-add = "new Date({{recv}}.getTime() + {{arg0}})"
-subtract = "new Date({{recv}}.getTime() - {{arg0}})"
+isUtc = { template = "!({{recv}} instanceof Dates.Local)", helper = { file = "templates/datetime.tpl" } }
+add = { template = "Dates.add({{recv}}, {{arg0}})", helper = { file = "templates/datetime.tpl" } }
+subtract = { template = "Dates.add({{recv}}, -({{arg0}}))", helper = { file = "templates/datetime.tpl" } }
 difference = "({{recv}}.getTime() - {{arg0}}.getTime())"
 isBefore = "{{recv}}.getTime() < {{arg0}}.getTime()"
 isAfter = "{{recv}}.getTime() > {{arg0}}.getTime()"
-toUtc = "{{recv}}"
-toLocal = "{{recv}}"
+toUtc = "new Date({{recv}}.getTime())"
+toLocal = { template = "new Dates.Local({{recv}}.getTime())", helper = { file = "templates/datetime.tpl" } }
 toIso = "{{recv}}.toISOString()"
 
 [library.duration]
@@ -218,10 +218,10 @@ decode = "JSON.parse({{arg0}})"
 fromCodes = "String.fromCharCode(...{{arg0}})"
 
 [library.DateTime]
-now = "new Date()"
+now = { template = "new Dates.Local()", helper = { file = "templates/datetime.tpl" } }
 utc = "new Date(Date.UTC({{arg0}}, {{arg1}} - 1{{#arg2}}, {{arg2}}{{/arg2}}{{#arg3}}, {{arg3}}{{/arg3}}{{#arg4}}, {{arg4}}{{/arg4}}{{#arg5}}, {{arg5}}{{/arg5}}{{#arg6}}, {{arg6}}{{/arg6}}))"
-new = "new Date({{arg0}}, {{arg1}} - 1{{#arg2}}, {{arg2}}{{/arg2}}{{#arg3}}, {{arg3}}{{/arg3}}{{#arg4}}, {{arg4}}{{/arg4}}{{#arg5}}, {{arg5}}{{/arg5}}{{#arg6}}, {{arg6}}{{/arg6}})"
-parse = { template = "_parseDate({{arg0}})", helper = "function _parseDate(s: string): Date | null {\n  const t = Date.parse(s);\n  return Number.isNaN(t) ? null : new Date(t);\n}" }
+new = { template = "new Dates.Local({{arg0}}, {{arg1}} - 1{{#arg2}}, {{arg2}}{{/arg2}}{{#arg3}}, {{arg3}}{{/arg3}}{{#arg4}}, {{arg4}}{{/arg4}}{{#arg5}}, {{arg5}}{{/arg5}}{{#arg6}}, {{arg6}}{{/arg6}})", helper = { file = "templates/datetime.tpl" } }
+parse = { template = "Dates.parse({{arg0}})", helper = { file = "templates/datetime.tpl" } }
 fromMillis = "new Date({{arg0}})"
 
 [library.Duration]

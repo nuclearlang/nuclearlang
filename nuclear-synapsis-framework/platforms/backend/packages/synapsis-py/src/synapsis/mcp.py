@@ -607,17 +607,29 @@ async def serving(servers: Sequence[type], apps: dict[str, Any]) -> AsyncGenerat
 
 
 class McpRoutes:
-    """The ASGI middleware that sends `/mcp` (and `/mcp/<name>`) to the MCP servers' HTTP apps."""
+    """The ASGI middleware that sends `/mcp` (and `/mcp/<name>`) to the MCP servers' HTTP apps, after the app's
+    guards: they check this endpoint as they check every route (ADR-synapsis-0007)."""
 
-    def __init__(self, app: Any, apps: dict[str, Any]) -> None:
+    def __init__(self, app: Any, apps: dict[str, Any], guards: Any = ()) -> None:
         self.app = app
         self.apps = apps
+        self.guards = guards
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope["type"] == "http":
             path: str = scope["path"]
             for prefix, http in self.apps.items():
                 if path == prefix or path == prefix + "/":
+                    from starlette.datastructures import Headers
+                    from starlette.responses import JSONResponse
+
+                    from .errors import error_body
+                    from .guards import refusal
+
+                    e = refusal(self.guards, Headers(scope=scope))
+                    if e is not None:
+                        await JSONResponse(status_code=e.status, content=error_body(e.status, e.message))(scope, receive, send)
+                        return
                     await http(scope, receive, send)
                     return
         await self.app(scope, receive, send)

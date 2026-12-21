@@ -10,6 +10,12 @@ The pending work of `python` and of its framework dialect `fastapi`: only what i
 in Python. A done item is deleted. What is pending of the backend platform itself (its kinds, its runtime
 package, its commands) is in that platform's roadmap.
 
+## Dates
+
+- **A local date and one in UTC inside a list, a map or a set** (`[a] == [b]`, `a in dates`, a key) are compared by
+  Python itself, for which a date without a zone is never equal to one with it. Alone they are the same instant
+  (`a == b`, `difference`, `isBefore`, `isAfter`: `_at`, `_same_moment`).
+
 ## Half done
 
 - **The library for scripts** (library.md §14): `docs/07-reference/python.md` has no equivalences of `Console`, `Files`,

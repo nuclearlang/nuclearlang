@@ -162,6 +162,11 @@ Each passes `nuclear check`. The plan is [spec 010](../../../docs/04-specs/010-m
 
 **The generated code does not compile:**
 - `Set<int>.add(1.0)` and `true in [1, 2]` pass `nuclear check` and fail `tsc` / Dart.
+- **An `int` where a `double` goes** passes the check and is not Dart: a return (`half(n: int) double = n`), a
+  declared variable (`ratio: double = n`), an argument, a list (`weights: double[] = [1, n]`) and what a lambda gives
+  (`sumBy(items, (i) => i.count)`, `mean(items.map((i) => i.count))`: the helpers of numbers take `double`). Python
+  keeps the integer (prints `2`, not `2.0`). To decide: a diagnostic with its fix (`n.toDouble()`), or the dialect
+  converts where the type asked for is known.
 - `a is b` with a variable `b` passes the check and fails in every target.
 - `Dog(name: string) : Animal(name)` passes the check and calls the base without its argument.
 - TypeScript (TS2367): an enum value compared with another (`Color.red == Color.green`), a `match` on a constant.
@@ -185,7 +190,8 @@ Fixed and kept as cases of `examples/conformance/` and tests of `rules.rs`. Left
   (`unnecessary_cast`); there `x.breed` is enough since the branch narrows `x`.
 - **A comparison the target can decide by itself** fails its checker: two different literals compared in TypeScript
   (TS2367, also a constant narrowed by its declaration), a condition Dart knows (`dead_code`,
-  `unnecessary_type_check`). The conformance programs read their values at run time for this reason.
+  `unnecessary_type_check`). The conformance programs read their values at run time for this reason. The same for
+  `isEmpty` of what `awaitAll` gives for a list written in place (`~awaitAll([a(), b()])` is a tuple in TypeScript).
 - `x **= 2` and `x ~/= 2` are not in the grammar (`x = x ** 2`).
 
 ### The helpers of the language (ADR-lang-0013, 2026-11-22)
@@ -207,8 +213,17 @@ Fixed, each with its test in `rules.rs` and its cases in `nuclear-synapsis-frame
   list of functions. Wanted: the type of a local lambda (`size = (text: string) ...`) known to `static_type`, so
   the parameter is written with it.
 - **`x!` of a missing value** throws in Dart and Python and is `undefined` in TypeScript, which goes on.
-- **`find()?.a.b()`** (a chain after a `?.` on a call) still makes the call twice in Python; only `find()?.a` makes
-  it once.
+- **`find()?.save(~load())`** (a chain after a `?.` on a call, with a wait inside it) still makes the call twice in
+  Python: a lambda cannot wait, so the chain keeps the receiver in its condition. For the same reason, in
+  TypeScript and Dart a chain after a `?.` with a wait inside it is written as before: a member of the library in
+  it that is not `value.member` there (`xs?.max()`) keeps Nuclear's name and does not compile.
+- **`T | null` written as a type** (a habit of TypeScript; Nuclear's is `T?`, `(A | B)?` for a union) passes
+  `check` and is written `Object` (never missing) in Dart and `A | B | null` in Python, which fail. Wanted: N0022
+  with the fix.
+- **`x is T[]` narrows to a list of anything in Dart** (`value is List`, as the other targets check it): a typed
+  member of an element in an operation (`value.first.length + 1`) does not compile there.
+- **`xs?.first` in TypeScript** is `_opt(xs, (_v2) => _v2[0])`; the target's own `xs?.[0]` needs a template for an
+  index after `?.`.
 - **A literal given for `any` is typed `any` in Dart only inside the value** (`m: <string, any> = { "a": [1] }`
   holds a `<dynamic>[1]`); a list built elsewhere and stored later keeps its own type, so adding another kind of
   value to it fails in Dart alone.

@@ -41,7 +41,7 @@ export function splitParams(path: string, method: string, params: Record<string,
     return encodeURIComponent(String(params[name]));
   });
   const rest = Object.entries(params).filter(([k, v]) => !used.has(k) && v !== undefined && v !== null);
-  if (method === 'GET' || method === 'DELETE') return { url, query: Object.fromEntries(rest.map(([k, v]) => [k, String(v)])), body: undefined };
+  if (method === 'GET' || method === 'DELETE') return { url, query: Object.fromEntries(rest.map(([k, v]) => [k, v instanceof Date ? v.toISOString() : String(v)])), body: undefined };
   const body = rest.length === 1 && typeof rest[0][1] === 'object' && !Array.isArray(rest[0][1]) ? rest[0][1] : rest.length ? Object.fromEntries(rest) : undefined;
   return { url, query: {}, body };
 }

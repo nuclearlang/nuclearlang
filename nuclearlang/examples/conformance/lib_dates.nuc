@@ -1,0 +1,33 @@
+// Dates: local and UTC, what each member reads, the same instant, the texts `DateTime.parse` takes. Nothing printed
+// depends on the machine's time zone.
+show(label: string, d: DateTime) void
+  print(label, d.year, d.month, d.day, d.hour, d.minute, d.second, d.millisecond, d.weekday, d.isUtc)
+
+parsed(text: string) string
+  d = DateTime.parse(text)
+  if d == null
+    return "null"
+  d.isUtc ? d.toIso() : "local ${d.year}-${d.month}-${d.day} ${d.hour}:${d.minute}:${d.second}.${d.millisecond}"
+
+main() void
+  local = DateTime(2026, 1, 15, 22, 30, 5, 250)
+  utc = DateTime.utc(2026, 1, 15, 22, 30, 5, 250)
+  show("local", local)
+  show("utc", utc)
+  show("local + 2h", local.add(Duration(hours = 2)))
+  show("utc - 23h", utc.subtract(Duration(hours = 23)))
+  show("fromMillis", DateTime.fromMillis(1_768_516_205_250))
+  print("kinds", local.toUtc().isUtc, utc.toLocal().isUtc, DateTime.now().isUtc, DateTime.now().toUtc().isUtc)
+  print("instants", local.toUtc().millis == local.millis, utc.toLocal().millis == utc.millis, utc.millis, utc.toIso())
+  print("equal", local.toUtc() == local, utc.toLocal() == utc, utc == DateTime.fromMillis(utc.millis), utc != utc.add(Duration(milliseconds = 1)))
+  print("lists", [utc] == [DateTime.parse("2026-01-15T22:30:05.250Z")!], [utc] != [utc.add(Duration(seconds = 1))], [local] == [DateTime(2026, 1, 15, 22, 30, 5, 250)])
+  missing: DateTime? = null
+  print("missing", missing == utc, missing != utc, missing == null)
+  print("between", local.toUtc().difference(local).inMillis, local.isBefore(local.toUtc()), utc.toLocal().isAfter(utc), utc.add(Duration(days = 1)).difference(utc.toLocal()).inHours)
+  print("round trip", DateTime.parse(local.toIso())!.millis == local.millis, DateTime.parse(local.toIso())!.isUtc, local.toIso().endsWith("Z"), local.toIso().length)
+  for text in ["2026-03-09T09:00:00Z", "2026-03-09T09:00:00.250Z", "2026-03-09T09:00:00.123456Z", "2026-03-09T09:00:00+02:00", "2026-03-09T09:00:00-0530", "2026-03-09T09:00Z", "2026-03-09 09:00:00Z", "2024-02-29T23:59:59Z"]
+    print(text, "->", parsed(text))
+  for text in ["2026-03-09", "2026-03-09T09:00", "2026-03-09T09:00:07.5", "2026-03-09 21:15:00"]
+    print(text, "->", parsed(text))
+  for text in ["2026-02-30T10:00:00Z", "2026-02-29", "2026-13-01", "2026-00-10", "2026-03-00", "2026-03-09T24:00:00Z", "2026-03-09T09:60:00Z", "2026-03-09T09:00:60Z", "20260309T090000Z", "March 9, 2026", "2026-3-9", "2026", "2026-03", " 2026-03-09T09:00:00Z", "2026-03-09T09:00:00z", "2026-03-09T09:00:00,5Z", "2026-03-09T09Z", "2026-03-09Z", "not a date", ""]
+    print("'${text}'", "->", parsed(text))

@@ -5,6 +5,7 @@ import { StructuredToolInterface } from '@langchain/core/tools';
 import { Injectable } from '@nestjs/common';
 import { tool } from 'langchain';
 import { describe } from 'node:test';
+import { AppError } from 'synapsis-nest';
 import { Tools } from 'synapsis-nest/ai';
 import { z } from 'zod';
 
@@ -21,7 +22,7 @@ export class TaskTools extends Tools {
     if (listResult.isOk) {
       return this.describe(listResult.value);
     } else {
-      return listResult.error.message;
+      return (listResult.error as AppError).message;
     }
   }
 
@@ -31,7 +32,7 @@ export class TaskTools extends Tools {
     if (createResult.isOk) {
       return `created task ${createResult.value.id}: ${createResult.value.title}`;
     } else {
-      return createResult.error.message;
+      return (createResult.error as AppError).message;
     }
   }
 
@@ -41,7 +42,7 @@ export class TaskTools extends Tools {
     if (updateResult.isOk) {
       return `task ${updateResult.value.id} is done: ${updateResult.value.title}`;
     } else {
-      return updateResult.error.message;
+      return (updateResult.error as AppError).message;
     }
   }
 

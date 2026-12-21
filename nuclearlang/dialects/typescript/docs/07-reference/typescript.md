@@ -23,6 +23,7 @@
 | `a == b` of two lists, maps or sets | `_equals(a, b)` (what they hold; `===` compares the objects) |
 | `print(x)`, `"${x}"` of a decimal or of a value that may be missing | `_double(x)` (`2.0`, not `2`), `(x ?? null)` (`null`, not `undefined`) |
 | A list of nullable values or of functions (`int?[]`, `(() => int)[]`) | `(number \| null)[]`, `(() => number)[]` |
+| A member of the library after `?.` (`a?.upper()`, `a?.trim().length`; `xs?.first`, `xs?.max()`, `xs?.isEmpty`) | the chain itself when the member is `value.member` here (`a?.toUpperCase()`, `a?.trim().length`); otherwise a function of the value, null with it: `_opt(xs, (_v2) => _v2[0])`, `_opt(xs, (_v2) => _max(_v2))`, `_opt(xs, (_v2) => _v2.length === 0)` |
 | A constant at the top of a file (`PORTS = { ... }`) | `export const PORTS = { ... };` (the other files of a project import it) |
 | `x = if ...` with multi-line branches | `let x;` and an `if` that assigns in each branch |
 | Members of the module | `this.` |
@@ -37,7 +38,7 @@
 | Text | single quotes; with interpolation, backticks |
 | `==` / `!=` | `===` / `!==` |
 | `and` `or` `not` | `&&` `\|\|` `!` |
-| `x is T` | `x instanceof T`; basic types: `x is string` → `typeof x === 'string'`, `x is int` → `Number.isInteger(x)`, `x is double` → `typeof x === 'number'`, `x is T[]` → `Array.isArray(x)` |
+| `x is T` | `x instanceof T`; basic types: `x is string` → `typeof x === 'string'`, `x is int` → `(typeof x === 'number' && Number.isInteger(x))` (the `typeof` narrows the variable for TypeScript), `x is double` → `typeof x === 'number'`, `x is T[]` → `Array.isArray(x)` |
 | `x as T` / `x!` | the same |
 | `a in list` | `list.includes(a)`; a map literal or `<K, V>`: `key in map`; a `Map` object: `map.has(key)` |
 | `for k, v in m` | `Object.entries(m)`; a `Map` object is iterated directly |
@@ -1257,8 +1258,9 @@ export function show(price: BigDouble): void {
 ## 5. The standard library
 
 [library.md](../../../../docs/07-reference/library.md) as `nuclearlang/dialects/typescript/library.toml` writes it: lists are arrays, maps `<K, V>` are plain
-objects (`Object.keys`), sets are `Set`, `Bytes` is `Uint8Array`, `DateTime` is `Date` (its parts are read in UTC:
-`Date` has no UTC flag), `Duration` is a number of milliseconds, `Regex` is a `RegExp` with the `g` flag (`test`
+objects (`Object.keys`), sets are `Set`, `Bytes` is `Uint8Array`, `DateTime` is `Date` (one in UTC is a plain `Date`, a local one a
+`Dates.Local`: `Date` has no UTC flag, so the class `Dates`, written once per file, reads the parts of each as it is,
+`Dates.hour(d)`, and parses a text; `==` of two dates is `_sameMoment`), `Duration` is a number of milliseconds, `Regex` is a `RegExp` with the `g` flag (`test`
 uses `search`, `find` and `findAll` use `matchAll`, so no call depends on `lastIndex`), `Match` is a
 `RegExpMatchArray`, `Error(message)` is `new Error(message)` and `e.message` is `(e as Error).message`. Members
 without a one-line form are helpers written once per file (`_toInt`, `_remove`, `_min`, `_sortBy`, `_groupBy`,

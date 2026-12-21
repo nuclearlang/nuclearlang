@@ -16,6 +16,7 @@ public final class NuclearSettings {
     private static final String SERVER_PATH = "nuclear.server.path";
     private static final String FOLLOW = "nuclear.debug.followInNuclear";
     private static final String EXPLAIN = "nuclear.debug.explainErrors";
+    private static final String EXPERIMENTAL = "nuclear.experimental";
 
     private NuclearSettings() {}
 
@@ -51,6 +52,15 @@ public final class NuclearSettings {
 
     public static void setExplainErrors(boolean value) {
         PropertiesComponent.getInstance().setValue(EXPLAIN, value, true);
+    }
+
+    /** Nuclear Builder is experimental: its tool window and its action only when this is on (off by default). */
+    public static boolean experimental() {
+        return PropertiesComponent.getInstance().getBoolean(EXPERIMENTAL, false);
+    }
+
+    public static void setExperimental(boolean value) {
+        PropertiesComponent.getInstance().setValue(EXPERIMENTAL, value, false);
     }
 
     /** Root directory of the installed plugin. */

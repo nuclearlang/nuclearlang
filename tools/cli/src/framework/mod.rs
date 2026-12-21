@@ -10,6 +10,7 @@ use nuclear_codegen::{generate, scaffold};
 use nuclear_devices as device;
 
 mod assets;
+mod children;
 mod collector;
 mod console;
 mod dependencies;
@@ -59,6 +60,8 @@ project
   terminal-device [<device>] [--render kitty|sixel|text|blocks]
                                         (td) the Synapsis Terminal device: the app inside this terminal
   test [--integration] [-- <args>]           build and run test/, or integration_test/ on a device
+                                             (each file of integration_test/ in its own run; a file named
+                                             after -- is run instead of the folder: -- test/a_test.dart)
   analyze                                    build and run flutter analyze on the generated app
   check [--json]                             errors and architecture rules of every .nuc (no Flutter needed)
 
@@ -106,7 +109,7 @@ nuclear help workspace)
                                              dialect, exists}]} (find: or null), {error} when it fails
   check (in a workspace's folder)            checks every app in turn (--json: run it in one app)
 
-projects of this machine (the registry ~/.local/share/nuclearlang/projects.json: every project of yours made,
+projects of this machine (the registry ~/.local/state/nuclearlang/projects.json: every project of yours made,
 built or run; never a temporary folder nor Nuclear's own projects)
   projects [--json]                          each project, its platform, dialect, workspace and development address;
                                              its port never moves by itself: the dialect's, or the PORT the project
@@ -368,8 +371,24 @@ pub fn main(mut args: Vec<String>) -> ExitCode {
                 return backend_command(root, "test", &m, &rest, &[]);
             }
             let app = build(root)?;
+            let args = passthrough(&rest);
             let target = if rest.iter().any(|a| a == "--integration") { "integration_test" } else { "test" };
-            flutter(&app, &[&["test", target, "--no-pub"][..], &passthrough(&rest)].concat())
+            // the files named after `--` are the ones to run, instead of the whole folder
+            if args.iter().any(|a| a.ends_with(".dart")) {
+                return flutter(&app, &[&["test", "--no-pub"][..], &args].concat());
+            }
+            // an integration test starts the app: on a desktop device Flutter cannot start a second file of the same
+            // run ("the log reader stopped unexpectedly"), so each file is its own run
+            let files = if target == "integration_test" { test_files(&app.join(target)) } else { Vec::new() };
+            if files.len() < 2 {
+                return flutter(&app, &[&["test", target, "--no-pub"][..], &args].concat());
+            }
+            let failed: Vec<&str> = files
+                .iter()
+                .map(String::as_str)
+                .filter(|f| flutter(&app, &[&["test", f, "--no-pub"][..], &args].concat()).is_err())
+                .collect();
+            if failed.is_empty() { Ok(()) } else { Err(format!("failed: {}", failed.join(", "))) }
         }),
         "run" => with_root(project_dir, |root| {
             crate::report_to(root);
@@ -409,6 +428,7 @@ pub fn main(mut args: Vec<String>) -> ExitCode {
             Ok(())
         }
         "device" | "dv" | "terminal-device" | "td" => with_root(project_dir, |root| {
+            children::watch();
             let args = device::parse(&rest)?;
             let app = build(root)?;
             device::run(root, &app, &flutter_bin()?, args, matches!(cmd.as_str(), "terminal-device" | "td"))
@@ -509,6 +529,21 @@ fn take_option(args: &mut Vec<String>, name: &str) -> Option<String> {
 }
 
 /// The arguments after `--`, passed to flutter as they are.
+/// The test files of a folder of the app (`integration_test/users_integration_test.dart`), in order.
+fn test_files(dir: &Path) -> Vec<String> {
+    let name = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let mut files: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|f| f.ends_with("_test.dart"))
+        .map(|f| format!("{name}/{f}"))
+        .collect();
+    files.sort();
+    files
+}
+
 fn passthrough(rest: &[String]) -> Vec<&str> {
     match rest.iter().position(|a| a == "--") {
         Some(i) => rest[i + 1..].iter().map(String::as_str).collect(),
@@ -1290,6 +1325,7 @@ fn run(program: &str, dir: &Path, args: &[&str]) -> Result<(), String> {
         args.join(" ")
     );
     eprintln!("{} {}", landing::dim("$"), landing::cmd(&shown));
+    children::watch();
     let mut command = Command::new(program);
     if CHILD_STDOUT_TO_STDERR.load(std::sync::atomic::Ordering::Relaxed) {
         command.stdout(std::io::stderr());
@@ -1735,6 +1771,9 @@ fn explain_command(root: &Path, json: bool) -> Result<(), String> {
     };
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text).map_err(|e| e.to_string())?;
+    if text.trim().is_empty() {
+        return Err("nothing to explain: give the error on stdin (nuclear test 2>&1 | nuclear explain)".into());
+    }
     let map: serde_json::Value = std::fs::read_to_string(map_file)
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
@@ -2163,7 +2202,7 @@ options of gen resource:
   --fields \"id:int name:string@minLength(2) email:string@email@unique origin:Origin?\"   rules follow the type
   --source rest:<base url> | rest | db | contract:<name>
                              another API (an HTTP repository), the database (default: db; rest with a url), or the
-                             contract of a Synapsis backend of this app (its routes give the actions; no --fields)
+                             contract of a Synapsis backend of this app (mobile: its routes give the actions; no --fields)
   --path <path>              the API's path of the resource (default: the url's last segment, or the name)
   --actions list,get,search,create,update,delete   (default: list,get for rest; every one for db)
   --screen <screen>          mobile and web: a screen that lists the resource
@@ -2174,7 +2213,7 @@ options of gen resource:
                                                           docs/02-architecture/overview.md, from the code; in a
                                                           workspace, its README too (between markers: the rest stays)
   nuclear gen connection [component] [--source contract:<name>]
-                                                        mobile and web: the screen that changes the backend's
+                                                        mobile: the screen that changes the backend's
                                                           address and tests it (component: settings)
   nuclear gen usecase <component> <Name> [options]      a use case wired into its component: its alias in the facade
                                                           and, with --route, its route in the controller (backend)
@@ -2681,6 +2720,14 @@ mod tests {
                 gen_command(&root, args(&["resource", "catalog", "Price", "--fields", "code:bigint amount:bigdouble", "--source", "db"])).unwrap();
                 let price = std::fs::read_to_string(root.join(d.layout["entity"].replace("{component}", "catalog").replace("{file}", "price"))).unwrap();
                 assert!(price.contains("  code: bigint\n  amount: bigdouble\n"), "{dialect}: {price}");
+                // every basic type has a value in the generated tests: a date too
+                gen_command(&root, args(&["resource", "catalog", "Visit", "--fields", "at:DateTime done:boolean", "--source", "db"])).unwrap();
+                let visits = std::fs::read_to_string(root.join("test/visits_test.nuc")).unwrap();
+                assert!(visits.contains("NewVisit(at = DateTime.utc(2026, 1, 15, 9, 30), done = true)"), "{dialect}: {visits}");
+                // a request's JSON carries an exact number as its text: the test of a 400 sends it so
+                gen_command(&root, args(&["resource", "catalog", "Fee", "--fields", "label:string@minLength(3) amount:bigdouble", "--source", "db"])).unwrap();
+                let fees = std::fs::read_to_string(root.join("test/fees_test.nuc")).unwrap();
+                assert!(fees.contains("\"amount\": \"1.5\" })") && fees.contains("NewFee(label = \"Ana Lee\", amount = 1.5)"), "{dialect}: {fees}");
                 // which column a stored resource is searched by is not the generator's to choose
                 let search = gen_command(&root, args(&["resource", "catalog", "Book", "--fields", "title:string year:int", "--source", "db", "--actions", "search"]));
                 assert!(search.is_err_and(|e| e.contains("no generated search") && e.contains("gen usecase catalog SearchBooks --calls BookRepository.<method>")), "{dialect}");
@@ -2745,8 +2792,8 @@ mod tests {
         let mut files = scaffold::project("demo_app");
         files.extend([
             ("contracts/api/models/api_error.nuc".into(), format!("{head}ApiError\n  message: string\n")),
-            ("contracts/api/models/new_user.nuc".into(), format!("{head}NewUser\n  @minLength(2)\n  name: string\n  @email\n  email: string\n  @minLength(3)\n  nick?: string\n")),
-            ("contracts/api/models/user.nuc".into(), format!("{head}User\n  @primary\n  id: int\n  name: string\n  email: string\n  nick?: string\n")),
+            ("contracts/api/models/new_user.nuc".into(), format!("{head}NewUser\n  @minLength(2)\n  name: string\n  @email\n  email: string\n  @minLength(3)\n  nick?: string\n  age: int\n  joined: DateTime\n  active: boolean\n")),
+            ("contracts/api/models/user.nuc".into(), format!("{head}User\n  @primary\n  id: int\n  name: string\n  email: string\n  nick?: string\n  age: int\n  joined: DateTime\n  active: boolean\n")),
             (
                 "contracts/api/users_repository.nuc".into(),
                 format!("{head}@repository(path = \"users\", connection = \"api\")\nrepository UsersRepository\n  @get\n  list(page: int = 1) Result<ApiError, User[]>\n\n  @post\n  create(@body input: NewUser) Result<ApiError, User>\n\n  @put(path = \":id\")\n  update(id: int, @body input: NewUser) Result<ApiError, User>\n\n  @delete(path = \":id\")\n  remove(id: int) Result<ApiError, boolean>\n"),
@@ -2759,8 +2806,8 @@ mod tests {
                     {"verb": "put", "path": "{id}", "name": "update", "returns": "User", "params": [{"name": "id", "type": "int", "in": "path"}, {"name": "input", "type": "NewUser", "in": "body"}]},
                     {"verb": "delete", "path": "{id}", "name": "remove", "returns": "boolean", "params": [{"name": "id", "type": "int", "in": "path"}]}]}},
                   "models": {
-                    "NewUser": {"fields": [{"name": "name", "type": "string", "rules": {"minLength": 2}}, {"name": "email", "type": "string", "rules": {"email": true}}, {"name": "nick", "type": "string", "optional": true, "rules": {"minLength": 3}}]},
-                    "User": {"fields": [{"name": "id", "type": "int", "key": "primary"}, {"name": "name", "type": "string"}, {"name": "email", "type": "string"}, {"name": "nick", "type": "string", "optional": true}]}}}"#
+                    "NewUser": {"fields": [{"name": "name", "type": "string", "rules": {"minLength": 2}}, {"name": "email", "type": "string", "rules": {"email": true}}, {"name": "nick", "type": "string", "optional": true, "rules": {"minLength": 3}}, {"name": "age", "type": "int"}, {"name": "joined", "type": "DateTime"}, {"name": "active", "type": "boolean"}]},
+                    "User": {"fields": [{"name": "id", "type": "int", "key": "primary"}, {"name": "name", "type": "string"}, {"name": "email", "type": "string"}, {"name": "nick", "type": "string", "optional": true}, {"name": "age", "type": "int"}, {"name": "joined", "type": "DateTime"}, {"name": "active", "type": "boolean"}]}}}"#
                     .into(),
             ),
         ]);
@@ -2782,6 +2829,15 @@ mod tests {
         assert!(form.contains("  @required\n  @email\n  email: string\n") && form.contains("  nick?: string\n") && !form.contains("@required\n  @minLength(3)\n  nick"), "{form}");
         assert!(read("test/users_test.nuc").contains("email = \"ana@example.com\""));
         assert!(read("integration_test/users_integration_test.nuc").contains("enterTextIn(\"Email\", \"cleo@example.com\")"));
+        // a field of each type has its place in the form: a number and a date are typed, a boolean is a checkbox
+        // that may stay unchecked (no `@required`); the integration test types every one the form asks
+        assert!(form.contains("  @required\n  joined: DateTime\n  active: boolean\n"), "{form}");
+        let screen = read("components/users/presentation/users/users_screen.nuc");
+        assert!(screen.contains("FormTextField(\"joined\", label = \"Joined\", keyboardType = TextInputType.datetime)") && screen.contains("FormCheckbox(\"active\", label = Text(\"Active\"))"), "{screen}");
+        let integration = read("integration_test/users_integration_test.nuc");
+        assert!(integration.contains("enterTextIn(\"Age\", \"1\")") && integration.contains("enterTextIn(\"Joined\", \"2026-01-15 09:30\")") && !integration.contains("\"Active\""), "{integration}");
+        // the row it added is the one it removes: the first row of a backend that holds others is not its own
+        assert!(integration.contains("find.descendant(of = find.widgetWithText(ListTile, \"Dan Ford\"), matching = find.byTooltip(\"Delete\"))") && !integration.contains(".first"), "{integration}");
         assert!(read("components/settings/domain/usecases/test_connection.nuc").contains("~repository.list(1)"));
         let m = nuclear_transpile::project::Manifest::read(&root).unwrap();
         let out = nuclear_transpile::project::build(&root, &m, &d);
@@ -2795,6 +2851,8 @@ mod tests {
         // test leaves it empty
         let form = out.files.iter().find(|f| f.out_path.ends_with("/user_form.dart")).map(|f| f.code.clone()).unwrap();
         assert!(form.contains("Rules.asText(v['nick'])"), "{form}");
+        // a date is read from its text, never cast from it
+        assert!(form.contains("Rules.dateTime(),") && form.contains("Rules.asDateTime(v['joined'])!") && !form.contains("as DateTime") && form.contains("v['active'] == true,"), "{form}");
         assert!(!read("integration_test/users_integration_test.nuc").contains("\"Nick\""));
         let _ = std::fs::remove_dir_all(&root);
     }
