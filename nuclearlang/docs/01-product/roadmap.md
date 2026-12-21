@@ -18,6 +18,10 @@ The pending work of the language, the compiler and the language server. A done i
   - Found writing the exercises (`examples/scripting/`): `_ -> throw Error(...)` as a value of a `match` is not parsed
     (N0001; a `throw` in a block is), and `xs = (0..n).map((i) => i == 0 ? 0 : -1)` is `(0 | -1)[]` in TypeScript, so
     another number cannot be stored until the list is typed.
+  - Found writing the MCP server (2026-12-20): a `match` written on the arm's own line (`"a" -> match r` with its
+    arms below) is refused at the next arm (N0013 "expected end of line"); the same `match` on the lines under
+    `"a" ->` compiles. Either the arm accepts it, as an assignment does (`x = match r`), or the error names the
+    block form: a decision of the language.
   - Found writing the graph's downloads: in the `python` dialect a method `replace` of a value that is not a `string`
     (`part.replace(target)`, a `Path`) is written as the one of texts with an empty argument (`part.replace(target, , 1)`):
     invalid Python with no diagnostic.
