@@ -3,6 +3,8 @@ package dev.nuclearlang.editor;
 import com.intellij.openapi.options.Configurable;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectManager;
+import com.intellij.openapi.wm.ToolWindow;
+import com.intellij.openapi.wm.ToolWindowManager;
 import com.intellij.platform.lsp.api.LspServerManager;
 
 import javax.swing.*;
@@ -14,6 +16,7 @@ public final class NuclearConfigurable implements Configurable {
     private JTextField serverPath;
     private JCheckBox follow;
     private JCheckBox explain;
+    private JCheckBox experimental;
 
     @Override
     public String getDisplayName() {
@@ -46,6 +49,9 @@ public final class NuclearConfigurable implements Configurable {
         form.add(follow, c);
         c.gridy = 4;
         form.add(explain, c);
+        experimental = new JCheckBox("Experimental: show Nuclear Builder (its tool window and its action)");
+        c.gridy = 5;
+        form.add(experimental, c);
         JPanel root = new JPanel(new BorderLayout());
         root.add(form, BorderLayout.NORTH);
         reset();
@@ -55,7 +61,8 @@ public final class NuclearConfigurable implements Configurable {
     @Override
     public boolean isModified() {
         return !NuclearSettings.dialect().equals(selectedDialect()) || !NuclearSettings.serverPath().equals(serverPath.getText().trim())
-            || NuclearSettings.followInNuclear() != follow.isSelected() || NuclearSettings.explainErrors() != explain.isSelected();
+            || NuclearSettings.followInNuclear() != follow.isSelected() || NuclearSettings.explainErrors() != explain.isSelected()
+            || NuclearSettings.experimental() != experimental.isSelected();
     }
 
     @Override
@@ -64,7 +71,11 @@ public final class NuclearConfigurable implements Configurable {
         NuclearSettings.setServerPath(serverPath.getText().trim());
         NuclearSettings.setFollowInNuclear(follow.isSelected());
         NuclearSettings.setExplainErrors(explain.isSelected());
+        NuclearSettings.setExperimental(experimental.isSelected());
         for (Project project : ProjectManager.getInstance().getOpenProjects()) {
+            // the Builder's tool window comes and goes with the setting, without a restart
+            ToolWindow builder = ToolWindowManager.getInstance(project).getToolWindow("Nuclear Builder");
+            if (builder != null) builder.setAvailable(experimental.isSelected());
             LspServerManager.getInstance(project).stopAndRestartIfNeeded(NuclearLspServerSupportProvider.class);
         }
     }
@@ -75,6 +86,7 @@ public final class NuclearConfigurable implements Configurable {
         serverPath.setText(NuclearSettings.serverPath());
         follow.setSelected(NuclearSettings.followInNuclear());
         explain.setSelected(NuclearSettings.explainErrors());
+        experimental.setSelected(NuclearSettings.experimental());
     }
 
     private String selectedDialect() {

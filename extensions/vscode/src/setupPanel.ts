@@ -24,6 +24,7 @@ import { SQUAD } from '../../tools/nuclear-builder/src/teams/l10n';
 import { SQUAD_CSS, SQUAD_SCRIPT } from '../../tools/nuclear-builder/src/teams/page';
 import { showTeam, vaultList } from '../../tools/nuclear-builder/src/teams/cli';
 import { handleToolchain, TC_CSS, TC_JS, TC_TEXTS, toolchainState } from './toolchainHost';
+import { experimental, EXPERIMENTAL, HIDDEN } from './experimental';
 
 /** What `nuclear-builder setup --plan --json` gives: the page's state (the profiles, the requirements). `localModels`
  * is the switch of ADR-platform-0013: the page offers only the profile `remote` whatever it says (absent, from an
@@ -94,6 +95,8 @@ export class SetupPanel {
       localized.dispose();
     });
     this.panel.webview.onDidReceiveMessage((m: Message) => void this.receive(m).catch((e) => void vscode.window.showErrorMessage(l10n.t('Nuclear set-up: {0}', e instanceof Error ? e.message : String(e)))));
+    // the experimental steps come and go with their setting: the page is written again
+    context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration(EXPERIMENTAL) && SetupPanel.current === this && (this.panel.webview.html = html(this.panel.webview))));
     context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('nuclear') && SetupPanel.current === this && (this.post({ type: 'sections', sections: settingSections(this.context) }), e.affectsConfiguration('nuclear.toolchains') && void this.toolchains())));
   }
 
@@ -106,7 +109,7 @@ export class SetupPanel {
     if (context.globalState.get(SETUP_DONE) || context.globalState.get(SETUP_DECLINED)) return;
     const start = l10n.t('Start'), later = l10n.t('Later'), never = l10n.t("Don't ask again");
     const pick = await vscode.window.showInformationMessage(
-      readMachine().NUCLEAR_AI_MODE
+      readMachine().NUCLEAR_AI_MODE && experimental()
         ? l10n.t('NuclearLang: the welcome has new steps (the providers, the team, the spending, the settings of each tool). Walk through them? Every step has its default.')
         : l10n.t('Welcome to NuclearLang: set it up step by step? The welcome sets up the MCP server for your agents, proposes a default for every setting, and you choose.'),
       start, later, never,
@@ -196,9 +199,10 @@ export class SetupPanel {
   }
 
   private async summary(): Promise<void> {
-    const id = this.teams.current();
+    // the team and the keys are Nuclear Builder's: read only while it is shown (`nuclear.experimental`)
+    const id = experimental() ? this.teams.current() : undefined;
     const team = id ? await showTeam(id).catch(() => null) : null;
-    const vault = await vaultList().catch(() => null);
+    const vault = experimental() ? await vaultList().catch(() => null) : null;
     this.post({ type: 'summary', machine: readMachine(), team: team ? { name: team.name, members: team.members } : null, vault, spending: spendingSettings() });
   }
 
@@ -273,7 +277,9 @@ ${SQUAD_SCRIPT}
 ${TC_JS}
 // the team step edits the team on the screen (each change saved at once), or makes a new one in the wizard
 const teamIntro = () => teamView?.team ? esc(t('teamIntroEdit')).replace('{0}', '<b>' + esc(teamView.team) + '</b>') : esc(t('teamIntro'));
-const PAGES = ['machine', 'requirements', 'install', 'toolchains', 'providers', 'team', 'spending', 'tools', 'summary'];
+// the steps of Nuclear Builder (the providers, the team, the spending) are experimental: only with the setting on
+const EXP = ${experimental()};
+const PAGES = ['machine', 'requirements', 'install', 'toolchains', 'providers', 'team', 'spending', 'tools', 'summary'].filter((id) => EXP || !${JSON.stringify(HIDDEN.steps)}.includes(id));
 const at = (id) => PAGES.indexOf(id);
 // the step shown survives a re-render (a change of language)
 let S = null, missing = '', page = Math.max(0, Math.min(PAGES.length - 1, Math.floor(Number(vscode.getState()?.page)) || 0)), run = null, timer = null, sections = [], prov = null, summary = null, squad = false, teamView = null, tc = null, later = {};
@@ -333,18 +339,18 @@ function chatItem() {
 }
 // only what a new user decides (the notices that interrupt them, the chat's look); every other setting keeps its
 // default and lives in Settings and integrations
-const TOOL_KEYS = ['nuclear.notifications', 'nuclear.chat.theme'];
+const TOOL_KEYS = ['nuclear.notifications', 'nuclear.chat.theme'].filter((k) => EXP || !k.startsWith('nuclear.chat.'));
 function toolsPage() {
   const items = TOOL_KEYS.map((k) => sections.flatMap((s) => s.items).find((i) => i.key === k)).filter(Boolean);
   return { out: '<h2>' + esc(t('step.tools')) + '</h2><div class="muted">' + esc(t('toolsIntro')) + '</div>' + (items.length ? settingsForm({ items }) : '')
-    + '<div class="muted" style="margin-top:14px">' + esc(t('toolsRest')) + ' <a href="#" data-settings="1">' + esc(t('openSettings')) + '</a></div>', nav: navBtns(at('spending'), at('summary')) };
+    + '<div class="muted" style="margin-top:14px">' + esc(t('toolsRest')) + ' <a href="#" data-settings="1">' + esc(t('openSettings')) + '</a></div>', nav: navBtns(page - 1, at('summary')) };
 }
 /** The toolchains of the platforms the user builds: found where, or installed by them, by NuclearLang, or later. */
 function toolchainsPage() {
   const head = '<h2>' + esc(t('step.toolchains')) + '</h2><div class="muted">' + esc(t('tc.intro')) + '</div>';
-  if (!tc) return { out: head + '<div class="muted">…</div>', nav: navBtns(at('install'), at('providers')) };
+  if (!tc) return { out: head + '<div class="muted">…</div>', nav: navBtns(at('install'), page + 1) };
   return { out: head + '<h3 class="sec">' + esc(t('tc.platforms')) + '</h3><div class="muted">' + esc(t('tc.platformsHint')) + '</div>' + platformChecks(tc)
-    + '<h3 class="sec">' + esc(t('tc.title')) + '</h3>' + toolchainCards(tc, true, later) + '<div class="row" style="margin-top:8px"><button data-tc="tcCheck">↻ ' + esc(t('checkAgain')) + '</button></div>', nav: navBtns(at('install'), at('providers')) };
+    + '<h3 class="sec">' + esc(t('tc.title')) + '</h3>' + toolchainCards(tc, true, later) + '<div class="row" style="margin-top:8px"><button data-tc="tcCheck">↻ ' + esc(t('checkAgain')) + '</button></div>', nav: navBtns(at('install'), page + 1) };
 }
 function tcSummary() {
   if (!tc) return '…';
@@ -364,9 +370,9 @@ function summaryPage() {
   return { out: '<h2>' + esc(t('step.summary')) + '</h2><div class="muted" style="margin-bottom:10px">' + esc(t('summaryIntro')) + '</div><div class="sum">'
     + row(t('sumMachine'), esc(m.NUCLEAR_AI_PROFILE ? t('sumProfile', m.NUCLEAR_AI_PROFILE) : t('sumNotInstalled')), at('machine'))
     + row(t('sumToolchains'), tcSummary(), at('toolchains'))
-    + row(t('sumProviders'), esc((prov ? prov.agents.filter((a) => a.found).map((a) => a.name).join(', ') : '') || t('sumNone')) + (keys.length ? '<div class="muted">' + esc(t('sumKeys', keys.join(', '))) + '</div>' : ''), at('providers'))
+    + (!EXP ? '' : row(t('sumProviders'), esc((prov ? prov.agents.filter((a) => a.found).map((a) => a.name).join(', ') : '') || t('sumNone')) + (keys.length ? '<div class="muted">' + esc(t('sumKeys', keys.join(', '))) + '</div>' : ''), at('providers'))
     + row(t('sumTeam'), summary.team ? '<b>' + esc(summary.team.name) + '</b><div class="muted">' + esc(roles) + '</div>' : esc(t('sumNoTeam')), at('team'))
-    + row(t('sumSpending'), esc(t('sumBudget', sp.budgetUsd > 0 ? sp.budgetUsd.toFixed(2) + ' USD' : t('noLimit'))) + ' · ' + esc(sp.forceConfirm ? t('sumForced') : sp.confirm ? t('sumTwice') : t('sumNoAsk')), at('spending'))
+    + row(t('sumSpending'), esc(t('sumBudget', sp.budgetUsd > 0 ? sp.budgetUsd.toFixed(2) + ' USD' : t('noLimit'))) + ' · ' + esc(sp.forceConfirm ? t('sumForced') : sp.confirm ? t('sumTwice') : t('sumNoAsk')), at('spending')))
     + row(t('sumTools'), esc(t('sumToolsText')), at('tools'))
     + '</div>', nav: '<button data-go="' + at('tools') + '">' + esc(t('back')) + '</button><div class="grow"></div><button data-settings="1">' + esc(t('openSettings')) + '</button><button class="primary" data-finish="1">' + esc(t('finish')) + '</button>' };
 }
@@ -394,7 +400,7 @@ function goTo(n) {
   vscode.setState({ page });
   if (PAGES[page] === 'providers' && !prov) vscode.postMessage({ type: 'providers' });
   if (PAGES[page] === 'toolchains' && !tc) vscode.postMessage({ type: 'toolchains' });
-  if (PAGES[page] === 'summary') { summary = null; vscode.postMessage({ type: 'summary' }); if (!prov) vscode.postMessage({ type: 'providers' }); vscode.postMessage({ type: 'toolchains' }); }
+  if (PAGES[page] === 'summary') { summary = null; vscode.postMessage({ type: 'summary' }); if (!prov && EXP) vscode.postMessage({ type: 'providers' }); vscode.postMessage({ type: 'toolchains' }); }
   window.scrollTo(0, 0);
   draw();
 }

@@ -4,6 +4,11 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Nuclear Builder and the chat are experimental in the editors.** In VS Code, Nuclear Builder, Your software
+  company, Reports, Nuclear Atlas and Nuclear Chat are hidden until the button *Experimental* of Settings and
+  integrations is on (`nuclear.experimental`, off by default, for everyone: who used the Builder turns it on once;
+  nothing is deleted). In JetBrains the Builder's tool window is behind a checkbox *Experimental*. The MCP server,
+  the command line and the chat's own service are unchanged.
 - **Fix: a `stateful` screen reaches its managers again.** `Manager.method()` in `initState` (or any method) of a
   `stateful` screen with `@screen(providers = [Manager])` was refused with N0228 since 0.104.0, though its `State`
   has the `context` the read needs. N0228 stays for a method of a `stateless` screen that takes no `context`.
