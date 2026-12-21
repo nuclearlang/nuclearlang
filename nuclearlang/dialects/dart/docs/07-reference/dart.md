@@ -1146,7 +1146,9 @@ void show(Decimal price) {
 ## 5. The standard library
 
 [library.md](../../../../docs/07-reference/library.md) as `nuclearlang/dialects/dart/library.toml` writes it: lists, maps and sets are Dart's; `Bytes` is
-`Uint8List`; `DateTime` and `Duration` are Dart's (`Duration(hours = 36)` is `Duration(hours: 36)`); `Regex` is
+`Uint8List`; `DateTime` and `Duration` are Dart's (`Duration(hours = 36)` is `Duration(hours: 36)`; `toIso()` writes the UTC
+instant in milliseconds, `DateTime.parse` is `_parseDate`, `==` of two dates is `_sameMoment`: Dart's own would also
+ask whether both are local or both in UTC); `Regex` is
 `RegExp` and `Match` is `RegExpMatch` (`m.text` is `m.group(0)!`, `m.group(name)` is `namedGroup`); `Error(message)`
 is a `NuclearError` (an `Exception` with a `message`, written once per file) and `e.message` is `e.toString()`,
 which also works for any other thrown object. `xs.map(f)` and `xs.filter(f)` end with `.toList()`; `find` is

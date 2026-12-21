@@ -108,7 +108,8 @@ runtime sets `builtin_result = false` and imports `Result` from it.
 ## The standard library
 
 `library.toml` writes [Nuclear's library](../../../../docs/07-reference/library.md) with Python's: lists are
-`list`, maps `dict`, sets `set`, `Bytes` is `bytes`, `DateTime` is `datetime.datetime` (aware when UTC), `Duration`
+`list`, maps `dict`, sets `set`, `Bytes` is `bytes`, `DateTime` is `datetime.datetime` (aware when UTC, without a zone when local; `_at` gives a local one the
+machine's zone where it meets one in UTC), `Duration`
 is `datetime.timedelta`, `Regex` is `re.Pattern` (built through `_regex`, which also writes `(?<name>...)` as
 `(?P<name>...)`), `Match` is `re.Match`. An expression lambda becomes a comprehension (`xs.map((x) => x * 2)` →
 `[x * 2 for x in xs]`). `string.length` counts code points. `Error(message)` is `Exception(message)` and

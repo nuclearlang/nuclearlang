@@ -437,6 +437,8 @@ pub const OPERATORS: &[TemplateSpec] = &[
     t("bigdouble_gt", &["left", "right", "left_arg", "right_arg", "left_infix", "right_infix"], "optional: `>` of two `bigdouble`, where the plain operator is not it"),
     t("bigdouble_lt_eq", &["left", "right", "left_arg", "right_arg", "left_infix", "right_infix"], "optional: `<=` of two `bigdouble`, where the plain operator is not it"),
     t("bigdouble_gt_eq", &["left", "right", "left_arg", "right_arg", "left_infix", "right_infix"], "optional: `>=` of two `bigdouble`, where the plain operator is not it"),
+    t("datetime_eq", &["left", "right", "left_arg", "right_arg", "left_infix", "right_infix"], "optional: `==` of two `DateTime` (either may be missing), where the plain operator is not \"the same instant\": it compares the objects (TypeScript) or also whether each is local or UTC (Dart)"),
+    t("datetime_not_eq", &["left", "right", "left_arg", "right_arg", "left_infix", "right_infix"], "optional: `!=` of two `DateTime`, as `datetime_eq`"),
     t("bigdouble_eq_deep", &["left", "right", "left_arg", "right_arg"], "optional: `==` of two lists or maps that hold `bigdouble`, where `eq_deep` compares the decimals as objects"),
     t("bigdouble_not_eq_deep", &["left", "right", "left_arg", "right_arg"], "optional: `!=` of the same, as `bigdouble_eq_deep`"),
     t("bigdouble_in", &["left", "right", "left_arg", "right_arg"], "optional: `x in xs` of a list of `bigdouble`, where the plain `in` compares the decimals as objects"),

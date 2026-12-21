@@ -93,8 +93,9 @@ never returns).
 ## The standard library
 
 `library.toml` writes [Nuclear's library](../../../../docs/07-reference/library.md) with TypeScript's: lists are
-arrays, maps `<K, V>` are plain objects (`Object.keys`), sets are `Set`. `DateTime`'s parts are read in UTC (`Date`
-has no UTC flag). A `Regex` is a `RegExp` with the `g` flag, so `matchAll` and `replaceAll` work, and `test`, `find`
+arrays, maps `<K, V>` are plain objects (`Object.keys`), sets are `Set`. A `DateTime` in UTC is a plain `Date` and a local one a
+`Dates.Local` (`Date` has no UTC flag): the class `Dates` (`templates/datetime.tpl`, written once per file) reads the
+parts of each as it is and parses a text. A `Regex` is a `RegExp` with the `g` flag, so `matchAll` and `replaceAll` work, and `test`, `find`
 and `findAll` never depend on `lastIndex`. `Error(message)` is `new Error(message)` and `e.message` is
 `(e as Error).message`. Members without a one-line form are helpers written once per file (`_toInt`, `_remove`,
 `_min`, `_sortBy`, `_groupBy`, `_round`: half away from zero, `_replaceWith`: a callback with a `Match`). The full

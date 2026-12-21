@@ -641,7 +641,8 @@ def show(price: Decimal) -> None:
 expression lambda becomes a comprehension (`xs.map((x) => x * 2)` is `[x * 2 for x in xs]`, `filter`, `find`,
 `any`, `all`, `count` likewise, and a condition that is itself a conditional is put in parentheses: `xs.filter((x) =>
 ok ? x > 0 : x < 0)` is `[x for x in xs if (x > 0 if ok else x < 0)]`; a function value goes through `map`/`filter`); `Bytes` is `bytes`; `DateTime` is
-`datetime.datetime` (aware in UTC when built with `DateTime.utc`), `Duration` is `datetime.timedelta`; `Regex` is
+`datetime.datetime` (aware when in UTC, without a zone when local; where the two meet, `difference`, `isBefore`,
+`isAfter` and `==`, the local one takes the machine's zone: `_at`, `_same_moment`), `Duration` is `datetime.timedelta`; `Regex` is
 `re.compile` through `_regex`, which also writes `(?<name>...)` as `(?P<name>...)`; `Match` is `re.Match`;
 `Error(message)` is `Exception(message)` and `e.message` is `str(e)`; a map read `m[k]` is `m.get(k)` (`None`
 when the key is absent, as [library.md](../../../../docs/07-reference/library.md) §3 says; `m[k] = v` stays an index). `x!` is `_sure(x)` (an assertion pyright

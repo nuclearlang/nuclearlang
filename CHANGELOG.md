@@ -4,6 +4,16 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A date is the same in every dialect.** In TypeScript every date was read in UTC: `DateTime(2026, 3, 9, 23).hour`
+  gave the hour in UTC, `toLocal()` changed nothing and `isUtc` was always true (Nuclear Chat's web page showed its
+  hours in UTC), and `==` of two dates compared the objects. A local date is now a `Dates.Local`, read in local time.
+  In Python, a local date met with one in UTC (`difference`, `isBefore`, `isAfter`) raised a `TypeError`, and `toIso()`
+  of a local date wrote the local hour with a `Z`. `toIso()` is the instant in UTC with its milliseconds everywhere
+  (Dart wrote a local date without `Z`, and microseconds), and `==` of two dates asks for the same instant.
+- **`DateTime.parse` reads the same texts in every dialect** (the reference says which): `2026-02-30` was the 2nd of
+  March in TypeScript and Dart and `null` in Python; `March 9, 2026`, `2026-3-9` and `2026` were dates only in
+  TypeScript, `20260309T090000Z` only in Dart and Python; with an offset (`+02:00`) Python kept the hour of that
+  zone. **Changed**: a text that only one target took for a date is `null` now.
 - **A generated integration test removes the row it added.** `gen resource --source contract --screen` wrote a test
   that pressed the first *Delete* of the list: against a backend that already held rows it removed another one's
   row, failed, and left its own behind. It presses the button of its own row.

@@ -6499,6 +6499,13 @@ impl<'a> Emitter<'a> {
                 "not_eq_deep" if exact && self.operator("bigdouble_not_eq_deep").is_some() => "bigdouble_not_eq_deep",
                 _ => deep,
             }
+        } else if matches!(op, BinaryOp::Eq | BinaryOp::NotEq)
+            && [left, right].iter().all(|x| matches!(self.static_type(x).map(|t| receiver_base(&t)), Some(Recv::Base("datetime"))))
+            && self.operator(if op == BinaryOp::Eq { "datetime_eq" } else { "datetime_not_eq" }).is_some()
+        {
+            // two dates are equal when they are the same instant, where the target compares the objects (TypeScript)
+            // or also their kind, local or UTC (Dart)
+            if op == BinaryOp::Eq { "datetime_eq" } else { "datetime_not_eq" }
         } else {
             op.key()
         };
