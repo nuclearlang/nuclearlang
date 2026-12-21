@@ -9,7 +9,7 @@ Mobile: the contract writes the models and the repository; the generators write 
 answer lists; do not open the generated files to learn them.
 
 1. **Project, connected.** `project_new {folder: <workspace>, name: "<x>_app", platform: "mobile", backend:
-   "<x>_api"}`: `contracts(api = ...)`, the connection `api` at the backend's port (API_URL changes it), and
+   "<x>_api"}` (absolute, or relative to `folder` or to the app): `contracts(api = ...)`, the connection `api` at the backend's port (API_URL changes it), and
    `contracts/api/` (models with their rules, `ApiError`, a repository per controller). Never write, copy or rename
    them; after the backend changes, `contracts_update`.
 2. **Each resource.** `gen_resource {project, component: "users", name: "User", source: "contract", screen:

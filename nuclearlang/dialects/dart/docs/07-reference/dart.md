@@ -1143,3 +1143,16 @@ which also works for any other thrown object. `xs.map(f)` and `xs.filter(f)` end
 `where(f).firstOrNull`; `reverse` in place, `min`, `max`, `sortBy`, `groupBy`, `cbrt`, `hypot` and `Bytes.fromHex`
 are helpers written once per file. `dart:math` and `dart:convert` are imported when their names are written.
 `string.length` counts UTF-16 code units; `chars()` gives the characters.
+
+`not xs.isEmpty` is written as `xs.isNotEmpty`, and `sorted` takes a comparator (negative when `a` goes first):
+
+```nuclear
+newestFirst(xs: string[]) string[]
+  not xs.isEmpty ? xs.sorted((a, b) => b.compareTo(a)) : ["none"]
+```
+
+```dart
+List<String> newestFirst(List<String> xs) {
+  return xs.isNotEmpty ? (List.of(xs)..sort((a, b) => b.compareTo(a))) : ['none'];
+}
+```

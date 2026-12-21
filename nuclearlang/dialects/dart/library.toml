@@ -6,7 +6,7 @@
 
 [library.string]
 length = "{{recv}}.length"
-isEmpty = "{{recv}}.isEmpty"
+isEmpty = { template = "{{recv}}.isEmpty", not = "{{recv}}.isNotEmpty" }
 codeAt = "{{recv}}.codeUnitAt({{arg0}})"
 upper = "{{recv}}.toUpperCase()"
 lower = "{{recv}}.toLowerCase()"
@@ -34,7 +34,7 @@ toBytes = "utf8.encode({{recv}})"
 
 [library.list]
 length = "{{recv}}.length"
-isEmpty = "{{recv}}.isEmpty"
+isEmpty = { template = "{{recv}}.isEmpty", not = "{{recv}}.isNotEmpty" }
 first = "{{recv}}.first"
 last = "{{recv}}.last"
 add = "{{recv}}.add({{arg0}})"
@@ -62,10 +62,10 @@ slice = { template = "_slice({{recv}}, {{args}})", helper = "List<T> _slice<T>(L
 take = "{{recv}}.take({{arg0}}).toList()"
 skip = "{{recv}}.skip({{arg0}}).toList()"
 reversed = "{{recv}}.reversed.toList()"
-sorted = "(List.of({{recv}})..sort())"
+sorted = "(List.of({{recv}})..sort({{#has_args}}{{arg0}}{{/has_args}}))"
 sortedBy = { template = "_sortBy(List.of({{recv}}), {{arg0}})", helper = "List<T> _sortBy<T, K extends Comparable<dynamic>>(List<T> xs, K Function(T) key) {\n  // each key is read once, and equal keys keep their order (List.sort does not promise it)\n  final keys = [for (final x in xs) key(x)];\n  final order = [for (var i = 0; i < xs.length; i++) i]\n    ..sort((a, b) {\n      final c = keys[a].compareTo(keys[b]);\n      return c != 0 ? c : a - b;\n    });\n  xs.setAll(0, [for (final i in order) xs[i]]);\n  return xs;\n}" }
 reverse = { template = "_reverse({{recv}})", helper = "void _reverse<T>(List<T> xs) => xs.setAll(0, xs.reversed.toList());" }
-sort = "{{recv}}.sort()"
+sort = "{{recv}}.sort({{#has_args}}{{arg0}}{{/has_args}})"
 sortBy = { template = "_sortBy({{recv}}, {{arg0}})", helper = "List<T> _sortBy<T, K extends Comparable<dynamic>>(List<T> xs, K Function(T) key) {\n  // each key is read once, and equal keys keep their order (List.sort does not promise it)\n  final keys = [for (final x in xs) key(x)];\n  final order = [for (var i = 0; i < xs.length; i++) i]\n    ..sort((a, b) {\n      final c = keys[a].compareTo(keys[b]);\n      return c != 0 ? c : a - b;\n    });\n  xs.setAll(0, [for (final i in order) xs[i]]);\n  return xs;\n}" }
 unique = "{{recv}}.toSet().toList()"
 flatten = "{{recv}}.expand((x) => x).toList()"
@@ -74,14 +74,14 @@ groupBy = { template = "_groupBy({{recv}}, {{arg0}})", helper = "Map<K, List<T>>
 
 [library.map]
 length = "{{recv}}.length"
-isEmpty = "{{recv}}.isEmpty"
+isEmpty = { template = "{{recv}}.isEmpty", not = "{{recv}}.isNotEmpty" }
 remove = "{{recv}}.remove({{arg0}})"
 keys = "{{recv}}.keys.toList()"
 values = "{{recv}}.values.toList()"
 
 [library.set]
 length = "{{recv}}.length"
-isEmpty = "{{recv}}.isEmpty"
+isEmpty = { template = "{{recv}}.isEmpty", not = "{{recv}}.isNotEmpty" }
 add = "{{recv}}.add({{arg0}})"
 remove = "{{recv}}.remove({{arg0}})"
 toList = "{{recv}}.toList()"

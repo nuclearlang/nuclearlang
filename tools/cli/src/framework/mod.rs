@@ -44,6 +44,7 @@ project
       [--websocket] [--token <ENV_VAR>]      backend: the app's WebSocket, guards with the token of ENV_VAR;
                                              web: a WebSocket connection instead of Http
       [--backend <folder>]                   mobile: its Synapsis backend's contract and the connection at its port
+                                             (the folder absolute, or relative to here or to the new app)
   code                                       open the project in VS Code (Flutter run, debug, devices, hot reload)
   watch                                      transpile every time a .nuc changes (VS Code starts it by itself)
   build [apk|appbundle|ios|ipa|web|macos|linux|windows] [-- <flutter build args>]
@@ -65,7 +66,8 @@ backend (fastapi, nestjs; the dialect's [toolchain] runs in build/)
   build                                      transpile (nuclear build .)
   install                                    the runtime and the app's packages (a venv, npm install)
   run [-- <args>]                            the server (uvicorn, npm run dev)
-  test [-- <args>]                           the tests written in Nuclear (pytest, node:test)
+  test [-- <args>]                           the tests written in Nuclear (pytest, node:test); installs first when
+                                             nothing is installed (build/ deleted) or another version did it
   migrate make <message>                     one migration of the database: the entities minus the last one
                                              (--rename <table>=<new table>, --rename <table>.<column>=<new column>,
                                              any number, the database's names: a rename that keeps the rows, where
@@ -905,15 +907,15 @@ fn backend_command(root: &Path, cmd: &str, m: &Manifest, rest: &[String], vars: 
         return Ok(());
     }
     toolchain::ready(dialect.tool("needs"))?;
-    // installed by `nuclear install` of another version of the platform: its runtime is installed again first, or `test` (and every
-    // other command) runs the new generated code against the old runtime (a fastapi project of 0.102 tested by 0.103:
-    // `Database.__init__() got an unexpected keyword argument 'file'`), as `run` and a nestjs build already do
-    if cmd != "install"
-        && dialect.tool("installed").is_some_and(|i| out.join(i).exists())
-        && dependencies::installed_by_another_version(&out)
-    {
+    // installed first when it never was (a project just cloned, or its build/ deleted: `test` found no .venv), or when
+    // `nuclear install` of another version of the platform did it (`test` would run the new generated code against the
+    // old runtime: a fastapi project of 0.102 tested by 0.103, `Database.__init__() got an unexpected keyword argument
+    // 'file'`), as `run` does; one installed some other way (no mark: a check's shared environment) is left as it is
+    let missing = dialect.tool("installed").is_some_and(|i| !out.join(i).exists());
+    if cmd != "install" && (missing || dependencies::installed_by_another_version(&out)) {
         shell(&out, &toolchain_command(root, "install", m, &dialect, &[], &[])?)?;
         dependencies::mark_installed(&out);
+        dependencies::ensure_defs(root, m, &dialect)?;
     }
     shell(&out, &toolchain_command(root, cmd, m, &dialect, rest, vars)?)?;
     if cmd == "install" {
@@ -1461,7 +1463,7 @@ fn new_project_in(rest: Vec<String>, workspace: Option<&Path>) -> Result<(), Str
         return Ok(());
     }
     // the backend is read before anything is written: a wrong folder leaves nothing behind
-    let backend = backend.map(|b| backend_of(&b)).transpose()?;
+    let backend = backend.map(|b| backend_of(&b, &std::env::current_dir().unwrap_or_default(), &root)).transpose()?;
     let report = scaffold::write(&root, &scaffold::project(&name)).map_err(|e| e.to_string())?;
     eprintln!("{}", written(&report));
     if let Some((folder, url)) = &backend {
@@ -1484,15 +1486,54 @@ fn new_project_in(rest: Vec<String>, workspace: Option<&Path>) -> Result<(), Str
     Ok(())
 }
 
-/// `--backend <folder>`: the Synapsis backend's folder (from the current one) and the address it answers at in
-/// development (the registry of projects; else its dialect's).
-fn backend_of(folder: &str) -> Result<(PathBuf, String), String> {
-    let path = std::env::current_dir().unwrap_or_default().join(folder);
-    let path = path.canonicalize().map_err(|_| format!("--backend {folder}: no such folder"))?;
-    let m = Manifest::read(&path).map_err(|_| format!("--backend {folder}: not a Nuclear project (no config.nuc)"))?;
-    if m.platform.as_deref() != Some("backend") {
-        return Err(format!("--backend {folder}: a project of the {} platform, not a backend", m.platform.as_deref().unwrap_or("?")));
+/// `--backend <folder>`: the Synapsis backend's folder and the address it answers at in development (the registry of
+/// projects; else its dialect's). The folder is absolute, or relative to the current folder (`users_api`) or to the new
+/// app's (`../users_api`, as its `contracts(api = ...)` is written): the one of them that is a backend.
+fn backend_of(folder: &str, here: &Path, app: &Path) -> Result<(PathBuf, String), String> {
+    let mut tried: Vec<PathBuf> = Vec::new();
+    let mut found: Vec<(PathBuf, Manifest)> = Vec::new();
+    for base in [here.to_path_buf(), here.join(app)] {
+        // `users_app/../users_api` before the app's folder exists: its `..` is resolved on the text
+        let candidate = base.join(folder).components().fold(PathBuf::new(), |mut p, c| {
+            match c {
+                std::path::Component::ParentDir => {
+                    p.pop();
+                }
+                std::path::Component::CurDir => {}
+                c => p.push(c),
+            }
+            p
+        });
+        let Ok(path) = candidate.canonicalize() else {
+            tried.push(candidate);
+            continue;
+        };
+        tried.push(path.clone());
+        match Manifest::read(&path) {
+            Ok(m) if m.platform.as_deref() == Some("backend") && !found.iter().any(|(p, _)| *p == path) => found.push((path, m)),
+            _ => {}
+        }
     }
+    let (path, m) = match found.len() {
+        1 => found.remove(0),
+        0 => {
+            // what is there instead: the backends next to the place it looked first
+            let near: Vec<String> = std::fs::read_dir(here)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|e| Manifest::read(&e.path()).is_ok_and(|m| m.platform.as_deref() == Some("backend")))
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect();
+            let looked: Vec<String> = tried.iter().map(|p| p.display().to_string()).collect();
+            let near = if near.is_empty() { String::new() } else { format!("; the backends in {}: {}", here.display(), near.join(", ")) };
+            return Err(format!("--backend {folder}: no Synapsis backend there (looked at {}){near}", looked.join(" and ")));
+        }
+        _ => {
+            let both: Vec<String> = found.iter().map(|(p, _)| p.display().to_string()).collect();
+            return Err(format!("--backend {folder}: two backends answer to it ({}); give its absolute folder", both.join(" and ")));
+        }
+    };
     let url = projects::here(&path).and_then(|e| e["url"].as_str().map(str::to_string));
     let url = url.or_else(|| loader().load(&m.dialect).0.and_then(|d| d.tool("url").map(str::to_string))).unwrap_or_else(|| "http://127.0.0.1:8000".into());
     Ok((path, format!("{}/", url.trim_end_matches('/'))))
@@ -2674,6 +2715,24 @@ mod tests {
         }
     }
 
+    /// `new --backend`: the backend is found whether its folder is absolute, relative to where the app is made
+    /// (`users_api`) or to the app (`../users_api`); a folder with no backend says where it looked and which are there.
+    #[test]
+    fn the_backend_is_found_however_its_folder_is_written() {
+        let w = std::env::temp_dir().join(format!("synapsis-backend-of-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&w);
+        std::fs::create_dir_all(w.join("users_api")).unwrap();
+        std::fs::write(w.join("users_api/config.nuc"), "synapsis(platform = \"backend\", dialect = \"fastapi\")\napp(name = \"users_api\")\n").unwrap();
+        let api = w.join("users_api").canonicalize().unwrap();
+        let app = Path::new("users_app");
+        for written in ["users_api", "../users_api", api.to_str().unwrap()] {
+            assert_eq!(backend_of(written, &w, app).unwrap().0, api, "{written}");
+        }
+        let err = backend_of("orders_api", &w, app).unwrap_err();
+        assert!(err.contains("looked at") && err.contains("the backends in") && err.contains("users_api"), "{err}");
+        let _ = std::fs::remove_dir_all(&w);
+    }
+
     /// The client of a backend's contract (`gen resource --source contract:<name>`, `gen connection`): the use cases,
     /// the screen with its form, the tests and the integration test come from `contract.json` alone, and compile.
     #[test]
@@ -2686,7 +2745,7 @@ mod tests {
         let mut files = scaffold::project("demo_app");
         files.extend([
             ("contracts/api/models/api_error.nuc".into(), format!("{head}ApiError\n  message: string\n")),
-            ("contracts/api/models/new_user.nuc".into(), format!("{head}NewUser\n  @minLength(2)\n  name: string\n  @email\n  email: string\n  nick?: string\n")),
+            ("contracts/api/models/new_user.nuc".into(), format!("{head}NewUser\n  @minLength(2)\n  name: string\n  @email\n  email: string\n  @minLength(3)\n  nick?: string\n")),
             ("contracts/api/models/user.nuc".into(), format!("{head}User\n  @primary\n  id: int\n  name: string\n  email: string\n  nick?: string\n")),
             (
                 "contracts/api/users_repository.nuc".into(),
@@ -2700,7 +2759,7 @@ mod tests {
                     {"verb": "put", "path": "{id}", "name": "update", "returns": "User", "params": [{"name": "id", "type": "int", "in": "path"}, {"name": "input", "type": "NewUser", "in": "body"}]},
                     {"verb": "delete", "path": "{id}", "name": "remove", "returns": "boolean", "params": [{"name": "id", "type": "int", "in": "path"}]}]}},
                   "models": {
-                    "NewUser": {"fields": [{"name": "name", "type": "string", "rules": {"minLength": 2}}, {"name": "email", "type": "string", "rules": {"email": true}}, {"name": "nick", "type": "string", "optional": true}]},
+                    "NewUser": {"fields": [{"name": "name", "type": "string", "rules": {"minLength": 2}}, {"name": "email", "type": "string", "rules": {"email": true}}, {"name": "nick", "type": "string", "optional": true, "rules": {"minLength": 3}}]},
                     "User": {"fields": [{"name": "id", "type": "int", "key": "primary"}, {"name": "name", "type": "string"}, {"name": "email", "type": "string"}, {"name": "nick", "type": "string", "optional": true}]}}}"#
                     .into(),
             ),
@@ -2720,7 +2779,7 @@ mod tests {
         // the delete calls the contract's own method; the form keeps the input's rules; the samples keep them too
         assert!(read("components/users/domain/usecases/delete_user.nuc").contains("~usersRepository.remove(id)"));
         let form = read("components/users/presentation/users/forms/user_form.nuc");
-        assert!(form.contains("  @required\n  @email\n  email: string\n") && form.contains("  nick?: string\n") && !form.contains("@required\n  nick"), "{form}");
+        assert!(form.contains("  @required\n  @email\n  email: string\n") && form.contains("  nick?: string\n") && !form.contains("@required\n  @minLength(3)\n  nick"), "{form}");
         assert!(read("test/users_test.nuc").contains("email = \"ana@example.com\""));
         assert!(read("integration_test/users_integration_test.nuc").contains("enterTextIn(\"Email\", \"cleo@example.com\")"));
         assert!(read("components/settings/domain/usecases/test_connection.nuc").contains("~repository.list(1)"));
@@ -2732,6 +2791,11 @@ mod tests {
             .flat_map(|f| f.diagnostics.iter().filter(|x| x.is_error()).map(move |x| format!("{}: {}", f.source_path.display(), x.message)))
             .collect();
         assert!(errors.is_empty(), "{errors:?}");
+        // an optional text left empty is no value: never `""`, which its rule (minLength 3) refuses; the integration
+        // test leaves it empty
+        let form = out.files.iter().find(|f| f.out_path.ends_with("/user_form.dart")).map(|f| f.code.clone()).unwrap();
+        assert!(form.contains("Rules.asText(v['nick'])"), "{form}");
+        assert!(!read("integration_test/users_integration_test.nuc").contains("\"Nick\""));
         let _ = std::fs::remove_dir_all(&root);
     }
 

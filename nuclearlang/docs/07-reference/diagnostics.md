@@ -43,7 +43,7 @@ Ranges: `N00xx` lexing and syntax · `N01xx` resolver (semantics) · `N02xx` dia
 
 | Code | Error | Example |
 |---|---|---|
-| N0102 | Duplicate declaration | two `User` in the same file; a member declared twice in one module (`load()` twice); a call to a method hidden by a local of the same name (`prompt(...)` inside `write(prompt: string)` of a module with a method `prompt`) |
+| N0102 | Duplicate declaration | two `User` in the same file; a member declared twice in one module (`load()` twice); a call to a method hidden by a local of the same name (`prompt(...)` inside `write(prompt: string)` of a module with a method `prompt`); a header or constructor parameter named like a method (`Service(pages: Pages)` with `pages()`) |
 | N0103 | `if`/`match` with multi-line branches, or an arm that throws, inside an expression | `f(if a` + a two-line block `)` |
 | N0104 | Invalid enum item | an enum that mixes `user` with `name: string` |
 | N0105 | Name used outside the block that created it | `text` created inside an `if` and read after it |
@@ -62,7 +62,8 @@ Ranges: `N00xx` lexing and syntax · `N01xx` resolver (semantics) · `N02xx` dia
 | N0119 | An exact number (`bigint`, `bigdouble`) mixed with another number type in an operation, a declaration, an argument or a return; a decimal literal where a `bigint` goes; a whole literal beyond 2^53 − 1 outside a `bigint` place | `big + n` with `n: int` (fix: `big + n.toBigInt()`), `x: double = price` with `price: bigdouble` (fix: `price.toDouble()`), `n = 12345678901234567890` (fix: `n: bigint = 12345678901234567890`) |
 | N0120 | Not an operation of the exact numbers: `/` of two `bigint`, a bitwise operator, `is bigint` / `is bigdouble`, `Math` with one, `Json.encode` of a value that holds one, a `Set` of `bigdouble`, a list member that compares or adds exact elements (`sum`, `min`, `max`; for `bigdouble` also `sorted`, `sort`, `unique`, `indexOf`, `lastIndexOf`, `remove`) | `a / b` with two `bigint` (fix: `a ~/ b`, or `a.toBigDouble() / b.toBigDouble()`), `Json.encode({ "id": id })` (fix: `{ "id": id.toString() }`) |
 | N0121 | A `!` on a local the `if` around it proved not null (warning): `if user != null` makes `user` not null in its branch while the branch does not assign it again (the target's checker warns: Dart's `unnecessary_non_null_assertion`) | `if user != null` then `user!.id` (fix: `user.id`) |
-| N0115 | The receiver's type is not known and the member is written differently for each base type in this dialect | `items.length` where `items` comes from a value without a type (fix: declare it, `items: string[] = ...`); only in the dialects where the bases differ (TypeScript's `length` against `size`) |
+| N0122 | A required parameter after one with a value (`?` or a default): Python and Dart refuse it, and a call could not leave the optional one out (a widget's parameters, passed by name, have no order) | `page(size: int = 10, query: string)` (fix: `page(query: string, size: int = 10)`; a call that passed `size` by its place passes it by name) |
+| N0115 | The receiver's type is not known and the member is written differently for each base type in this dialect | `items.length` where `items` comes from a value without a type (fix: declare it, `items: string[] = ...`); only in the dialects where the bases differ (TypeScript's `length` against `size`); also a container's property the dialect does not write as the value's own (`answer["items"].isEmpty` in Python and TypeScript) |
 
 ## Dialects
 

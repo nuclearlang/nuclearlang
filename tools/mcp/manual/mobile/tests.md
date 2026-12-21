@@ -2,7 +2,7 @@
 id: mobile/tests
 title: tests (mobile): units, states, widgets, mocks
 kinds: [tests, integration]
-budget: 3400
+budget: 3550
 ---
 # tests
 
@@ -48,6 +48,8 @@ CharactersTest
   of a `FormTextField`), `~tester.tap(find.byIcon(Icons.add))`; finders `find.text`, `byIcon`, `byType`, `byKey`,
   `byTooltip` (all: `defs_show {name: "CommonFinders", dialect: "flutter"}`). A confirmation's buttons are `Accept`
   and `Close` (`es`: Aceptar, Cerrar). A test that shows a toast ends with `~tester.pump(Duration(seconds = 3))` (its timer).
+  A splash goes on to its next screen while `pumpScreen` waits: `pumpScreen(S(), settle = false)` sees the splash,
+  then `~tester.closeScreen()`.
 
 ## Integration: the real app
 

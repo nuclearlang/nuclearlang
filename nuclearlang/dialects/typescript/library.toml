@@ -7,7 +7,7 @@
 
 [library.string]
 length = "{{recv}}.length"
-isEmpty = "{{recv}}.length === 0"
+isEmpty = { template = "{{recv}}.length === 0", not = "{{recv}}.length > 0" }
 codeAt = "{{recv}}.charCodeAt({{arg0}})"
 upper = "{{recv}}.toUpperCase()"
 lower = "{{recv}}.toLowerCase()"
@@ -38,7 +38,7 @@ toBigDouble = { template = "BigDouble.tryParse({{recv}})", helper = { file = "te
 
 [library.list]
 length = "{{recv}}.length"
-isEmpty = "{{recv}}.length === 0"
+isEmpty = { template = "{{recv}}.length === 0", not = "{{recv}}.length > 0" }
 first = "{{recv}}[0]"
 last = "{{recv}}.at(-1)!"
 add = "{{recv}}.push({{arg0}})"
@@ -67,10 +67,10 @@ slice = "{{recv}}.slice({{args}})"
 take = "{{recv}}.slice(0, {{arg0}})"
 skip = "{{recv}}.slice({{arg0}})"
 reversed = "[...{{recv}}].reverse()"
-sorted = "[...{{recv}}].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))"
+sorted = "[...{{recv}}].sort({{#has_args}}{{arg0}}{{/has_args}}{{^has_args}}(a, b) => (a < b ? -1 : a > b ? 1 : 0){{/has_args}})"
 sortedBy = { template = "_sortBy([...{{recv}}], {{arg0}})", helper = "function _sortBy<T, K>(xs: T[], key: (x: T) => K): T[] {\n  // each key is read once\n  const keyed = xs.map((x) => ({ k: key(x), x }));\n  keyed.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));\n  for (let i = 0; i < xs.length; i++) xs[i] = keyed[i]!.x;\n  return xs;\n}" }
 reverse = "{{recv}}.reverse()"
-sort = "{{recv}}.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))"
+sort = "{{recv}}.sort({{#has_args}}{{arg0}}{{/has_args}}{{^has_args}}(a, b) => (a < b ? -1 : a > b ? 1 : 0){{/has_args}})"
 sortBy = { template = "_sortBy({{recv}}, {{arg0}})", helper = "function _sortBy<T, K>(xs: T[], key: (x: T) => K): T[] {\n  // each key is read once\n  const keyed = xs.map((x) => ({ k: key(x), x }));\n  keyed.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));\n  for (let i = 0; i < xs.length; i++) xs[i] = keyed[i]!.x;\n  return xs;\n}" }
 unique = "[...new Set({{recv}})]"
 flatten = "{{recv}}.flat()"
@@ -79,14 +79,14 @@ groupBy = { template = "_groupBy({{recv}}, {{arg0}})", helper = "function _group
 
 [library.map]
 length = "Object.keys({{recv}}).length"
-isEmpty = "Object.keys({{recv}}).length === 0"
+isEmpty = { template = "Object.keys({{recv}}).length === 0", not = "Object.keys({{recv}}).length > 0" }
 remove = { template = "_removeKey({{recv}}, {{arg0}})", helper = "function _removeKey<V>(m: Record<string, V>, k: string | number): V | null {\n  const v = m[k] ?? null;\n  delete m[k];\n  return v;\n}" }
 keys = "Object.keys({{recv}})"
 values = "Object.values({{recv}})"
 
 [library.set]
 length = "{{recv}}.size"
-isEmpty = "{{recv}}.size === 0"
+isEmpty = { template = "{{recv}}.size === 0", not = "{{recv}}.size > 0" }
 add = { template = "_addTo({{recv}}, {{arg0}})", helper = "function _addTo<T>(s: Set<T>, x: T): boolean {\n  const had = s.has(x);\n  s.add(x);\n  return !had;\n}" }
 remove = "{{recv}}.delete({{arg0}})"
 toList = "[...{{recv}}]"

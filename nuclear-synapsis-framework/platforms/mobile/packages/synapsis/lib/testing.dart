@@ -20,6 +20,7 @@ import 'src/core.dart';
 import 'src/http/connection.dart';
 import 'src/local/local.dart';
 import 'src/network/network_manager.dart';
+import 'src/router/router.dart';
 import 'src/session/session_manager.dart';
 
 /// One request the app sent during a test.
@@ -183,13 +184,16 @@ class _FakeAdapter implements HttpClientAdapter {
 }
 
 extension SynapsisTester on WidgetTester {
-  /// Shows [screen] inside a MaterialApp and waits until it is still. Network images do not load in
+  /// Shows [screen] inside a MaterialApp with a router and waits until it is still. Network images do not load in
   /// widget tests: their errors are ignored.
   Future<void> pumpScreen(Widget screen, {bool settle = true}) async {
     final original = FlutterError.onError;
     FlutterError.onError = (d) => d.library == 'image resource service' ? null : original?.call(d);
     addTearDown(() => FlutterError.onError = original);
-    await pumpWidget(MaterialApp(home: screen));
+    // inside a router, as in the app: a screen that navigates (a splash after its time) shows the next one
+    final router = screenTestRouter(screen);
+    addTearDown(router.dispose);
+    await pumpWidget(MaterialApp.router(routerConfig: router));
     if (settle) await pumpAndSettle();
   }
 

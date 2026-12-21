@@ -92,4 +92,19 @@ void main() {
     await tester.tapText('Go');
     expect(taps, 1);
   });
+
+  // a splash whose progress indicator never stops: its time passes while the test waits, and it goes on to its next
+  // screen inside the test's router (it used to fail with "No GoRouter found in context")
+  testWidgets('pumpScreen of a splash goes on to its next screen', (tester) async {
+    await tester.pumpScreen(
+      const SplashScreen(
+        next: Scaffold(body: Text('Users')),
+        minDuration: Duration(seconds: 2),
+        child: Scaffold(body: CircularProgressIndicator()),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Users'), findsOneWidget);
+    await tester.closeScreen();
+  });
 }

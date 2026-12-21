@@ -12,6 +12,7 @@ map size 2 get 31 has false keys ana,luis
 entries ana=31,luis=25
 group 8,2 5,3,1,9
 sortedBy a,bb,ccc words a,bb
+comparator 9,8,5,3,2,1 apple,kiwi,pear,plum,fig 9,8,5,3,2,1 kept pear,fig,apple,kiwi,plum
 set 3 true false 4
 mutate 0,3,1,9,2,7 6 true 7 3
 destructure 5 3 4

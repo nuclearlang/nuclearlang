@@ -520,7 +520,8 @@ fn a_needless_bang_and_the_context_after_a_wait() {
 }
 
 /// A form's field with a default is no required parameter; a function of a test file named like a word of the
-/// generated tests (`start`, as `SynapsisTest.start`) never makes them import the test file (it is not in lib/).
+/// generated tests (`start`, as `SynapsisTest.start`) never makes them import the test file (it is not in lib/); a
+/// route that answers or takes a map, or answers `any`, gets a sample of it in its test.
 #[test]
 fn a_form_default_and_a_test_helper() {
     let tmp = std::env::temp_dir().join(format!("nuclear-form-default-{}", std::process::id()));
@@ -538,12 +539,22 @@ fn a_form_default_and_a_test_helper() {
     std::fs::create_dir_all(&forms).unwrap();
     std::fs::write(forms.join("task_form.nuc"), "TaskForm\n  id: int = 0\n  @minLength(1)\n  title: string\n").unwrap();
     std::fs::write(app.join("test/helpers_test.nuc"), "start() string = \"x\"\n").unwrap();
+    // a route that answers a map, and one that takes a map and answers `any`: their tests get a sample of each
+    let repos = app.join("components/tasks/data/repositories");
+    std::fs::create_dir_all(&repos).unwrap();
+    std::fs::write(
+        repos.join("stats_repository.nuc"),
+        "@repository(path = \"stats\", connection = \"tasks_api\")\nrepository StatsRepository\n  @get\n  totals() Result<TasksApiError, <string, any>>\n\n  @post\n  record(@body values: <string, any>) Result<TasksApiError, any>\n",
+    )
+    .unwrap();
     let (d, _) = loader(None).load("flutter");
     let out = project::build(&app, &Manifest::read(&app).unwrap(), &d.unwrap());
     let form = out.files.iter().find(|f| f.out_path.ends_with("/task_form.dart")).map(|f| f.code.clone()).unwrap();
     assert!(form.contains("this.id = 0") && !form.contains("required this.id"), "{form}");
     let tests = out.generated.iter().find(|(p, _)| p.ends_with("synapsis_generated_test.dart")).map(|(_, t)| t.clone()).unwrap();
     assert!(tests.contains("SynapsisTest.start") && !tests.contains("helpers_test"), "{tests}");
+    assert!(tests.contains("respondWith(<String, Object?>{});") && tests.contains("record(const {})"), "{tests}");
+    assert!(!tests.contains("respondWith()") && !tests.contains("': }"), "a sample left empty: {tests}");
     let _ = std::fs::remove_dir_all(&tmp);
 }
 

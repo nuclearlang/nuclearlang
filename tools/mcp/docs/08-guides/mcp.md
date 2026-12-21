@@ -103,7 +103,7 @@ back only on the user's yes.
 
 | Tool | What it does |
 |---|---|
-| `project_new(folder, name, platform, dialect, backend)` | A new project of a platform in `folder/name` (the project's own folder given as `folder` is taken as its parent; a missing folder is made); a mobile app with `backend` gets its contract and the connection at its port, and answers their signatures |
+| `project_new(folder, name, platform, dialect, backend)` | A new project of a platform in `folder/name` (the project's own folder given as `folder` is taken as its parent; a missing folder is made); a mobile app with `backend` (its backend's folder: absolute, or relative to `folder` or to the new app) gets its contract and the connection at its port, and answers their signatures |
 | `gen_inspect(project)` | The project's platform, dialect, components and their declarations, its generators |
 | `gen_component(project, component)` | A component with its facade |
 | `gen_resource(project, component, name, from_json, from_spec, fields, source, path, actions, screen, plural, dry_run)` | The finished code of a resource, with its tests; `fields` take rules (`email:string@email@unique`); `source: "contract"` writes a mobile app's client of its backend (use cases, screen, form, events, tests, integration test). It answers the signatures it wrote |

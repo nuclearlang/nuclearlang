@@ -71,6 +71,7 @@ project
       [--websocket] [--token <ENV_VAR>]      backend: the app's WebSocket, guards with the token of ENV_VAR;
                                              web: a WebSocket connection instead of Http
       [--backend <folder>]                   mobile: its Synapsis backend's contract and the connection at its port
+                                             (the folder absolute, or relative to here or to the new app)
   code                                       open the project in VS Code (Flutter run, debug, devices, hot reload)
   watch                                      transpile every time a .nuc changes (VS Code starts it by itself)
   build [apk|appbundle|ios|ipa|web|macos|linux|windows] [-- <flutter build args>]
@@ -92,7 +93,8 @@ backend (fastapi, nestjs; the dialect's [toolchain] runs in build/)
   build                                      transpile (nuclear build .)
   install                                    the runtime and the app's packages (a venv, npm install)
   run [-- <args>]                            the server (uvicorn, npm run dev)
-  test [-- <args>]                           the tests written in Nuclear (pytest, node:test)
+  test [-- <args>]                           the tests written in Nuclear (pytest, node:test); installs first when
+                                             nothing is installed (build/ deleted) or another version did it
   migrate make <message>                     one migration of the database: the entities minus the last one
                                              (--rename <table>=<new table>, --rename <table>.<column>=<new column>,
                                              any number, the database's names: a rename that keeps the rows, where

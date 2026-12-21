@@ -145,11 +145,32 @@ extension SynapsisNavigation on BuildContext {
 }
 
 String _location(Widget screen) {
+  // only a test that shows one screen (`pumpScreen`) has no routes: its router shows whatever it is given
+  if (_routes.isEmpty) return _given;
   final r = _routes[screen.runtimeType];
   if (r == null || r.path == null) {
     throw ArgumentError('${screen.runtimeType} has no route: give it @screen(route = "...")');
   }
   return r.location(screen);
+}
+
+const _shown = '/_screen';
+const _given = '/_given';
+
+/// The router of a test that shows [screen] alone (`tester.pumpScreen`): a screen it goes to with
+/// [SynapsisNavigation] is shown from the object it was given, at its route's URL (the app's routes, once
+/// `buildRouter()` ran) or at one of its own, so a splash goes on to its next screen as in the app.
+GoRouter screenTestRouter(Widget screen) {
+  Widget given(BuildContext _, GoRouterState state) => state.extra! as Widget;
+  final paths = {for (final r in _routes.values) ?r.path}..removeAll([_shown, _given]);
+  return GoRouter(
+    initialLocation: _shown,
+    routes: [
+      GoRoute(path: _shown, builder: (_, _) => screen),
+      GoRoute(path: _given, builder: given),
+      for (final p in paths) GoRoute(path: p, builder: given),
+    ],
+  );
 }
 
 /// Builds the go_router of the app from its screens. A screen with `loggedIn` sends to that screen

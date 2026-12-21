@@ -1264,3 +1264,20 @@ uses `search`, `find` and `findAll` use `matchAll`, so no call depends on `lastI
 without a one-line form are helpers written once per file (`_toInt`, `_remove`, `_min`, `_sortBy`, `_groupBy`,
 `_round`: half away from zero, `_replaceWith`: a callback with a `Match`). `delay` is a `setTimeout` promise,
 `awaitAll` is `Promise.all`.
+
+`not xs.isEmpty` is written as `xs.length > 0`, and `sorted` takes a comparator (negative when `a` goes first):
+
+```nuclear
+newestFirst(xs: string[]) string[]
+  not xs.isEmpty ? xs.sorted((a, b) => b.compareTo(a)) : ["none"]
+```
+
+```typescript
+function _compare<T>(a: T, b: T): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export function newestFirst(xs: string[]): string[] {
+  return xs.length > 0 ? [...xs].sort((a, b) => _compare(b, a)) : ['none'];
+}
+```

@@ -35,7 +35,8 @@ formmanager SignUpManager
 - Rules: `@required @email @url @minLength(n) @maxLength(n) @min(n) @max(n) @pattern(r"...") @matches("field")`.
   Their messages come translated (English, Spanish): write no key for them; `message = "key"` only for a text of
   your own. `@validate("field")` on a manager method: a remote check, 400 ms after the
-  last key; it returns the message or `null`. Business rules stay in the use case.
+  last key; it returns the message or `null`. Business rules stay in the use case. An optional field (`phone?:
+  string`) left empty passes its rules and reaches the model as `null`, never `""`.
 - The form manager goes in the screen's `providers`; the statemanager receives the form model on submit. To edit
   a row: `UserFormManager.reset()`, then `UserFormManager.change("name", user.name)` for each field.
 - In a dialog: its content is a method of the screen (`formDialog(context: BuildContext) Widget`), shown with
