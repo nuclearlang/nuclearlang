@@ -5,10 +5,13 @@
 #
 #   installer/release/runtimes.sh <dest> [<os>-<arch>] [python|node]     the system: this machine's by default
 #
-# It needs curl, tar, unzip; for a Linux Node.js also zstd and patchelf.
+# It needs curl, tar and unzip (on Windows without unzip, the system's own tar.exe); for a Linux Node.js also zstd and
+# patchelf.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 DEST=$1
+# Git Bash on Windows: GNU tar reads a native path (D:\a\...) as a remote host (host:path): its POSIX form
+command -v cygpath >/dev/null 2>&1 && DEST=$(cygpath -u "$DEST")
 SYSTEM=${2:-}
 ONLY=${3:-}
 case "$(uname -s)" in Linux) os=linux ;; Darwin) os=macos ;; *) os=windows ;; esac
@@ -18,6 +21,11 @@ SYSTEM=${SYSTEM:-$HOST}
 CACHE="$HERE/../dist/runtimes"
 mkdir -p "$DEST" "$CACHE"
 
+# a .zip into a folder: unzip, else Windows' own tar.exe (bsdtar reads zip; Git Bash on a runner has no unzip)
+unzip_to() {
+  if command -v unzip >/dev/null 2>&1; then unzip -q "$1" -d "$2"
+  else "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$1")" -C "$(cygpath -w "$2")"; fi
+}
 sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d ' ' -f 1; }
 # <name>: the checked file of this system, downloaded once
 fetch() {
@@ -41,7 +49,7 @@ if [ "$ONLY" != python ]; then
   fetch node
   rm -rf "$DEST/node" "$DEST/.unpack"
   mkdir -p "$DEST/.unpack"
-  case "$file" in *.zip) unzip -q "$file" -d "$DEST/.unpack" ;; *) tar -xzf "$file" -C "$DEST/.unpack" ;; esac
+  case "$file" in *.zip) unzip_to "$file" "$DEST/.unpack" ;; *) tar -xzf "$file" -C "$DEST/.unpack" ;; esac
   mv "$DEST"/.unpack/node-* "$DEST/node"
   # the headers and the manuals: nothing that runs reads them
   rm -rf "$DEST/node/include" "$DEST/node/share" "$DEST/node/CHANGELOG.md"
