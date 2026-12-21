@@ -107,10 +107,16 @@ template = """..."""
 ```
 
 The values: `Name`/`name`, `Names`/`names` (the plural), `component`/`Component`, `fields` (`name`, `type`,
-`optional`, `id`, `last`, `sample`), `data` (the fields without the key), `models` (`Model`, `fields`, `main`), `rest`,
-`db`, `path`, `baseUrl`, `connection`, `paged`, `Page`, `items` (the page's field with the list), `idType`, `label` (what
-a list shows of an item), `listParam`/`listArg`, `sample`/`pageSample` (values for the tests), `actions.<action>`,
-`each_action` (`action`, `UseCase`, `alias`, `is.<action>`), `screen`/`Screen`. The values of `usecase`: `UseCase`,
+`optional`, `id`, `last`, `sample` and `sample2` that keep the field's rules, `rules` as `@email`, `unique`, `column`
+(`length = 255, unique = true`, or false), `required`, `label` (`First name`), `keyboard` (`emailAddress`, `number`,
+`url`)), `data` (the fields without the key), `models` (`Model`, `fields`, `main`), `rest`, `db`, `contract`,
+`restScreen`, `restList`, `contractScreen`, `uniqueField`, `path`, `baseUrl`, `connection`, `paged`, `Page`, `items`
+(the page's field with the list), `idType`, `label` (what a list shows of an item), `listParam`/`listArg`,
+`sample`/`pageSample` (values for the tests), `actions.<action>`, `each_action` (`action`, `method`, `UseCase`,
+`alias`, `is.<action>`), `screen`/`Screen`. A contract's resource (`--source contract`) adds `Repository`, `Error`,
+`Input`, `inputFields`, `formFields`, `listCall`, `subtitle`, `inputSample`, `formSample`, `itemSample`, `created`,
+`createdLabel`, `changedLabel`, `labelTitle`; `gen connection` has `component`/`Component`, `connection`, `Error`,
+`Repository`, `method`, `args`, `answer`. The values of `usecase`: `UseCase`,
 `alias`, `component`/`Component`, `params` (`id: int, input: Order`, as the project writes them), `args` (`id, input`),
 `error` and `value` (the two types of its `Result`), `async` (its `exec` awaits: what calls it writes `~`); with
 `--calls`, `Repository`, `method` and either `result` (the method answers a `Result`) or `plain` (its answer goes inside

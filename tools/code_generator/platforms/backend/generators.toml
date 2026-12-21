@@ -80,9 +80,14 @@ tests {{Name}}
 # What `nuclear gen` writes (ADR-codegen-0001): finished code from a resource's data, the same Nuclear for every dialect.
 # Each piece is a file at its kind's [layout] place; `name` is the declaration (the file is it in snake_case), `when`
 # a value that must be true, `each` a list (one file per item), `merge` adds the lines a facade lacks. The values:
-# Name/name, Names/names (plural), component/Component, fields (name, type, optional, id, last, sample), data (the
-# fields without the key), models (Model, fields, main), rest/db, path, baseUrl, paged, Page, items, idType,
-# actions.<action>, each_action (action, UseCase, alias, is.<action>), screen/Screen.
+# Name/name, Names/names (plural), component/Component, fields (name, type, optional, id, last, sample and sample2
+# that keep its rules, rules as `@email`, unique, column (`length = 255, unique = true` or false), required, label,
+# keyboard), data (the fields without the key), models (Model, fields, main), rest/db/contract, restScreen, restList,
+# contractScreen, path, baseUrl, paged, Page, items, idType, actions.<action>, each_action (action, method, UseCase,
+# alias, is.<action>), screen/Screen, uniqueField (the first field with `@unique`, or false). A contract's resource adds Repository, Error, Input, connection, inputFields,
+# formFields, listParam/listArg/listCall, subtitle, inputSample, formSample, itemSample, created, createdLabel,
+# changedLabel, labelTitle; `gen connection` gives component/Component, connection, Error, Repository, method, args,
+# answer.
 # How `gen` writes the connection of an HTTP resource: the default one, or a named one when the app has another.
 [gen]
 http = 'Http(baseUrl = "{{baseUrl}}")'
@@ -121,6 +126,9 @@ template = """
   @primary(generated = true)
   id: int
 {{#data}}
+{{#column}}
+  @column({{column}})
+{{/column}}
   {{name}}{{#optional}}?{{/optional}}: {{type}}
 {{/data}}
 """
@@ -132,6 +140,9 @@ template = """
 // What it takes to add or change a {{name}}.
 New{{Name}}
 {{#data}}
+{{#rules}}
+  {{.}}
+{{/rules}}
   {{name}}{{#optional}}?{{/optional}}: {{type}}
 {{/data}}
 """
@@ -230,7 +241,7 @@ usecase {{UseCase}}(repository: {{Name}}Repository)
 {{/paged}}
 {{/is.search}}
 {{#is.create}}
-// Adds a {{name}}.
+// Adds a {{name}}{{#uniqueField}}; Conflict (409) when one has its {{uniqueField}}{{/uniqueField}}.
 usecase {{UseCase}}(repository: {{Name}}Repository)
 {{#rest}}
   exec(input: {{Name}}) Result<Error, {{Name}}>
@@ -238,11 +249,18 @@ usecase {{UseCase}}(repository: {{Name}}Repository)
 {{/rest}}
 {{#db}}
   exec(input: New{{Name}}) Result<Error, {{Name}}>
+{{#data}}
+{{#unique}}
+    {{name}}Taken = ~repository.where({ "{{name}}": input.{{name}} }).exists()
+    if {{name}}Taken
+      return Err(Conflict("{{name}} '${input.{{name}}}' is already taken"))
+{{/unique}}
+{{/data}}
     Ok(~repository.save({{Name}}({{#data}}{{name}} = input.{{name}}{{^last}}, {{/last}}{{/data}})))
 {{/db}}
 {{/is.create}}
 {{#is.update}}
-// Changes a {{name}}; NotFound (404) when there is none.
+// Changes a {{name}}; NotFound (404) when there is none{{#uniqueField}}, Conflict (409) when another has its {{uniqueField}}{{/uniqueField}}.
 usecase {{UseCase}}(repository: {{Name}}Repository)
 {{#rest}}
   exec(id: {{idType}}, input: {{Name}}) Result<Error, {{Name}}>
@@ -251,6 +269,13 @@ usecase {{UseCase}}(repository: {{Name}}Repository)
 {{#db}}
   exec(id: int, input: New{{Name}}) Result<Error, {{Name}}>
     found = ~repository.find(id)
+{{#data}}
+{{#unique}}
+    {{name}}Taken = ~repository.where({ "{{name}}": input.{{name}}, "id": ne(id) }).exists()
+    if {{name}}Taken
+      return Err(Conflict("{{name}} '${input.{{name}}}' is already taken"))
+{{/unique}}
+{{/data}}
 {{#data}}
     found.{{name}} = input.{{name}}
 {{/data}}
@@ -344,6 +369,16 @@ tests {{Names}}Test
     expect(found.isOk)
 {{/actions.get}}
 
+{{#uniqueField}}
+  @test("a second {{name}} with the same {{uniqueField}} is a conflict")
+  conflict() void
+    app = inject<{{Component}}AppComponent>()
+    first = ~app.create{{Name}}(New{{Name}}({{#data}}{{name}} = {{sample}}{{^last}}, {{/last}}{{/data}}))
+    expect(first.isOk)
+    again = ~app.create{{Name}}(New{{Name}}({{#data}}{{name}} = {{sample}}{{^last}}, {{/last}}{{/data}}))
+    expect(again.error.status == 409)
+
+{{/uniqueField}}
 {{/actions.create}}
 {{#actions.get}}
   @test("a missing {{name}} is not found")

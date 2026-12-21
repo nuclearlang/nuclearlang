@@ -46,8 +46,8 @@ CharactersTest
   `pumpScreen`; without it the test's HTTP answers `404 no fake answer`.
 - A view: `~tester.pumpScreen(S())`, `~tester.tapText("Save")`, `~tester.enterTextIn("Email", "a@b.c")` (the label
   of a `FormTextField`), `~tester.tap(find.byIcon(Icons.add))`; finders `find.text`, `byIcon`, `byType`, `byKey`,
-  `byTooltip` (Flutter's test words: not in `defs_*`). A confirmation's buttons are `Accept` and `Close` (`es`: Aceptar,
-  Cerrar). A test that shows a toast ends with `~tester.pump(Duration(seconds = 3))` (its timer).
+  `byTooltip` (all: `defs_show {name: "CommonFinders", dialect: "flutter"}`). A confirmation's buttons are `Accept`
+  and `Close` (`es`: Aceptar, Cerrar). A test that shows a toast ends with `~tester.pump(Duration(seconds = 3))` (its timer).
 
 ## Integration: the real app
 

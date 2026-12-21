@@ -34,17 +34,38 @@ The fields come from one of three places:
 |---|---|
 | `--from-json <file\|url>` | an example answer of the API. A nested object becomes a model named `<Name><Key>`, a paged answer (a list of objects under `results`, `items`, `data` or `content`, or the one list next to a page's fields such as `total`, `page`, `next`, as `{docs: [...], total, page}`) gives `<Name>Page`, a snake_case key gets `@key`. A url also gives the API to call |
 | `--from-spec <spec.md>` | the spec's example answer, or else its `Key \| Type \| Description` table; a `GET https://...` line gives the API |
-| `--fields "id:int name:string origin:Origin?"` | the command line. A type that is not a basic one must be declared in the project |
+| `--fields "id:int name:string origin:Origin?"` | the command line. A type that is not a basic one must be declared in the project. Rules follow the type: `email:string@email@maxLength(255)@unique` (the model validates them; a database column takes `length` and `unique`, and creating or changing to a taken value answers 409) |
+| `--source contract[:<name>]` | a mobile app's backend contract (`contracts/<name>/contract.json`): its model, repository, input and routes; no fields |
 
 The other options:
 
 | Option | Meaning |
 |---|---|
-| `--source rest:<base url>` \| `rest` \| `db` | where the data lives: another API (an HTTP repository) or the database (backend only). Default: `db`, or `rest` when a url was given |
+| `--source rest:<base url>` \| `rest` \| `db` \| `contract` | where the data lives: another API (an HTTP repository), the database (backend only), or the Synapsis backend of a mobile app (its contract). Default: `db`, or `rest` when a url was given |
 | `--actions list,get,search,create,update,delete` | one use case each. Default: `list,get` for an API, every one for a database |
 | `--path <path>` | the API's path of the resource. Default: the url's last segment, or the name |
 | `--screen <screen>` | mobile and web: a screen that lists the resource, with its state manager and state model |
 | `--plural <Names>` | when the English plural is not the right one |
+| `--outline` | after writing, what each file declares (heads, no bodies) |
+
+### The client of a backend (mobile)
+
+```sh
+nuclear new users_app -p mobile --backend users_api     # the contract, and the connection at the backend's port
+nuclear gen resource users User --source contract --screen users
+nuclear gen connection                                   # the settings screen of the backend's address
+```
+
+The contract gives the models, the repository and the error. `gen` writes:
+
+- a use case per route;
+- the screen: the list, the form as its `editing` state with the contract's rules, the confirmation of a delete, and
+  a message from an event after each save or delete;
+- the tests, with the repository mocked;
+- an integration test that adds, changes and removes one against the running backend:
+  `nuclear test --integration -- -d linux`.
+
+`nuclear gen docs` then writes the project's README and the map in its docs from the code.
 
 What a resource is made of on each platform:
 
@@ -165,6 +186,9 @@ to generate first and write only what is left:
 | `nuclear gen component` | `gen_component` |
 | `nuclear gen resource` | `gen_resource` (and `api_inspect`, which shows an API's shape first) |
 | `nuclear gen usecase` | `gen_usecase` |
+| `nuclear gen connection` | `gen_connection` |
+| `nuclear gen docs` | `docs_update` |
+| `nuclear new --backend` | `project_new` with `backend` |
 | `nuclear gen screen` | `gen_screen` |
 | `nuclear make <kind>` | `make` |
 
@@ -177,6 +201,7 @@ the spec names, and the planner plans only what is left
 - A database resource has no relations to other entities, and no search: add them by hand.
 - A backend resource over another API (`rest`) gets no tests.
 - On mobile and web, what a screen shows of a use case added with `gen usecase`.
+- On web, the client of a backend's contract (`--source contract`): the web platform has no forms yet.
 - The Builder's *Generate* stage writes resources only: it does not call `gen usecase`.
 
 How a platform declares its generators (`[[generators.<what>]]` in its `platform.toml`: templates, never code in the

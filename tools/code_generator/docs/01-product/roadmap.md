@@ -24,6 +24,10 @@ The pending work of `nuclear gen` and `nuclear make`. A done item is deleted.
 
 ## Pending
 
+- **The client of a backend's contract on web** (`--source contract`, `gen connection`): mobile writes it; the web
+  platform has no form kinds (`form`, `formmanager`) to write the form with. Its templates follow mobile's once
+  it does.
+
 - **`nuclear gen mcp <component> <Name>`** ([spec 026](../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 7): an `mcp` with a tool, a resource and
   a prompt at its place in the layout; `gen inspect` lists a project's MCP servers.
 

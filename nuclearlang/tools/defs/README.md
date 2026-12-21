@@ -19,6 +19,7 @@ It writes, with the installed versions:
 |---|---|
 | `dart@<Dart version>` | `dart:core` (implicit), `dart:async`, `dart:math`, `dart:convert`, `dart:collection`, `dart:io`, `dart:typed_data`, `dart:isolate`, `dart:developer` |
 | `flutter@<Flutter version>` | `package:flutter/{widgets,material,cupertino,services,foundation,painting,rendering,gestures,animation,scheduler,semantics,physics}.dart` (in that order: each name goes to the most basic library) |
+| `flutter_test@<Flutter version>` | `package:flutter_test/flutter_test.dart`: the tests' `WidgetTester`, `find` and the finders, the matchers |
 | `dio`, `get_it`, `json_annotation`, `bloc`, `flutter_bloc`, `go_router`, `connectivity_plus`, `flutter_secure_storage` | the main library of each package, with the version of `flutter_project/pubspec.lock` |
 | `synapsis` | `package:synapsis/synapsis.dart` and `testing.dart` (the runtime of `../nuclear-synapsis-framework/platforms/mobile/packages/synapsis`, a path dependency) |
 

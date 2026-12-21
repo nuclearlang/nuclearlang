@@ -570,6 +570,11 @@ pub struct Emitter<'a> {
     /// Nullable fields of the module a null check narrowed here (`if id != null`): a target whose checker does
     /// not narrow a field (`[options] narrow_fields = false`) reads them with `non_null`.
     narrowed_fields: HashSet<String>,
+    /// The locals a null check proved not null in the branch being written (`if user != null`): a `!` on one is
+    /// needless (N0121).
+    proven_locals: HashSet<String>,
+    /// The `~` of the function being written, once it waited: the screen's context used after it is N0229.
+    gap: Option<Span>,
     /// Helpers of `[library.*]` members the file uses (`base.member` → text), written once after the imports.
     helpers: BTreeMap<String, String>,
     /// Lazy imports (`[project] lazy_imports` and `[syntax] local_import`, ADR-lang-0012): each block of a function
@@ -813,6 +818,8 @@ impl<'a> Emitter<'a> {
             slot_item: false,
             assign_target: false,
             narrowed_fields: HashSet::new(),
+            proven_locals: HashSet::new(),
+            gap: None,
             helpers: BTreeMap::new(),
             lazy: Lazy::default(),
             lambda_hints: Vec::new(),
@@ -2871,6 +2878,7 @@ impl<'a> Emitter<'a> {
     }
 
     fn function(&mut self, d: &Decl) -> String {
+        self.gap = None;
         let doc = self.inner_doc.take();
         self.doc_summary = None;
         self.doc_params.clear();
@@ -4004,6 +4012,7 @@ impl<'a> Emitter<'a> {
     /// `is_override`: replaces a member of an extended class (or a kind's `overrides`);
     /// `implements`: implements a member of an interface (Dart marks both with @override, TS only the first).
     fn method(&mut self, md: &Decl, is_override: bool, implements: bool, owner_abstract: bool) -> String {
+        self.gap = None;
         let doc = self.inner_doc.take();
         // `doc_text` / `doc_literal` in `methods`: the description of the method (a tool's description)
         let doc_text = self.doc_summary.take();
@@ -5694,6 +5703,12 @@ impl<'a> Emitter<'a> {
     fn if_stmt(&mut self, i: &If, tail: &Tail) -> String {
         let mut out = String::new();
         for (idx, (cond, body)) in i.branches.iter().enumerate() {
+            // `if not context.mounted` (or `if context.mounted`): the screen is checked after the wait
+            let mut mounted = false;
+            analysis::walk_expr(cond, &mut |x| mounted |= matches!(&x.kind, ExprKind::Member { name, .. } if name.name == "mounted"));
+            if mounted {
+                self.gap = None;
+            }
             // an else-if condition may not run: it cannot unwrap a Result before the if
             self.hoist_blocked += u32::from(idx > 0);
             let c = self.expr(cond).0;
@@ -5711,8 +5726,13 @@ impl<'a> Emitter<'a> {
             });
             let fields = if i.branches.len() == 1 { self.null_checked_fields(cond, true) } else { Vec::new() };
             let added = self.narrow(fields);
+            let locals = self.null_checked_locals(cond, true, body);
+            let proven = self.prove(locals);
             let b = self.block(body, tail);
             self.unnarrow(added);
+            for n in proven {
+                self.proven_locals.remove(&n);
+            }
             if let (Some((n, _)), Some(old), Some(f)) = (narrowed, before, self.frames.last_mut()) {
                 match old {
                     Some(t) => f.types.insert(n, t),
@@ -5728,8 +5748,16 @@ impl<'a> Emitter<'a> {
                 _ => Vec::new(),
             };
             let added = self.narrow(fields);
+            let locals = match i.branches.as_slice() {
+                [(cond, _)] => self.null_checked_locals(cond, false, b),
+                _ => Vec::new(),
+            };
+            let proven = self.prove(locals);
             let body = self.block(b, tail);
             self.unnarrow(added);
+            for n in proven {
+                self.proven_locals.remove(&n);
+            }
             out.push_str(&self.tpl("else", Ctx::new().set("body", body), i.span));
         }
         out
@@ -5782,6 +5810,50 @@ impl<'a> Emitter<'a> {
         for f in added {
             self.narrowed_fields.remove(&f);
         }
+    }
+
+    /// N0229 once per wait: `what` reached through the screen's context after the function waited.
+    fn context_after_await(&mut self, what: &str, span: Span) {
+        if self.gap.take().is_some() {
+            self.diags.push(Diagnostic::warning(
+                codes::CONTEXT_AFTER_AWAIT,
+                span,
+                format!("{what} is used after a `~` of this method: the screen may be gone by then. Do not wait in the screen: a confirmation calls on its answer (`SynapsisDialog.danger(..., onAccept = () => ...)`), an effect after a call is the manager's, said with an event; or check `if not context.mounted` then `return` first"),
+            ));
+        }
+    }
+
+    /// The locals `cond` proves not null when it is `when` (`user != null` true, `user == null` false, both sides
+    /// of an `and`), leaving out those `body` assigns again.
+    fn null_checked_locals(&self, cond: &Expr, when: bool, body: &Block) -> Vec<String> {
+        fn names(cond: &Expr, when: bool, out: &mut Vec<String>) {
+            let ExprKind::Binary { op, left, right } = &cond.kind else { return };
+            match op {
+                BinaryOp::And if when => {
+                    names(left, true, out);
+                    names(right, true, out);
+                }
+                BinaryOp::Or if !when => {
+                    names(left, false, out);
+                    names(right, false, out);
+                }
+                BinaryOp::Eq | BinaryOp::NotEq if (*op == BinaryOp::NotEq) == when => match (&left.kind, &right.kind) {
+                    (ExprKind::Name(n), ExprKind::Null) | (ExprKind::Null, ExprKind::Name(n)) => out.push(n.clone()),
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        names(cond, when, &mut out);
+        let assigned = analysis::assigned_in(&body.stmts);
+        out.retain(|n| self.lookup_local(n).is_some() && !assigned.contains(n));
+        out
+    }
+
+    /// Marks locals as proven not null; gives back the ones that were not, to unmark them where the branch ends.
+    fn prove(&mut self, locals: Vec<String>) -> Vec<String> {
+        locals.into_iter().filter(|n| self.proven_locals.insert(n.clone())).collect()
     }
 
     fn for_stmt(&mut self, f: &For) -> String {
@@ -6018,6 +6090,9 @@ impl<'a> Emitter<'a> {
                     Some(own) if self.operator(&own).is_some() => own,
                     _ => "neg".to_string(),
                 };
+                if *op == UnaryOp::Await {
+                    self.gap = Some(e.span);
+                }
                 let text = match op {
                     UnaryOp::Await => self.tpl("await", Ctx::new().set("expr", operand), e.span),
                     UnaryOp::Not => self.unary_op("not", operand, e.span),
@@ -6132,6 +6207,15 @@ impl<'a> Emitter<'a> {
             }
             ExprKind::CascadeSelf => (self.cascade_self.last().cloned().unwrap_or_default(), P_PRIMARY),
             ExprKind::NonNull(x) => {
+                if let ExprKind::Name(n) = &x.kind
+                    && self.proven_locals.contains(n)
+                    && self.lookup_local(n).is_some()
+                {
+                    self.diags.push(
+                        Diagnostic::warning(codes::NEEDLESS_NON_NULL, e.span, format!("'{n}' is not null here (the `if` above checked it): its `!` asserts nothing; write `{n}`"))
+                            .with_fix(e.span, n.clone()),
+                    );
+                }
                 // `m[k]!` of a map whose values are never null: the target's own read that fails when absent
                 if let ExprKind::Index { object, index } = &x.kind
                     && self.has("map_sure")
@@ -7735,6 +7819,9 @@ impl<'a> Emitter<'a> {
     fn name_value(&mut self, n: &str, span: Span) -> String {
         if let Some(local) = self.lookup_local(n) {
             self.count_local_write(&local);
+            if self.provided_needs.values().any(|v| v == n) {
+                self.context_after_await(&format!("`{n}`"), span);
+            }
             return local;
         }
         if self.is_member(n) && !self.provided.contains_key(n) {
@@ -7757,6 +7844,11 @@ impl<'a> Emitter<'a> {
                         "'{n}' is the screen's, reached through its `{needs}`, which this method does not have: give the method a parameter `{needs}: BuildContext` and pass the screen's (`build` has it)"
                     ),
                 );
+            }
+            if let Some(needs) = self.provided_needs.get(n).cloned()
+                && self.lookup_local(&needs).is_some()
+            {
+                self.context_after_await(&format!("`{n}` (through `{needs}`)"), span);
             }
             let name = self.decl_names.get(n).cloned().unwrap_or_else(|| n.to_string());
             return t.render(&Ctx::new().set("name", name).into_value());
@@ -8471,6 +8563,9 @@ impl<'a> Emitter<'a> {
     }
 
     fn lambda(&mut self, l: &Lambda) -> String {
+        // a lambda waits on its own and runs later: what its outer function knew does not reach it
+        let saved_gap = self.gap.take();
+        let saved_proven = std::mem::take(&mut self.proven_locals);
         let is_async = analysis::lambda_awaits(l);
         let result_callback = std::mem::take(&mut self.next_lambda_result);
         let ctx = self.fn_ctx_for(l.ret.as_ref(), result_callback);
@@ -8553,6 +8648,8 @@ impl<'a> Emitter<'a> {
         self.pending.append(&mut self.hoisted);
         self.hoist_blocked = saved_blocked;
         self.fn_ctx.pop();
+        self.gap = saved_gap;
+        self.proven_locals = saved_proven;
         text
     }
 

@@ -84,6 +84,7 @@ repository {{Name}}Repository
 [[generators.resource]]
 kind = "usecase"
 each = "each_action"
+when = "rest"
 name = "{{UseCase}}"
 template = """
 {{#is.list}}
@@ -149,7 +150,7 @@ appcomponent {{Component}}Component
 """
 [[generators.resource]]
 kind = "statemodel"
-when = "screen"
+when = "restScreen"
 name = "{{Names}}State"
 template = """
 // The states of the {{names}} screen: each field is one.
@@ -158,7 +159,7 @@ template = """
 """
 [[generators.resource]]
 kind = "statemanager"
-when = "screen"
+when = "restScreen"
 name = "{{Names}}Manager"
 template = """
 // The state of the {{names}} screen: it loads the first page when it is created.
@@ -177,7 +178,7 @@ statemanager {{Names}}Manager
 """
 [[generators.resource]]
 kind = "stateless"
-when = "screen"
+when = "restScreen"
 name = "{{Names}}Screen"
 template = """
 // The {{names}}, as a list.
@@ -198,7 +199,7 @@ stateless {{Names}}Screen
 """
 [[generators.resource]]
 kind = "tests"
-when = "actions.list"
+when = "restList"
 name = "{{Names}}Test"
 template = """
 // The tests of {{names}}: the repository is a mock; everything else is the real code.
@@ -216,6 +217,489 @@ template = """
   lists()
     result = ~List{{Names}}.exec({{#listArg}}1{{/listArg}})
     expect(result, isOkWith({{#paged}}[]{{/paged}}{{^paged}}[]{{/paged}}))
+"""
+# A resource of a backend's contract (`--source contract:<name>`): the contract already declares its models, its
+# repository and its error; these write the use cases over it and, with `--screen`, the screen that lists, adds,
+# changes and removes them (the form is a state of the screen; a message after saving comes from an event), its
+# tests and an integration test against the backend.
+[[generators.resource]]
+kind = "usecase"
+each = "each_action"
+when = "contract"
+name = "{{UseCase}}"
+template = """
+{{#is.list}}
+// The {{names}}, as {{Repository}}.{{method}} answers them.
+usecase {{UseCase}}({{Repository|camel}}: {{Repository}})
+  exec({{listParam}}) Result<{{Error}}, {{Name}}[]>
+    ~{{Repository|camel}}.{{method}}({{listArg}})
+{{/is.list}}
+{{#is.get}}
+// One {{name}} by its id, as {{Repository}}.{{method}} answers it.
+usecase {{UseCase}}({{Repository|camel}}: {{Repository}})
+  exec(id: {{idType}}) Result<{{Error}}, {{Name}}>
+    ~{{Repository|camel}}.{{method}}(id)
+{{/is.get}}
+{{#is.create}}
+// Adds a {{name}}, as {{Repository}}.{{method}} answers it.
+usecase {{UseCase}}({{Repository|camel}}: {{Repository}})
+  exec(input: {{Input}}) Result<{{Error}}, {{Name}}>
+    ~{{Repository|camel}}.{{method}}(input)
+{{/is.create}}
+{{#is.update}}
+// Changes a {{name}}, as {{Repository}}.{{method}} answers it.
+usecase {{UseCase}}({{Repository|camel}}: {{Repository}})
+  exec(id: {{idType}}, input: {{Input}}) Result<{{Error}}, {{Name}}>
+    ~{{Repository|camel}}.{{method}}(id, input)
+{{/is.update}}
+{{#is.delete}}
+// Removes a {{name}}, as {{Repository}}.{{method}} answers it.
+usecase {{UseCase}}({{Repository|camel}}: {{Repository}})
+  exec(id: {{idType}}) Result<{{Error}}, boolean>
+    ~{{Repository|camel}}.{{method}}(id)
+{{/is.delete}}
+"""
+[[generators.resource]]
+kind = "statemodel"
+when = "contractScreen"
+name = "{{Names}}State"
+template = """
+// The states of the {{names}} screen: the list, the form of one (none: a new one), the error, loading.
+{{Names}}State
+  (full: {{Name}}[], editing: {{Name}}?, error: {{Error}}, loading: boolean)
+"""
+[[generators.resource]]
+kind = "form"
+when = "contractScreen"
+name = "{{Name}}Form"
+template = """
+// What the {{name}} form asks: the fields of the contract's {{Input}} with its rules, and the id of the {{name}} it
+// changes (none: a new one).
+{{Name}}Form
+  id?: {{idType}}
+{{#inputFields}}
+{{#required}}
+  @required
+{{/required}}
+{{#rules}}
+  {{.}}
+{{/rules}}
+  {{name}}{{#optional}}?{{/optional}}: {{type}}
+{{/inputFields}}
+"""
+[[generators.resource]]
+kind = "formmanager"
+when = "contractScreen"
+name = "{{Name}}FormManager"
+template = """
+// The values of the {{name}} form while it is written, and their rules.
+@form({{Name}}Form)
+formmanager {{Name}}FormManager
+"""
+[[generators.resource]]
+kind = "event"
+when = "contractScreen"
+name = "{{Name}}Saved"
+template = """
+// A {{name}} was added or changed: what the screen says.
+event {{Name}}Saved
+  label: string
+"""
+[[generators.resource]]
+kind = "event"
+when = "actions.delete"
+name = "{{Name}}Deleted"
+template = """
+// A {{name}} was removed: what the screen says.
+event {{Name}}Deleted
+  label: string
+"""
+[[generators.resource]]
+kind = "statemanager"
+when = "contractScreen"
+name = "{{Names}}Manager"
+template = """
+// The state of the {{names}} screen: it loads the list when it is created.
+@stateModel({{Names}}State)
+statemanager {{Names}}Manager
+  ({{component}}: {{Component}}Component)
+    load()
+
+  @state({{Names}}State.loading)
+  loading()
+
+  @before(loading)
+  @state({{Names}}State.full)
+  load() Result<{{Error}}, {{Name}}[]>
+    ~{{component}}.list{{Names}}({{listCall}})
+
+  // opens the form: none adds a {{name}}, a {{name}} changes it
+  @state({{Names}}State.editing)
+  edit({{name}}: {{Name}}?)
+
+  // adds or changes the {{name}} of the form, says so ({{Name}}Saved), then shows the list again
+  @before(loading)
+  @state({{Names}}State.full)
+  save(form: {{Name}}Form) Result<{{Error}}, {{Name}}[]>
+    input = {{Input}}({{#inputFields}}{{name}} = form.{{name}}{{^last}}, {{/last}}{{/inputFields}})
+    id = form.id
+    if id == null
+      ~{{component}}.create{{Name}}(input)
+    else
+      ~{{component}}.update{{Name}}(id, input)
+    Events.publish({{Name}}Saved(label = {{#labelText}}input.{{label}}{{/labelText}}{{^labelText}}"${input.{{label}}}"{{/labelText}}))
+    ~{{component}}.list{{Names}}({{listCall}})
+{{#actions.delete}}
+
+  // removes a {{name}}, says so ({{Name}}Deleted), then shows the list again
+  @before(loading)
+  @state({{Names}}State.full)
+  remove({{name}}: {{Name}}) Result<{{Error}}, {{Name}}[]>
+    ~{{component}}.delete{{Name}}({{name}}.id)
+    Events.publish({{Name}}Deleted(label = {{#labelText}}{{name}}.{{label}}{{/labelText}}{{^labelText}}"${ {{name}}.{{label}} }"{{/labelText}}))
+    ~{{component}}.list{{Names}}({{listCall}})
+{{/actions.delete}}
+"""
+[[generators.resource]]
+kind = "stateless"
+when = "contractScreen"
+name = "{{Names}}Screen"
+template = """
+// The {{names}} of the backend: the list, the form that adds and changes them{{#actions.delete}}, and the confirmation of a delete{{/actions.delete}}.
+@screen(route = "/{{names|kebab}}", providers = [{{Names}}Manager, {{Name}}FormManager])
+stateless {{Names}}Screen
+  build(context: BuildContext) Widget
+    Scaffold(
+      appBar = AppBar(title = Text("{{Names}}")),
+      floatingActionButton = FloatingActionButton.extended(
+        onPressed = () => openForm(context, null),
+        icon = Icon(Icons.add),
+        label = Text("New {{name}}"),
+      ),
+      body = EventListener<{{Name}}Saved>(
+        onEvent = (context, e) => Popups.toast(context, "Saved ${e.label}", type = PopupType.success),
+        child = {{#actions.delete}}EventListener<{{Name}}Deleted>(
+          onEvent = (context, e) => Popups.toast(context, "Deleted ${e.label}", type = PopupType.info),
+          child = {{/actions.delete}}{{Names}}StateBuilder<{{Names}}Manager>(
+            loading = () => Center(child = CircularProgressIndicator()),
+            full = (items) => items.isEmpty ? Center(child = Text("No {{names}} yet")) : itemList(context, items),
+            editing = (item) => itemForm(context, item),
+            error = (e) => failed(context, e.message),
+          ),
+        ){{#actions.delete}},
+      ){{/actions.delete}},
+    )
+
+  itemList(context: BuildContext, items: {{Name}}[]) Widget
+    ListView.builder(
+      itemCount = items.length,
+      itemBuilder = (context, i) => Card(
+        child = ListTile(
+          title = Text({{#labelText}}items[i].{{label}}{{/labelText}}{{^labelText}}"${items[i].{{label}}}"{{/labelText}}),
+{{#subtitle}}
+          subtitle = Text(items[i].{{subtitle}}),
+{{/subtitle}}
+{{#actions.delete}}
+          trailing = IconButton(
+            icon = Icon(Icons.delete_outline),
+            tooltip = "Delete",
+            onPressed = () => remove{{Name}}(context, items[i]),
+          ),
+{{/actions.delete}}
+          onTap = () => openForm(context, items[i]),
+        ),
+      ),
+    )
+
+  itemForm(context: BuildContext, item: {{Name}}?) Widget
+    SynapsisForm(
+      manager = {{Name}}FormManager,
+      onSubmit = (form) => {{Names}}Manager.save(form),
+      child = ListView(
+        padding = EdgeInsets.all(16),
+        children = [
+{{#inputFields}}
+          FormTextField("{{name}}", label = "{{label}}"{{#keyboard}}, keyboardType = TextInputType.{{keyboard}}{{/keyboard}}),
+{{/inputFields}}
+          SizedBox(height = 16),
+          FormSubmit(child = Text("Save")),
+          TextButton(onPressed = () => {{Names}}Manager.load(), child = Text("Cancel")),
+        ],
+      ),
+    )
+
+  failed(context: BuildContext, message: string) Widget
+    Center(
+      child = Column(
+        mainAxisSize = MainAxisSize.min,
+        children = [
+          Icon(Icons.error_outline, size = 48),
+          SizedBox(height = 8),
+          Text(message),
+          TextButton(onPressed = () => {{Names}}Manager.load(), child = Text("Retry")),
+        ],
+      ),
+    )
+
+  // the form of a new {{name}} (none) or of one to change, with its values
+  openForm(context: BuildContext, item: {{Name}}?) void
+    {{Name}}FormManager.reset()
+    if item != null
+      {{Name}}FormManager.change("id", item.id)
+{{#formFields}}
+      {{Name}}FormManager.change("{{name}}", item.{{name}})
+{{/formFields}}
+    {{Names}}Manager.edit(item)
+{{#actions.delete}}
+
+  remove{{Name}}(context: BuildContext, item: {{Name}}) void
+    SynapsisDialog.danger(
+      header = Text("Delete {{name}}"),
+      child = Text("Delete ${item.{{label}}}?"),
+      onAccept = () => {{Names}}Manager.remove(item),
+    ).show(context)
+{{/actions.delete}}
+"""
+[[generators.resource]]
+kind = "tests"
+when = "contract"
+name = "{{Names}}Test"
+template = """
+// The tests of {{names}}: the contract's {{Repository}} is a mock; everything else is the real code.
+a{{Name}}() {{Name}} = {{itemSample}}
+
+a{{Input}}() {{Input}} = {{inputSample}}
+
+@mock([{{Repository}}])
+{{Names}}Test
+  setUp()
+{{#actions.list}}
+    when(() => {{Repository}}.{{#each_action}}{{#is.list}}{{method}}{{/is.list}}{{/each_action}}({{listCall}})).thenReturnAsync(Ok([a{{Name}}()]))
+{{/actions.list}}
+{{#each_action}}
+{{#is.list}}
+
+  @test("{{UseCase}} answers the {{names}} of the API")
+  lists()
+    expect(~{{UseCase}}.exec({{listCall}}), isOkWith([a{{Name}}()]))
+{{/is.list}}
+{{#is.get}}
+
+  @test("{{UseCase}} answers one {{name}}")
+  gets()
+    when(() => {{Repository}}.{{method}}(1)).thenReturnAsync(Ok(a{{Name}}()))
+    expect(~{{UseCase}}.exec(1), isOkWith(a{{Name}}()))
+{{/is.get}}
+{{#is.create}}
+
+  @test("{{UseCase}} answers the {{name}} the API made")
+  creates()
+    when(() => {{Repository}}.{{method}}(a{{Input}}())).thenReturnAsync(Ok(a{{Name}}()))
+    expect(~{{UseCase}}.exec(a{{Input}}()), isOkWith(a{{Name}}()))
+
+  @test("an error of the API stays an error")
+  fails()
+    when(() => {{Repository}}.{{method}}(a{{Input}}())).thenReturnAsync(Err({{Error}}(message = "refused")))
+    expect(~{{UseCase}}.exec(a{{Input}}()), isErr)
+{{/is.create}}
+{{#is.update}}
+
+  @test("{{UseCase}} answers the changed {{name}}")
+  updates()
+    when(() => {{Repository}}.{{method}}(1, a{{Input}}())).thenReturnAsync(Ok(a{{Name}}()))
+    expect(~{{UseCase}}.exec(1, a{{Input}}()), isOkWith(a{{Name}}()))
+{{/is.update}}
+{{#is.delete}}
+
+  @test("{{UseCase}} answers that the {{name}} is gone")
+  deletes()
+    when(() => {{Repository}}.{{method}}(1)).thenReturnAsync(Ok(true))
+    expect(~{{UseCase}}.exec(1), isOkWith(true))
+{{/is.delete}}
+{{/each_action}}
+{{#contractScreen}}
+
+  @states("saving a new {{name}} shows the list again", expect = [{{Names}}State.full([a{{Name}}()])])
+  saves(manager: {{Names}}Manager)
+    when(() => {{Repository}}.{{#each_action}}{{#is.create}}{{method}}{{/is.create}}{{/each_action}}(a{{Input}}())).thenReturnAsync(Ok(a{{Name}}()))
+    manager.save({{formSample}})
+{{#actions.delete}}
+
+  @states("removing a {{name}} shows the list again", expect = [{{Names}}State.full([a{{Name}}()])])
+  removes(manager: {{Names}}Manager)
+    when(() => {{Repository}}.{{#each_action}}{{#is.delete}}{{method}}{{/is.delete}}{{/each_action}}(1)).thenReturnAsync(Ok(true))
+    manager.remove(a{{Name}}())
+{{/actions.delete}}
+
+  @widget("the screen shows the {{names}}")
+  shows(tester: WidgetTester)
+    ~tester.pumpScreen({{Names}}Screen())
+    expect(find.text({{#labelText}}a{{Name}}().{{label}}{{/labelText}}{{^labelText}}"${a{{Name}}().{{label}}}"{{/labelText}}), findsOneWidget)
+{{/contractScreen}}
+"""
+[[generators.resource]]
+kind = "integration"
+when = "contractScreen"
+name = "{{Names}}IntegrationTest"
+template = """
+// The real app against the real backend (`nuclear test --integration`, with the backend running): a {{name}} is
+// added, changed{{#actions.delete}} and removed{{/actions.delete}} from the screen{{#actions.delete}}; it leaves nothing behind{{/actions.delete}}.
+{{Names}}IntegrationTest
+  @widget("a {{name}} is added, changed{{#actions.delete}} and removed{{/actions.delete}} against the backend")
+  crud(tester: WidgetTester)
+    ~startSynapsis()
+    ~tester.pumpScreen({{Names}}Screen())
+    ~tester.tapText("New {{name}}")
+{{#created}}
+    ~tester.enterTextIn("{{label}}", "{{text}}")
+{{/created}}
+    ~tester.tapText("Save")
+    expect(find.text("{{createdLabel}}"), findsOneWidget)
+    ~tester.tapText("{{createdLabel}}")
+    ~tester.enterTextIn("{{labelTitle}}", "{{changedLabel}}")
+    ~tester.tapText("Save")
+    expect(find.text("{{changedLabel}}"), findsOneWidget)
+{{#actions.delete}}
+    ~tester.tap(find.byTooltip("Delete").first)
+    ~tester.pumpAndSettle()
+    ~tester.tapText("Accept")
+    expect(find.text("{{changedLabel}}"), findsNothing)
+{{/actions.delete}}
+    ~tester.pump(Duration(seconds = 3))
+"""
+# What `nuclear gen connection [component]` writes: the screen that shows the backend's address, changes it (kept on
+# the device) and tests it with the contract's first GET that needs no value; its use case, state, form and tests.
+[[generators.connection]]
+kind = "appcomponent"
+merge = true
+name = "{{Component}}Component"
+template = """
+// What the screens and the other components see of {{component}}: an alias for each of its use cases.
+appcomponent {{Component}}Component
+  testConnection() = TestConnection.exec
+"""
+[[generators.connection]]
+kind = "usecase"
+name = "TestConnection"
+template = """
+// Points the connection {{connection}} at the address, keeps it on the device and checks that the backend answers
+// ({{Repository}}.{{method}}).
+usecase TestConnection(repository: {{Repository}})
+  exec(address: string) Result<{{Error}}, boolean>
+    ~Synapsis.connection<Http>("{{connection}}").changeAddress(address)
+    ~repository.{{method}}({{args}})
+    Ok(true)
+"""
+[[generators.connection]]
+kind = "statemodel"
+name = "{{Component}}State"
+template = """
+// The states of the {{component}} screen: the backend answered, the error, testing.
+{{Component}}State
+  (connected: boolean, error: {{Error}}, testing: boolean)
+"""
+[[generators.connection]]
+kind = "form"
+name = "ConnectionForm"
+template = """
+// What the {{component}} form asks: the address of the backend.
+ConnectionForm
+  @required
+  @url
+  address: string
+"""
+[[generators.connection]]
+kind = "formmanager"
+name = "ConnectionFormManager"
+template = """
+// The value of the {{component}} form while it is written, and its rules.
+@form(ConnectionForm)
+formmanager ConnectionFormManager
+"""
+[[generators.connection]]
+kind = "statemanager"
+name = "{{Component}}Manager"
+template = """
+// The state of the {{component}} screen: the test of the backend's address.
+@stateModel({{Component}}State)
+statemanager {{Component}}Manager
+  ({{component}}: {{Component}}Component)
+
+  @state({{Component}}State.testing)
+  testing()
+
+  @state({{Component}}State.connected)
+  connected()
+
+  @state({{Component}}State.error)
+  failed(error: {{Error}})
+
+  // keeps the address and checks that the backend answers there
+  @before(testing)
+  test(form: ConnectionForm) void
+    match ~{{component}}.testConnection(form.address)
+      Ok(_) -> connected()
+      Err(e) -> failed(e)
+"""
+[[generators.connection]]
+kind = "stateless"
+name = "{{Component}}Screen"
+template = """
+// The address of the backend: the one in use, a field to change it, and the test of the connection.
+@screen(route = "/{{component|kebab}}", providers = [{{Component}}Manager, ConnectionFormManager])
+stateless {{Component}}Screen
+  build(context: BuildContext) Widget
+    Scaffold(
+      appBar = AppBar(title = Text("{{Component}}")),
+      body = {{Component}}StateBuilder<{{Component}}Manager>(
+        initial = () => connectionForm(context, ""),
+        testing = () => Center(child = CircularProgressIndicator()),
+        connected = () => connectionForm(context, "Connected"),
+        error = (e) => connectionForm(context, e.message),
+      ),
+    )
+
+  connectionForm(context: BuildContext, said: string) Widget
+    SynapsisForm(
+      manager = ConnectionFormManager,
+      onSubmit = (form) => {{Component}}Manager.test(form),
+      child = ListView(
+        padding = EdgeInsets.all(16),
+        children = [
+          ListTile(
+            leading = Icon(Icons.dns_outlined),
+            title = Text("Backend address"),
+            subtitle = Text(Synapsis.connection<Http>("{{connection}}").address),
+          ),
+          FormTextField("address", label = "New address", keyboardType = TextInputType.url),
+          SizedBox(height = 16),
+          FormSubmit(child = Text("Test connection")),
+          said.isEmpty ? SizedBox(height = 0) : ListTile(title = Text(said)),
+        ],
+      ),
+    )
+"""
+[[generators.connection]]
+kind = "tests"
+name = "{{Component}}Test"
+template = """
+// The tests of {{component}}: the contract's {{Repository}} is a mock.
+@mock([{{Repository}}])
+{{Component}}Test
+  @states("a backend that answers is connected", expect = [{{Component}}State.testing(), {{Component}}State.connected()])
+  connects(manager: {{Component}}Manager)
+    when(() => {{Repository}}.{{method}}({{args}})).thenReturnAsync(Ok({{answer}}))
+    manager.test(ConnectionForm(address = "http://127.0.0.1:8000/"))
+
+  @states("a backend that fails is an error", expect = [{{Component}}State.testing(), {{Component}}State.error({{Error}}(message = "no connection"))])
+  fails(manager: {{Component}}Manager)
+    when(() => {{Repository}}.{{method}}({{args}})).thenReturnAsync(Err({{Error}}(message = "no connection")))
+    manager.test(ConnectionForm(address = "http://127.0.0.1:9/"))
+
+  @widget("the screen shows the address in use")
+  shows(tester: WidgetTester)
+    ~tester.pumpScreen({{Component}}Screen())
+    expect(find.text("Backend address"), findsOneWidget)
 """
 # What `nuclear gen usecase <component> <Name>` writes (the values are listed in the backend platform's
 # platform.toml): the alias of a use case in its component's facade; with `--calls Repository.method`, the use case

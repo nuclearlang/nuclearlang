@@ -235,7 +235,7 @@ pub fn assigned_in_functions(f: &File) -> HashSet<String> {
     out
 }
 
-fn assigned_in(stmts: &[Stmt]) -> HashSet<String> {
+pub fn assigned_in(stmts: &[Stmt]) -> HashSet<String> {
     let mut out = HashSet::new();
     walk_stmts(stmts, &mut |st| {
         if let Stmt::Assign(a) = st {

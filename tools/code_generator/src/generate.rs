@@ -18,6 +18,8 @@ pub struct Field {
     pub optional: bool,
     /// The name in the JSON when it is not the field's (`air_date` for `airDate`).
     pub key: Option<String>,
+    /// Its rules, as the model writes them without `@` (`minLength(2)`, `email`, `unique`).
+    pub rules: Vec<String>,
 }
 
 /// A model and its fields (the resource's first, then the nested ones).
@@ -27,11 +29,29 @@ pub struct Model {
     pub fields: Vec<Field>,
 }
 
-/// Where a resource's data comes from: another API (an HTTP repository) or the project's database.
+/// Where a resource's data comes from: another API (an HTTP repository), the project's database, or the contract
+/// of a Synapsis backend the client already has (its models and repository come with it).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Source {
     Rest { base: Option<String>, path: String },
     Db,
+    Contract(Box<Contract>),
+}
+
+/// What the contract of a backend gives a client resource: the names it already declares and the input its routes
+/// take (`contracts/<name>/contract.json`, written by `nuclear contracts update`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Contract {
+    /// The contract's name (`api`): its connection, and its error is `<Name>Error`.
+    pub name: String,
+    /// The repository of the controller that answers the resource (`UsersRepository`).
+    pub repository: String,
+    /// What a create or an update takes (`NewUser`), with its rules.
+    pub input: Model,
+    /// Each action and the repository method that does it (`delete` → `remove`).
+    pub methods: Vec<(String, String)>,
+    /// What listing takes: its parameter as written (`page: int`) and the value a screen passes (`1`).
+    pub list: Option<(String, String, String)>,
 }
 
 /// Everything `gen resource` writes from.
@@ -68,12 +88,19 @@ fn camel(name: &str) -> String {
 }
 
 /// `id:int name:string origin:Origin species:string?` → fields (a trailing `?` is optional, after the type or, as a
-/// Nuclear declaration writes it, after the name: `species?:string`).
+/// Nuclear declaration writes it, after the name: `species?:string`). Rules follow the type, without spaces or commas:
+/// `email:string@email@maxLength(255)`, `name:string@minLength(2)`, `code:string@unique`.
 pub fn parse_fields(text: &str) -> Result<Vec<Field>, String> {
     text.split([' ', ',']).filter(|s| !s.is_empty()).map(|f| {
         let (name, ty) = f.split_once(':').ok_or_else(|| format!("'{f}' is not name:type (id:int, name:string, tags:string[], origin:Origin?)"))?;
+        let mut parts = ty.split('@');
+        let ty = parts.next().unwrap_or("");
+        let rules: Vec<String> = parts.filter(|r| !r.is_empty()).map(str::to_string).collect();
+        if ty.trim_end_matches('?').is_empty() {
+            return Err(format!("'{f}' has no type (name:string, email:string@email)"));
+        }
         let optional = ty.ends_with('?') || name.ends_with('?');
-        Ok(Field { name: camel(name.trim_end_matches('?')), ty: ty.trim_end_matches('?').to_string(), optional, key: None })
+        Ok(Field { name: camel(name.trim_end_matches('?')), ty: ty.trim_end_matches('?').to_string(), optional, key: None, rules })
     }).collect()
 }
 
@@ -108,7 +135,7 @@ pub fn from_json(json: &Json, name: &str) -> Result<Answer, String> {
         Some((wrapper, key)) => {
             let page_name = format!("{name}Page");
             let mut m = object_model(&wrapper, &page_name, &page_name, &mut models)?;
-            m.fields.push(Field { name: camel(&key), ty: format!("{name}[]"), optional: false, key: json_key(&key) });
+            m.fields.push(Field { name: camel(&key), ty: format!("{name}[]"), optional: false, key: json_key(&key), rules: Vec::new() });
             Some((m, camel(&key)))
         }
         None => None,
@@ -164,7 +191,7 @@ fn object_model(value: &Json, name: &str, owner: &str, models: &mut Vec<Model>) 
             },
             Json::Object(_) => (nested(v, key, owner, models)?, false),
         };
-        fields.push(Field { name: field, ty, optional, key: json_key(key) });
+        fields.push(Field { name: field, ty, optional, key: json_key(key), rules: Vec::new() });
     }
     Ok(Model { name: name.to_string(), fields })
 }
@@ -228,7 +255,7 @@ pub fn from_spec(text: &str, name: &str) -> Result<Model, String> {
             }
             _ => continue,
         };
-        fields.push(Field { name: camel(cells[0]), ty: nuclear.into(), optional: false, key: json_key(cells[0]) });
+        fields.push(Field { name: camel(cells[0]), ty: nuclear.into(), optional: false, key: json_key(cells[0]), rules: Vec::new() });
     }
     if fields.is_empty() {
         return Err("the spec has no Key | Type table".into());
@@ -241,6 +268,129 @@ pub fn from_spec(text: &str, name: &str) -> Result<Model, String> {
         ));
     }
     Ok(Model { name: name.to_string(), fields })
+}
+
+/// A resource of a backend's contract (`contracts/<name>/contract.json`): the model `name` (its fields; the rules of
+/// the input's fields of the same name, for valid samples), the repository of the controller that answers it, the
+/// input a create or an update takes, and the method of each action.
+pub fn from_contract(contract: &Json, contract_name: &str, name: &str) -> Result<(Model, Contract), String> {
+    let models = contract["models"].as_object().ok_or("the contract has no models: run `nuclear contracts update`")?;
+    let model = |n: &str| -> Option<Model> {
+        let m = models.get(n)?;
+        let fields = m["fields"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|f| Field {
+                name: f["name"].as_str().unwrap_or("").to_string(),
+                ty: f["type"].as_str().unwrap_or("any").to_string(),
+                optional: f["optional"].as_bool().unwrap_or(false),
+                key: None,
+                rules: f["rules"]
+                    .as_object()
+                    .into_iter()
+                    .flatten()
+                    .map(|(k, v)| match v {
+                        Json::Bool(true) => k.clone(),
+                        other => format!("{k}({other})"),
+                    })
+                    .collect(),
+            })
+            .collect();
+        Some(Model { name: n.to_string(), fields })
+    };
+    let mut main = model(name).ok_or_else(|| format!("the contract {contract_name} has no model {name} (it has: {})", models.keys().cloned().collect::<Vec<_>>().join(", ")))?;
+    let list_of = format!("{name}[]");
+    let (cname, routes) = contract["controllers"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .find_map(|(cname, c)| {
+            let routes = c["routes"].as_array()?;
+            routes.iter().any(|r| r["returns"] == name || r["returns"] == list_of.as_str()).then(|| (cname.clone(), routes.clone()))
+        })
+        .ok_or_else(|| format!("no route of the contract {contract_name} answers {name} or {list_of}"))?;
+    let repository = format!("{}Repository", cname.strip_suffix("Controller").unwrap_or(&cname));
+    let mut methods = Vec::new();
+    let mut input = None;
+    let mut list = None;
+    for r in &routes {
+        let verb = r["verb"].as_str().unwrap_or("");
+        let returns = r["returns"].as_str().unwrap_or("");
+        let keyed = r["path"].as_str().unwrap_or("").contains('{');
+        let action = match verb {
+            "get" if returns == list_of => "list",
+            "get" if returns == name && keyed => "get",
+            "post" => "create",
+            "put" | "patch" => "update",
+            "delete" => "delete",
+            _ => continue,
+        };
+        if methods.iter().any(|(a, _): &(String, String)| a == action) {
+            continue;
+        }
+        methods.push((action.to_string(), r["name"].as_str().unwrap_or(action).to_string()));
+        let params = r["params"].as_array().cloned().unwrap_or_default();
+        if matches!(action, "create" | "update") && input.is_none() {
+            input = params.iter().find(|p| p["in"] == "body").and_then(|p| p["type"].as_str()).and_then(model);
+        }
+        if action == "list" {
+            // what a screen passes to list: the first parameter's default (a page: 1), else a sample of its type
+            list = params.first().map(|p| {
+                let (n, ty) = (p["name"].as_str().unwrap_or("page"), p["type"].as_str().unwrap_or("int"));
+                let value = p.get("default").filter(|d| !d.is_null()).map(|d| d.to_string()).unwrap_or_else(|| sample(ty, n));
+                (format!("{n}: {ty}"), n.to_string(), value)
+            });
+        }
+    }
+    let input = match input {
+        Some(i) => i,
+        None if methods.iter().any(|(a, _)| a == "create" || a == "update") => return Err(format!("the create and update routes of {cname} take no model as their body")),
+        None => Model { name: name.to_string(), fields: Vec::new() },
+    };
+    for f in &mut main.fields {
+        if let Some(i) = input.fields.iter().find(|i| i.name == f.name) {
+            f.rules = i.rules.clone();
+        }
+    }
+    Ok((main, Contract { name: contract_name.to_string(), repository, input, methods, list }))
+}
+
+/// What `gen connection` writes from: the component, the contract's connection and error, and the route that tests
+/// the connection (the first GET of the contract that needs no value and answers a list or a basic value: its
+/// parameters' defaults are passed).
+pub fn connection_context(contract: &Json, contract_name: &str, component: &str) -> Result<Value, String> {
+    let probe = contract["controllers"].as_object().into_iter().flatten().find_map(|(cname, c)| {
+        c["routes"].as_array()?.iter().find_map(|r| {
+            let params = r["params"].as_array().cloned().unwrap_or_default();
+            let returns = r["returns"].as_str().unwrap_or("");
+            // what a test's mock answers for it
+            let answer = if returns.ends_with("[]") {
+                "[]".to_string()
+            } else if ["int", "double", "string", "boolean"].contains(&returns) {
+                sample(returns, "value")
+            } else {
+                return None;
+            };
+            let free = r["verb"] == "get" && !r["path"].as_str().unwrap_or("").contains('{') && params.iter().all(|p| p.get("default").is_some_and(|d| !d.is_null()));
+            free.then(|| {
+                let args = params.iter().map(|p| p["default"].to_string()).collect::<Vec<_>>().join(", ");
+                (format!("{}Repository", cname.strip_suffix("Controller").unwrap_or(cname)), r["name"].as_str().unwrap_or("").to_string(), args, answer)
+            })
+        })
+    });
+    let (repository, method, args, answer) = probe.ok_or_else(|| format!("the contract {contract_name} has no GET route that needs no value and answers a list or a basic value, to test the connection with"))?;
+    Ok(Value::Map(BTreeMap::from([
+        ("component".into(), s(component)),
+        ("Component".into(), s(scaffold::pascal(component))),
+        ("connection".into(), s(contract_name)),
+        ("Error".into(), s(format!("{}Error", scaffold::pascal(contract_name)))),
+        ("Repository".into(), s(repository)),
+        ("method".into(), s(method)),
+        ("args".into(), s(args)),
+        ("answer".into(), s(answer)),
+        ("screen".into(), s(component)),
+    ])))
 }
 
 fn s(v: impl Into<String>) -> Value {
@@ -261,8 +411,19 @@ fn fields_value(fields: &[Field]) -> Value {
                     ("last".into(), Value::Bool(i + 1 == n)),
                     ("id".into(), Value::Bool(f.name == "id")),
                     ("key".into(), f.key.clone().map(Value::Str).unwrap_or(Value::Bool(false))),
-                    // a value of the type for the tests (`1`, `"Rick"`, `[]`, a nested model is left out: optional)
-                    ("sample".into(), s(sample(&f.ty, &f.name))),
+                    // a value of the type for the tests that keeps the field's rules (`1`, `"ana@example.com"`, `[]`;
+                    // a nested model is left out: optional), and another one
+                    ("sample".into(), s(field_sample(f, 0))),
+                    ("sample2".into(), s(field_sample(f, 1))),
+                    // its rules as a model writes them (`@email`), apart from `unique`, which is the table's
+                    ("rules".into(), Value::List(f.rules.iter().filter(|r| *r != "unique").map(|r| s(format!("@{r}"))).collect())),
+                    ("unique".into(), Value::Bool(f.rules.iter().any(|r| r == "unique"))),
+                    // what a table's column takes from the rules: `length = 255, unique = true` (none: false)
+                    ("column".into(), column(f)),
+                    ("required".into(), Value::Bool(!f.optional)),
+                    // what a form shows: its label (`firstName` → `First name`) and the keyboard it opens
+                    ("label".into(), s(title(&f.name))),
+                    ("keyboard".into(), s(keyboard(f))),
                 ]))
             })
             .collect(),
@@ -278,7 +439,7 @@ pub fn sample_of(model: &str, models: &[&Model], depth: usize) -> String {
         .iter()
         .filter(|f| !f.optional)
         .map(|f| {
-            let v = sample(&f.ty, &f.name);
+            let v = field_sample(f, 0);
             let v = if v.is_empty() && depth < 4 { sample_of(&f.ty, models, depth + 1) } else { v };
             format!("{} = {v}", f.name)
         })
@@ -288,6 +449,76 @@ pub fn sample_of(model: &str, models: &[&Model], depth: usize) -> String {
 
 /// The types a field can name without a model: `gen` checks every other one is declared.
 pub const BASIC: [&str; 8] = ["int", "double", "bigint", "bigdouble", "boolean", "string", "any", "DateTime"];
+
+/// A value of a field for the tests that keeps its rules: an email for `@email`, a text as long as `@minLength`
+/// asks and no longer than `@maxLength`; `variant` gives another one (0, 1...).
+fn field_sample(f: &Field, variant: usize) -> String {
+    if f.ty != "string" {
+        return sample(&f.ty, &f.name);
+    }
+    format!("\"{}\"", valid_text(&f.name, &f.rules, variant))
+}
+
+/// A text that keeps the rules of a field (`email`, `url`, `minLength(n)`, `maxLength(n)`).
+pub fn valid_text(name: &str, rules: &[String], variant: usize) -> String {
+    const PEOPLE: [&str; 4] = ["Ana Lee", "Ben Cole", "Cleo Diaz", "Dan Ford"];
+    let arg = |rule: &str| rules.iter().find_map(|r| r.strip_prefix(&format!("{rule}(")).and_then(|x| x.strip_suffix(')')).and_then(|x| x.trim().parse::<usize>().ok()));
+    let has = |rule: &str| rules.iter().any(|r| r == rule);
+    let person = PEOPLE[variant % PEOPLE.len()];
+    let first = person.split(' ').next().unwrap_or(person).to_lowercase();
+    let mut text = if has("email") {
+        format!("{first}@example.com")
+    } else if has("url") {
+        format!("https://{first}.example.com/")
+    } else if name.to_lowercase().contains("phone") {
+        format!("60012345{variant}")
+    } else if name.to_lowercase().contains("name") || name == "title" || name == "label" {
+        person.to_string()
+    } else {
+        format!("{} {}", title(name), variant + 1)
+    };
+    if let Some(min) = arg("minLength") {
+        while text.chars().count() < min {
+            text.push('x');
+        }
+    }
+    if let Some(max) = arg("maxLength") {
+        text = text.chars().take(max).collect();
+    }
+    text
+}
+
+/// The arguments of a field's `@column` from its rules (`maxLength(255)` → `length = 255`, `unique`), or false.
+fn column(f: &Field) -> Value {
+    let mut args = Vec::new();
+    if let Some(n) = f.rules.iter().find_map(|r| r.strip_prefix("maxLength(").and_then(|x| x.strip_suffix(')'))) {
+        args.push(format!("length = {n}"));
+    }
+    if f.rules.iter().any(|r| r == "unique") {
+        args.push("unique = true".into());
+    }
+    if args.is_empty() { Value::Bool(false) } else { s(args.join(", ")) }
+}
+
+/// `firstName` → `First name`: what a form shows of a field.
+pub fn title(name: &str) -> String {
+    let words = scaffold::snake(name).replace('_', " ");
+    let mut c = words.chars();
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+}
+
+/// The keyboard a form's text field opens for a field: `emailAddress`, `number`, `url`, or none.
+fn keyboard(f: &Field) -> &'static str {
+    if f.rules.iter().any(|r| r == "email") {
+        "emailAddress"
+    } else if f.rules.iter().any(|r| r == "url") {
+        "url"
+    } else if ["int", "double", "bigint", "bigdouble"].contains(&f.ty.as_str()) {
+        "number"
+    } else {
+        ""
+    }
+}
 
 fn sample(ty: &str, name: &str) -> String {
     match ty {
@@ -317,8 +548,14 @@ pub fn context(r: &Resource) -> Value {
         ("fields".into(), fields_value(&main.fields)),
         // the fields without the key: what a new one takes
         ("data".into(), fields_value(&main.fields.iter().filter(|f| f.name != "id").cloned().collect::<Vec<_>>())),
+        ("uniqueField".into(), main.fields.iter().find(|f| f.rules.iter().any(|r| r == "unique")).map(|f| s(&f.name)).unwrap_or(Value::Bool(false))),
         ("rest".into(), Value::Bool(matches!(r.source, Source::Rest { .. }))),
         ("db".into(), Value::Bool(r.source == Source::Db)),
+        ("contract".into(), Value::Bool(matches!(r.source, Source::Contract(_)))),
+        // one condition per piece: a screen or a list test of a REST resource, a screen of a contract's
+        ("restScreen".into(), Value::Bool(matches!(r.source, Source::Rest { .. }) && r.screen.is_some())),
+        ("restList".into(), Value::Bool(matches!(r.source, Source::Rest { .. }) && r.actions.iter().any(|a| a == "list"))),
+        ("contractScreen".into(), Value::Bool(matches!(r.source, Source::Contract(_)) && r.screen.is_some())),
         ("paged".into(), Value::Bool(r.page.is_some())),
         // what listing takes: a page, unless the API answers the whole list at once
         ("listParam".into(), s(if r.page.is_some() || r.source == Source::Db { "page: int = 1" } else { "" })),
@@ -360,6 +597,9 @@ pub fn context(r: &Resource) -> Value {
                 .collect(),
         ),
     );
+    if let Source::Contract(c) = &r.source {
+        contract_values(&mut m, r, c);
+    }
     let mut acts = BTreeMap::new();
     let mut list = Vec::new();
     for a in &r.actions {
@@ -373,7 +613,13 @@ pub fn context(r: &Resource) -> Value {
             _ => format!("Delete{name}"),
         };
         let alias = camel(&usecase);
+        // the repository method that does it: the contract's own name (`delete` → `remove`)
+        let method = match &r.source {
+            Source::Contract(c) => c.methods.iter().find(|(x, _)| x == a).map(|(_, m)| m.clone()).unwrap_or_else(|| a.clone()),
+            _ => a.clone(),
+        };
         list.push(Value::Map(BTreeMap::from([
+            ("method".into(), s(method)),
             ("action".into(), s(a)),
             ("UseCase".into(), s(&usecase)),
             ("alias".into(), s(alias)),
@@ -387,6 +633,57 @@ pub fn context(r: &Resource) -> Value {
         m.insert("Screen".into(), s(scaffold::pascal(screen)));
     }
     Value::Map(m)
+}
+
+/// The values of a contract's resource (`--source contract:<name>`): what the contract already declares, the input's
+/// fields for a form, and samples that keep their rules.
+fn contract_values(m: &mut BTreeMap<String, Value>, r: &Resource, c: &Contract) {
+    let main = &r.models[0];
+    m.insert("Repository".into(), s(&c.repository));
+    m.insert("Error".into(), s(format!("{}Error", scaffold::pascal(&c.name))));
+    m.insert("Input".into(), s(&c.input.name));
+    m.insert("connection".into(), s(&c.name));
+    m.insert("inputFields".into(), fields_value(&c.input.fields));
+    // the fields the form fills from the item it changes
+    let shared: Vec<Field> = c.input.fields.iter().filter(|f| main.fields.iter().any(|x| x.name == f.name)).cloned().collect();
+    m.insert("formFields".into(), fields_value(&shared));
+    let (param, arg, call) = c.list.clone().unwrap_or_default();
+    m.insert("listParam".into(), s(param));
+    m.insert("listArg".into(), s(arg));
+    m.insert("listCall".into(), s(call));
+    // what a list shows under each item: the next text after its label
+    let label = match m.get("label") {
+        Some(Value::Str(l)) => l.clone(),
+        _ => String::new(),
+    };
+    if let Some(sub) = main.fields.iter().find(|f| f.ty == "string" && !f.optional && f.name != label) {
+        m.insert("subtitle".into(), s(&sub.name));
+    }
+    // a value of the input and of the item with the same texts, so a test's mock answers what it was given; the
+    // second and third are what an integration test writes and changes
+    let values = |variant: usize| -> Vec<(String, String)> { c.input.fields.iter().filter(|f| !f.optional).map(|f| (f.name.clone(), field_sample(f, variant))).collect() };
+    let call = |ty: &str, vals: &[(String, String)]| format!("{ty}({})", vals.iter().map(|(n, v)| format!("{n} = {v}")).collect::<Vec<_>>().join(", "));
+    let first = values(0);
+    m.insert("inputSample".into(), s(call(&c.input.name, &first)));
+    m.insert("formSample".into(), s(call(&format!("{}Form", r.name), &first)));
+    let item: Vec<(String, String)> = main
+        .fields
+        .iter()
+        .filter(|f| !f.optional)
+        .map(|f| (f.name.clone(), first.iter().find(|(n, _)| *n == f.name).map(|(_, v)| v.clone()).unwrap_or_else(|| field_sample(f, 0))))
+        .collect();
+    m.insert("itemSample".into(), s(call(&r.name, &item)));
+    let entries = |variant: usize| -> Value {
+        Value::List(
+            c.input.fields.iter().filter(|f| !f.optional && f.ty == "string").map(|f| Value::Map(BTreeMap::from([("label".into(), s(title(&f.name))), ("text".into(), s(valid_text(&f.name, &f.rules, variant)))]))).collect(),
+        )
+    };
+    m.insert("created".into(), entries(2));
+    let label_field = c.input.fields.iter().find(|f| f.name == label);
+    let text = |variant: usize| label_field.map(|f| valid_text(&f.name, &f.rules, variant)).unwrap_or_default();
+    m.insert("createdLabel".into(), s(text(2)));
+    m.insert("changedLabel".into(), s(text(3)));
+    m.insert("labelTitle".into(), s(title(&label)));
 }
 
 /// Everything `gen usecase` writes from: a use case the project declares, or one that only calls a repository method.
@@ -552,6 +849,17 @@ pub fn plan(d: &Dialect, what: &str, ctx: &Value) -> Result<Vec<(PathBuf, String
     Ok(out)
 }
 
+/// What a file declares, without bodies: each declaration's head and its members' heads (a field, a method, a
+/// state model's line), so an agent knows what it can call without reading the file. A test file gives its class.
+pub fn outline(text: &str) -> Vec<String> {
+    let test = text.lines().any(|l| l.trim_start().starts_with("@test(") || l.trim_start().starts_with("@widget(") || l.trim_start().starts_with("@states("));
+    text.lines()
+        .filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with("//") && !l.trim_start().starts_with('@') && !l.starts_with("use "))
+        .filter(|l| !l.starts_with(' ') || (!test && l.starts_with("  ") && !l.starts_with("   ")))
+        .map(|l| l.trim_end().trim_end_matches(" =").to_string())
+        .collect()
+}
+
 /// The members of a generated file: each one is its decorators, its head line and its body.
 fn members(text: &str) -> Vec<Vec<&str>> {
     let mut out: Vec<Vec<&str>> = Vec::new();
@@ -630,6 +938,24 @@ mod tests {
         assert_eq!(json["results"][0]["episode"][0], "a");
     }
 
+
+    #[test]
+    fn an_outline_is_the_heads_without_bodies() {
+        let text = "// A use case.\nusecase A(r: R)\n  @state(X.y)\n  exec(id: int) Result<E, X>\n    ~r.f(id)\n";
+        assert_eq!(outline(text), ["usecase A(r: R)", "  exec(id: int) Result<E, X>"]);
+        assert_eq!(outline("T\n  @test(\"a\")\n  a()\n    expect(1)\n"), ["T"]);
+    }
+
+    #[test]
+    fn rules_follow_the_type_and_samples_keep_them() {
+        let f = parse_fields("email:string@email@maxLength(255)@unique code?:string@minLength(8) name:string@maxLength(3)").unwrap();
+        assert_eq!((f[0].ty.as_str(), f[0].rules.clone()), ("string", vec!["email".to_string(), "maxLength(255)".into(), "unique".into()]));
+        assert!(f[1].optional && f[1].name == "code");
+        assert!(parse_fields("email:@email").is_err());
+        assert_eq!(valid_text("email", &f[0].rules, 1), "ben@example.com");
+        assert_eq!(valid_text("code", &f[1].rules, 0).len(), 8);
+        assert_eq!(valid_text("name", &f[2].rules, 0), "Ana");
+    }
 
     #[test]
     fn plurals_and_fields() {

@@ -290,3 +290,22 @@ async def test_the_handshake_gives_the_apps_version(monkeypatch) -> None:
         pass
 
     assert (await mcp_client(Versioned()).initialize()).serverInfo.version == "1.2.3"
+
+
+class Remembers(Mcp):
+    @Mcp.tool(outputSchema=None)
+    async def keep(self, value: str, ctx: McpContext) -> str:
+        """Keeps value in the session and answers the one kept before."""
+        before = await ctx.get_state("value")
+        await ctx.set_state("value", value)
+        return str(before)
+
+
+async def test_a_kept_session_remembers_its_state_and_a_call_alone_does_not() -> None:
+    kept = mcp_client(Remembers(), session=True)
+    await kept.call_tool("keep", {"value": "a"})
+    assert (await kept.call_tool("keep", {"value": "b"})).content[0].text == "a"
+    await kept.close()
+    alone = mcp_client(Remembers())
+    await alone.call_tool("keep", {"value": "a"})
+    assert (await alone.call_tool("keep", {"value": "b"})).content[0].text == "None"

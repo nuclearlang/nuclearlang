@@ -148,9 +148,15 @@ service Web()
     http = httpx.AsyncClient(timeout = timeout)
     try
       r: Response = ~http.request(method.upper(), url, json = body, headers = headers)
-      "${method.upper()} ${url} → ${r.statusCode}\n${r.text}"
+      // the body as JSON when it is JSON, so its fields are read and not guessed from a text
+      answer: any = r.text
+      try
+        answer = Json.decode(r.text) ?? r.text
+      catch e
+        answer = r.text
+      Json.encode({ "request": "${method.upper()} ${url}", "status": r.statusCode, "body": answer })
     catch e
-      "${method.upper()} ${url}: no answer (${e}): is the app running (project_run)?"
+      Json.encode({ "request": "${method.upper()} ${url}", "error": "no answer (${e}): is the app running (project_run)?" })
     finally
       ~http.aclose()
 

@@ -316,7 +316,7 @@ packages:
     source: hosted
     version: "4.2.2"
   flutter_test:
-    dependency: transitive
+    dependency: "direct dev"
     description: flutter
     source: sdk
     version: "0.0.0"
@@ -832,14 +832,14 @@ packages:
       path: "../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis"
       relative: true
     source: path
-    version: "0.99.0"
+    version: "0.104.0"
   synapsis_genkit:
     dependency: "direct main"
     description:
       path: "../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_genkit"
       relative: true
     source: path
-    version: "0.99.0"
+    version: "0.104.0"
   term_glyph:
     dependency: transitive
     description:

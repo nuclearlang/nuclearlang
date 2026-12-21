@@ -32,6 +32,12 @@ gen --project flutter_project --out "$POUT/flutter/$FV" --name flutter --version
   package:flutter/rendering.dart package:flutter/gestures.dart package:flutter/animation.dart \
   package:flutter/scheduler.dart package:flutter/semantics.dart package:flutter/physics.dart
 
+# the tests' library of the Flutter SDK (find, WidgetTester, the matchers): test code is checked like the app's
+gen --project flutter_project --out "$POUT/flutter_test/$FV" --name flutter_test --version "$FV" \
+  --description "flutter_test $FV: widget tests (WidgetTester, find and the finders, the matchers)" \
+  --depends "dart@$DV" --depends "flutter@$FV" --exclude "$OUT/dart/$DV" --exclude "$POUT/flutter/$FV" \
+  package:flutter_test/flutter_test.dart
+
 # packages from pub.dev (pure Dart first, then the ones that need Flutter)
 pub() { # name description library... ; extra flags in $DEPS
   local name=$1 desc=$2; shift 2

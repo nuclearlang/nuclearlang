@@ -68,6 +68,9 @@ usage: nuclear <command> [arguments]          (names in any case: user_profile, 
 project
   new <name> [-p mobile] [-d flutter]   (n)  new project of a platform (mobile: flutter; backend: fastapi, nestjs; web: react):
       [--org com.example]                    only .nuc files (+ the Flutter app in build/app for mobile)
+      [--websocket] [--token <ENV_VAR>]      backend: the app's WebSocket, guards with the token of ENV_VAR;
+                                             web: a WebSocket connection instead of Http
+      [--backend <folder>]                   mobile: its Synapsis backend's contract and the connection at its port
   code                                       open the project in VS Code (Flutter run, debug, devices, hot reload)
   watch                                      transpile every time a .nuc changes (VS Code starts it by itself)
   build [apk|appbundle|ios|ipa|web|macos|linux|windows] [-- <flutter build args>]
@@ -180,9 +183,11 @@ finished code from a resource's data (every platform; ADR-codegen-0001): nuclear
   component <component>                 a component and its facade
   resource <component> <Name>           models, repository, a use case per action, the facade's aliases, the
                                         controller (backend) or the screen (mobile, web), the tests
-      --from-json <file|url> | --from-spec <spec.md> | --fields "id:int name:string origin:Origin?"
-      [--source rest[:<base url>]|db] [--path p] [--actions list,get,search,create,update,delete]
-      [--screen <screen>] [--plural Names] [--dry-run]       (nuclear gen alone prints every option)
+      --from-json <file|url> | --from-spec <spec.md> | --fields "id:int email:string@email@unique"
+      [--source rest[:<base url>]|db|contract[:<name>]] [--path p] [--actions list,get,search,create,update,delete]
+      [--screen <screen>] [--plural Names] [--dry-run] [--outline]   (nuclear gen alone prints every option)
+  connection [component]                mobile: the settings screen of the backend's address, tested
+  docs [--about "<what it is>"]          the README and the docs' map, written from the code
   usecase <component> <Name>            a use case wired into its component: its alias in the facade and, with
                                         --route, its route in the controller (backend)
       [--calls <Repository>.<method>] [--route "POST orders/{id}/cancel"] [--dry-run]
@@ -227,13 +232,22 @@ usage:
 options of gen resource:
   --from-json <file|url>     the fields from an example answer of the API (a url also gives --source rest)
   --from-spec <spec.md>      the fields from the spec's Key | Type | Description table
-  --fields "id:int name:string origin:Origin?"
-  --source rest:<base url> | rest | db     another API (an HTTP repository) or the database (default: db; rest with a url)
+  --fields "id:int name:string@minLength(2) email:string@email@unique origin:Origin?"   rules follow the type
+  --source rest:<base url> | rest | db | contract:<name>
+                             another API (an HTTP repository), the database (default: db; rest with a url), or the
+                             contract of a Synapsis backend of this app (its routes give the actions; no --fields)
   --path <path>              the API's path of the resource (default: the url's last segment, or the name)
   --actions list,get,search,create,update,delete   (default: list,get for rest; every one for db)
   --screen <screen>          mobile and web: a screen that lists the resource
   --plural <Names>           when the English plural is not the right one
   --dry-run                  show the files, write nothing
+  --outline                  after writing, what each file declares (heads, no bodies)
+  nuclear gen docs [--about "<what it is>"]           the README (commands, endpoints or screens) and the map in
+                                                          docs/02-architecture/overview.md, from the code; in a
+                                                          workspace, its README too (between markers: the rest stays)
+  nuclear gen connection [component] [--source contract:<name>]
+                                                        mobile and web: the screen that changes the backend's
+                                                          address and tests it (component: settings)
   nuclear gen usecase <component> <Name> [options]      a use case wired into its component: its alias in the facade
                                                           and, with --route, its route in the controller (backend)
 options of gen usecase:

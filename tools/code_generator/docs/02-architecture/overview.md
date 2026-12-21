@@ -22,7 +22,14 @@ and reports `(Wrote::Created | Kept, path)`; the command (`tools/cli/src/framewo
 ```
 
 1. **The fields** (`gen_command` of the command, `generate.rs`):
-   - `--fields "id:int name:string origin:Origin?"` → `parse_fields`.
+   - `--fields "id:int name:string origin:Origin?"` → `parse_fields`; rules follow the type
+     (`email:string@email@maxLength(255)@unique`): the model writes them (`@email`), the entity's column takes
+     `length` and `unique` (`column`), the create and update use cases answer a `Conflict` for a taken unique value,
+     and the samples of the tests keep them (`field_sample`, `valid_text`).
+   - `--source contract[:<name>]` → `from_contract`: the model of the app's `contracts/<name>/contract.json`, the
+     repository of the controller that answers it, the input its create and update take (with its rules) and the
+     method of each action (`delete` → `remove`); no fields are given and no model or repository is written (the
+     contract has them).
    - `--from-json <file|url>` → `from_json`: a nested object becomes a model `<Name><Key>` (`object_model`,
      `nested`), a list under a key of a paged answer gives `<Name>Page` (`list_key`: `results`, `items`, `data`, `content`, else the one list of objects whose neighbours are a page's: `total`, `page`, `next`..., and no `id`), `null` an optional field, a key that is not
      the field's camelCase name gets `@key` (`json_key`). A url is fetched with `curl` (`fetch_text`) and also gives
@@ -40,9 +47,13 @@ and reports `(Wrote::Created | Kept, path)`; the command (`tools/cli/src/framewo
    mobile and web read APIs, a database resource is backend only); a name another file declares is refused (N0303).
 3. **The context** (`context(&Resource)`, `usecase_context(&UseCase)`): the values the templates read. `Name`/`name`,
    `Names`/`names` (`plural`, or `--plural`), `component`/`Component`, `fields`, `data` (the fields without the
-   key), `models`, `rest`/`db`, `path`, `baseUrl`, `connection`, `paged`, `Page`, `items`, `idType`,
-   `actions.<action>`, `each_action`, `screen`/`Screen`, and the samples the tests use (`sample_of`, `sample`). The
-   whole list is in `nuclearlang/docs/07-reference/dialects.md`.
+   key), `models`, `rest`/`db`/`contract`, `restScreen`, `restList`, `contractScreen`, `path`, `baseUrl`,
+   `connection`, `paged`, `Page`, `items`, `idType`, `actions.<action>`, `each_action` (with `method`),
+   `screen`/`Screen`, `uniqueField`, each field's `rules`, `unique`, `column`, `required`, `label`, `keyboard`, and
+   the samples the tests use (`sample_of`, `sample`, `sample2`); a contract's resource adds what its pieces need
+   (`contract_values`: `Repository`, `Error`, `Input`, `inputFields`, `formFields`, `listCall`, the samples of the
+   item, the input and the form, and what the integration test writes). The whole list is in
+   `nuclearlang/docs/07-reference/dialects.md` and at the top of the backend's `generators.toml`.
 4. **The plan** (`plan(dialect, what, ctx)`): for each `[[generators.<what>]]` piece of the platform, skipped when
    its `when` value is not true, once per item of its `each` list: the declaration's name (`name` rendered), its
    path (the `[layout]` place of its `kind` with `{component}`, `{screen}`, `{file}` = the name in snake_case), and
@@ -61,6 +72,21 @@ with `nuclear_transpile::map::shape`, never typed again. `--calls <Repository>.<
 controller of the prefix, made when missing (a `{name}` of the path must be a parameter of the use case; the route
 calls it with `~` only when `exec` awaits). A use case that is neither declared nor given `--calls` is refused with
 the place and the form to write it.
+
+A contract's resource (mobile) writes a use case per route, the facade's aliases and, with `--screen`, the client
+validated by hand first: the state (`full`, `editing`, `error`, `loading`), the manager (`load`, `edit`, `save`,
+`remove`, each message an event), the form with the input's rules and its form manager, the screen (the list, the
+form as its `editing` state, the delete confirmation, the `EventListener`s), the tests (`@mock` of the contract's
+repository) and an integration test that adds, changes and removes one against the running backend.
+`gen connection [component]` (`connection_context`) writes the settings screen of the backend's address: it is
+changed and kept on the device and tested with the contract's first GET that needs no value. `--outline` prints,
+after writing, what each file declares without bodies (`outline`): an agent calls it without reading the files;
+`nuclear contracts update` and `nuclear new --backend` print the contract's the same way.
+
+`gen docs [--about "<text>"]` (the CLI's `framework/docs.rs`, templates in `context/generated/`) writes from the
+code a project's README (its commands with the real address, its endpoints or screens, components, backends,
+tests), the map in `docs/02-architecture/overview.md` and, in a workspace, the workspace's README, each between
+`<!-- nuclear:<name> -->` markers so what the user wrote stays.
 
 `gen inspect` prints what the project has as JSON: its platform and dialect, its components with their declarations
 (`kind`, `name`, `file`), what is outside a component, and the generators of its platform.

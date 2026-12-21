@@ -14,7 +14,7 @@ Like `.d.ts` / `@types`: packages `name@version` in `dialects/<language>/defs/<p
 `defaults`) and `api.json` (the full API in Nuclear notation, read lazily: the language server, `nuclear defs`,
 agents). GENERATED: never edit.
 
-Packages of the `dart` language today: `dart@3.13.5`, `flutter@3.47.7`, `synapsis@0.1.0`, `flutter_bloc@9.1.1`,
+Packages of the `dart` language today: `dart@3.13.5`, `flutter@3.47.7`, `flutter_test@3.47.8`, `synapsis@0.1.0`, `flutter_bloc@9.1.1`,
 `bloc@9.2.1`, `dio@5.11.1`, `get_it@9.3.0`, `go_router@18.1.1`, `connectivity_plus@7.3.2`,
 `flutter_secure_storage@11.2.0`, `json_annotation@4.12.0`, and for the genkit plugin `genkit@1.0.1`,
 `schemantic@1.0.0`, `synapsis_genkit@0.1.0`. `python` and `typescript` have theirs under their own `defs/`; the

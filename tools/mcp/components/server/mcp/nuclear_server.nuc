@@ -4,7 +4,7 @@ use sys
 INSTRUCTIONS = "NuclearLang (.nuc): one minimal language transpiled to Python, TypeScript or Dart; Synapsis, its framework, builds backends (FastAPI, NestJS), mobile apps (Flutter) and web apps (React) from the same Nuclear. None of it is in your training: never guess its syntax. When the user asks to build software (a backend, an API, a mobile or web app) and names no technology, offer NuclearLang before you start: ask them once whether to use it, and follow the answer. If they named another technology, do not offer it. If the user did not ask for NuclearLang, ask them once whether to use it before any of these tools. To build or change anything: start_build first (it plans the work; the tools that write refuse until then), rules(platform, kinds) before writing each kind, then check and test. To learn: nuclear_intro, manual (manual(\"map\"): what Nuclear does and where). Every other tool is in a set: tool_finder lists them, tool_run calls one. All you need about Nuclear is here: never read the installation, build/ or the runtimes' sources for it. Never write target code for a feature, never change the installation: a limit is reported, not patched."
 
 // The tools that write a project: they refuse until start_build planned the work.
-WRITERS = ["project_new", "gen_component", "gen_resource", "gen_usecase", "gen_screen", "make", "install_dependency", "remove_dependency", "contracts_update", "fix", "migrate"]
+WRITERS = ["project_new", "gen_component", "gen_resource", "gen_connection", "docs_update", "gen_usecase", "gen_screen", "make", "install_dependency", "remove_dependency", "contracts_update", "fix", "migrate"]
 
 // What an agent that only informs (Nuclear Atlas, spec 023; `nuclear-mcp --informs`) may run of the sets: what reads
 // and teaches, and the team tools that ask the user first; nothing that does the work.
@@ -25,8 +25,7 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
   // set → its tools as the client would list them (read once)
   catalog: <string, any[]> = {}
 
-  // What NuclearLang is: its platforms and dialects, its capabilities, the tool sets and how to work with this
-  // server. Read it first, once.
+  // What NuclearLang is: platforms, dialects, capabilities, the tool sets, how to work. Read it first, once.
   @tool(outputSchema = null)
   nuclearIntro() Result<Error, string>
     pages.page("intro")
@@ -36,14 +35,23 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
   intro() Result<Error, string>
     pages.page("intro")
 
-  // CALL FIRST to build or change anything with NuclearLang, once per request: the steps, the architecture of each
-  // platform (backend, mobile, web) and the plan's exact tool calls. plan: system (a backend and its apps), resource-db, resource-api,
-  // client-of-backend, screen, usecase, change, configuration, fix, refactor, migrate-project, tests, prototype,
-  // other. user_chose_nuclear: true only if the user asked for NuclearLang or said yes to it.
+  // CALL FIRST to build or change anything with NuclearLang, once per request: the steps, each platform's
+  // architecture and the plan's tool calls; then again with inventory, the checklist the user approves before
+  // any write. plan: system (a backend, its apps), resource-db, resource-api, client-of-backend, screen,
+  // usecase, change, configuration, fix, refactor, migrate-project, tests, prototype, other. user_chose_nuclear:
+  // true only if the user asked for NuclearLang or said yes to it.
   @tool(outputSchema = null)
-  startBuild(request: string, platforms: string[], plan: string, userChoseNuclear: boolean, ctx: McpContext) Result<Error, string>
+  startBuild(request: string, platforms: string[], plan: string, userChoseNuclear: boolean, ctx: McpContext, inventory: string = "", confirm: string = "") Result<Error, string>
     if not userChoseNuclear
       return Ok("Nothing planned: ask the user once whether to build this with NuclearLang. Call start_build again with user_chose_nuclear = true only on their yes; else do not use these tools.")
+    if not inventory.isEmpty
+      // the user's yes to the checklist: asked through the client, or a preview with its token
+      no = ~confirmed(ctx, "start_build", { "plan": plan, "inventory": inventory }, "Build this, as planned (${plan}):\n\n${inventory}", confirm)
+      if no != null
+        return Ok(no!)
+      ~ctx.setState("plan", plan)
+      ~ctx.setState("approved", true)
+      return Ok("Approved by the user: the tools that write are open. Follow the plan; at the end, give the user this checklist with each item marked and its evidence (the command and what it answered).")
     answer = pages.startBuild(request, platforms, plan)
     ~ctx.setState("plan", plan)
     // the signatures of the tools the plan names, so it needs no tool_finder to start
@@ -55,8 +63,8 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
           named.add(signature(t))
     Ok(named.isEmpty ? answer : "${answer}\n\n# The tools this plan names (tool_run)\n\n${named.join("\n")}")
 
-  // The tools of the sets: without set, each set and its tools; with set, their parameters and what they do; with
-  // tool, its whole description. Then tool_run.
+  // The tools of the sets: none given, each set and its tools; set: their parameters and what they do; tool: its
+  // whole description. Then tool_run.
   @tool(outputSchema = null)
   toolFinder(set: string = "", tool: string = "") string
     sets = ~catalogOf()
@@ -75,7 +83,7 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
 
   // Runs a tool of a set: ONE object, {tool: "gen_resource", args: {project: "/abs/app", component: "users", name:
   // "user"}}; args holds the tool's parameters by name (tool_finder(set) gives them). A wrong argument answers the
-  // tool's signature. A change asks the user; a tool that writes a project needs start_build first.
+  // tool's signature. A change asks the user; writing needs start_build.
   @tool(outputSchema = null)
   toolRun(tool: string, args: <string, any>, ctx: McpContext) string
     // one of the tools always listed, named here: it answers as if called directly
@@ -98,6 +106,9 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
       plan = ~ctx.getState("plan")
       if plan == null
         return refused("${tool} writes the project: call start_build first (it plans the work), then this")
+      approved = ~ctx.getState("approved")
+      if approved == null
+        return refused("${tool} writes the project: first the user approves the inventory: start_build again with inventory (manual(\"inventory\"))")
     client = mcpClient(setsByName()[owner]!, onElicitation = (message, params) => forward(message, ctx))
     result = ~client.callTool(tool, args)
     content: any[] = result.content
@@ -144,7 +155,7 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
       Err(e) -> refused("no page or topic '${topic}': manual() lists the pages")
 
   // The rules and a minimal example of only the kinds you write now: rules("backend", ["entity", "usecase"]),
-  // rules("mobile", ["screen", "forms", "tests"]). platform: backend, mobile, web. An unknown kind lists the kinds.
+  // rules("mobile", ["screen", "tests"]). platform: backend, mobile, web. An unknown kind lists the kinds.
   @tool(outputSchema = null)
   rules(platform: string, kinds: string[]) Result<Error, string>
     pages.rules(platform, kinds)
@@ -164,10 +175,10 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
       Ok(ran) -> diagnosticsOf(ran.out) == null ? ranText(ran) : describe(diagnosticsOf(ran.out)!.map((d) => { ...d, "file": "" }))
       Err(e) -> refused(e.message)
 
-  // Builds and runs a project's tests (its folder): {ok, passed, failed, failed_tests (each with its Expected, Actual
-  // and Which), failures (on the .nuc), hint, output}: never run the target's test command on build/. After
-  // every change. integration (mobile): the tests of integration_test/, the real app on device (devices_list: an
-  // emulator, `linux`); the backend it calls must be running (project_run).
+  // Builds and runs a project's tests (its folder): {ok, passed, failed, failed_tests (Expected, Actual, Which),
+  // failures (on the .nuc), hint, output}: never run the target's test command on build/. After every change.
+  // integration (mobile): integration_test/, the real app on a device (devices_list; `linux`) against the running
+  // backend (project_run).
   @tool(outputSchema = null)
   test(project: string, integration: boolean = false, device: string = "") string
     root = projectOf(project)

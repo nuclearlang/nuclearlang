@@ -485,6 +485,40 @@ fn a_state_method_gives_what_its_state_holds() {
     let _ = std::fs::remove_dir_all(&tmp);
 }
 
+/// What the analyzer of the target would warn, said by check on the .nuc: a `!` on a local the `if` above proved not
+/// null (N0121), and the screen's context reached after a `~` of its method (N0229), not after a check of `mounted`.
+#[test]
+fn a_needless_bang_and_the_context_after_a_wait() {
+    let tmp = std::env::temp_dir().join(format!("nuclear-context-gap-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let api = tmp.join("tasks_api");
+    let app = tmp.join("tasks_app");
+    copy_tree(&tree("examples/examples-backend/tasks_api"), &api);
+    copy_tree(&tree("examples/examples-flutter-dialect/tasks_app"), &app);
+    let (nest, _) = loader(None).load("nestjs");
+    project::write_metadata(&api, &Manifest::read(&api).unwrap(), &nest.unwrap()).unwrap();
+    let config = std::fs::read_to_string(app.join("config.nuc")).unwrap();
+    let config: Vec<&str> = config.lines().map(|l| if l.starts_with("contracts(") { "contracts(tasks_api = \"../tasks_api\")" } else { l }).collect();
+    std::fs::write(app.join("config.nuc"), config.join("\n") + "\n").unwrap();
+    let dir = app.join("components/tasks/presentation/probe");
+    std::fs::create_dir_all(dir.join("managers")).unwrap();
+    std::fs::create_dir_all(dir.join("state_models")).unwrap();
+    std::fs::write(dir.join("state_models/probe_state.nuc"), "ProbeState\n  (full: string[], loading: boolean)\n").unwrap();
+    std::fs::write(dir.join("managers/probe_manager.nuc"), "@stateModel(ProbeState)\nstatemanager ProbeManager\n  @state(ProbeState.full)\n  load() string[]\n    [\"x\"]\n").unwrap();
+    let screen = "@screen(route = \"/probe\", providers = [ProbeManager])\nstateless ProbeScreen\n  build(context: BuildContext) Widget\n    Text(\"x\")\n\n  \
+        named(context: BuildContext, name: string?) string\n    if name != null\n      return name!.trim()\n    \"\"\n\n  \
+        waits(context: BuildContext) void\n    ok = ~Popups.confirm(context, \"a\", \"b\")\n    if ok\n      ProbeManager.load()\n\n  \
+        checks(context: BuildContext) void\n    ok = ~Popups.confirm(context, \"a\", \"b\")\n    if not context.mounted\n      return\n    if ok\n      ProbeManager.load()\n";
+    std::fs::write(dir.join("probe_screen.nuc"), screen).unwrap();
+    let (d, _) = loader(None).load("flutter");
+    let out = project::build(&app, &Manifest::read(&app).unwrap(), &d.unwrap());
+    let said: Vec<String> = out.files.iter().flat_map(|f| f.diagnostics.iter().map(|x| format!("{} {}", x.code.id, x.message))).collect();
+    let of = |code: &str| said.iter().filter(|x| x.starts_with(code)).cloned().collect::<Vec<_>>();
+    assert!(of("N0121").len() == 1 && of("N0121")[0].contains("write `name`"), "{said:#?}");
+    assert!(of("N0229").len() == 1 && of("N0229")[0].contains("`ProbeManager` (through `context`)"), "{said:#?}");
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
 /// A form's field with a default is no required parameter; a function of a test file named like a word of the
 /// generated tests (`start`, as `SynapsisTest.start`) never makes them import the test file (it is not in lib/).
 #[test]
