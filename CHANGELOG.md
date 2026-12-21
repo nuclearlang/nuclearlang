@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Nuclear Builder's checks at the same time share the budget evenly under load.** A check's share read what the
+  budget had left and what the running checks held at two moments: a check that spent between them made the next
+  share too big and the last one empty. Both are now read under the run's lock.
+
 - **N0122: a required parameter after one with a value** (`page(size: int = 10, query: string)`), in every
   dialect; Python and Dart used to come out invalid. The message says how to move it (not moved for you: a call in
   another file could pass it by its place). **N0102 also for a dependency named like a method** (`Service(pages:

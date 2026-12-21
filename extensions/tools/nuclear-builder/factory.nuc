@@ -1549,7 +1549,7 @@ Factory(run: <string, any>, team: <string, any>, line: <string, any>, ask: (ques
           c = waiting.removeAt(0)
           s = checkStep(st, role, c)
           s["parallel"] = true
-          share: double = (budgetLeft() - held(running)) / (waiting.length + 1)
+          share: double = free(running) / (waiting.length + 1)
           if share <= 0
             c["state"] = "failed"
             c["note"] = "${s["id"]}"
@@ -1582,12 +1582,13 @@ Factory(run: <string, any>, team: <string, any>, line: <string, any>, ask: (ques
       ok = checkOne(st, role, c) and ok
     ok
 
-  // What the running checks still hold of their shares: each its share less what it spent already (its spending is in
-  // the run's cost, which `budgetLeft` takes off).
-  held(running: <string, <string, any>>) double
+  // What the budget has left that no running check holds: what is left, less each running check's share not spent yet
+  // (its spending is in the run's cost, which `budgetLeft` takes off). Both read under the lock, where a check adds
+  // its spending to both at once: a check that spends meanwhile is never counted twice nor missed.
+  free(running: <string, <string, any>>) double
     lock.acquire()
     try
-      return running.values.map((e) => Math.max(0.0, (e["share"] as double) - ((e["step"] as <string, any>)["costUsd"] ?? 0.0) as double)).reduce(0.0, (a: double, b: double) => a + b)
+      return budgetLeft() - running.values.map((e) => Math.max(0.0, (e["share"] as double) - ((e["step"] as <string, any>)["costUsd"] ?? 0.0) as double)).reduce(0.0, (a: double, b: double) => a + b)
     finally
       lock.release()
 
