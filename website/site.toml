@@ -179,7 +179,7 @@ code = '''
 ParseError(message: string)
 
 parseAge(text: string) Result<ParseError, int>
-  age = int.tryParse(text)
+  age = text.toInt()
   if age == null
     Err(ParseError(message = "not a number: ${text}"))
   else if age < 0
