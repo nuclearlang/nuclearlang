@@ -1421,8 +1421,19 @@ fn a_parameter_list_split_over_lines_has_no_comma_after_its_optional_group_in_da
 
 #[test]
 fn an_optional_member_of_a_call_makes_the_call_once_in_python() {
-    let src = "User(name: string)\n\nfind(id: int) User?\n  id == 1 ? User(\"a\") : null\n\nmain() void\n  print(find(1)?.name)\n";
-    has(&build(src, "python"), "_opt(find(1), lambda v: v.name)");
+    let src = "User(name: string)\n  describe() string\n    name\n  twin() User?\n    this\n\nfind(id: int) User?\n  id == 1 ? User(\"a\") : null\n\nmain() void\n  u = find(1)\n  \
+        print(find(1)?.name, find(1)?.describe(), find(1)?.name.length, find(1)?.twin()?.name, u?.twin()?.name, u?.name.length)\n";
+    let code = build(src, "python");
+    has(&code, "_opt(find(1), lambda _v2: _v2.name)");
+    // whatever follows the `?.` waits for the same value, with its own translation (a call, a member of the library)
+    has(&code, "_opt(find(1), lambda _v2: _v2.describe())");
+    has(&code, "_opt(find(1), lambda _v2: len(_v2.name))");
+    // each receiver that is more than a path once: the call, then what the first `?.` gave
+    has(&code, "_opt(find(1), lambda _v2: _opt(_v2.twin(), lambda _v3: _v3.name))");
+    has(&code, "_opt((u.twin() if u is not None else None), lambda _v2: _v2.name)");
+    // a path is read as before
+    has(&code, "(len(u.name) if u is not None else None)");
+    assert!(!code.contains("find(1) is not None"), "{code}");
 }
 
 #[test]

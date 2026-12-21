@@ -207,8 +207,8 @@ Fixed, each with its test in `rules.rs` and its cases in `nuclear-synapsis-frame
   list of functions. Wanted: the type of a local lambda (`size = (text: string) ...`) known to `static_type`, so
   the parameter is written with it.
 - **`x!` of a missing value** throws in Dart and Python and is `undefined` in TypeScript, which goes on.
-- **`find()?.a.b()`** (a chain after a `?.` on a call) still makes the call twice in Python; only `find()?.a` makes
-  it once.
+- **`find()?.save(~load())`** (a chain after a `?.` on a call, with a wait inside it) still makes the call twice in
+  Python: a lambda cannot wait, so the chain keeps the receiver in its condition.
 - **A literal given for `any` is typed `any` in Dart only inside the value** (`m: <string, any> = { "a": [1] }`
   holds a `<dynamic>[1]`); a list built elsewhere and stored later keeps its own type, so adding another kind of
   value to it fails in Dart alone.

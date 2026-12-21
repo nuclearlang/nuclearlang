@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Python: the receiver of a `?.` is evaluated once, whatever follows it.** `find(1)?.describe() ?? "none"` made
+  the call twice (another output than TypeScript and Dart, and a `reportOptionalMemberAccess` of pyright), and
+  `find()?.name.length` wrote a member Python does not have. The rest of the chain is now a function of the
+  receiver's value (`_opt(find(1), lambda _v2: _v2.describe())`), with every member translated as anywhere else.
 - **`nuclear gen resource` with a `DateTime` or a `boolean` field writes code that works.** The generated tests
   had no value for a date (`at =,`: the new project did not pass `check`); a client's form drew a boolean as a text
   field it could never send, and its integration test typed only the texts, so a required number or date stopped the
