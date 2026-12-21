@@ -1119,6 +1119,12 @@ fn a_value_of_another_basic_type_is_reported() {
         assert!(codes(src, "python").contains(&"N0117"), "{src}");
     }
     build("f(n: int) void\n  h: double = 3\n  m: double = n\n  s: string? = null\n  print(h, m, s)\n", "python");
+    // the two names of a `for` are a map's: a list, a set, a text or a range has no keys (each target read another thing)
+    for iter in ["xs", "[1, 2]", "\"ab\"", "0..3", "Set<int>()"] {
+        let src = format!("f(xs: int[]) void\n  for a, b in {iter}\n    print(a, b)\n");
+        assert!(codes(&src, "typescript").contains(&"N0117"), "{src}");
+    }
+    build("f(m: <string, int>, n: Map<string, int>) void\n  for k, v in m\n    print(k, v)\n  for k, v in n\n    print(k, v)\n", "dart");
 }
 
 #[test]

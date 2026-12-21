@@ -1563,7 +1563,9 @@ impl<'a> Emitter<'a> {
                                     }
                                 }
                                 Member::Ctor(c) => params = c.params.list.clone(),
-                                _ => {}
+                                Member::EnumItem(i) => {
+                                    member_names.insert(i.name.name.clone());
+                                }
                             }
                         }
                     }
@@ -5916,6 +5918,18 @@ impl<'a> Emitter<'a> {
                 ExprKind::Call { callee, .. } => matches!(&callee.kind, ExprKind::Name(c) if c == "Map"),
                 _ => false,
             };
+            // the two names are a map's key and value: on a list every target would read something else
+            let listed = matches!(&f.iter.kind, ExprKind::List(_) | ExprKind::Str(_) | ExprKind::Binary { op: BinaryOp::Range, .. })
+                || self.static_type(&f.iter).is_some_and(|t| match strip_nullable(t).kind {
+                    TypeKind::List(_) => true,
+                    TypeKind::Named { name, .. } => matches!(name.as_str(), "List" | "Set" | "string"),
+                    _ => false,
+                });
+            if listed {
+                let (a, b) = (&f.vars[0].name, &f.vars[1].name);
+                let msg = format!("`for {a}, {b} in` reads the keys and the values of a map, and this is not one: `for {a} in` reads each item, `for i in 0..xs.length` each position (`xs[i]`)");
+                self.error(codes::WRONG_TYPE, f.iter.span, msg);
+            }
             let iter = self.expr(&f.iter);
             // `{{iter_member}}.items()`: `m ?? {}` keeps its parentheses before a member
             let iter_member = self.wrap(iter.clone(), P_POSTFIX);
@@ -5999,13 +6013,31 @@ impl<'a> Emitter<'a> {
         cond
     }
 
+    /// Whether the arms of a match on an enum's value (never a missing one) name every item of the enum, with no `_`.
+    fn names_every_item(&self, m: &Match) -> bool {
+        let Some(Type { kind: TypeKind::Named { name, args }, .. }) = self.static_type(&m.subject) else { return false };
+        let Some(info) = self.decl_info(&name).or_else(|| self.project.and_then(|p| p.decls.get(&name)).map(|x| &x.info)) else { return false };
+        let named: HashSet<&str> = m
+            .arms
+            .iter()
+            .flat_map(|a| &a.patterns)
+            .filter_map(|p| match p {
+                Pattern::Value(Expr { kind: ExprKind::Member { object, name: item, .. }, .. }) if matches!(&object.kind, ExprKind::Name(n) if *n == name) => Some(item.name.as_str()),
+                _ => None,
+            })
+            .collect();
+        args.is_empty() && matches!(info.kind, DeclKind::Enum) && info.members.iter().all(|i| named.contains(i.as_str()))
+    }
+
     fn match_stmt(&mut self, m: &Match, tail: &Tail) -> String {
         if let Some(arms) = self.result_arms(m) {
             return self.result_match_stmt(m, arms, tail);
         }
         let mut out = String::new();
         let mut first = true;
-        for arm in &m.arms {
+        // a match that gives a value and names every item of an enum has no other case: its last arm is the `else`
+        let last = (!matches!(tail, Tail::None) && self.names_every_item(m)).then(|| m.arms.len() - 1);
+        for (i, arm) in m.arms.iter().enumerate() {
             let body = match &arm.body {
                 // `"x" -> match r` whose arms throw: lowered as the block form is
                 ArmBody::Expr(e) if !single_value(e) => self.block(&Block { span: e.span, stmts: vec![value_stmt(e)] }, tail),
@@ -6015,7 +6047,7 @@ impl<'a> Emitter<'a> {
                 }),
                 ArmBody::Block(b) => self.block(b, tail),
             };
-            match self.arm_condition(&m.subject, &arm.patterns) {
+            match self.arm_condition(&m.subject, &arm.patterns).filter(|_| last != Some(i)) {
                 Some(cond) => {
                     let c = self.expr(&cond).0;
                     let key = if first { "if" } else { "else_if" };
@@ -7979,8 +8011,10 @@ impl<'a> Emitter<'a> {
         // a member of the module is not a free name: only what reaches outside the file may import another
         self.free_names.insert(n.to_string());
         if let Some(t) = self.provided.get(n).cloned() {
+            // a member of the module gives it too (`context` of a stateful screen's `State`, in `initState`)
             if let Some(needs) = self.provided_needs.get(n).cloned()
                 && self.lookup_local(&needs).is_none()
+                && !self.is_member(&needs)
             {
                 self.error(
                     codes::PROVIDED_WITHOUT_CONTEXT,
@@ -8887,6 +8921,10 @@ impl<'a> Emitter<'a> {
             if wildcard {
                 break;
             }
+        }
+        // every item of an enum named: the last arm is the other case
+        if self.names_every_item(m) {
+            arms_owned.last_mut().unwrap().0 = None;
         }
         if arms_owned.last().is_none_or(|(c, _)| c.is_some()) {
             self.error(codes::BRANCHING_VALUE, m.span, "a match used as a value needs a '_ ->' arm");

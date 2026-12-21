@@ -1041,7 +1041,7 @@ for user in users
   print(user.name)
 
 for i in 0..10          // 0 to 9; to call a method: (0..10).map(...)
-for key, value in config
+for key, value in config   // only a map has the two names (a list: N0117)
 
 while pending > 0
   pending -= 1
@@ -1064,7 +1064,9 @@ throw Error('something went wrong')
 ```
 
 `if` and `match` are also values: `label = match n` ... The value of each branch is its last line (see §3). A
-`try` as the last line of a function returns the last line of `try` (or of `catch` when it fails).
+`match` that gives a value has a `_` arm, or names every item of an enum (`Tax.none -> 0`, `Tax.reduced | Tax.full
+-> 5` for a `tax: Tax`; a `Tax?` still needs its `_`). A `try` as the last line of a function returns the last
+line of `try` (or of `catch` when it fails).
 
 At the top level of a file, statements other than declarations run in order; in a target that runs them inside
 `main` (Dart), a top-level variable stays a top-level variable and a file cannot have both other statements and

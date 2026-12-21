@@ -1,0 +1,30 @@
+// A match that names every item of an enum needs no `_`: its last arm is the other case, as the value of a
+// function and as the value of a variable. A value that may be missing still needs its `_`.
+Tax
+  none
+  reduced
+  full
+
+rate(tax: Tax) int
+  match tax
+    Tax.none -> 0
+    Tax.reduced -> 5
+    Tax.full -> 19
+
+label(tax: Tax) string
+  name = match tax
+    Tax.none | Tax.reduced -> "low"
+    Tax.full -> "high"
+  name.upper()
+
+known(tax: Tax?) int
+  match tax
+    Tax.none -> 0
+    Tax.reduced -> 5
+    Tax.full -> 19
+    _ -> -1
+
+main() void
+  print("rates", rate(Tax.none), rate(Tax.reduced), rate(Tax.full))
+  print("labels", label(Tax.none), label(Tax.reduced), label(Tax.full))
+  print("missing", known(null), known(Tax.full))

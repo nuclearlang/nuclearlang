@@ -1181,7 +1181,7 @@ screen. Its arguments (objects are written `{ field: value }`; an unknown one or
 | Argument | What it does |
 |---|---|
 | `route = "/characters/:id"` | the screen is a route of `appRouter` (go_router). A `:name` is a parameter of the screen; the other parameters go in the query (`?tab=bio`) |
-| `providers = [Manager, ...]` | creates those statemanagers (with the injector) for the screen; inside, `Manager.method()` uses the screen's (`context.read<Manager>()`): in `build` and in a method of the screen that takes `context: BuildContext` (without it, N0228) |
+| `providers = [Manager, ...]` | creates those statemanagers (with the injector) for the screen; inside, `Manager.method()` uses the screen's (`context.read<Manager>()`): in `build`, in a method of the screen that takes `context: BuildContext` and in every method of a `stateful` screen, which has its `context` (`initState`); a method of a `stateless` screen without it is N0228 |
 | `loggedIn = { forward: LoginScreen }` | without an active session, the router goes to `forward` (required) |
 | `acl = { roles: [...], permissions: [...], guards: [...], forward: DeniedScreen }` | the session must pass the rule (§6.13); otherwise the router goes to `forward` (required), or to `loggedIn`'s when there is no session |
 | `shell = { widget: MainShell, tab: 0 }` | the screen is tab `tab` of `widget` (tabs or a bottom bar; each keeps its stack) |
