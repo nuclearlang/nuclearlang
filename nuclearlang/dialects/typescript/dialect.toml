@@ -168,6 +168,8 @@ show_bigint_nullable = "String({{expr}} ?? null)"
 show_bigdouble = "String({{expr}})"
 show_bigdouble_nullable = "String({{expr}} ?? null)"
 optional_member = "{{object}}?.{{name}}"
+# a member of the library after a `?.` that is not `value.member` here (`xs?.first`: `xs[0]`): a function of the value
+optional_once = { template = "_opt({{object}}, {{read}})", helper = "function _opt<T, R>(value: T | null | undefined, read: (value: T) => R): R | null {\n  return value == null ? null : read(value);\n}" }
 index = "{{object}}[{{index}}]"
 # a method given as a value keeps its object (`this` is lost otherwise)
 method_ref = "{{object}}.{{name}}.bind({{object}})"

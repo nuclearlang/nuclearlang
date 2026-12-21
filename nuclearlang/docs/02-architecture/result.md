@@ -22,7 +22,9 @@ AST changes (`Ok(x) ->` already parsed as a value pattern). All of it lives in `
 - `.ok/.error` → templates `result_then/tap/recover/tap_error` per `callback_returns_result`.
 - Runtime: the optional template `result_runtime` (`dialects/typescript/templates/result.tpl`), written after the
   imports if `uses_result`. Dart has none: fpdart (`[types] Result = "Either"`, `Right`/`Left` via
-  `[names] written` + `[auto_imports]`; `result_value` = `(r as Right<E, T>).value` with `result_types`).
+  `[names] written` + `[auto_imports]`; `result_value` = `_resultValue(r)`, a function its `helper` writes once in the file: a cast at each read is
+  `unnecessary_cast` from the second one). The name an arm binds (`Ok(user)`, `Err(e)`) is a local of its arm with
+  the Result's type (`bind_arm`, from `result_infos`): the library's members on it are translated.
 - A file that declares Result/Ok/Err sets `result_builtin = false`. Diagnostics N0108–N0111.
 
 - A Result is always handled (N0108 names the ways: `.error(...)`, `match`, propagation). `method_sig` follows

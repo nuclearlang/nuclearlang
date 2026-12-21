@@ -50,7 +50,17 @@ options a dialect sets and what the targets without braces needed are in [emitte
   keeps the rule of the name (`file.readText().trim()`).
 - `obj.method` given as a value: `method_ref`. A chain after a `?.` whose receiver is more than a path (`find()?.name.upper()`, `a?.b()?.c`), where `?.` is not
   native: `optional_once` (`once_chain`: the receiver is evaluated once and the rest of the chain is a lambda of
-  its value, written as any lambda, so its members keep their translation).
+  its value, written as any lambda, so its members keep their translation). Where `?.` is native (no
+  `optional_chain`), the rest of every chain after a `?.` is written as what reads the receiver's value `_vN`, a
+  local of the receiver's type, so a member of the library after a `?.` is translated and checked as anywhere:
+  when the result is the value and its own links (`is_chain_of`: `_v2.toUpperCase()`, `_v2.trim().length`), it is
+  the target's own chain through `optional_member` (`a?.toUpperCase()`); a member written another way (`_max(_v2)`,
+  `_v2[0]`, `_v2.length === 0`) goes through `optional_once` (`_opt(xs, (_v2) => _max(_v2))`), null with its
+  receiver. Where it is not native, the last link of a chain is unfolded like the others (`a?.length` →
+  `(len(a) if a is not None else None)`).
+- A member of a class named like a top-level name of the definitions (`log`, `max` of `dart:math`) imports nothing
+  where a class reads its members without `this` (`options.implicit_self`): the words a class writes that are its
+  own members' are counted (`own_words`), and the name is imported only when other code of the file writes it.
 - A block lambda that assigns a variable of the function around it: `Closure` collects the names and the dialect
   writes its `nonlocal_decl` / `global_decl` line first (Python).
 - A `[names] written` name the code holds only as a local (`log`, `max`) imports nothing: the times the local was

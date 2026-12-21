@@ -208,7 +208,11 @@ Fixed, each with its test in `rules.rs` and its cases in `nuclear-synapsis-frame
   the parameter is written with it.
 - **`x!` of a missing value** throws in Dart and Python and is `undefined` in TypeScript, which goes on.
 - **`find()?.save(~load())`** (a chain after a `?.` on a call, with a wait inside it) still makes the call twice in
-  Python: a lambda cannot wait, so the chain keeps the receiver in its condition.
+  Python: a lambda cannot wait, so the chain keeps the receiver in its condition. For the same reason, in
+  TypeScript and Dart a chain after a `?.` with a wait inside it is written as before: a member of the library in
+  it that is not `value.member` there (`xs?.max()`) keeps Nuclear's name and does not compile.
+- **`xs?.first` in TypeScript** is `_opt(xs, (_v2) => _v2[0])`; the target's own `xs?.[0]` needs a template for an
+  index after `?.`.
 - **A literal given for `any` is typed `any` in Dart only inside the value** (`m: <string, any> = { "a": [1] }`
   holds a `<dynamic>[1]`); a list built elsewhere and stored later keeps its own type, so adding another kind of
   value to it fails in Dart alone.

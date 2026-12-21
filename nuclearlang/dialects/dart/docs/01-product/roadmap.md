@@ -39,7 +39,8 @@ commands, its devices) is in that platform's roadmap.
   with the backend data work (ADR-backend-0001). Cause: `hidden_from`
   (`nuclearlang/crates/nuclear-transpile/src/emit.rs`) uses every library of a definitions package
   (`def_libraries`), not the library that exports the name. Fix: the symbol's own library plus `reexports`.
-- **`unnecessary_cast` on a typed `Result`.** A `match` over a typed `Result` writes
-  `(result as Right<E, T>).value`, which `flutter analyze` reports as `unnecessary_cast`: 6 warnings in
-  `character_list_screen` of the user's project `rick_and_morty`. Also 3 infos there
+- **3 infos of `flutter analyze`** in `character_list_screen` of the user's project `rick_and_morty`
   (`use_build_context_synchronously`, `unintended_html_in_doc_comment`).
+- **A class that uses the function its own member is named like** (a field `log` and `Math.log(x)` in a method of
+  the same class) does not compile: inside the class `log(x)` is the field. `check` passes. Wanted: the library's
+  name written through a prefix there (`import 'dart:math' as math`).

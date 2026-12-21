@@ -733,7 +733,7 @@ fn result_errors_propagate_automatically() {
     let dart = build(&src, "dart");
     has(
         &dart,
-        "final userResult = findUser(id);\n  if (userResult case Left(:final value)) return Left(value);\n  final user = (userResult as Right<String, User>).value;",
+        "final userResult = findUser(id);\n  if (userResult case Left(:final value)) return Left(value);\n  final user = _resultValue(userResult);",
     );
 }
 
@@ -804,7 +804,7 @@ fn result_match_binds_ok_and_err() {
     let dart = build(&src, "dart");
     has(
         &dart,
-        "final findUserResult = findUser(id);\n  final label = findUserResult.isRight() ? (findUserResult as Right<String, User>).value.name : (findUserResult as Left<String, User>).value;",
+        "final findUserResult = findUser(id);\n  final label = findUserResult.isRight() ? _resultValue(findUserResult).name : _resultError(findUserResult);",
     );
     // a variable is matched as it is; Err first
     let src = format!("{FIND}f(r: Result<string, User>) string\n  match r\n    Err(e) -> e\n    _ -> 'ok'\n");
@@ -1434,6 +1434,63 @@ fn an_optional_member_of_a_call_makes_the_call_once_in_python() {
     // a path is read as before
     has(&code, "(len(u.name) if u is not None else None)");
     assert!(!code.contains("find(1) is not None"), "{code}");
+}
+
+#[test]
+fn a_member_of_the_library_after_an_optional_read_is_translated() {
+    let src = "pick(flag: boolean) string?\n  flag ? \"a\" : null\n\nitems() int[]?\n  [3, 1]\n\nmain() void\n  a = pick(true)\n  xs = items()\n  \
+        print(a?.length, a?.upper(), a?.trim().length, xs?.first, xs?.max(), xs?.isEmpty, pick(true)?.upper())\n";
+    // where `?.` is the target's own, a member written as `value.member` keeps it
+    let code = ts(src);
+    has(&code, "(a?.length ?? null), (a?.toUpperCase() ?? null), (a?.trim().length ?? null)");
+    has(&code, "pick(true)?.toUpperCase()");
+    // and one written another way is a function of the value, null with it
+    has(&code, "_opt(xs, (_v2) => _v2[0])");
+    has(&code, "_opt(xs, (_v2) => _max(_v2))");
+    has(&code, "_opt(xs, (_v2) => _v2.length === 0)");
+    has(&code, "function _opt<T, R>(value: T | null | undefined, read: (value: T) => R): R | null");
+    let code = build(src, "dart");
+    has(&code, "a?.length, a?.toUpperCase(), a?.trim().length, xs?.first, _opt(xs, (_v2) => _max(_v2)), xs?.isEmpty");
+    // the last link too where `?.` is written as a condition
+    let code = build(src, "python");
+    has(&code, "(len(a) if a is not None else None)");
+    has(&code, "(a.upper() if a is not None else None)");
+    has(&code, "(xs[0] if xs is not None else None)");
+    has(&code, "(len(xs) == 0 if xs is not None else None)");
+    // a name that is not Nuclear's is refused in every dialect, after a `?.` too
+    for d in ["typescript", "dart", "python"] {
+        assert_eq!(codes("f(a: string?) string? = a?.toUpperCase()\n", d), ["N0114"], "{d}");
+    }
+}
+
+#[test]
+fn the_name_an_arm_binds_has_the_type_of_the_result() {
+    let src = "find(id: int) Result<string, int[]>\n  id == 1 ? Ok([1, 2]) : Err(\"none\")\n\nmain() void\n  match find(1)\n    Ok(xs) -> print(xs.length, xs.first)\n    Err(e) -> print(e.length, e.upper())\n";
+    let code = build(src, "python");
+    has(&code, "len(find_result.value), find_result.value[0]");
+    has(&code, "len(find_result.error), find_result.error.upper()");
+    has(&ts(src), "findResult.value.length, findResult.value[0]");
+}
+
+#[test]
+fn the_value_of_a_result_is_read_without_a_cast_at_each_read_in_dart() {
+    let src = "User(name: string, age: int)\n\nfind(id: int) Result<string, User>\n  id == 1 ? Ok(User(\"a\", 3)) : Err(\"none\")\n\nmain() void\n  match find(1)\n    Ok(user) -> print(user.name, user.age)\n    Err(e) -> print(e, e.length)\n";
+    let code = build(src, "dart");
+    // a cast at each read is `unnecessary_cast` from the second one: the first promotes the variable
+    has(&code, "print([_resultValue(findResult).name, _resultValue(findResult).age].join(' '));");
+    has(&code, "print([_resultError(findResult), _resultError(findResult).length].join(' '));");
+    has(&code, "R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;");
+    assert_eq!(code.matches(" as Right<").count(), 1, "{code}");
+}
+
+#[test]
+fn a_member_named_like_a_function_of_the_definitions_imports_nothing_in_dart() {
+    let class = "Journal\n  log: string[] = []\n\n  add(line: string) void\n    log.add(line)\n\n";
+    let code = build(&format!("{class}main() void\n  j = Journal()\n  j.add(\"a\")\n  print(j.log.length)\n"), "dart");
+    assert!(!code.contains("dart:math"), "{code}");
+    // the function itself, written by other code of the file, is still imported
+    let code = build(&format!("{class}main() void\n  print(Journal().log.length, Math.log(Math.e))\n"), "dart");
+    has(&code, "import 'dart:math';");
 }
 
 #[test]

@@ -1,0 +1,24 @@
+// A member named like a function of a target's library is the class's own name; the function still works beside it.
+Journal
+  log: string[] = []
+  max: int = 3
+  min: int = 0
+
+  add(line: string) void
+    log.add(line)
+
+  room() int
+    max - log.length
+
+  full() boolean
+    log.length >= max and min == 0
+
+largest(a: int, b: int) int
+  Math.max(a, b)
+
+main() void
+  j = Journal()
+  j.add("first")
+  j.add("second")
+  print(j.log.length, j.room(), j.full(), j.max, j.min)
+  print(largest(4, 9), Math.min(2, 7), Math.log(Math.e).round())
