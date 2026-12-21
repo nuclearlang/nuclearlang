@@ -1258,8 +1258,9 @@ export function show(price: BigDouble): void {
 ## 5. The standard library
 
 [library.md](../../../../docs/07-reference/library.md) as `nuclearlang/dialects/typescript/library.toml` writes it: lists are arrays, maps `<K, V>` are plain
-objects (`Object.keys`), sets are `Set`, `Bytes` is `Uint8Array`, `DateTime` is `Date` (its parts are read in UTC:
-`Date` has no UTC flag), `Duration` is a number of milliseconds, `Regex` is a `RegExp` with the `g` flag (`test`
+objects (`Object.keys`), sets are `Set`, `Bytes` is `Uint8Array`, `DateTime` is `Date` (one in UTC is a plain `Date`, a local one a
+`Dates.Local`: `Date` has no UTC flag, so the class `Dates`, written once per file, reads the parts of each as it is,
+`Dates.hour(d)`, and parses a text; `==` of two dates is `_sameMoment`), `Duration` is a number of milliseconds, `Regex` is a `RegExp` with the `g` flag (`test`
 uses `search`, `find` and `findAll` use `matchAll`, so no call depends on `lastIndex`), `Match` is a
 `RegExpMatchArray`, `Error(message)` is `new Error(message)` and `e.message` is `(e as Error).message`. Members
 without a one-line form are helpers written once per file (`_toInt`, `_remove`, `_min`, `_sortBy`, `_groupBy`,

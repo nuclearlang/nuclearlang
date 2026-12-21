@@ -736,12 +736,12 @@ class DateConverter implements JsonConverter<DateTime, String> {
 
   @override
   DateTime fromJson(String json) {
-    return DateTime.tryParse(json)!;
+    return _parseDate(json)!;
   }
 
   @override
   String toJson(DateTime value) {
-    return value.toIso8601String();
+    return DateTime.fromMillisecondsSinceEpoch(value.millisecondsSinceEpoch, isUtc: true).toIso8601String();
   }
 }
 ```

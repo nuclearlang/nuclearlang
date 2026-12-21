@@ -224,14 +224,23 @@ millis = 'int({{recv}}.timestamp() * 1000)'
 isUtc = '({{recv}}.tzinfo is not None)'
 add = '({{recv}} + {{arg0}})'
 subtract = '({{recv}} - {{arg0}})'
-difference = '({{recv}} - {{arg0}})'
-isBefore = '{{recv}} < {{arg0}}'
-isAfter = '{{recv}} > {{arg0}}'
+difference = { template = '(_at({{recv}}) - _at({{arg0}}))', helper = '''
+def _at(d: datetime.datetime) -> datetime.datetime:
+    # a local date has no zone: it takes the machine's to meet a date in UTC
+    return d if d.tzinfo is not None else d.astimezone()''' }
+isBefore = { template = '_at({{recv}}) < _at({{arg0}})', helper = '''
+def _at(d: datetime.datetime) -> datetime.datetime:
+    # a local date has no zone: it takes the machine's to meet a date in UTC
+    return d if d.tzinfo is not None else d.astimezone()''' }
+isAfter = { template = '_at({{recv}}) > _at({{arg0}})', helper = '''
+def _at(d: datetime.datetime) -> datetime.datetime:
+    # a local date has no zone: it takes the machine's to meet a date in UTC
+    return d if d.tzinfo is not None else d.astimezone()''' }
 toUtc = '{{recv}}.astimezone(datetime.timezone.utc)'
-toLocal = '{{recv}}.astimezone()'
+toLocal = '{{recv}}.astimezone().replace(tzinfo=None)'
 toIso = { template = '_iso({{recv}})', helper = """
 def _iso(d: datetime.datetime) -> str:
-    u = d.astimezone(datetime.timezone.utc) if d.tzinfo is not None else d
+    u = d.astimezone(datetime.timezone.utc)
     return u.strftime("%Y-%m-%dT%H:%M:%S.") + f"{u.microsecond // 1000:03d}Z"""" }
 
 [library.duration]
@@ -298,14 +307,29 @@ fromCodes = '"".join(map(chr, {{arg0}}))'
 
 [library.DateTime]
 now = 'datetime.datetime.now()'
-utc = 'datetime.datetime({{args}}, tzinfo=datetime.timezone.utc)'
-new = 'datetime.datetime({{args}})'
-parse = { template = '_parse_date({{arg0}})', helper = """
+# the last argument is milliseconds, and Python's is microseconds; the day may be left out
+utc = 'datetime.datetime({{arg0}}, {{arg1}}, {{#arg2}}{{arg2}}{{/arg2}}{{^arg2}}1{{/arg2}}{{#arg3}}, {{arg3}}{{/arg3}}{{#arg4}}, {{arg4}}{{/arg4}}{{#arg5}}, {{arg5}}{{/arg5}}{{#arg6}}, ({{arg6}}) * 1000{{/arg6}}, tzinfo=datetime.timezone.utc)'
+new = 'datetime.datetime({{arg0}}, {{arg1}}, {{#arg2}}{{arg2}}{{/arg2}}{{^arg2}}1{{/arg2}}{{#arg3}}, {{arg3}}{{/arg3}}{{#arg4}}, {{arg4}}{{/arg4}}{{#arg5}}, {{arg5}}{{/arg5}}{{#arg6}}, ({{arg6}}) * 1000{{/arg6}})'
+parse = { template = '_parse_date({{arg0}})', helper = '''
 def _parse_date(s: str) -> datetime.datetime | None:
+    m = re.fullmatch(r"(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.(\d+))?)?(Z|[+-]\d\d:?\d\d)?)?", s, re.ASCII)
+    if m is None:
+        return None
+    year, month, day, hour, minute, second = (int(part or 0) for part in m.groups()[:6])
+    micro = int((m[7] or "")[:3].ljust(3, "0")) * 1000
+    zone: str | None = m[8]
     try:
-        return datetime.datetime.fromisoformat(s)
+        # a date or an hour that does not exist is not a date
+        d = datetime.datetime(year, month, day, hour, minute, second, micro)
     except ValueError:
-        return None""" }
+        return None
+    if zone is None:
+        return d
+    d = d.replace(tzinfo=datetime.timezone.utc)
+    if zone == "Z":
+        return d
+    offset = datetime.timedelta(hours=int(zone[1:3]), minutes=int(zone[-2:]))
+    return d + offset if zone[0] == "-" else d - offset''' }
 fromMillis = 'datetime.datetime.fromtimestamp({{arg0}} / 1000, datetime.timezone.utc)'
 
 [library.Duration]

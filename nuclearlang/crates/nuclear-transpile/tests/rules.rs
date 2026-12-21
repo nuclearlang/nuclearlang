@@ -1510,6 +1510,30 @@ fn an_is_arm_narrows_the_subject_as_an_if_does() {
 }
 
 #[test]
+fn a_date_is_read_as_it_is_and_two_are_equal_at_the_same_instant() {
+    let src = "same(a: DateTime, b: DateTime?) boolean = a == b or a != DateTime.now()\n\n\
+        clock(ms: int) string\n  t = DateTime.fromMillis(ms).toLocal()\n  \"${t.hour}:${t.minute} ${t.isUtc} ${t.add(Duration(hours = 1)).toIso()}\"\n\n\
+        read(text: string) DateTime? = DateTime.parse(text)\n";
+    // TypeScript: a local date is a `Dates.Local`, and the class reads the parts of each date as it is
+    let code = ts(src);
+    has(&code, "return _sameMoment(a, b) || !_sameMoment(a, new Dates.Local());");
+    has(&code, "const t = new Dates.Local(new Date(ms).getTime());");
+    has(&code, "${Dates.hour(t)}:${Dates.minute(t)} ${!(t instanceof Dates.Local)} ${Dates.add(t, (1 * 3600000 + 0)).toISOString()}");
+    has(&code, "return Dates.parse(text);");
+    has(&code, "static readonly Local = class extends Date {};");
+    // Dart's own `==` also asks whether both are local, and its text keeps the local hour and the microseconds
+    let code = build(src, "dart");
+    has(&code, "_sameMoment(a, b) || !_sameMoment(a, DateTime.now())");
+    has(&code, "DateTime.fromMillisecondsSinceEpoch(t.add(Duration(hours: 1)).millisecondsSinceEpoch, isUtc: true).toIso8601String()");
+    has(&code, "return _parseDate(text);");
+    // Python: a local date has no zone and takes the machine's where it meets one in UTC
+    let code = build(src, "python");
+    has(&code, "return _same_moment(a, b) or not _same_moment(a, datetime.datetime.now())");
+    has(&code, "t = datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).astimezone().replace(tzinfo=None)");
+    has(&code, "u = d.astimezone(datetime.timezone.utc)\n");
+}
+
+#[test]
 fn a_type_parameter_is_never_imported_nor_unknown() {
     // `A` is `re.A` in Python's definitions
     let code = build("Pair<A, B>(first: A, second: B)\n", "python");

@@ -176,6 +176,18 @@ Properties: `year`, `month` (1–12), `day`, `hour`, `minute`, `second`, `millis
 Sunday), `millis` (since the epoch, UTC), `isUtc`. Methods: `add(d)`, `subtract(d)` (a `Duration`),
 `difference(other)` (`Duration`), `isBefore(other)`, `isAfter(other)`, `toUtc()`, `toLocal()`, `toIso()`.
 
+A date is an instant and the way it is read: **local** (`DateTime(...)`, `DateTime.now()`, `toLocal()`, a text
+without a zone) or **in UTC** (`DateTime.utc(...)`, `DateTime.fromMillis(ms)`, `toUtc()`, a text with a zone);
+`isUtc` says which. The properties are read that way, and `add` and `subtract` keep it. `millis`, `difference`,
+`isBefore`, `isAfter`, `==` and `!=` look only at the instant: a local date and one in UTC of the same instant are
+equal. `toIso()` writes the instant in UTC with its milliseconds (`2026-03-09T09:00:00.000Z`), whatever the date is.
+
+`DateTime.parse(text)` reads what `toIso()` writes and the shorter forms of ISO 8601: the date `2026-03-09`, alone
+(midnight) or followed by `T` or a space and the time `09:00`, with its seconds (`:00`) and their decimals (`.250`;
+what is beyond the milliseconds is dropped), and then `Z` or an offset (`+02:00`, `-0500`). The result is in UTC
+when the text has a zone and local when it has none. Any other text gives `null`, and so does a date or an hour that
+does not exist (`2026-02-30`, `25:00`).
+
 `Duration(days = 0, hours = 0, minutes = 0, seconds = 0, milliseconds = 0)`; `inDays`, `inHours`, `inMinutes`,
 `inSeconds`, `inMillis` (whole units); `+`, `-`, comparisons.
 
