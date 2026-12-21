@@ -109,7 +109,7 @@ back only on the user's yes.
 | `gen_resource(project, component, name, from_json, from_spec, fields, source, path, actions, screen, plural, dry_run)` | The finished code of a resource, with its tests |
 | `gen_usecase(project, component, name, calls, route, dry_run)` | A use case wired into its component (and its route) |
 | `gen_screen(project, component, screen, route)` | A screen with its state manager and state model |
-| `make(project, kind, component, name, screen)` | The smallest file of any kind of the platform at its place |
+| `make(project, kind, name, component, screen, route)` | The smallest file of any kind of the platform at its place; `component` only for a kind of a component, `route` for a screen or a page |
 | `api_inspect(url, project, component, name)` | The shape of a public API's JSON, and the files `gen_resource` would write |
 | `contracts_update(project)` | The contracts of an app's backends fetched again |
 | `install_dependency(project, packages, module)`, `remove_dependency(project, packages)` | Packages of the target added (with type definitions) or taken out |

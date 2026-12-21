@@ -370,7 +370,7 @@ pub mod codes {
     pub const KIND_RETURN_TYPE: Code = Code {
         id: "N0216",
         title: "the kind requires another return type",
-        explanation: "Every method of this kind must return the type its dialect names ([kinds.<k>] returns), for example Result<E, T> in a usecase.",
+        explanation: "Every method of this kind must return the type its dialect names ([kinds.<k>] returns), for example Result<E, T> in a usecase; a method with @state(S.field) gives what that field holds, and nothing for a boolean field ([kinds.<k>] state_value).",
     };
     pub const DECORATOR_ARGS: Code = Code {
         id: "N0217",

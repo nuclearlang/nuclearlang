@@ -404,6 +404,7 @@ Kind fields for frameworks:
 | `async_methods = true` | all its methods are asynchronous (a `~` calls them) |
 | `methods = ["exec"]` | the only allowed methods (`N0215`) |
 | `returns = "Result"` | the type each method returns (`N0216`) |
+| `state_value = "state"` | a method with `@state(Model.field)` gives what that field holds (the `Ok` of its `Result`), and nothing for a `boolean` field: a state without data (`N0216`) |
 | `file_header = "part '{{file}}.g.dart';"` | written once after the file's imports |
 | `alias_via = "inject"` | an alias of the class takes the instance from that function: `inject<Module>().method(...)` |
 | `declares = ["{{name}}Builder"]` | other classes the template writes: the program may use them |

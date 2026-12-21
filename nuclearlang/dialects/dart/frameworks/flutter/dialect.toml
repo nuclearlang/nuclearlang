@@ -164,6 +164,8 @@ template = { file = "templates/injectable.tpl" }
 # `isLatestTurn` keep only the latest answer of an asynchronous @state method
 sealed = ["close", "emit", "state", "stateTurn", "isLatestTurn"]
 description = "@stateModel(S) statemanager Name(deps) + @state methods → the state of a screen (Cubit<S>)"
+# a method with @state(Model.field) gives what that field holds; a boolean field, nothing (N0216)
+state_value = "state"
 inherits = ["StateManager"]
 imports = ["StateManager"]
 template = { file = "templates/statemanager.tpl" }

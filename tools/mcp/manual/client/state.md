@@ -38,5 +38,7 @@ statemanager CharactersManager
 
 - `@state(S.x)`: the method's value is emitted as `x`; an `Err` emits `error` (a state named `error`).
   Without a body it emits the state with its parameters. `@before(m)` / `@after(m)` run another method around it.
+- It gives what its state holds (`full: Character[]` → `Result<E, Character[]>`). A `boolean` state takes no value:
+  a method without body (`@state(S.saved) saved()`), called once the `Result` is handled (`Ok(_) -> saved()`) (N0216).
 - It calls only its component's facade (`~characters.getPage`), never a repository or a use case.
 - The view reads it with `<State>Builder<Manager>` (mobile) or `<State>Builder` (web), one callback per state.

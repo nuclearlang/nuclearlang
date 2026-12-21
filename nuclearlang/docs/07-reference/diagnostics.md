@@ -82,7 +82,7 @@ Ranges: `N00xx` lexing and syntax · `N01xx` resolver (semantics) · `N02xx` dia
 | N0213 | Type definitions package not found or invalid | `defs = ["flutter@9.9.9"]` without that version in the `defs/` repository |
 | N0214 | Two versions of the same definitions package | `dart` asks for `dart@3.13.5` and a child dialect for `dart@3.12.0` |
 | N0215 | Method not allowed in the kind | a second method in a `usecase` (only `exec` is allowed) |
-| N0216 | The kind requires another return type | `exec() Character` in a `usecase` (it must return `Result<E, T>`) |
+| N0216 | The kind requires another return type | `exec() Character` in a `usecase` (it must return `Result<E, T>`); `@state(S.ok) probe() User[]` when `ok` is a `boolean` (a state without data) |
 | N0221 | A method of the kind needs a body | `booksOf(author: string) Result<Error, Book[]>` alone in an `appcomponent` (it would be generated empty) | an alias `booksOf() = BooksOfAuthor.exec`, or a body |
 | N0222 | An asynchronous call used without `~` | `expect(booksOfAuthor.exec("Ada").length > 0)` (the length of a promise); `found = books.all()` then `found.length` (the variable holds the call) | `(~booksOfAuthor.exec("Ada")).length`; `found = ~books.all()` |
 | N0224 | `~` on a call that is not asynchronous: the callee is a function, a method or an alias written in Nuclear whose body awaits nothing | `~workspaces.register(input)` where the use case `register` has no `~` (Python: `TypeError: object can't be awaited`) | remove the `~`: `workspaces.register(input)` |

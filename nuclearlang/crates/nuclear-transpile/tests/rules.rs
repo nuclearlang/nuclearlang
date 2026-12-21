@@ -1627,3 +1627,13 @@ fn a_doc_comment_that_ends_with_a_quote_is_a_valid_docstring() {
     let py = build("// Says \"hi\"\nhello() string\n  \"hi\"\n", "python");
     has(&py, "\"\"\"Says \"hi\\\"\"\"\"");
 }
+
+/// `toString` of a value without a type is every value's (`any`), never the one base that also declares it (boolean).
+#[test]
+fn to_string_of_an_unknown_value_is_any() {
+    let src = "show(answer: Answer) string\n  answer.body[\"id\"].toString()\n";
+    for (d, want) in [("python", "str("), ("typescript", "String("), ("dart", ".toString()")] {
+        let out = build(src, d);
+        assert!(out.contains(want) && !out.contains("true"), "{d}: {out}");
+    }
+}

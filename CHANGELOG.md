@@ -4,6 +4,13 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **What a checked app still got wrong, now named by `nuclear check`**: `toString()` of a value without a type (a
+  test's `answer.body["id"]`) is every value's, never a boolean's (`"true"` in a URL before); `Duration(milliseconds:
+  300)` says named arguments use `=`, with its fix, instead of "not defined"; a `@state` method that gives another
+  value than its state holds, or any value to a `boolean` state, is N0216 (Dart refused it after a clean check). The
+  MCP tool `make` takes `route` and needs no `component` for the app's own kinds (`event`, `page`, `widget`); the
+  event skeleton's comment no longer makes the analyzer warn.
+
 - **A mobile app says what it asks of the device**: `permissions(camera = "To scan your tickets", cleartext = true)`
   in `config.nuc` (`camera`, `microphone`, `location`, `photos`, `contacts`, `notifications`, `cleartext`) is written
   in the Android manifest and the iOS Info.plist at every build, and taken out when removed. The network is always
