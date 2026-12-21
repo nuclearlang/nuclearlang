@@ -278,9 +278,9 @@ template = """
 {{Name}}Form
   id?: {{idType}}
 {{#inputFields}}
-{{#required}}
+{{#mustFill}}
   @required
-{{/required}}
+{{/mustFill}}
 {{#rules}}
   {{.}}
 {{/rules}}
@@ -419,7 +419,12 @@ stateless {{Names}}Screen
         padding = EdgeInsets.all(16),
         children = [
 {{#inputFields}}
+{{#checkbox}}
+          FormCheckbox("{{name}}", label = Text("{{label}}")),
+{{/checkbox}}
+{{^checkbox}}
           FormTextField("{{name}}", label = "{{label}}"{{#keyboard}}, keyboardType = TextInputType.{{keyboard}}{{/keyboard}}),
+{{/checkbox}}
 {{/inputFields}}
           SizedBox(height = 16),
           FormSubmit(child = Text("Save")),
@@ -560,7 +565,8 @@ template = """
     ~tester.tapText("Save")
     expect(find.text("{{changedLabel}}"), findsOneWidget)
 {{#actions.delete}}
-    ~tester.tap(find.byTooltip("Delete").first)
+    // its own row's button: the backend may hold other {{names}}
+    ~tester.tap(find.descendant(of = find.widgetWithText(ListTile, "{{changedLabel}}"), matching = find.byTooltip("Delete")))
     ~tester.pumpAndSettle()
     ~tester.tapText("Accept")
     expect(find.text("{{changedLabel}}"), findsNothing)

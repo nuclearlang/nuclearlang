@@ -29,7 +29,8 @@ options a dialect sets and what the targets without braces needed are in [emitte
   (`Box("hi")` is a `Box<string>`, from the written ones or from the constructor's arguments, `bind_generics`), the
   return type of a generic function and of a method or attribute of a generic module with them replaced
   (`subst_type`), an optional attribute as nullable, a getter as an attribute, `xs.map((x) => ...)` as a list of what
-  the lambda gives, and a variable narrowed inside `if x is T` (the branch only).
+  the lambda gives, and a variable narrowed inside `if x is T` (the branch only) and inside an `is T ->` arm of a `match x`, as a
+  statement or as a value (`narrowing`, `narrowed`).
 - The helpers of the language (ADR-lang-0013, `helpers.rs`): `name_value` records each free name the file, its
   imports and the project do not define (`undefined`), also when the dialect has a function of that name. When one
   is a helper, the file is emitted once more with the helpers' source after its own (`transpile_alone`: every
@@ -48,7 +49,19 @@ options a dialect sets and what the targets without braces needed are in [emitte
 - What a method of a module of the program gives and nothing declares (`orders.where(...)`, a query of its base
   class) is not taken for a base type by the name of the next member (`count()`); a class of the type definitions
   keeps the rule of the name (`file.readText().trim()`).
-- `obj.method` given as a value: `method_ref`. `call()?.name` where `?.` is not native: `optional_member_once`.
+- `obj.method` given as a value: `method_ref`. A chain after a `?.` whose receiver is more than a path (`find()?.name.upper()`, `a?.b()?.c`), where `?.` is not
+  native: `optional_once` (`once_chain`: the receiver is evaluated once and the rest of the chain is a lambda of
+  its value, written as any lambda, so its members keep their translation). Where `?.` is native (no
+  `optional_chain`), the rest of every chain after a `?.` is written as what reads the receiver's value `_vN`, a
+  local of the receiver's type, so a member of the library after a `?.` is translated and checked as anywhere:
+  when the result is the value and its own links (`is_chain_of`: `_v2.toUpperCase()`, `_v2.trim().length`), it is
+  the target's own chain through `optional_member` (`a?.toUpperCase()`); a member written another way (`_max(_v2)`,
+  `_v2[0]`, `_v2.length === 0`) goes through `optional_once` (`_opt(xs, (_v2) => _max(_v2))`), null with its
+  receiver. Where it is not native, the last link of a chain is unfolded like the others (`a?.length` →
+  `(len(a) if a is not None else None)`).
+- A member of a class named like a top-level name of the definitions (`log`, `max` of `dart:math`) imports nothing
+  where a class reads its members without `this` (`options.implicit_self`): the words a class writes that are its
+  own members' are counted (`own_words`), and the name is imported only when other code of the file writes it.
 - A block lambda that assigns a variable of the function around it: `Closure` collects the names and the dialect
   writes its `nonlocal_decl` / `global_decl` line first (Python).
 - A `[names] written` name the code holds only as a local (`log`, `max`) imports nothing: the times the local was
@@ -103,7 +116,7 @@ local or parameter of that name keeps it at the top. The markers are then taken 
   for `in`, `map` (a `Map` object) / `object` (a map literal or `<K, V>`); for `eq`/`not_eq`, `null` (a side is
   `null`: Python `is None`). A bitwise operand of a comparison gets parentheses (TS binds `==` tighter);
   `-(a ** b)` under unary minus. `is` gets `t` (the type's `tinfo`: TS writes
-  `typeof`/`Number.isInteger`/`Array.isArray`). `for_entries` gets `map` and `iter_member` (the map wrapped for a member after it: `(env ?? {}).items()`). The
+  `typeof`/`Number.isInteger`/`Array.isArray`; `is int` is both: `Number.isInteger` alone narrows nothing for TypeScript). `for_entries` gets `map` and `iter_member` (the map wrapped for a member after it: `(env ?? {}).items()`). The
   operand of a spread is wrapped the same way, in a list, a map and a call (`*([b] if c else [])`, `**(x if c else y)`). Constructed `Map/Set/List<...>()` locals
   record their type.
 - `try` as the last line returns the last line of `try` and `catch` (`try_stmt` with the tail).

@@ -1,0 +1,33 @@
+// The name an arm binds (`Ok(value)`, `Err(error)`) has the type of the Result: the library's members on it, read
+// more than once, in a statement and in a value.
+User(name: string, tags: string[])
+
+find(id: int) Result<string, User>
+  id == 1 ? Ok(User("ana", ["admin", "staff"])) : Err("no user ${id}")
+
+numbers(flag: boolean) Result<string[], int[]>
+  flag ? Ok([4, 2, 9]) : Err(["empty", "list"])
+
+label(id: int) string
+  match find(id)
+    Ok(user) -> "${user.name.upper()} ${user.name.length} ${user.tags.first}"
+    Err(e) -> "${e.upper()} ${e.length}"
+
+main() void
+  match find(1)
+    Ok(user) ->
+      print(user.name, user.name.length)
+      print(user.tags.length, user.tags.last.upper())
+    Err(e) ->
+      print(e, e.length)
+  match find(2)
+    Ok(user) -> print(user.name, user.tags.isEmpty)
+    Err(e) -> print(e.upper(), e.length, e.split(" ").last)
+  text = match numbers(true)
+    Ok(xs) -> "${xs.length} ${xs.first} ${xs.max() ?? 0} ${xs.sorted().join("<")}"
+    Err(words) -> "${words.length} ${words.first}"
+  print(text)
+  other = match numbers(false)
+    Ok(xs) -> xs.length + xs.first
+    Err(words) -> words.length + words.first.length
+  print(other, label(1), label(2))

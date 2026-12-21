@@ -4,6 +4,11 @@ All notable changes to synapsis-web are written here; versions follow [Semantic 
 
 ## Unreleased
 
+- **A stream listened to while the WebSocket connects no longer fails.** A state manager that listens in its
+  constructor (`listen(tasks.watchCreatedTasks(), ...)`, the first thing a live screen does) threw `the socket is not
+  open` when the socket had not opened yet: React drew the screen again, by then with the socket open, and left the
+  error in the console; with a slower server the screen was the error page. The subscription is sent when the socket
+  opens.
 - Exact numbers (ADR-lang-0015): a model's `bigint` / `bigdouble` fields are a JSON text both ways (`exactText`; a
   JSON number or another text is a `TypeError`); a request's body is its model's `toJson()` (`wire`).
 - Environments (spec 021): `env("NAME", "default")` in a web app reads the values of the environment it was built

@@ -80,7 +80,8 @@ tests {{Name}}
 # What `nuclear gen` writes (ADR-codegen-0001): finished code from a resource's data, the same Nuclear for every dialect.
 # Each piece is a file at its kind's [layout] place; `name` is the declaration (the file is it in snake_case), `when`
 # a value that must be true, `each` a list (one file per item), `merge` adds the lines a facade lacks. The values:
-# Name/name, Names/names (plural), component/Component, fields (name, type, optional, id, last, sample and sample2
+# Name/name, Names/names (plural), component/Component, fields (name, type, optional, id, last, sample and sample2,
+# json and json2: the same values as a request's JSON carries them
 # that keep its rules, rules as `@email`, unique, column (`length = 255, unique = true` or false), required, label,
 # keyboard, invalid (a value its rules refuse, or false), text (a string)), data (the fields without the key; the
 # first with an invalid value is `bad`), invalidField (its name, or false), models (Model, fields, main), rest/db/contract, restScreen, restList,
@@ -423,9 +424,9 @@ tests {{Names}}Test
   invalid() void
     api = appClient()
     // the same request with valid values is created: only the broken rule refuses the other
-    valid = ~api.post("/{{names|kebab}}", body = { {{#data}}"{{name}}": {{sample2}}{{^last}}, {{/last}}{{/data}} })
+    valid = ~api.post("/{{names|kebab}}", body = { {{#data}}"{{name}}": {{json2}}{{^last}}, {{/last}}{{/data}} })
     expect(valid.status == 201)
-    answer = ~api.post("/{{names|kebab}}", body = { {{#data}}"{{name}}": {{#bad}}{{invalid}}{{/bad}}{{^bad}}{{sample}}{{/bad}}{{^last}}, {{/last}}{{/data}} })
+    answer = ~api.post("/{{names|kebab}}", body = { {{#data}}"{{name}}": {{#bad}}{{invalid}}{{/bad}}{{^bad}}{{json}}{{/bad}}{{^last}}, {{/last}}{{/data}} })
     expect(answer.status == 400)
 
 {{/invalidField}}

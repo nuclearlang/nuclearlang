@@ -17,7 +17,7 @@ usecase Say(store: MessageStore, events: EventsAppComponent)
     ~events.emit(ws.id, "message", channel, { "message": entry, "said": true })
     poc = Regex(r"^/poc\s+(.+)$").find(text)
     if poc != null
-      ~events.emit(ws.id, "action", channel, { "action": "poc", "what": poc![1] ?? "", "message": entry["id"], "thread": said.thread ?? entry["id"] })
+      ~events.emit(ws.id, "action", channel, { "action": "poc", "what": poc[1] ?? "", "message": entry["id"], "thread": said.thread ?? entry["id"] })
     Ok(messageOf(entry))
 
 // The factory's work a text names: the first `spec:<id>` and `run:<id>`.
@@ -26,5 +26,5 @@ linksOf(text: string) <string, any>
   for kind in ["spec", "run"]
     m = Regex("(?<![\\w])${kind}:([\\w.-]*\\w)").find(text)
     if m != null
-      found[kind] = m![1]
+      found[kind] = m[1]
   found

@@ -37,7 +37,7 @@ service MessageStore(files: ChatFiles, workspaces: WorkspacesAppComponent)
     if entry["id"] != null
       shown = ws.channel(channel)
       if shown != null and shown!.state == "closed"
-        shown!.state = "open"
+        shown.state = "open"
         workspaces.keepChannels(ws)
     files.appendLine(file(ws, channel), Json.encode(entry))
     if entry["id"] != null
@@ -62,7 +62,7 @@ service MessageStore(files: ChatFiles, workspaces: WorkspacesAppComponent)
   locate(ws: Workspace, id: string) Result<Error, string>
     known = where["${ws.id}/${id}"]
     if known != null
-      return Ok(known!)
+      return Ok(known)
     for c in ws.channels
       if lines(ws, c.id).any((l) => l["id"] == id)
         where["${ws.id}/${id}"] = c.id
@@ -162,7 +162,7 @@ fold(lines: <string, any>[]) <string, any>[]
   for m in messages
     opened = m["thread"] == null ? null : byId["${m["thread"]}"]
     if opened != null
-      root: <string, any> = opened!
+      root: <string, any> = opened
       root["replies"] = (root["replies"] ?? 0) + 1
       root["lastReply"] = m["at"] ?? 0
   messages
@@ -188,8 +188,8 @@ messageOf(m: <string, any>) Message
   gif: <string, any>? = m["gif"]
   shownGif: Gif? = null
   if gif != null
-    source = "${gif!["source"] ?? "pack"}"
-    shownGif = Gif(src = "${gif!["src"] ?? ""}", title = "${gif!["title"] ?? ""}", source = source in ["pack", "tenor", "giphy"] ? source : "pack")
+    source = "${gif["source"] ?? "pack"}"
+    shownGif = Gif(src = "${gif["src"] ?? ""}", title = "${gif["title"] ?? ""}", source = source in ["pack", "tenor", "giphy"] ? source : "pack")
   buttons = ((m["buttons"] ?? []) as <string, any>[]).map((b) => Button(id = "${b["id"]}", label = "${b["label"] ?? b["id"]}", style = "${b["style"] ?? ""}"))
   thread: string? = m["thread"] == null ? null : "${m["thread"]}"
   Message(id = "${m["id"]}", at = (m["at"] ?? 0) as int, author = "${m["author"] ?? "system"}", text = "${m["text"] ?? ""}", thread = thread, gif = shownGif, reactions = (m["reactions"] ?? {}) as <string, string[]>, buttons = buttons, links = (m["links"] ?? {}) as <string, string>, costUsd = m["costUsd"], details = "${m["details"] ?? ""}", edited = (m["edited"] ?? 0) as int, deleted = (m["deleted"] ?? 0) as int, replies = (m["replies"] ?? 0) as int, lastReply = (m["lastReply"] ?? 0) as int)

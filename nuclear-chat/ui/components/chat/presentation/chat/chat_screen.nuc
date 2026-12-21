@@ -116,7 +116,7 @@ stateful ChatScreen(workspace: string, channel: string, message: string = "", th
   placeholder(ws: Workspace, current: Channel?, texts: Texts) string
     member = current != null and current!.kind == "dm" ? dmMember(ws, current!) : null
     if member != null
-      texts.format("placeholder.dm", { "name": member!.name })
+      texts.format("placeholder.dm", { "name": member.name })
     else
       texts.format("placeholder.channel", { "name": current?.name ?? open })
 

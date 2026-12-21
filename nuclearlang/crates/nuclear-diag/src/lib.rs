@@ -235,7 +235,7 @@ pub mod codes {
     pub const WRONG_TYPE: Code = Code {
         id: "N0117",
         title: "a value of another type",
-        explanation: "The value given to a name declared with a basic type (`int`, `double`, `string`, `boolean`) is known to be another basic type: `x: int = \"s\"`. An `int` is a `double` (`h: double = 3`); every other pair is an error, because each target would keep or reject the value differently. Change the value, or the type.",
+        explanation: "The value given to a name declared with a basic type (`int`, `double`, `string`, `boolean`) is known to be another basic type: `x: int = \"s\"`. An `int` is a `double` (`h: double = 3`); every other pair is an error, because each target would keep or reject the value differently. Change the value, or the type. Also `for a, b in` over a list, a set, a text or a range: its two names are a map's key and value (`for a in xs`, or `for i in 0..xs.length`).",
     };
     pub const BIG_MIX: Code = Code {
         id: "N0119",

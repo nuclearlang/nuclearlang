@@ -50,6 +50,11 @@ abstract final class Rules {
   static Rule bigdouble({String? message}) =>
       (v, _) => isEmpty(v) || asBigDouble(v) != null ? null : _msg(message, 'number');
 
+  /// A date and time (`DateTime` fields have it without writing it): the text `DateTime.parse` reads
+  /// (`2026-01-15 09:30`, `2026-01-15T09:30:00Z`, `2026-01-15`).
+  static Rule dateTime({String? message}) =>
+      (v, _) => isEmpty(v) || asDateTime(v) != null ? null : _msg(message, 'dateTime');
+
   /// `@min` of an exact field: compared exactly, never through a double.
   static Rule minExact(Object n, {String? message}) => (v, _) {
     final x = Exact.of(v is String ? v.trim() : v);
@@ -103,6 +108,9 @@ abstract final class Rules {
 
   /// The value of a `bigdouble` field: the value, or the text of a text field.
   static Decimal? asBigDouble(Object? v) => v is Decimal ? v : Exact.parseBigDouble('${v ?? ''}');
+
+  /// The value of a `DateTime` field: the value, or the text of a text field.
+  static DateTime? asDateTime(Object? v) => v is DateTime ? v : DateTime.tryParse('${v ?? ''}'.trim());
 }
 
 /// Validators for a plain `TextFormField(validator: ...)`, with the same messages as [Rules].

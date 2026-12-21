@@ -8,7 +8,7 @@ The library is the platform's: `Math`, `JSON`, `Date`, `Promise`, `Map`, `Set`, 
 | `x = 1` (not reassigned / reassigned) | `const x = 1;` / `let x = 1;` |
 | `f(a, x = 1)` to an external function | `f(a, { x: 1 })` |
 | `int`, `double`, `number` | `number` |
-| `x is string`, `x is int`, `x is int[]`, `x is User` | `typeof x === 'string'`, `Number.isInteger(x)`, `Array.isArray(x)`, `x instanceof User` |
+| `x is string`, `x is int`, `x is int[]`, `x is User` | `typeof x === 'string'`, `(typeof x === 'number' && Number.isInteger(x))`, `Array.isArray(x)`, `x instanceof User` |
 | `x in list`, `key in map`, `key in m` (a `Map`) | `list.includes(x)`, `key in map`, `m.has(key)` |
 | `a ~/ b` | `Math.trunc(a / b)` |
 | `print(a, b)` | `console.log(a, b)` |

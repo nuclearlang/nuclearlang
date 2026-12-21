@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 from pydantic import BaseModel, TypeAdapter
+from pydantic_core import to_jsonable_python
 
 from .config import Connection
 from .errors import AppError, Conflict, Forbidden, Invalid, NotFound, Unauthorized
@@ -38,12 +39,12 @@ class Http(Connection):
             self.client = None
 
 
-def _plain(value: Any) -> Any:
+def plain(value: Any) -> Any:
+    """What a request carries of a value, in its body or its query: a model as its fields, and a date as its ISO text
+    and an exact number as its text wherever they are (alone, in a list, in a map), as a model's fields go."""
     if isinstance(value, BaseModel):
         return value.model_dump(mode="json")
-    if isinstance(value, list):
-        return [_plain(v) for v in value]  # pyright: ignore[reportUnknownVariableType]
-    return value
+    return to_jsonable_python(value, by_alias=False)
 
 
 def join(base: str, path: str) -> str:
@@ -61,7 +62,7 @@ def split(path: str, method: str, params: dict[str, Any]) -> tuple[str, dict[str
         return str(params[m.group(1)])
 
     url = re.sub(r":(\w+)", put, path)
-    rest = {k: _plain(v) for k, v in params.items() if k not in used and v is not None}
+    rest = {k: plain(v) for k, v in params.items() if k not in used and v is not None}
     if method in ("GET", "DELETE"):
         return url, rest, None
     models = [v for k, v in params.items() if k not in used and isinstance(v, BaseModel)]

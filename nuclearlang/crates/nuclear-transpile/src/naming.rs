@@ -142,20 +142,22 @@ pub fn apply(file: &mut File, d: &Dialect, own: &HashSet<String>) -> HashMap<Str
     r.renamed.into_inner()
 }
 
-/// Writes back the source names in the messages: `'NewLoan' has no member 'id'; its members: book_id` →
-/// `... bookId`. A renamed name always has an `_` (English words of a message never do), so only those words change.
+/// Writes back the source names in the messages and in the fixes: `'NewLoan' has no member 'id'; its members:
+/// book_id` → `... bookId`, and a fix that writes a name writes the source's (`team_of_channel` → `teamOfChannel`:
+/// a fix is Nuclear code). A renamed name always has an `_` (English words of a message never do), so only those
+/// words change.
 pub fn restore(diags: &mut [Diagnostic], names: &HashMap<String, String>) {
     if names.is_empty() {
         return;
     }
-    for d in diags {
-        let mut out = String::with_capacity(d.message.len());
+    let source = |text: &str| {
+        let mut out = String::with_capacity(text.len());
         let mut word = String::new();
         let flush = |w: &mut String, out: &mut String| {
             out.push_str(names.get(w.as_str()).map_or(w.as_str(), String::as_str));
             w.clear();
         };
-        for c in d.message.chars() {
+        for c in text.chars() {
             if c.is_alphanumeric() || c == '_' {
                 word.push(c);
             } else {
@@ -164,7 +166,13 @@ pub fn restore(diags: &mut [Diagnostic], names: &HashMap<String, String>) {
             }
         }
         flush(&mut word, &mut out);
-        d.message = out;
+        out
+    };
+    for d in diags {
+        d.message = source(&d.message);
+        if let Some(fix) = &mut d.fix {
+            fix.replacement = source(&fix.replacement);
+        }
     }
 }
 
@@ -425,5 +433,9 @@ mod tests {
         let mut d = vec![Diagnostic::error(codes::UNKNOWN_MEMBER, Span::default(), "'NewLoan' has no member 'id'; its members: book_id, reader")];
         restore(&mut d, &names);
         assert_eq!(d[0].message, "'NewLoan' has no member 'id'; its members: bookId, reader");
+        // a fix is Nuclear code: it writes the name the source has
+        let mut d = vec![Diagnostic::warning(codes::NEEDLESS_NON_NULL, Span::default(), "'book_id' is not null here").with_fix(Span::default(), "book_id")];
+        restore(&mut d, &names);
+        assert_eq!((d[0].message.as_str(), d[0].fix.as_ref().unwrap().replacement.as_str()), ("'bookId' is not null here", "bookId"));
     }
 }

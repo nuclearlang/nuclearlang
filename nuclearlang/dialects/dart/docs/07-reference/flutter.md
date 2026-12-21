@@ -736,12 +736,12 @@ class DateConverter implements JsonConverter<DateTime, String> {
 
   @override
   DateTime fromJson(String json) {
-    return DateTime.tryParse(json)!;
+    return _parseDate(json)!;
   }
 
   @override
   String toJson(DateTime value) {
-    return value.toIso8601String();
+    return DateTime.fromMillisecondsSinceEpoch(value.millisecondsSinceEpoch, isUtc: true).toIso8601String();
   }
 }
 ```
@@ -960,6 +960,8 @@ usecase GetPageUseCase
 Output (`lib/components/characters/domain/usecases/get_page_usecase.dart`, without the imports, which are written automatically):
 
 ```dart
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 class GetPageUseCase {
   GetPageUseCase(this.repository, this.names);
 
@@ -971,7 +973,7 @@ class GetPageUseCase {
     if (denied != null) return Left(CharacterError(message: denied));
     final dataResult = await repository.getPage(page);
     if (dataResult case Left(:final value)) return Left(value);
-    final data = (dataResult as Right<CharacterError, Page<Character>>).value;
+    final data = _resultValue(dataResult);
     Log.d(
       'page loaded',
       data: {'page': page, 'count': data.results.length},
@@ -1181,7 +1183,7 @@ screen. Its arguments (objects are written `{ field: value }`; an unknown one or
 | Argument | What it does |
 |---|---|
 | `route = "/characters/:id"` | the screen is a route of `appRouter` (go_router). A `:name` is a parameter of the screen; the other parameters go in the query (`?tab=bio`) |
-| `providers = [Manager, ...]` | creates those statemanagers (with the injector) for the screen; inside, `Manager.method()` uses the screen's (`context.read<Manager>()`): in `build` and in a method of the screen that takes `context: BuildContext` (without it, N0228) |
+| `providers = [Manager, ...]` | creates those statemanagers (with the injector) for the screen; inside, `Manager.method()` uses the screen's (`context.read<Manager>()`): in `build`, in a method of the screen that takes `context: BuildContext` and in every method of a `stateful` screen, which has its `context` (`initState`); a method of a `stateless` screen without it is N0228 |
 | `loggedIn = { forward: LoginScreen }` | without an active session, the router goes to `forward` (required) |
 | `acl = { roles: [...], permissions: [...], guards: [...], forward: DeniedScreen }` | the session must pass the rule (§6.13); otherwise the router goes to `forward` (required), or to `loggedIn`'s when there is no session |
 | `shell = { widget: MainShell, tab: 0 }` | the screen is tab `tab` of `widget` (tabs or a bottom bar; each keeps its stack) |
@@ -1635,6 +1637,8 @@ usecase LoginUseCase
 Output (`lib/components/session/domain/usecases/login_usecase.dart`, without the imports, which are written automatically):
 
 ```dart
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 /// Starts the session: the token goes in every request and the ACL checks the roles. session.start publishes
 /// SessionStarted, and every screen with GlobalEvents or @screen(loggedIn) is notified.
 class LoginUseCase {
@@ -1646,7 +1650,7 @@ class LoginUseCase {
   Future<Either<AuthError, Auth>> exec(String user, String pass) async {
     final authResult = await repository.login(LoginParams(user: user, pass: pass));
     if (authResult case Left(:final value)) return Left(value);
-    final auth = (authResult as Right<AuthError, Auth>).value;
+    final auth = _resultValue(authResult);
     await session.start(auth, token: auth.token, roles: auth.roles);
     // the token is masked in the log: ***
     Log.i(
@@ -1764,7 +1768,9 @@ Rules of a field of the form model (decorators on the field; all accept `message
 | `@matches("other")` | equal to the field `other` (repeating the password) |
 
 An `int` or `double` field also validates that it is a number, a `bigint` or `bigdouble` field that it is the text of
-its type (`Rules.bigint()`, `Rules.bigdouble()`; `fromValues` reads it with `Rules.asBigInt` / `asBigDouble`); an empty optional one (`field?: T`) passes every
+its type (`Rules.bigint()`, `Rules.bigdouble()`; `fromValues` reads it with `Rules.asBigInt` / `asBigDouble`), a
+`DateTime` field that it is the text of a date and time (`2026-01-15 09:30`: `Rules.dateTime()`, read with
+`Rules.asDateTime`); an empty optional one (`field?: T`) passes every
 rule except `@required`, and an empty optional `string` is no value (`fromValues` reads it with `Rules.asText`: the
 request leaves it out instead of sending `""`). A `message` is a key of the dictionary (§6.16) or the text; without `message`,
 Synapsis's text in the app's language. A field's error shows when the user leaves it or when the form is sent.
@@ -1848,6 +1854,10 @@ formmanager LoginFormManager
 Output (`lib/components/session/presentation/login/managers/login_form_manager.dart`):
 
 ```dart
+L _resultError<L, R>(Either<L, R> result) => (result as Left<L, R>).value;
+
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 /// The state of the login form: only validations, no business logic (that is LoginManager).
 /// @validate("user") is a remote validation: it runs when the field rules pass, 400 ms after
 /// the last keystroke, and calls the component like any state manager.

@@ -49,6 +49,10 @@ The same steps run in the three. Run it again at any time: what is installed is 
 - Does not, or less: your agent writes every line the generators do not: all of it is paid tokens.
 - Does not, or less: no model of this machine answers.
 
+In VS Code, Nuclear Builder, its company, the reports, Nuclear Atlas and the chat are **experimental**: they are shown
+once *Experimental* is on in Settings and integrations (the setting `nuclear.experimental`, off by default). The MCP
+server and everything your agent does through it need no switch.
+
 ### On standby
 
 The profiles `lite`, `medium` and `hard` (local models through Ollama) stay in Nuclear

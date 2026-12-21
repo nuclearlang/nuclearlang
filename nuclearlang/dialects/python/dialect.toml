@@ -204,10 +204,10 @@ bigdouble_literal = 'Decimal("{{value}}")'
 show_bigdouble = { template = "_dec_text({{expr}})", helper = { file = "templates/bigdouble.tpl" } }
 show_bigdouble_nullable = { template = "_dec_text_or_null({{expr}})", helper = { file = "templates/bigdouble.tpl" } }
 optional_member = "({{object}}.{{name}} if {{object}} is not None else None)"
-# the object is a call: made once
-optional_member_once = { template = "_opt({{object}}, lambda v: v.{{name}})", helper = "def _opt[T, R](value: T | None, read: Callable[[T], R]) -> R | None:\n    return None if value is None else read(value)" }
 # a chain after a `?.` (`u?.name.upper()`): all of it waits for each receiver, as `?.` does in TypeScript and Dart
 optional_chain = "({{value}} if {{conds}} else None)"
+# the receiver of a `?.` is more than a path (`find()?.name.upper()`, `a?.b()?.c`): evaluated once, the rest reads it
+optional_once = { template = "_opt({{object}}, {{read}})", helper = "def _opt[T, R](value: T | None, read: Callable[[T], R]) -> R | None:\n    return None if value is None else read(value)" }
 optional_cond = "{{object}} is not None"
 # a map read is None when the key is absent (nuclearlang/docs/07-reference/library.md §3); a list index stays an index
 index = "{{#map}}{{object}}.get({{index}}){{/map}}{{^map}}{{object}}[{{index}}]{{/map}}"
@@ -295,6 +295,18 @@ not = "not "
 neg = "-"
 # with null: `x is None` (PEP 8)
 eq = "{{left_infix}} {{#null}}is{{/null}}{{^null}}=={{/null}} {{right_infix}}"
+datetime_eq = { template = '_same_moment({{left_arg}}, {{right_arg}})', helper = '''
+def _same_moment(a: datetime.datetime | None, b: datetime.datetime | None) -> bool:
+    if a is None or b is None:
+        return a is b
+    # a local date has no zone: it takes the machine's to meet a date in UTC
+    return (a if a.tzinfo is not None else a.astimezone()) == (b if b.tzinfo is not None else b.astimezone())''' }
+datetime_not_eq = { template = 'not _same_moment({{left_arg}}, {{right_arg}})', helper = '''
+def _same_moment(a: datetime.datetime | None, b: datetime.datetime | None) -> bool:
+    if a is None or b is None:
+        return a is b
+    # a local date has no zone: it takes the machine's to meet a date in UTC
+    return (a if a.tzinfo is not None else a.astimezone()) == (b if b.tzinfo is not None else b.astimezone())''' }
 not_eq = "{{left_infix}} {{#null}}is not{{/null}}{{^null}}!={{/null}} {{right_infix}}"
 lt = "<"
 gt = ">"

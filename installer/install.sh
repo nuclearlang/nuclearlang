@@ -53,6 +53,7 @@ for arg in "$@"; do
       rm -rf "$HOME_DIR"
       for d in $SKILL_DIRS; do rm -rf "$d/nuclear"; done
       rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/synapsis"   # the intro shows again on the next install
+      rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/nuclearlang/projects.json"   # the registry of projects
       command -v code >/dev/null 2>&1 && code --uninstall-extension nuclearlang.nuclearlang >/dev/null 2>&1 || true
       echo "NuclearLang uninstalled from $PREFIX"
       exit 0 ;;

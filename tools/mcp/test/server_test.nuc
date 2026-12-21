@@ -25,7 +25,7 @@ tests Handshake
     client = mcpClient(inject<NuclearServer>())
     said = ~client.callTool("nuclear_intro", {})
     text = "${said.content[0].text}"
-    expect(text.length <= 2600, "intro: ${text.length}")
+    expect(text.length <= 2500, "intro: ${text.length}")
     read = ~client.readResource("nuclear://intro")
     expect(read[0].text == text)
 
@@ -101,6 +101,19 @@ tests Sets
         expect(" — " in line and not line.endsWith(" — "), line)
     one = "${(~client.callTool("tool_finder", { "set": "generators", "tool": "gen_resource" })).content[0].text}"
     expect(one.startsWith("gen_resource(project: string"), one)
+    alone = "${(~client.callTool("tool_finder", { "tool": "gen_resource" })).content[0].text}"
+    expect(alone == one, alone)
+    expect("no tool 'nosuch'" in "${(~client.callTool("tool_finder", { "tool": "nosuch" })).content[0].text}")
+
+  @test("every tool of every set is reached by tool_run: an argument it does not have answers its parameters, or the gate of what writes")
+  everyToolRuns() void
+    theManual()
+    client = mcpClient(inject<NuclearServer>())
+    for set in ["cli", "generators", "backend", "run", "research", "workspace", "builder", "teams"]
+      for line in "${(~client.callTool("tool_finder", { "set": set })).content[0].text}".split("\n")
+        name = line.split("(").first
+        wrong = "${(~client.callTool("tool_run", { "tool": name, "args": { "noSuchArgument": 1 } })).content[0].text}"
+        expect("its parameters: ${name}(" in wrong or "call start_build first" in wrong, "${name}: ${wrong.substring(0, 160)}")
 
   @test("tool_run reaches a tool of a set or one always listed; a wrong argument answers the parameters; an unknown tool is named")
   run() void

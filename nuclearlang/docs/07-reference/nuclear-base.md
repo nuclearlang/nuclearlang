@@ -881,7 +881,8 @@ Maps:
   values (`[1, 2] == [1, 2]` is `true` in every dialect); two objects of a module, when they are the same object.
   A value whose type is not known (`any`) is compared as the target compares it.
 - `and`/`or`/`not` instead of `&&`/`||`/`!`.
-- `x is User` checks whether `x` is of type `User`.
+- `x is User` checks whether `x` is of type `User`. Where the check holds, the variable is of that type: inside
+  `if x is User` and inside an `is User ->` arm of `match x`, its members are the type's.
 - `x as Type` converts the type: `data = read(file) as <string, int>`.
 - `value!` asserts that the value is not null: `user.address!.city`. The `!` goes right after a name, `)` or
   `]`. Before a value, `!` is an error: write `not`.
@@ -1041,7 +1042,7 @@ for user in users
   print(user.name)
 
 for i in 0..10          // 0 to 9; to call a method: (0..10).map(...)
-for key, value in config
+for key, value in config   // only a map has the two names (a list: N0117)
 
 while pending > 0
   pending -= 1
@@ -1064,7 +1065,9 @@ throw Error('something went wrong')
 ```
 
 `if` and `match` are also values: `label = match n` ... The value of each branch is its last line (see §3). A
-`try` as the last line of a function returns the last line of `try` (or of `catch` when it fails).
+`match` that gives a value has a `_` arm, or names every item of an enum (`Tax.none -> 0`, `Tax.reduced | Tax.full
+-> 5` for a `tax: Tax`; a `Tax?` still needs its `_`). A `try` as the last line of a function returns the last
+line of `try` (or of `catch` when it fails).
 
 At the top level of a file, statements other than declarations run in order; in a target that runs them inside
 `main` (Dart), a top-level variable stays a top-level variable and a file cannot have both other statements and

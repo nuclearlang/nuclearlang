@@ -234,7 +234,7 @@ expect = { template = "assert {{args}}" }
 [toolchain]
 # the toolchain its commands run with (it comes with NuclearLang, ADR-platform-0018)
 needs = "python"
-install = "python3 -m venv .venv && .venv/bin/pip install -q {{packages}}/synapsis-py && .venv/bin/pip install -q -e '.[test]'"
+install = "python3 -m venv .venv && .venv/bin/pip install -q {{packages}}/synapsis-py && .venv/bin/pip install -qq -e '.[test]'"
 # a dependency that is a folder, installed again by `nuclear install` (its version does not change with its code)
 install_local = ".venv/bin/pip install -q --no-deps --force-reinstall {{path}}"
 # the runtime's server (synapsis.server): HOST (default 127.0.0.1) and PORT, the request lines the app's own, no `Server` header
@@ -262,7 +262,7 @@ migrate_down = ".venv/bin/python -m synapsis.migrate down --dir {{migrations}}"
 migrate_status = ".venv/bin/python -m synapsis.migrate status --dir {{migrations}}"
 
 [toolchain.windows]
-install = "python -m venv .venv && .venv\\Scripts\\pip install -q {{packages}}/synapsis-py && .venv\\Scripts\\pip install -q -e .[test]"
+install = "python -m venv .venv && .venv\\Scripts\\pip install -q {{packages}}/synapsis-py && .venv\\Scripts\\pip install -qq -e .[test]"
 run = ".venv\\Scripts\\python -m synapsis.server --reload --port {{port}}"
 test = ".venv\\Scripts\\python -m pytest -q"
 package_add = ".venv\\Scripts\\pip install -q {{requirement}}"

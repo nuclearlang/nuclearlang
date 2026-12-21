@@ -21,6 +21,7 @@ import { CommandMissing, listTeams } from '../../tools/nuclear-builder/src/teams
 import { chatGifKey } from './chatView';
 import { TeamsPanel } from '../../tools/nuclear-builder/src/teams/panel';
 import { handleToolchain, TC_CSS, TC_JS, TC_TEXTS, toolchainState } from './toolchainHost';
+import { experimental, EXPERIMENTAL, HIDDEN } from './experimental';
 
 type Message =
   | { type: 'ready' }
@@ -136,7 +137,7 @@ export class SettingsPanel {
       builderJson<{ atLogin: boolean }>(['--status', '--json']),
     ]);
     // the Builder's teams, from nuclear-builder (a missing command is said on the page, not as an error)
-    const teams = await listTeams().then((list) => ({ list, missing: '' }), (e: unknown) => ({ list: [], missing: e instanceof CommandMissing ? l10n.t('This nuclear-builder has no teams yet: update NuclearLang.') : e instanceof Error ? e.message : String(e) }));
+    const teams = !experimental() ? { list: [], missing: '' } : await listTeams().then((list) => ({ list, missing: '' }), (e: unknown) => ({ list: [], missing: e instanceof CommandMissing ? l10n.t('This nuclear-builder has no teams yet: update NuclearLang.') : e instanceof Error ? e.message : String(e) }));
     this.post({
       type: 'state',
       settings: s,
@@ -148,6 +149,7 @@ export class SettingsPanel {
       checks,
       integrations,
       sections: settingSections(this.context),
+      experimental: experimental(),
       teams,
       toolchains: await toolchainState(),
     });
@@ -246,6 +248,9 @@ export function html(webview: vscode.Webview): string {
   .over { color: var(--vscode-errorForeground); } .badge { font-size: 11px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--vscode-panel-border); }
   .hero { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--vscode-panel-border); background: var(--vscode-sideBar-background, #8881); margin: 10px 0 6px; }
   .hero .grow { flex: 1; } .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .exp { margin-left: auto; border-radius: 12px; padding: 2px 12px; background: transparent; color: var(--vscode-foreground); opacity: .75; } .exp + .nuc-lang { margin-left: 0; }
+  .exp[aria-pressed=true] { opacity: 1; background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-color: transparent; }
+  .exp:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
   ${FORM_CSS}
   ${TC_CSS}
 </style></head><body>
@@ -256,6 +261,9 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 ${FORM_JS}
 ${TC_JS}
 const SECTIONS = ['language', 'toolchains', 'ai', 'builder', 'spending', 'chat', 'http', 'devices'];
+// Nuclear Builder, the spending and the chat are experimental: listed only with the setting on (the header's button)
+const HIDDEN = ${JSON.stringify(HIDDEN.sections)};
+const sections = () => SECTIONS.filter((id) => S.experimental || !HIDDEN.includes(id));
 // the section shown survives a re-render (a change of language)
 let S = null, section = vscode.getState()?.section ?? 'ai';
 function field(key, label, value, help, type) {
@@ -263,9 +271,9 @@ function field(key, label, value, help, type) {
 }
 const sectionOf = (id) => (S.sections || []).find((s) => s.id === id);
 function drawNav() {
-  document.getElementById('nav').innerHTML = SECTIONS.map((id) => '<a data-section="' + id + '" class="' + (id === section ? 'sel' : '') + '" tabindex="0">' + esc(sectionOf(id)?.title ?? t('nav.' + id)) + '</a>').join('')
+  document.getElementById('nav').innerHTML = sections().map((id) => '<a data-section="' + id + '" class="' + (id === section ? 'sel' : '') + '" tabindex="0">' + esc(sectionOf(id)?.title ?? t('nav.' + id)) + '</a>').join('')
     + '<div class="sep"></div><a data-act="setup" tabindex="0">↻ ' + esc(t('runWelcome')) + '</a><a id="openSettings" tabindex="0">' + esc(t('vsSettings')) + '</a>';
-  document.getElementById('head').innerHTML = '<div class="head"><h1>' + esc(t('title')) + '</h1>' + langButton() + '</div><div class="muted">' + esc(t('intro')) + '</div>';
+  document.getElementById('head').innerHTML = '<div class="head"><h1>' + esc(t('title')) + '</h1><button type="button" id="experimental" class="exp" aria-pressed="' + !!S.experimental + '" title="' + esc(t('experimentalHint')) + '">' + esc(t('experimental')) + '</button>' + langButton() + '</div><div class="muted">' + esc(t('intro')) + '</div>';
 }
 function drawAi() {
   const s = S.settings;
@@ -317,10 +325,11 @@ function drawToolchains() {
     + toolchainCards(S.toolchains, false) + settingsForm(sectionOf('toolchains'));
 }
 function draw() {
+  if (!sections().includes(section)) section = 'ai';
   drawNav();
   const sec = sectionOf(section);
   document.getElementById('root').innerHTML = section === 'ai' ? drawAi() : section === 'builder' ? drawBuilder() : section === 'spending' ? drawSpending() : section === 'chat' ? drawChat() : section === 'toolchains' ? drawToolchains()
-    : '<h2>' + esc(sec?.title ?? section) + '</h2>' + (sec ? settingsForm(sec) : '');
+    : '<h2>' + esc(sec?.title ?? section) + '</h2>' + (sec ? settingsForm(sec, ['${EXPERIMENTAL}']) : '');
 }
 document.addEventListener('change', (e) => {
   const k = e.target.dataset.key; if (!k) return;
@@ -328,8 +337,9 @@ document.addEventListener('change', (e) => {
   vscode.postMessage({ type: 'set', key: k, value: v });
 });
 document.addEventListener('click', (e) => {
-  const d = e.target.closest('[data-tc],[data-section],[data-mcp],[data-act],#openSettings'); if (!d) return;
+  const d = e.target.closest('[data-tc],[data-section],[data-mcp],[data-act],#openSettings,#experimental'); if (!d) return;
   e.preventDefault();
+  if (d.id === 'experimental') return vscode.postMessage({ type: 'setSetting', key: '${EXPERIMENTAL}', value: !S.experimental });
   if (d.dataset.tc) return vscode.postMessage({ type: d.dataset.tc, id: d.dataset.tcId });
   if (d.dataset.section) { section = d.dataset.section; vscode.setState({ section }); window.scrollTo(0, 0); return S && draw(); }
   if (d.id === 'openSettings') return vscode.postMessage({ type: 'openSettings' });

@@ -4,7 +4,7 @@
 
 ["arch/backend"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/brief/backend.md", "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "a0f31e9f84a9613b220948f12f7fa4312e39433feb43cc6db143746777301a7a"
+sha256 = "9228517417d41a75b76be31c4ce6adcbc319740dbc160e1a4b625e0bee069ab8"
 
 ["arch/mobile"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/brief/mobile.md", "nuclear-synapsis-framework/platforms/mobile/docs/07-reference/mobile.md"]
@@ -16,55 +16,55 @@ sha256 = "1eb167b498454b604dd129768f09656c32110f74cd17106e2a362847cdc190c0"
 
 ["backend/ai"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["backend/config"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["backend/controller"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["backend/entity"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["backend/events"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["backend/mcp"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["backend/model"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["backend/repository"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["backend/tests"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["backend/usecase"]
 sources = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend.md"]
-sha256 = "9daa6590d3bca346e2801fab1b36c7ab9c97cf538b7a6d0397177e50bbc7a6b0"
+sha256 = "b635191d903f0a61c043cc0f98ab5c6637d8067afd8d8a2e148f8f5d7ca29041"
 
 ["client/model"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/brief/mobile.md", "nuclear-synapsis-framework/platforms/web/docs/07-reference/brief/web.md", "nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "3a26cf718458b32cfa5ec39ec001c4aa571e2d4c3579d49669140e10e3822560"
+sha256 = "58e0e84d2b6c53b17079a34ae8c9b6bff8fa7eb20f6e2c78b1942eaff5468771"
 
 ["client/repository"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/brief/mobile.md", "nuclear-synapsis-framework/platforms/web/docs/07-reference/brief/web.md", "nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "3a26cf718458b32cfa5ec39ec001c4aa571e2d4c3579d49669140e10e3822560"
+sha256 = "58e0e84d2b6c53b17079a34ae8c9b6bff8fa7eb20f6e2c78b1942eaff5468771"
 
 ["client/state"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/brief/mobile.md", "nuclear-synapsis-framework/platforms/web/docs/07-reference/brief/web.md", "nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "3a26cf718458b32cfa5ec39ec001c4aa571e2d4c3579d49669140e10e3822560"
+sha256 = "58e0e84d2b6c53b17079a34ae8c9b6bff8fa7eb20f6e2c78b1942eaff5468771"
 
 ["client/usecase"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/brief/mobile.md", "nuclear-synapsis-framework/platforms/web/docs/07-reference/brief/web.md"]
@@ -76,7 +76,7 @@ sha256 = "f764ebc42dc45c87e464c2f60a17589294c27dd2d901da1b6f464554a0b541ee"
 
 ["dialects/flutter"]
 sources = ["nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "9adaeb184530d3580933c898c3e996379bf24f75edf83c37fa13e8b54519f18d"
+sha256 = "6a353f158bf9d3e0dbc84710de089fbe7f0ba1bf03d9089a2911f16c9f38313b"
 
 ["dialects/nestjs"]
 sources = ["nuclearlang/dialects/typescript/docs/07-reference/nestjs.md"]
@@ -100,31 +100,31 @@ sha256 = "38563f92698e0cd1fd5531e25fd8073ebd85dceafa2603e9b0f60a4976345b2f"
 
 ["mobile/app"]
 sources = ["nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "9adaeb184530d3580933c898c3e996379bf24f75edf83c37fa13e8b54519f18d"
+sha256 = "6a353f158bf9d3e0dbc84710de089fbe7f0ba1bf03d9089a2911f16c9f38313b"
 
 ["mobile/forms"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/brief/mobile.md", "nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "f2a6c0a9092d07fca02d469f1764e261511b9d12e0ed38716284eb6ac1c886e7"
+sha256 = "91f58798c011aa8254e685b73be39d0e6b4dc3c0fdce73cc43cc78af151209d4"
 
 ["mobile/genkit"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/brief/mobile.md", "nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "f2a6c0a9092d07fca02d469f1764e261511b9d12e0ed38716284eb6ac1c886e7"
+sha256 = "91f58798c011aa8254e685b73be39d0e6b4dc3c0fdce73cc43cc78af151209d4"
 
 ["mobile/global"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/brief/mobile.md", "nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "f2a6c0a9092d07fca02d469f1764e261511b9d12e0ed38716284eb6ac1c886e7"
+sha256 = "91f58798c011aa8254e685b73be39d0e6b4dc3c0fdce73cc43cc78af151209d4"
 
 ["mobile/screen"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/brief/mobile.md", "nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "f2a6c0a9092d07fca02d469f1764e261511b9d12e0ed38716284eb6ac1c886e7"
+sha256 = "91f58798c011aa8254e685b73be39d0e6b4dc3c0fdce73cc43cc78af151209d4"
 
 ["mobile/tests"]
 sources = ["nuclearlang/dialects/dart/docs/07-reference/flutter.md"]
-sha256 = "9adaeb184530d3580933c898c3e996379bf24f75edf83c37fa13e8b54519f18d"
+sha256 = "6a353f158bf9d3e0dbc84710de089fbe7f0ba1bf03d9089a2911f16c9f38313b"
 
 ["troubleshoot"]
 sources = ["tools/mcp/docs/08-guides/mcp.md"]
-sha256 = "2b97c32ba4485326cd70cd467ec0f564e4abec06d23119bf51d02d8bfd275439"
+sha256 = "b49261c1347cc57cc12d442b127f02878c5a4db98f50a97488e511d19d50d0a9"
 
 ["web/global"]
 sources = ["nuclear-synapsis-framework/platforms/web/docs/07-reference/brief/web.md", "nuclear-synapsis-framework/platforms/web/docs/07-reference/web.md"]
@@ -144,8 +144,8 @@ sha256 = "b3a156ae6b5b3983d59c33924e39b9328117490811f8a963e7e199e19306682f"
 
 ["mobile/device"]
 sources = ["nuclearlang/dialects/dart/docs/07-reference/flutter.md", "nuclear-synapsis-framework/platforms/mobile/docs/07-reference/mobile.md", "nuclear-synapsis-framework/platforms/mobile/docs/07-reference/synapsis.md"]
-sha256 = "23992a29e0f7c562dd438f47cdc94868ca097dc7a7459dbdfc72cbd56d02baa7"
+sha256 = "f8e683a7f28e9b68916744ed73a2ebe8c56c28ba760515c84bc6c14f4ff6a57f"
 
 ["map"]
 sources = ["tools/mcp/docs/08-guides/mcp.md"]
-sha256 = "2b97c32ba4485326cd70cd467ec0f564e4abec06d23119bf51d02d8bfd275439"
+sha256 = "b49261c1347cc57cc12d442b127f02878c5a4db98f50a97488e511d19d50d0a9"

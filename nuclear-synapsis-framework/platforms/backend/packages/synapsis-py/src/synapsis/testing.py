@@ -13,6 +13,7 @@ import httpx
 from fastapi import FastAPI
 
 from .errors import AppError
+from .http import plain
 from .result import Err, Ok, Result
 
 from .inject import inject, reset
@@ -50,7 +51,7 @@ class FakeModel(ChatModel):
         self.client = _fake_class()(messages=iter([AIMessage(content=a) for a in self.answers]))
 
 
-def memory_database() -> SQLite:
+def memory_database() -> Database:
     """A fresh SQLite database in memory, with the tables of every entity."""
     return Database("sqlite:///:memory:", create_tables=True)
 
@@ -189,7 +190,7 @@ class AppSocket:
         except TimeoutError:
             return False
         if message["type"] != "websocket.send":
-            raise AppError("the socket was closed by the app", 500)
+            raise RuntimeError("the socket was closed by the app")
         frame = cast(dict[str, Any], json.loads(message.get("text") or "null"))
         if "event" in frame:
             self._events.append(SocketEvent(str(frame["event"]), frame.get("data")))
@@ -206,11 +207,11 @@ class AppSocket:
         id = self._next
         frame: dict[str, Any] = {"id": id, "method": method.upper(), "path": path, "headers": headers or {}}
         if body is not None:
-            frame["body"] = _jsonable(body)
+            frame["body"] = plain(body)
         await self._send(frame)
         while id not in self._answers:
             if not await self._read(5):
-                raise AppError(f"{method} {path}: no answer over the socket", 504)
+                raise TimeoutError(f"{method} {path}: no answer over the socket")
         return self._answers.pop(id)
 
     async def subscribe(self, topic: str) -> None:
@@ -234,12 +235,6 @@ class AppSocket:
             await asyncio.wait_for(self._task, 5)
 
 
-def _jsonable(value: Any) -> Any:
-    from pydantic import BaseModel
-
-    return value.model_dump(mode="json") if isinstance(value, BaseModel) else value
-
-
 class AppClient:
     """The app of the test over HTTP and over its WebSocket, with the test's connections (`app_client()`)."""
 
@@ -255,7 +250,7 @@ class AppClient:
 
     async def request(self, method: str, path: str, body: Any = None, headers: dict[str, str] | None = None) -> HttpAnswer:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app()), base_url="http://test") as c:
-            r = await c.request(method.upper(), path, headers=headers or {}, json=_jsonable(body) if body is not None else None)
+            r = await c.request(method.upper(), path, headers=headers or {}, json=plain(body) if body is not None else None)
             return HttpAnswer(r.status_code, _parse(r.text))
 
     async def get(self, path: str, headers: dict[str, str] | None = None) -> HttpAnswer:

@@ -193,7 +193,7 @@ stateless GifImage(gif: Gif)
         if drawing == null
           span(className = "gif missing", children = gif.title)
         else
-          img(className = "gif", src = svgSource(drawing!.svg), alt = gif.title)
+          img(className = "gif", src = svgSource(drawing.svg), alt = gif.title)
       ,
       orElse = () => span(className = "gif loading"),
     )

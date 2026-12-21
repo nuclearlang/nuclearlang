@@ -8,7 +8,7 @@ ChatPack()
   folder() string
     given: string? = os.environ.get("NUCLEAR_CHAT_PACK")
     if given != null and not given!.isEmpty
-      return given!
+      return given
     here = Path(__file__).resolve().parent
     inside = here.joinpath("pack")
     // a checkout: build/nuclear_chat_system/pack.py, the pack is ../../../pack

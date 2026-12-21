@@ -1,5 +1,9 @@
 import 'package:fpdart/fpdart.dart';
 
+L _resultError<L, R>(Either<L, R> result) => (result as Left<L, R>).value;
+
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 // Examples of spec/nuclear-base.md: the same file is transpiled with typescript and with dart.
 
 enum Role {
@@ -156,19 +160,19 @@ Either<String, int> parseAge(String text) {
 Either<String, String> describeAge(String text) {
   final ageResult = parseAge(text);
   if (ageResult case Left(:final value)) return Left(value);
-  final age = (ageResult as Right<String, int>).value;
+  final age = _resultValue(ageResult);
   final safeResult = parseAge('0').orElse((e) => Right(0));
   if (safeResult case Left(:final value)) return Left(value);
-  final safe = (safeResult as Right<dynamic, int>).value;
+  final safe = _resultValue(safeResult);
   return Right('${age + safe}');
 }
 
 String ageLabel(String text) {
   final describeAgeResult = describeAge(text);
   if (describeAgeResult.isRight()) {
-    return (describeAgeResult as Right<String, String>).value;
+    return _resultValue(describeAgeResult);
   } else {
-    return 'error: ${(describeAgeResult as Left<String, String>).value}';
+    return 'error: ${_resultError(describeAgeResult)}';
   }
 }
 

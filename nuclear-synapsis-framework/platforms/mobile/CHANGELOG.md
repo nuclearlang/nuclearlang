@@ -4,6 +4,9 @@ All notable changes to synapsis-mobile are written here; versions follow [Semant
 
 ## Unreleased
 
+- **A form with a `DateTime` field saves.** Its text was cast to a `DateTime` (`v['at'] as DateTime`: a type error
+  at the first save); it is now checked (`Rules.dateTime()`, the message `synapsis.form.dateTime`) and read
+  (`Rules.asDateTime`) as a number field is.
 - `Rules.asText`: an optional text field left empty is no value, so its request leaves it out instead of sending `""`
   that its rules refuse. `tester.pumpScreen` shows the screen inside a router: a screen that navigates (a splash after
   its time) shows the next one, never "No GoRouter found in context"; `settle: false` sees the splash itself.

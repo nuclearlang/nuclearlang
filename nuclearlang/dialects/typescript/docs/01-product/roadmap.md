@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-12-17
+updated: 2026-12-21
 related: [../02-architecture/nestjs.md, ../02-architecture/react.md, ../05-standards/testing.md]
 ---
 # Roadmap of the `typescript` dialect
@@ -15,6 +15,11 @@ themselves (their kinds, their runtime packages, their commands) is in each plat
 - **The library for scripts** (library.md §14): `docs/07-reference/typescript.md` has no equivalences of `Console`,
   `Files`, `Program` and `EventEmitter`. With `react` the first three build and fail in the browser, with no diagnostic.
 
+- **Dates.** A `Date` that a library or a type definition gives is not a `Dates.Local`, so its parts are read in
+  UTC until `toLocal()` (`structuredClone` and `postMessage` give a plain `Date` too). `now()`, a function of this
+  dialect only, gives a date read in UTC, where the library's `DateTime.now()` is local. A date as a key or in a
+  list or a set (`d in dates`, `dates.indexOf(d)`, `Set<DateTime>`) is compared as an object, not as an instant.
+
 ## Untested
 
 - **`nestjs` with OpenAI.** Only Ollama ran.
@@ -22,6 +27,9 @@ themselves (their kinds, their runtime packages, their commands) is in each plat
   it is not case-insensitive everywhere. Only SQLite ran, with `like`.
 
 ## Pending
+
+- **A parameter nothing reads is TS6133 under `--noUnusedParameters`** (the flag of `stdlib-check.sh`; no generated
+  project sets it): `ignore(a: int, b: int) int = a`, a lambda's `(text) => count += 1`. A lambda's is written `_`.
 
 - **The plugin `mcp` in `nestjs`** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 3, postponed by the user on 2026-12-17; the dialect warns N0305 until then): the same kind and annotations as `fastapi`,
   `synapsis-nest/mcp` over `@modelcontextprotocol/sdk`.

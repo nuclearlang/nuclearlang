@@ -49,8 +49,8 @@ lines(text: string, prefix: string, onChannel: (id: string) => void) Element[]
     if line.trim().isEmpty
       at += 1
     else if heading != null
-      level = (heading![1] ?? "#").length
-      out.add(div(key = key, className = "md-h md-h${level}", children = inline(heading![2] ?? "", onChannel)))
+      level = (heading[1] ?? "#").length
+      out.add(div(key = key, className = "md-h md-h${level}", children = inline(heading[2] ?? "", onChannel)))
       at += 1
     else if Regex(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$").find(line) != null
       out.add(hr(key = key, className = "md-hr"))
@@ -64,10 +64,10 @@ lines(text: string, prefix: string, onChannel: (id: string) => void) Element[]
         at += 1
       out.add(div(key = key, className = "md-table", children = [grid(head, body, key, onChannel)]))
     else if item != null
-      indent = (item![1] ?? "").replaceAll("\t", "  ").length
+      indent = (item[1] ?? "").replaceAll("\t", "  ").length
       depth = indent >= 6 ? 3 : indent >= 4 ? 2 : indent >= 2 ? 1 : 0
-      marker = item![2] ?? "-"
-      rest = item![3] ?? ""
+      marker = item[2] ?? "-"
+      rest = item[3] ?? ""
       task = Regex(r"^\[([ xX])\]\s+(.*)$").find(rest)
       kind = task != null ? "md-task" : Regex(r"^\d").find(marker) != null ? "md-ol" : "md-ul"
       done = task != null and (task![1] ?? " ") != " "

@@ -67,8 +67,8 @@ def create_app(
     if mcp:
         from .mcp import McpRoutes
 
-        # inside the Edge: the MCP endpoint gets the same limits and origins as the routes
-        app.add_middleware(McpRoutes, apps=mcp_apps)
+        # inside the Edge: the MCP endpoint gets the same limits, origins and guards as the routes
+        app.add_middleware(McpRoutes, apps=mcp_apps, guards=guards)
     app.add_middleware(Edge, max_body_size=LIMITS.body, origins=list(getattr(config, "origins", [])), development=development())
     _quiet_server()
     # what `python -m synapsis.migrate` reads to find the database

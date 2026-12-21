@@ -90,6 +90,12 @@ each printing a labelled line per case, with the text every target must print in
 | `mod_basics`, `mod_inheritance`, `mod_enums`, `mod_generics` | both constructor forms, attributes, `$field`, static members, getters, cascades, `super`, interfaces, overriding, `is` and `as`, enums, generic modules and functions |
 | `err_try`, `err_results` | `try`/`catch`/`finally` and their order, nesting, custom errors, `Result` propagation, kept results, `match` on `Ok`/`Err`, callbacks |
 | `async_basics`, `gen_basics` | `~`, `awaitAll`, errors through an await, asynchronous methods, lambdas and loops, generators and `yield ...` |
+| `big_numbers`, `big_lambdas` | the exact numbers (`bigint`, `bigdouble`): literals, operators, division, conversions, parsing and text; one reached through a lambda whose parameter's type is inferred |
+| `flow_match_enum`, `flow_union_is`, `err_arm_values` | a `match` that names every item of an enum, a union narrowed by `is` in an arm and in an `if`, the name an arm binds with the Result's type |
+| `flow_optional_once`, `flow_optional_library` | the receiver of a `?.` evaluated once; a member of the library after a `?.` |
+| `scope_member_names`, `scope_strict_words` | a member named like a function of a target's library, a name TypeScript reserves in strict mode |
+| `async_pipeline` | a whole program of jobs: asynchronous steps, retries through closures, results that propagate, generators, events, `groupBy`, what `awaitAll` gives used as a list |
+| `lib_dates` | a date local or in UTC: its members, the instant (`millis`, `difference`, `==`), `toIso()`, every text `DateTime.parse` reads or refuses; the same in every time zone |
 | `str_basics`, `coll_lists`, `coll_maps`, `scope_vars` | texts and their members, lists, maps and sets with their edge cases (empty, missing, nested, a stable sort by key), block scope, values and references |
 | `lib_helpers` | the helpers of the language (ADR-lang-0013) called with no `use`: only the ones used are written, a name the file declares stays its own, a helper another helper calls gives way to it |
 | `str_escapes` | a text is data, never code: quotes, back-ticks, braces, `$`, `%`, `\` and `#` in plain, interpolated, multi-line and raw texts, as map keys, in JSON, and as the replacement of `replace` / `replaceAll` (no `$&` of JavaScript, no `\1` of Python) |

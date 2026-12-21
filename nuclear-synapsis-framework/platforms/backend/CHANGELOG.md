@@ -4,6 +4,16 @@ All notable changes to synapsis-backend are written here; versions follow [Seman
 
 ## Unreleased
 
+- **Security: the app's guards check the MCP endpoint.** A `fastapi` backend with `guards` in its `appConfig`
+  (`nuclear new --token` writes `[NoOrigin(), Token(...)]`) and an `mcp` answered at `/mcp` without the token: any
+  process of the machine, or a web page, listed and called its tools. `/mcp` is now refused as every route is (401
+  without the token, 403 from a web page, with the one error body). A client of a guarded app sends the token in
+  its headers.
+- **A date outside a model travels as its ISO text, in `fastapi` and `nestjs`.** A test's
+  `appClient().post(body = { "at": DateTime.utc(...) })` failed in `fastapi` only (`datetime is not JSON
+  serializable`), and a date in the query of an HTTP repository was written as each target prints it. A body made of
+  parameters, a query and a map a test sends now carry `2026-01-15T09:30:00Z`, and an exact number its text, as a
+  model's fields do. The test socket of `fastapi` raises a real error when the app closes it or does not answer.
 - **A database is a plugin** (ADR-backend-0004, reference "A database is a plugin"), the same in `fastapi` and
   `nestjs`: the kind `plugin`, written in Nuclear in a plugin package and built with every project that enables it;
   `@refuses` (what its database cannot do: a project that asks it is N0313) and `@retries` (the runs of a refused

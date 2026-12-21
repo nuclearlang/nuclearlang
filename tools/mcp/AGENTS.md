@@ -50,7 +50,7 @@ claude mcp add --scope user nuclear -- nuclear-mcp
 1. **An agent with no context learns Nuclear from this server alone** (root rule 14): the manual is packaged with it,
    and the topics of `nuclear help` come from the installed `nuclear`; never a path of the source tree.
 2. **Every answer is small.** The instructions ≤ 1.5k characters, the listing of the eight tools ≤ 3.5k,
-   `nuclear_intro` ≤ 2.6k, a page within its `budget`, a command's output compacted to 3k (`compact`). The tests hold
+   `nuclear_intro` ≤ 2.5k, a page within its `budget`, a command's output compacted to 3k (`compact`). The tests hold
    them. A page added gets an id equal to its path, a `title` that says what it answers (the index is how an agent
    finds it), its `kinds` and `budget`; every block of Nuclear in it compiles for its platform.
 3. **A tool is a method with a comment**: the comment's first sentence is what `tool_finder` shows. A tool added,

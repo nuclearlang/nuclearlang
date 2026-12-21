@@ -4,7 +4,7 @@
 
 The NuclearLang plugin for JetBrains IDEs (build 251+): the language server, the grammar and Chernobyl themes, code
 metrics, Synapsis mobile projects that work like Flutter projects, and the *HTTP Connections* and *Nuclear Builder*
-tool windows.
+tool windows (*Nuclear Builder* is experimental: check *Experimental* in Settings > Tools > NuclearLang to see it).
 
 ## Why
 

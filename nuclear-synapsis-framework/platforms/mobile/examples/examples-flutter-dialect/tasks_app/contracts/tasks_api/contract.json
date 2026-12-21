@@ -217,6 +217,78 @@
     }
   },
   "dialect": "nestjs",
+  "env": [
+    {
+      "client": false,
+      "default": "qwen3.5:4b",
+      "name": "CHAT_MODEL",
+      "required": false,
+      "uses": [
+        {
+          "file": "config/project_config.nuc",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "client": false,
+      "default": "tasks.sqlite",
+      "name": "DATABASE",
+      "required": false,
+      "uses": [
+        {
+          "file": "config/project_config.nuc",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "client": false,
+      "default": "https://date.nager.at/api/v3",
+      "name": "HOLIDAYS_URL",
+      "required": false,
+      "uses": [
+        {
+          "file": "config/project_config.nuc",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "client": false,
+      "default": "http://localhost:11434",
+      "name": "OLLAMA_URL",
+      "required": false,
+      "uses": [
+        {
+          "file": "config/project_config.nuc",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "client": false,
+      "name": "OWNER_TOKEN",
+      "required": true,
+      "uses": [
+        {
+          "file": "components/tasks/api/projects_controller.nuc",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "client": false,
+      "name": "TASKS_TOKEN",
+      "required": true,
+      "uses": [
+        {
+          "file": "config/project_config.nuc",
+          "line": 11
+        }
+      ]
+    }
+  ],
   "events": {
     "tasks.created": {
       "component": "tasks",
@@ -236,6 +308,7 @@
       "header": "X-Tasks-Token"
     }
   ],
+  "mcp": {},
   "models": {
     "ChatReply": {
       "fields": [
@@ -295,7 +368,7 @@
           "name": "name",
           "rules": {
             "maxLength": 100,
-            "minLength": 1
+            "required": true
           },
           "type": "string"
         }

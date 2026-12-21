@@ -1,0 +1,114 @@
+// A job pipeline: async steps, retries through closures, results that propagate, generators, events, a report.
+Status
+  queued
+  done("Done")
+  failed("Failed")
+
+JobError(code: int, message: string)
+
+Job(id: int, name: string, cost: int)
+  status: Status = Status.queued
+  attempts: int = 0
+  output: string? = null
+
+  label() string = "#${id} ${name} [${status}]"
+
+// The ids of a batch: a generator inside another one.
+ids(start: int, count: int) int
+  for i in 0..count
+    yield start + i
+
+batches(sizes: int[]) int
+  next = 1
+  for size in sizes
+    yield ...ids(next, size)
+    next += size
+
+Runner(limit: int)
+  events: EventEmitter<string> = EventEmitter<string>()
+  spent: int = 0
+  flaky: <string, int> = {}
+
+  // Fails the first `times` calls of a name, then works.
+  failFirst(name: string, times: int) void
+    flaky[name] = times
+
+  step(job: Job) Result<JobError, string>
+    ~delay(1)
+    job.attempts += 1
+    left = flaky[job.name] ?? 0
+    if left > 0
+      flaky[job.name] = left - 1
+      return Err(JobError(503, "${job.name} is busy"))
+    if spent + job.cost > limit
+      return Err(JobError(402, "no budget for ${job.name}: ${spent}+${job.cost} > ${limit}"))
+    spent += job.cost
+    Ok("${job.name.upper()}:${job.cost * 2}")
+
+  // Tries a step again while its error says so.
+  retry(job: Job, times: int, again: (e: JobError) => boolean) Result<JobError, string>
+    last = JobError(0, "never ran")
+    for attempt in 0..times
+      result: Result<JobError, string> = ~step(job)
+      if result.isOk
+        return Ok(result.value)
+      last = result.error
+      events.emit("retry", "${job.name} attempt ${attempt + 1}: ${last.message}")
+      if not again(last)
+        break
+    Err(last)
+
+  run(job: Job) Result<JobError, Job>
+    out = ~retry(job, 3, (e) => e.code == 503)
+    job.output = out
+    job.status = Status.done
+    events.emit("done", job.label())
+    Ok(job)
+
+  runAll(jobs: Job[]) string[]
+    failures: string[] = []
+    for job in jobs
+      match ~run(job)
+        Ok(finished) -> events.emit("log", "${finished.name} took ${finished.attempts}")
+        Err(e) ->
+          job.status = Status.failed
+          failures.add("${job.name}: ${e.code} ${e.message.lower()}")
+    failures
+
+slowSquare(n: int) int
+  ~delay(3 - n % 3)
+  n * n
+
+main() void
+  runner = Runner(limit = 10)
+  log: string[] = []
+  counter = 0
+  runner.events.on("retry", (text) => log.add("retry> ${text}"))
+  runner.events.on("log", (text) => log.add("log> ${text}"))
+  runner.events.once("done", (text) => log.add("first done> ${text}"))
+  runner.events.on("done", (_) =>
+    counter += 1
+  )
+  names = ["fetch", "parse", "index", "render", "publish"]
+  costs = [2, 3, 4, 5, 1]
+  jobs: Job[] = []
+  for id in batches([2, 3])
+    jobs.add(Job(id, names[id - 1], costs[id - 1]))
+  runner.failFirst("parse", 2)
+  runner.failFirst("index", 5)
+  failures = ~runner.runAll(jobs)
+  for line in log
+    print(line)
+  print("failures:", failures.join(" | "))
+  print("done:", counter, runner.spent, runner.events.count("done"), runner.events.count("retry"), runner.events.emit("nobody", "x"))
+  for job in jobs
+    print(job.label(), job.attempts, job.output ?? "-", job.output?.split(":").last.toInt() ?? 0)
+  byStatus = jobs.groupBy((j) => "${j.status}")
+  for status, group in byStatus
+    print(status, group.map((j) => j.id).join(","), group.map((j) => j.cost).sum(), group.map((j) => j.cost).max() ?? 0)
+  squares = ~awaitAll((1..6).map((n) => slowSquare(n)))
+  print(squares.join(" "), squares.sum(), squares.filter((s) => s % 2 == 1).length)
+  total = 0
+  for id in batches([1, 2, 3])
+    total += id
+  print(total, [...batches([2, 2])].reversed().join(""))
