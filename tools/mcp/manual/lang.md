@@ -20,7 +20,7 @@ budget: 4500
 | field `count = 0` | `count: int = 0` (a field always has its type) |
 | `this.name` | `name`; `$name` when a parameter hides it |
 | `interface`, `enum` | the shape decides: only signatures = interface; only names = enum |
-| `if`/`switch` as a value | `x = if c` / `x = match v` + indented branches (`pattern -> value`, `_` else, `is Type ->`) |
+| `if`/`switch` as a value | `x = if c` / `x = match v` + indented branches (`pattern -> value`, `_` else, `is Type ->`; an arm's value may be `match r` + its arms below, or `throw Error(...)`) |
 | `try/catch (e)` | `try` / `catch e` / `finally` |
 | `` `Hi ${name}` `` | `"Hi ${name}"`; `r"\d+"` raw |
 | `Math.pow(a, b)` | `a ** b`; `a ~/ b` integer division |

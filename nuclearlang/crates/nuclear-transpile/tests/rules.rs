@@ -168,7 +168,7 @@ fn block_variables_end_with_the_block() {
 #[test]
 fn if_and_match_are_values_with_blocks() {
     let code = ts("pick(a: boolean) string\n  r = if a\n    p = \"x\"\n    p + \"!\"\n  else\n    \"y\"\n  r\n");
-    has(&code, "let r;\n  if (a) {\n    const p = 'x';\n    r = p + '!';\n  } else {\n    r = 'y';\n  }\n  return r;");
+    has(&code, "let r: string;\n  if (a) {\n    const p = 'x';\n    r = p + '!';\n  } else {\n    r = 'y';\n  }\n  return r;");
     // one expression per branch: a ternary
     has(&ts("pick(a: boolean) string\n  r = if a\n    \"x\"\n  else\n    \"y\"\n  r\n"), "const r = a ? 'x' : 'y';");
     let code = build(
@@ -177,7 +177,7 @@ fn if_and_match_are_values_with_blocks() {
     );
     has(
         &code,
-        "var label;\n  if (n == 0) {\n    label = 'zero';\n  } else {\n    final big = n > 100;\n    label = big ? 'big' : 'some';\n  }",
+        "String label;\n  if (n == 0) {\n    label = 'zero';\n  } else {\n    final big = n > 100;\n    label = big ? 'big' : 'some';\n  }",
     );
     // the last if of a function returns from each branch
     has(

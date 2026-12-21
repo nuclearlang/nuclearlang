@@ -203,7 +203,7 @@ shortLabel(age: int) string
 
 ```typescript
 export function label(age: number): string {
-  let text;
+  let text: string;
   if (age >= 18) {
     const prefix = 'adu';
     text = prefix + 'lt';

@@ -5683,7 +5683,8 @@ impl<'a> Emitter<'a> {
         let target = match &a.target.kind {
             ExprKind::Name(n) if self.lookup_local(n).is_none() && !self.is_member(n) => {
                 let name = self.declare_local(n);
-                let ty = a.ty.as_ref().map(|t| self.ty(t));
+                // no type written: the one its branches give (`var n;` would be dynamic)
+                let ty = a.ty.clone().or_else(|| self.static_type(&a.value)).map(|t| self.ty(&t));
                 out.push_str(&self.tpl("declare", Ctx::new().set("name", name.clone()).opt("type", ty), a.span));
                 out.push('\n');
                 name
@@ -5957,6 +5958,8 @@ impl<'a> Emitter<'a> {
         let mut first = true;
         for arm in &m.arms {
             let body = match &arm.body {
+                // `"x" -> match r` whose arms throw: lowered as the block form is
+                ArmBody::Expr(e) if !single_value(e) => self.block(&Block { span: e.span, stmts: vec![value_stmt(e)] }, tail),
                 ArmBody::Expr(e) => self.lazy_block(|s| {
                     let v = s.tail_expr(e, tail);
                     s.tail_value(tail, v, e.span)
@@ -7178,9 +7181,45 @@ impl<'a> Emitter<'a> {
 
     /// The static type of an expression, when it is known: literals, typed or constructed variables, fields
     /// and methods of the program's classes, the members of the standard library, awaited calls.
+    /// The type every branch that gives a value gives (a `null` one makes it nullable); `None` when they differ, one
+    /// is not known or none gives a value.
+    fn branches_type(&self, values: Vec<Result<Option<&Expr>, ()>>) -> Option<Type> {
+        let (mut found, mut nullable): (Option<(Type, String)>, bool) = (None, false);
+        for v in values {
+            let Some(x) = v.ok()? else { continue };
+            if matches!(x.kind, ExprKind::Null) {
+                nullable = true;
+                continue;
+            }
+            let t = self.static_type(x)?;
+            let key = type_key(&t)?;
+            match &found {
+                Some((_, k)) if *k != key => return None,
+                Some(_) => {}
+                None => found = Some((t, key)),
+            }
+        }
+        let (t, _) = found?;
+        Some(if nullable && !matches!(t.kind, TypeKind::Nullable(_)) { Type { span: t.span, kind: TypeKind::Nullable(Box::new(t)) } } else { t })
+    }
+
     fn static_type(&self, e: &Expr) -> Option<Type> {
         let sp = e.span;
         match &e.kind {
+            // an if or a match used as a value: the type its branches give, when they all give the same one
+            ExprKind::If(i) => {
+                let blocks = i.branches.iter().map(|(_, b)| b).chain(i.otherwise.as_ref());
+                self.branches_type(blocks.map(block_value).collect())
+            }
+            ExprKind::Match(m) => self.branches_type(
+                m.arms
+                    .iter()
+                    .map(|a| match &a.body {
+                        ArmBody::Expr(x) => Ok(Some(x)),
+                        ArmBody::Block(b) => block_value(b),
+                    })
+                    .collect(),
+            ),
             ExprKind::Str(_) => Some(named_type("string", Vec::new(), sp)),
             ExprKind::Number(n) => Some(named_type(if n.kind == NumberKind::Float { "double" } else { "int" }, Vec::new(), sp)),
             ExprKind::Bool(_) => Some(named_type("boolean", Vec::new(), sp)),
@@ -9083,15 +9122,59 @@ fn is_plain_name(s: &str) -> bool {
 
 /// Every branch of the if is a single expression (it can be written as a ternary).
 fn single_expr_if(i: &If) -> bool {
-    let one = |b: &Block| matches!(b.stmts.as_slice(), [Stmt::Expr(_)]);
+    let one = |b: &Block| matches!(b.stmts.as_slice(), [Stmt::Expr(e)] if single_value(e));
     i.branches.iter().all(|(_, b)| one(b)) && i.otherwise.as_ref().is_none_or(one)
 }
 
 fn single_expr_match(m: &Match) -> bool {
     m.arms.iter().all(|arm| match &arm.body {
-        ArmBody::Expr(_) => true,
-        ArmBody::Block(b) => matches!(b.stmts.as_slice(), [Stmt::Expr(_)]),
+        ArmBody::Expr(e) => single_value(e),
+        ArmBody::Block(b) => matches!(b.stmts.as_slice(), [Stmt::Expr(e)] if single_value(e)),
     })
+}
+
+/// What a branch of a value gives: `Ok(Some(value))`, `Ok(None)` when it throws (it gives no value), `Err` when it
+/// ends otherwise.
+fn block_value(b: &Block) -> Result<Option<&Expr>, ()> {
+    match b.stmts.last() {
+        Some(Stmt::Expr(x)) => Ok(Some(x)),
+        Some(Stmt::Throw { .. }) => Ok(None),
+        _ => Err(()),
+    }
+}
+
+/// A type written as text with no spans, to tell whether two branches give the same one; `None` for a type it does
+/// not compare.
+fn type_key(t: &Type) -> Option<String> {
+    Some(match &t.kind {
+        TypeKind::Named { name, args } => {
+            let args: Option<Vec<String>> = args.iter().map(type_key).collect();
+            format!("{name}<{}>", args?.join(","))
+        }
+        TypeKind::List(x) => format!("{}[]", type_key(x)?),
+        TypeKind::Map(k, v) => format!("<{},{}>", type_key(k)?, type_key(v)?),
+        TypeKind::Nullable(x) => format!("{}?", type_key(x)?),
+        _ => return None,
+    })
+}
+
+/// An if or a match written as a value, as the statement the block form parses to.
+fn value_stmt(e: &Expr) -> Stmt {
+    match &e.kind {
+        ExprKind::If(i) => Stmt::If((**i).clone()),
+        ExprKind::Match(m) => Stmt::Match((**m).clone()),
+        _ => Stmt::Expr(e.clone()),
+    }
+}
+
+/// A value that is one expression: an if or a match inside it only when each of its branches is one too (a nested
+/// match with a `throw` arm makes the whole value statements).
+fn single_value(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::If(i) => single_expr_if(i),
+        ExprKind::Match(m) => single_expr_match(m),
+        _ => true,
+    }
 }
 
 /// The words of generated code that are code: not the comments, and of a string literal only its

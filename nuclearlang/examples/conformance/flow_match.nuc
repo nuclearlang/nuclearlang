@@ -1,4 +1,5 @@
-// match: literals, several patterns, the default, types, blocks, as a value.
+// match: literals, several patterns, the default, types, blocks, as a value, a match as an arm's value, an arm that
+// throws.
 Color
   red
   green
@@ -54,6 +55,31 @@ total(shapes: Shape[]) double
 
 steps0() int = 2
 
+// a match as an arm's value, on the arm's own line
+grade(kind: string, score: int) string
+  match kind
+    "exam" -> match score
+      10 -> "perfect"
+      _ -> "passed"
+    _ -> "none"
+
+// an arm that throws: the value's type comes from the other arms
+units(word: string) int
+  count = match word
+    "one" -> 1
+    "two" -> 2
+    _ -> throw Error("unknown number ${word}")
+  count * 10
+
+// both: an arm that throws inside a match that is an arm's value
+level(kind: string, score: int) string
+  label = match kind
+    "exam" -> match score
+      10 -> "perfect"
+      _ -> throw Error("not graded")
+    _ -> "none"
+  label
+
 main() void
   print("int", name(0), name(1), name(3), name(9))
   print("string", kind("yes"), kind("y"), kind("no"), kind("maybe"))
@@ -76,3 +102,13 @@ main() void
       3 -> steps.add("end")
       _ -> steps.add("step${i}")
   print("statement", steps.join(","))
+  print("nested", grade("exam", 10), grade("exam", 7), grade("quiz", 10))
+  print("throws", units("two"), level("exam", 10), level("quiz", 1))
+  try
+    units("three")
+  catch e
+    print("caught", e.message)
+  try
+    level("exam", 3)
+  catch e
+    print("caught", e.message)

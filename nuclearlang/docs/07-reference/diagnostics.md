@@ -44,7 +44,7 @@ Ranges: `N00xx` lexing and syntax · `N01xx` resolver (semantics) · `N02xx` dia
 | Code | Error | Example |
 |---|---|---|
 | N0102 | Duplicate declaration | two `User` in the same file; a member declared twice in one module (`load()` twice); a call to a method hidden by a local of the same name (`prompt(...)` inside `write(prompt: string)` of a module with a method `prompt`) |
-| N0103 | `if`/`match` with multi-line branches inside an expression | `f(if a` + a two-line block `)` |
+| N0103 | `if`/`match` with multi-line branches, or an arm that throws, inside an expression | `f(if a` + a two-line block `)` |
 | N0104 | Invalid enum item | an enum that mixes `user` with `name: string` |
 | N0105 | Name used outside the block that created it | `text` created inside an `if` and read after it |
 | N0106 | Undefined name; a type of the language written as a value | `page` not declared, not a parameter nor an import; `take(string)` (a type is not a value: give a value, or a model's or an enum's name) |
