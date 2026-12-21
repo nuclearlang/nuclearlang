@@ -9,7 +9,9 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   300)` says named arguments use `=`, with its fix, instead of "not defined"; a `@state` method that gives another
   value than its state holds, or any value to a `boolean` state, is N0216 (Dart refused it after a clean check). The
   MCP tool `make` takes `route` and needs no `component` for the app's own kinds (`event`, `page`, `widget`); the
-  event skeleton's comment no longer makes the analyzer warn.
+  event skeleton's comment no longer makes the analyzer warn. A form's field with a default (`id: int = 0`) is no
+  longer a required parameter in Dart; a function of a test file named like a word of the generated tests (`one`, a
+  repository's method) no longer makes them import the test file; the MCP `fmt` formats a whole project.
 
 - **A mobile app says what it asks of the device**: `permissions(camera = "To scan your tickets", cleartext = true)`
   in `config.nuc` (`camera`, `microphone`, `location`, `photos`, `contacts`, `notifications`, `cleartext`) is written

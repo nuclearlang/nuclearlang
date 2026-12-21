@@ -90,7 +90,7 @@ back only on the user's yes.
 | Tool | What it does |
 |---|---|
 | `build_code(code, target)` | What a piece of Nuclear becomes in a platform's or a dialect's language |
-| `fmt(code)` | A piece of Nuclear in the canonical layout |
+| `fmt(code, project)` | A piece of Nuclear in the canonical layout; with `project`, every `.nuc` file of the project |
 | `fix(project)` | Applies every exact fix of a project's errors, then says what is left |
 | `defs_show(name, dialect, project)`, `defs_search(text, dialect)` | A declaration of the type definitions; the ones whose name holds a text |
 | `kind_help(word, target)` | The documentation of a kind, a decorator or a header word |

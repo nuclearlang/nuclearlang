@@ -2,7 +2,7 @@
 id: mobile/tests
 title: tests (mobile): units, states, widgets, mocks
 kinds: [tests, integration]
-budget: 3300
+budget: 3400
 ---
 # tests
 
@@ -45,7 +45,8 @@ CharactersTest
 - A screen whose manager loads from the backend: `@mock([UsersRepository])` and its `when(...)` before
   `pumpScreen`; without it the test's HTTP answers `404 no fake answer`.
 - A view: `~tester.pumpScreen(S())`, `~tester.tapText("Save")`, `~tester.enterTextIn("Email", "a@b.c")` (the label
-  of a `FormTextField`), `find.text(...)`. A confirmation's buttons are `Accept` and `Close` (`es`: Aceptar,
+  of a `FormTextField`), `~tester.tap(find.byIcon(Icons.add))`; finders `find.text`, `byIcon`, `byType`, `byKey`,
+  `byTooltip` (Flutter's test words: not in `defs_*`). A confirmation's buttons are `Accept` and `Close` (`es`: Aceptar,
   Cerrar). A test that shows a toast ends with `~tester.pump(Duration(seconds = 3))` (its timer).
 
 ## Integration: the real app

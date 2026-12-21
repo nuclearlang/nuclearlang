@@ -28,6 +28,11 @@ commands, its devices) is in that platform's roadmap.
 
 ## Pending
 
+- **`flutter_test` has no type definitions.** `find`, `tester`, `findsOneWidget` and the finders are checked by name
+  only: `defs_search byIcon` answers nothing, and an agent took that as "it does not exist" (GLM run of 2026-12-21).
+  Generating `package:flutter_test/flutter_test.dart` with `tools/defs` makes test code checked like the app's;
+  every test set runs first, since a member a test uses today could then be N0116.
+
 - **Flutter 3.50 deprecates `package:flutter/material.dart`** for `package:material_ui/material_ui.dart` (seen on a new
   machine where `nuclear setup` downloaded 3.50, 2026-11-18): the generated app still builds, `flutter analyze` says
   `info • deprecated_member_use`. The type definitions are of Flutter 3.47; the `flutter` dialect's imports and

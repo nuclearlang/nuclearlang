@@ -18,9 +18,15 @@ mcp CliTools(toolchain: ToolchainAppComponent)
       Ok(ran) -> compact(ran.out)
       Err(e) -> refused(e.message)
 
-  // A piece of Nuclear (code) in the canonical layout, the editor's format.
+  // A piece of Nuclear (code) in the canonical layout, the editor's format; with project (its folder), every .nuc
+  // file of the project rewritten in it.
   @tool
-  fmt(code: string) string
+  fmt(code: string = "", project: string = "") string
+    if not project.isEmpty
+      root = projectOf(project)
+      if root == null
+        return refused("${project} is not inside a Synapsis project (no config.nuc)")
+      return ranText(~runIn(toolchain, ["nuclear", "fmt", "${root}"]))
     match ~toolchain.format(code)
       Ok(ran) -> ran.out
       Err(e) -> refused(e.message)
@@ -47,7 +53,7 @@ mcp CliTools(toolchain: ToolchainAppComponent)
   @tool
   defsSearch(text: string, dialect: string) string
     ran = ~runIn(toolchain, ["nuclear", "defs", "search", text, "--dialect", dialect])
-    ran.code == 0 and ran.out.trim().isEmpty ? "no declaration of ${dialect}'s definitions holds '${text}'" : ranText(ran)
+    ran.code == 0 and ran.out.trim().isEmpty ? "no declaration of ${dialect}'s definitions holds '${text}' (a test's words, find and tester, are not in them: manual(\"mobile/tests\"))" : ranText(ran)
 
   // The documentation of one word: a kind (statemanager), a decorator (@screen) or a header word, for target: a
   // platform (backend, mobile, web) or a dialect. Shorter than manual; rules(platform, kinds) first.
