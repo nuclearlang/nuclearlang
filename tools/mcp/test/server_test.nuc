@@ -25,7 +25,7 @@ tests Handshake
     client = mcpClient(inject<NuclearServer>())
     said = ~client.callTool("nuclear_intro", {})
     text = "${said.content[0].text}"
-    expect(text.length <= 2600, "intro: ${text.length}")
+    expect(text.length <= 2500, "intro: ${text.length}")
     read = ~client.readResource("nuclear://intro")
     expect(read[0].text == text)
 
