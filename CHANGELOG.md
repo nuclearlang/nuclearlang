@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **The Windows archives build again (0.104.2; 0.104.0 and 0.104.1 have no release).** Staging NuclearLang's own
+  Python and Node.js on Windows failed: Git Bash on the runner has no `unzip`, and GNU tar took the runner's `D:\` path
+  for a remote host. A `.zip` is unpacked with the system's own `tar.exe` there, and the path is given in its POSIX form.
+
 - **The AI archives build again (0.104.1; the release of 0.104.0 had none).** The MCP server's lock carried the runtime
   as a path, which `uv` refuses as a constraint, and Nuclear Builder's own MCP server was on `mcp` 2 while FastMCP 3
   needs `mcp` 1: the services share one Python. `nuclear-builder mcp` is now on FastMCP 3, as the kind `mcp` and the
