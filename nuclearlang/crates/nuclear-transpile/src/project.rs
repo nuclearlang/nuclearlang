@@ -1253,7 +1253,9 @@ fn project_context(
             }
         }
         // the entry point is never imported
-        if s.name != "main" && written.is_none_or(|w| w.contains(&s.name)) && !files.contains(path) {
+        // a file of an output folder of its own (test/) is no module of the app: nothing imports it
+        let apart = d.project.outputs.iter().any(|(from, _)| path.starts_with(&format!("{from}/")));
+        if s.name != "main" && !apart && written.is_none_or(|w| w.contains(&s.name)) && !files.contains(path) {
             files.push(path.clone());
         }
         decls.push(v);

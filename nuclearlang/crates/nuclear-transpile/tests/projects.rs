@@ -485,6 +485,34 @@ fn a_state_method_gives_what_its_state_holds() {
     let _ = std::fs::remove_dir_all(&tmp);
 }
 
+/// A form's field with a default is no required parameter; a function of a test file named like a word of the
+/// generated tests (`start`, as `SynapsisTest.start`) never makes them import the test file (it is not in lib/).
+#[test]
+fn a_form_default_and_a_test_helper() {
+    let tmp = std::env::temp_dir().join(format!("nuclear-form-default-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let api = tmp.join("tasks_api");
+    let app = tmp.join("tasks_app");
+    copy_tree(&tree("examples/examples-backend/tasks_api"), &api);
+    copy_tree(&tree("examples/examples-flutter-dialect/tasks_app"), &app);
+    let (nest, _) = loader(None).load("nestjs");
+    project::write_metadata(&api, &Manifest::read(&api).unwrap(), &nest.unwrap()).unwrap();
+    let config = std::fs::read_to_string(app.join("config.nuc")).unwrap();
+    let config: Vec<&str> = config.lines().map(|l| if l.starts_with("contracts(") { "contracts(tasks_api = \"../tasks_api\")" } else { l }).collect();
+    std::fs::write(app.join("config.nuc"), config.join("\n") + "\n").unwrap();
+    let forms = app.join("components/tasks/presentation/list/forms");
+    std::fs::create_dir_all(&forms).unwrap();
+    std::fs::write(forms.join("task_form.nuc"), "TaskForm\n  id: int = 0\n  @minLength(1)\n  title: string\n").unwrap();
+    std::fs::write(app.join("test/helpers_test.nuc"), "start() string = \"x\"\n").unwrap();
+    let (d, _) = loader(None).load("flutter");
+    let out = project::build(&app, &Manifest::read(&app).unwrap(), &d.unwrap());
+    let form = out.files.iter().find(|f| f.out_path.ends_with("/task_form.dart")).map(|f| f.code.clone()).unwrap();
+    assert!(form.contains("this.id = 0") && !form.contains("required this.id"), "{form}");
+    let tests = out.generated.iter().find(|(p, _)| p.ends_with("synapsis_generated_test.dart")).map(|(_, t)| t.clone()).unwrap();
+    assert!(tests.contains("SynapsisTest.start") && !tests.contains("helpers_test"), "{tests}");
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
 /// Copies a project's sources (not its `build/`).
 fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
     std::fs::create_dir_all(to).unwrap();

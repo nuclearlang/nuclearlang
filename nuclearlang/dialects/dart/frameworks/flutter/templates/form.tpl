@@ -1,5 +1,5 @@
 {{decorators}}class {{name}} {
-  const {{class_name}}({{#fields}}{{#@first}}{{{/@first}}{{^optional}}required {{/optional}}this.{{name}}{{^@last}}, {{/@last}}{{#@last}}}{{/@last}}{{/fields}});
+  const {{class_name}}({{#fields}}{{#@first}}{{{/@first}}{{^optional}}{{^default}}required {{/default}}{{/optional}}this.{{name}}{{#default}} = {{default}}{{/default}}{{^@last}}, {{/@last}}{{#@last}}}{{/@last}}{{/fields}});
 
 {{#fields}}
   final {{type}}{{#optional}}?{{/optional}} {{name}};
