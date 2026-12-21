@@ -37,7 +37,7 @@ Generated once per project:
 | `appcomponent` | `class` whose methods `return await inject(UseCase).exec(...)` |
 | `guard` | `class extends Guard` with `canActivate()` |
 | state model `Name(a: A, flag: boolean)` | `enum NameStatus`, `class Name` (`status`, optional data fields, `static initial()`, `static a(a)`, `static flag()`), `interface NameBuilders`, `function NameBuilder(builders)` → a component that reads `useStateOf(Name)` and calls the builder of the current status |
-| `@stateModel(S) statemanager` | `class extends StateManager<S>`; `@state(S.x)` methods become `async x(...): Promise<void>` that `emit` (`result.match(S.error, S.x)` for a `Result`) around a private `_x` with the body; `@before`/`@after` call the named method; `listen(stream, (v) => ...)` is `this.listen(...)`, stopped by `close()` |
+| `@stateModel(S) statemanager` | `class extends StateManager<S>`; `@state(S.x)` methods become `async x(...): Promise<void>` that `emit` (`result.match(S.error, S.x)` for a `Result`) around a private `_x` with the body; `@before`/`@after` call the named method; `listen(stream, (v) => ...)` is `this.listen(...)`, stopped by `close()`; a `@state` method gives what its state holds, and nothing for a `boolean` state (N0216) |
 | `tests` | `describe(name, () => { beforeEach(SynapsisTest.start(...), SynapsisTest.mock(X)); afterEach(cleanup); ... })` (a rendered screen leaves the page after each test); `beforeEach()`/`afterEach()` methods are more hooks; `@test` → `test(desc, async () => ...)`; `@states` → `statesOf(manager, ...)` + `expect(states).toEqual(...)`; `@widget` → `test` |
 
 Children: `if c x` in `children = [...]` is `c ? x : null` (`[options] slot_lists`, `list_if_slot`): the elements

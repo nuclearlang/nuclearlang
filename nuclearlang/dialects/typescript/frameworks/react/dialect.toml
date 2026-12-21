@@ -178,6 +178,8 @@ ctor_param = "{{decorators}}private readonly {{name}}{{#optional}}?{{/optional}}
 # the runtime's StateManager keeps these: a method of that name would replace it (N0223)
 sealed = ["close", "emit", "subscribe", "listen", "state", "stateTurn", "isLatestTurn"]
 description = "@stateModel(S) statemanager Name(deps) + @state methods → the state of a screen (StateManager<S>)"
+# a method with @state(Model.field) gives what that field holds; a boolean field, nothing (N0216)
+state_value = "state"
 inherits = ["StateManager"]
 imports = ["StateManager"]
 template = { file = "templates/statemanager.tpl" }

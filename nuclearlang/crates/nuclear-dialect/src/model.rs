@@ -74,6 +74,9 @@ pub struct Kind {
     /// The types every method must return one of (`returns = "Result"` or `["Result", "Stream"]`). Another return
     /// type is error N0216.
     pub returns: Vec<String>,
+    /// `state_value = "state"`: a method with `@state(Model.field)` gives the value of that field of the model (the
+    /// Ok of its Result); a boolean field is a state without data, so the method gives none. Another is N0216.
+    pub state_value: Option<String>,
     /// Written once per file after the imports when the file declares this kind (`part '{{file}}.g.dart';`).
     pub file_header: Option<Template>,
     /// Function that gives the instance an alias calls (`inject` → `inject<Module>().method(...)`).
@@ -2150,6 +2153,7 @@ impl Layer<'_> {
             "type_imports",
             "methods",
             "returns",
+            "state_value",
             "file_header",
             "alias_via",
             "declares",
@@ -2228,6 +2232,7 @@ impl Layer<'_> {
                     Some(toml::Value::Array(a)) => a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
                     _ => Vec::new(),
                 },
+                state_value: tb.get("state_value").and_then(|x| x.as_str()).map(str::to_string),
                 file_header: match tb.get("file_header") {
                     Some(fv) => self.template(file, &["kinds", k], "file_header", fv),
                     None => None,

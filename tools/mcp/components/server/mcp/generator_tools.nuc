@@ -81,18 +81,24 @@ mcp GeneratorTools(toolchain: ToolchainAppComponent, research: ResearchAppCompon
   // The smallest file of a kind at its place, to fill in. kind: backend: entity, repository, model, usecase, service,
   // aggregate, controller, config, listener, mcp, agent, state, tools, tests; mobile and web: component, screen,
   // statemanager, statemodel, usecase, repository, model, service, config, test, event, widget, stateful, guard,
-  // global, page, integration (mobile). component, name; screen: the screen a statemanager or statemodel goes in.
-  // Its answer is the file written; rules(platform, [kind]) says how to fill it.
+  // global, page, integration (mobile). component: the component it goes in (none for the app's own: event, widget,
+  // stateful, guard, global, page, integration); name; screen: the screen a statemanager or statemodel goes in;
+  // route: a screen's or a page's ("/start"). Its answer is the file written; rules(platform, [kind]) says how to
+  // fill it.
   @tool
-  make(project: string, kind: string, component: string, name: string = "", screen: string = "") string
-    bad = optionLike([kind, component, name, screen])
+  make(project: string, kind: string, name: string = "", component: string = "", screen: string = "", route: string = "") string
+    bad = optionLike([kind, component, name, screen, route])
     if bad != null
       return refused("'${bad}' is not a kind or a name (it starts with -)")
-    args = ["nuclear", "make", kind, component]
+    args = ["nuclear", "make", kind]
+    if not component.isEmpty
+      args.add(component)
     if not name.isEmpty
       args.add(name)
     if not screen.isEmpty
       args.addAll(["--screen", screen])
+    if not route.isEmpty
+      args.addAll(["--route", route])
     ranText(~runIn(toolchain, args, project))
 
   // The shape of the JSON a public API answers (keys, types, nested objects, paging); with project, component and

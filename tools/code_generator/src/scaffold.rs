@@ -170,7 +170,7 @@ const SERVICE: &str = r#"{kind} {Item}
     value
 "#;
 
-const EVENT: &str = r#"// Global event: Events.publish({Item}(...)), Events.subscribe<{Item}>(...), EventBuilder<{Item}>(...).
+const EVENT: &str = r#"// Global event: `Events.publish({Item}(...))`, `Events.subscribe<{Item}>(...)`, `EventListener<{Item}>(...)`.
 event {Item}
   message: string
 "#;

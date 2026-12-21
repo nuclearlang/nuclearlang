@@ -1168,7 +1168,7 @@ class CharactersManager extends StateManager<CharactersState> {
 
 | Decorator | What it does |
 |---|---|
-| `@state(S.state)` | the method's value is emitted as that state; if it returns `Result`, an `Err` emits `S.error(...)`. Without a body, it emits the state with its parameters. The caller gets nothing |
+| `@state(S.state)` | the method's value is emitted as that state; if it returns `Result`, an `Err` emits `S.error(...)`. Without a body, it emits the state with its parameters. The caller gets nothing. It gives what the state holds; a `boolean` state, nothing (N0216): set it from a method without body, called once the `Result` is handled |
 | `@before(method)` | calls that method before (for example, the `loading` state) |
 | `@after(method)` | calls that method after |
 

@@ -450,6 +450,41 @@ fn a_state_builder_lambda_takes_its_state_type() {
     let _ = std::fs::remove_dir_all(&tmp);
 }
 
+/// `state_value` (N0216): a method with `@state(Model.field)` gives what the field holds, and nothing for a boolean
+/// field; the boolean state is set by a method without body, called once the Result is handled.
+#[test]
+fn a_state_method_gives_what_its_state_holds() {
+    let tmp = std::env::temp_dir().join(format!("nuclear-state-value-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let api = tmp.join("tasks_api");
+    let app = tmp.join("tasks_app");
+    copy_tree(&tree("examples/examples-backend/tasks_api"), &api);
+    copy_tree(&tree("examples/examples-flutter-dialect/tasks_app"), &app);
+    let (nest, _) = loader(None).load("nestjs");
+    project::write_metadata(&api, &Manifest::read(&api).unwrap(), &nest.unwrap()).unwrap();
+    let config = std::fs::read_to_string(app.join("config.nuc")).unwrap();
+    let config: Vec<&str> = config.lines().map(|l| if l.starts_with("contracts(") { "contracts(tasks_api = \"../tasks_api\")" } else { l }).collect();
+    std::fs::write(app.join("config.nuc"), config.join("\n") + "\n").unwrap();
+    let dir = app.join("components/tasks/presentation/probe");
+    std::fs::create_dir_all(dir.join("managers")).unwrap();
+    std::fs::create_dir_all(dir.join("state_models")).unwrap();
+    std::fs::write(dir.join("state_models/probe_state.nuc"), "ProbeState\n  (full: string[], ok: boolean, loading: boolean)\n").unwrap();
+    let (d, _) = loader(None).load("flutter");
+    let d = d.unwrap();
+    let errors = |manager: &str| -> Vec<String> {
+        std::fs::write(dir.join("managers/probe_manager.nuc"), format!("@stateModel(ProbeState)\nstatemanager ProbeManager\n{manager}")).unwrap();
+        let out = project::build(&app, &Manifest::read(&app).unwrap(), &d);
+        out.files.iter().flat_map(|f| f.diagnostics.iter().filter(|x| x.is_error()).map(|x| format!("{} {}", x.code.id, x.message))).collect()
+    };
+    let wrong = errors("  @state(ProbeState.ok)\n  probe() string[]\n    [\"x\"]\n");
+    assert!(wrong.len() == 1 && wrong[0].starts_with("N0216") && wrong[0].contains("state without data"), "{wrong:#?}");
+    let wrong = errors("  @state(ProbeState.full)\n  load() int\n    1\n");
+    assert!(wrong.len() == 1 && wrong[0].contains("holds string[]") && wrong[0].contains("gives int"), "{wrong:#?}");
+    let right = errors("  @state(ProbeState.full)\n  load() string[]\n    [\"x\"]\n\n  @state(ProbeState.ok)\n  connected()\n\n  probe() void\n    connected()\n");
+    assert!(right.is_empty(), "{right:#?}");
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
 /// Copies a project's sources (not its `build/`).
 fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
     std::fs::create_dir_all(to).unwrap();

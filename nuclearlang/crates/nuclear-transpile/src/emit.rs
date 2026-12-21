@@ -3342,6 +3342,11 @@ impl<'a> Emitter<'a> {
                         ),
                     );
                 }
+                if let Some(dec) = &k.state_value
+                    && !matches!(md.body, Body::None)
+                {
+                    self.check_state_value(md, dec);
+                }
                 if !k.returns.is_empty() {
                     let ok = matches!(&md.ret, Some(Type { kind: TypeKind::Named { name, .. }, .. }) if k.returns.contains(name));
                     let want = k.returns.join(" or ");
@@ -6709,7 +6714,12 @@ impl<'a> Emitter<'a> {
                 {
                     return None;
                 }
-                let candidates = library::bases_with(&member_name);
+                // what every value has (`toString`) is `any`'s, never the one base that also declares it
+                let candidates = if library::member_of("any", &member_name).is_some() {
+                    Vec::new()
+                } else {
+                    library::bases_with(&member_name)
+                };
                 if candidates.is_empty() {
                     // `toString` exists on every value
                     library::member_of("any", &member_name)?;
@@ -7438,6 +7448,37 @@ impl<'a> Emitter<'a> {
             }
         };
         self.known_sync(&next, next_owner.as_deref(), depth + 1)
+    }
+
+    /// N0216 for `[kinds.<k>] state_value`: a method with `@state(Model.field)` gives what that field holds (the Ok of
+    /// its Result), and nothing for a boolean field (a state without data).
+    fn check_state_value(&mut self, md: &Decl, dec: &str) {
+        for d in md.decorators.iter().filter(|d| d.name == dec) {
+            let Some(arg) = d.args.iter().flatten().next() else { continue };
+            let ExprKind::Member { object, name: field, .. } = &arg.value.kind else { continue };
+            let ExprKind::Name(model) = &object.kind else { continue };
+            let Some(want) = self.decl_info(model).and_then(|i| i.field_types.get(&field.name)).cloned() else { continue };
+            let gives = md.ret.clone().map(|t| self.result_type(&t).map_or(Some(t.clone()), |r| r.ok)).unwrap_or(None).filter(|t| !is_void(t));
+            let boolean = matches!(&want.kind, TypeKind::Named { name, .. } if name == "boolean");
+            let shown = |me: &mut Self, t: &Type| me.ty(&strip_nullable(t.clone()));
+            let wrong = match (&gives, boolean) {
+                (Some(_), true) => Some(format!(
+                    "'{model}.{}' is a state without data (boolean), so '{}' cannot give it a value: declare @{dec}({model}.{}) on a method without body (`done()`) and call it from another method once its Result is handled (`Ok(_) -> done()`)",
+                    field.name, md.name.name, field.name
+                )),
+                (Some(g), false) if shown(self, g) != shown(self, &want) => Some(format!(
+                    "'{model}.{}' holds {}: '{}' gives {}; return what the state shows, or point @{dec} at the field that holds it",
+                    field.name,
+                    nuc_type(&want),
+                    md.name.name,
+                    nuc_type(g)
+                )),
+                _ => None,
+            };
+            if let Some(msg) = wrong {
+                self.error(codes::KIND_RETURN_TYPE, md.name.span, msg);
+            }
+        }
     }
 
     /// N0224: `~` before a call of a function or method written in Nuclear that awaits nothing (the mirror of N0222):
@@ -9487,6 +9528,21 @@ fn quote_line_ends(text: &str) -> String {
         .join("\n")
 }
 
+/// A type as Nuclear writes it (`User[]`, `<string, int>`, `string?`), for a message.
+fn nuc_type(t: &Type) -> String {
+    match &t.kind {
+        TypeKind::Named { name, args } if args.is_empty() => name.clone(),
+        TypeKind::Named { name, args } => format!("{name}<{}>", args.iter().map(nuc_type).collect::<Vec<_>>().join(", ")),
+        TypeKind::List(x) => format!("{}[]", nuc_type(x)),
+        TypeKind::Map(k, v) => format!("<{}, {}>", nuc_type(k), nuc_type(v)),
+        TypeKind::Nullable(x) => format!("{}?", nuc_type(x)),
+        TypeKind::Union(xs) => xs.iter().map(nuc_type).collect::<Vec<_>>().join(" | "),
+        TypeKind::StrLit(s) => format!("'{s}'"),
+        TypeKind::NumLit(n) => n.clone(),
+        TypeKind::Func { .. } => "a function".into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::code_words;
@@ -9522,3 +9578,4 @@ mod tests {
         }
     }
 }
+

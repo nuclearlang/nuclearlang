@@ -1778,7 +1778,11 @@ impl<'s> Parser<'s> {
                 // argument written with ':' instead of '='
                 let save = (self.pos, self.diags.len());
                 let ty = self.ty();
-                if let Some(ty) = ty.filter(|_| self.at_punct(Punct::Comma) || self.at_punct(Punct::RParen)) {
+                // a literal (`milliseconds: 300`, `label: "Save"`) is a value: no lambda parameter has a literal type
+                let literal = |t: &Type| matches!(t.kind, TypeKind::NumLit(_) | TypeKind::StrLit(_));
+                if let Some(ty) =
+                    ty.filter(|t| !literal(t) && (self.at_punct(Punct::Comma) || self.at_punct(Punct::RParen)))
+                {
                     let value = Expr { span: name.span, kind: ExprKind::Name(name.name) };
                     out.push(Arg {
                         span: Span::new(start, self.prev_end()),

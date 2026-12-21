@@ -360,3 +360,15 @@ fn comma_after_a_lambda_block_is_named() {
     assert!(d.fix.is_some());
     ok(&src.replace("print(2),", "print(2)"));
 }
+
+/// `Duration(milliseconds: 300)`: a literal after `name:` is a named argument written with ':', named and fixed,
+/// never a lambda parameter whose type is the literal.
+#[test]
+fn colon_before_a_literal_is_a_named_argument() {
+    for src in ["main()\n  d = Duration(milliseconds: 300)\n", "main()\n  t = Text(label: \"Save\")\n"] {
+        let parsed = parse(src);
+        assert_eq!(parsed.diagnostics.len(), 1, "{src}: {:#?}", parsed.diagnostics);
+        assert!(parsed.diagnostics[0].message.contains("named arguments use '='"), "{}", parsed.diagnostics[0].message);
+        assert!(parsed.diagnostics[0].fix.is_some());
+    }
+}
