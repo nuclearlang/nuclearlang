@@ -5,6 +5,8 @@ import 'package:clean_flutter_project/components/characters/domain/models/charac
 import 'package:fpdart/fpdart.dart';
 import 'package:synapsis/synapsis.dart';
 
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 class SaveCharacterUseCase {
   SaveCharacterUseCase(this.repository);
 
@@ -15,7 +17,7 @@ class SaveCharacterUseCase {
     if (denied != null) return Left(CharacterError(message: denied));
     final savedResult = await repository.save(character);
     if (savedResult case Left(:final value)) return Left(value);
-    final saved = (savedResult as Right<CharacterError, Character>).value;
+    final saved = _resultValue(savedResult);
     repository.purgeGetPage();
     return Right(saved);
   }

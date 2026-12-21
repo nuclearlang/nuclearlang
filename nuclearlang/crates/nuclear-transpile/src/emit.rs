@@ -458,6 +458,8 @@ pub struct Emitter<'a> {
     local_names: HashSet<String>,
     free_names: HashSet<String>,
     member_only: HashSet<String>,
+    /// How many chains after a `?.` are being written around this one: each names its receiver's value (`_v3`).
+    chains: usize,
     /// The arguments of a member of an exact number that take its type (`big.compareTo(5)`): their literals are exact.
     exact_args: Option<NumKind>,
     /// The values of the map literal being written, where a map of exact numbers goes (`<string, bigdouble>`).
@@ -626,8 +628,10 @@ pub struct Emitter<'a> {
     /// The next lambda is a callback of .ok()/.error() that returns a Result.
     next_lambda_result: bool,
     /// Emitted name of a Result variable → its value and error types, rendered (templates such as
-    /// `result_value` may need them: `(r as Right<E, T>).value`).
+    /// `result_value` may need them: `(r as Right<E, T>).value` where a dialect writes the cast).
     result_types: HashMap<String, (String, String)>,
+    /// The same types as Nuclear writes them: the type of the name an arm binds (`Err(e)`: `e` is the Result's E).
+    result_infos: HashMap<String, ResInfo>,
     /// Offset where each source line starts (`[call_site]` writes the line of a call).
     line_starts: Vec<usize>,
     /// Kind of the declaration being written (`[call_site]`).
@@ -765,6 +769,7 @@ impl<'a> Emitter<'a> {
             local_names: HashSet::new(),
             free_names: HashSet::new(),
             member_only: HashSet::new(),
+            chains: 0,
             exact_args: None,
             exact_values: None,
             ctor_exact_fields: HashMap::new(),
@@ -854,6 +859,7 @@ impl<'a> Emitter<'a> {
             temp_hint: None,
             next_lambda_result: false,
             result_types: HashMap::new(),
+            result_infos: HashMap::new(),
         }
     }
 
@@ -1272,6 +1278,9 @@ impl<'a> Emitter<'a> {
         self.frames.push(top);
 
         let mut uses = Vec::new();
+        // where a class reads its members without `this`, a member's name inside its class is the member: how many
+        // classes wrote one named like a name of the definitions (the field `log` of a `Journal`)
+        let mut own_words: HashMap<String, usize> = HashMap::new();
         let mut decl_out: Vec<(bool, String)> = Vec::new(); // (is_statement, code)
         let mut prelude: Vec<(bool, String)> = Vec::new();
         // top-level statements where the target runs them in main: (position in decl_out, code, span, the
@@ -1284,6 +1293,15 @@ impl<'a> Emitter<'a> {
                     // comments above a declaration are taken before its body can claim them
                     let pre = self.doc_into(d.span.start);
                     let code = self.top_decl(d);
+                    if self.d.options.implicit_self
+                        && let Some(info) = self.decls.get(&d.name.name)
+                        && info.members.iter().any(|m| self.d.written.contains(m))
+                    {
+                        let free = free_code_words(&code);
+                        for m in info.members.iter().filter(|m| self.d.written.contains(*m) && free.contains(*m)) {
+                            *own_words.entry(m.clone()).or_default() += 1;
+                        }
+                    }
                     self.inner_doc = None;
                     // a helper written into the file (`helpers_from`) goes before the file's own code
                     if self.helpers_from.is_some_and(|from| d.span.start >= from) {
@@ -1365,6 +1383,11 @@ impl<'a> Emitter<'a> {
             // value (`big.pow(2)`), not that name; an extension's members (`context.goBack()`) are still imported
             let top_level = self.d.typedefs.get(w).is_some_and(|(_, d)| matches!(d.kind.as_str(), "function" | "variable" | "constant"));
             if top_level && self.member_only.contains(w) {
+                continue;
+            }
+            // written only by the classes that have a member of that name: their member, nothing to import
+            let texts = decl_out.iter().map(|(_, c)| c).chain(self.helpers.values());
+            if top_level && own_words.get(w).is_some_and(|&own| own == texts.filter(|c| free_code_words(c).contains(w)).count()) {
                 continue;
             }
             if written.contains(w) && !self.decl_names.contains_key(w) {
@@ -4557,6 +4580,22 @@ impl<'a> Emitter<'a> {
         let ok = info.ok.as_ref().map(|t| self.ty(t)).unwrap_or_default();
         let err = info.err.as_ref().map(|t| self.ty(t)).unwrap_or_default();
         self.result_types.insert(name.to_string(), (ok, err));
+        self.result_infos.insert(name.to_string(), info.clone());
+    }
+
+    /// The name an arm binds (`Ok(user)`, `Err(e)`) as a local of its arm: what reads it and its type.
+    fn bind_arm(&mut self, arm: &ResultArm, temp: &str) {
+        let Some(name) = arm.bind.clone() else { return };
+        let ok = arm.ok == Some(true);
+        let text = self.tpl(if ok { "result_value" } else { "result_error" }, self.result_ctx(temp), arm.span);
+        let ty = self.result_infos.get(temp).and_then(|i| if ok { i.ok.clone() } else { i.err.clone() });
+        if let Some(f) = self.frames.last_mut() {
+            match ty {
+                Some(t) => f.types.insert(name.clone(), t),
+                None => f.types.remove(&name),
+            };
+            f.vars.insert(name, text);
+        }
     }
 
     /// Context of a template that reads a Result variable: `result`, `ok`, `err`.
@@ -4792,16 +4831,8 @@ impl<'a> Emitter<'a> {
 
     /// Body of one arm with its name bound to the Ok value or the error.
     fn result_arm_body(&mut self, arm: &ResultArm, temp: &str, tail: &Tail) -> String {
-        let bound = arm.bind.as_ref().map(|b| {
-            let key = if arm.ok == Some(true) { "result_value" } else { "result_error" };
-            (b.clone(), self.tpl(key, self.result_ctx(temp), arm.span))
-        });
         self.scoped(|e| {
-            if let Some((name, text)) = bound
-                && let Some(f) = e.frames.last_mut()
-            {
-                f.vars.insert(name, text);
-            }
+            e.bind_arm(arm, temp);
             match arm.body {
                 ArmBody::Expr(x) => e.lazy_block(|e| {
                     let v = e.tail_expr(x, tail);
@@ -4879,17 +4910,9 @@ impl<'a> Emitter<'a> {
                 );
                 return (String::new(), P_PRIMARY);
             };
-            let bound = arm.bind.as_ref().map(|b| {
-                let key = if arm.ok == Some(true) { "result_value" } else { "result_error" };
-                (b.clone(), e.tpl(key, e.result_ctx(&temp), arm.span))
-            });
             e.hoist_blocked += 1;
             let v = e.scoped(|e| {
-                if let Some((name, text)) = bound
-                    && let Some(f) = e.frames.last_mut()
-                {
-                    f.vars.insert(name, text);
-                }
+                e.bind_arm(arm, &temp);
                 e.expr(x)
             });
             e.hoist_blocked -= 1;
@@ -5032,6 +5055,7 @@ impl<'a> Emitter<'a> {
             let created: Vec<String> = frame.vars.keys().filter(|k| !before.contains(*k)).cloned().collect();
             for k in created {
                 frame.vars.remove(&k);
+                frame.types.remove(&k);
                 frame.gone.insert(k);
             }
             frame.mutable = mutable;
@@ -6082,8 +6106,9 @@ impl<'a> Emitter<'a> {
         // TypeScript and Dart (`(u.name.upper() if u is not None else None)`)
         // a `?.` whose receiver is more than a path (`find()?.name`, `a?.b()?.c`), where `?.` is not native: the
         // receiver is evaluated once and the rest of the chain is a function of its value
-        if self.has("optional_once")
-            && let Some((receiver, rest)) = once_chain(e, &format!("_v{}", self.frames.len()))
+        if self.has("optional_chain")
+            && self.has("optional_once")
+            && let Some((receiver, rest)) = once_chain(e, &format!("_v{}", self.frames.len()), false)
         {
             let name = Ident { name: format!("_v{}", self.frames.len()), span: e.span };
             let param = Param { span: e.span, decorators: Vec::new(), name, optional: false, ty: None, default: None, named: false };
@@ -6097,7 +6122,39 @@ impl<'a> Emitter<'a> {
                 return (self.tpl("optional_once", Ctx::new().set("object", object).set("read", read), e.span), P_PRIMARY);
             }
         }
-        if self.has("optional_chain") && has_inner_optional(e) {
+        // a `?.` the target has (`a?.name`): the rest of the chain is written as what reads the receiver's value `v`.
+        // When that is the value and its own links (`v.name`, `v.toUpperCase()`), the chain is the target's
+        // `a?.toUpperCase()`; a member of the library written another way (`_max(v)`, `v.length === 0`) is a function
+        // of the value (a lambda cannot wait: a chain that does is written as it was)
+        if !self.has("optional_chain")
+            && self.has("optional_once")
+            && let Some((receiver, rest)) = once_chain(e, &format!("_v{}", self.frames.len() + self.chains), true)
+            && !analysis::awaits_expr(&rest)
+        {
+            let v = format!("_v{}", self.frames.len() + self.chains);
+            let hint = self.static_type(&receiver).map(strip_nullable);
+            let object = self.expr(&receiver);
+            let object = self.wrap(object, P_POSTFIX);
+            if let Some(f) = self.frames.last_mut() {
+                f.vars.insert(v.clone(), v.clone());
+                hint.map(|t| f.types.insert(v.clone(), t));
+            }
+            self.chains += 1;
+            let body = self.expr(&rest).0;
+            self.chains -= 1;
+            if let Some(f) = self.frames.last_mut() {
+                f.vars.remove(&v);
+                f.types.remove(&v);
+            }
+            if is_chain_of(&body, &v) {
+                let name = &body[v.len() + 1..];
+                return (self.tpl("optional_member", Ctx::new().set("object", object).set("name", name), e.span), P_POSTFIX);
+            }
+            let read = self.tpl("lambda_expr", Ctx::new().set("params", v.as_str()).set("expr", body), e.span);
+            return (self.tpl("optional_once", Ctx::new().set("object", object).set("read", read), e.span), P_PRIMARY);
+        }
+        // (the last link too: `a?.length` is `len(a)`)
+        if self.has("optional_chain") && (has_inner_optional(e) || is_optional_member(e)) {
             let mut guards = Vec::new();
             let whole = strip_optionals(e, &mut guards);
             let value = self.expr(&whole).0;
@@ -9483,32 +9540,88 @@ fn has_inner_optional(e: &Expr) -> bool {
 }
 
 /// `find()?.name.upper()` as (`find()`, `v.name.upper()`): the innermost `?.` of a chain whose receiver is more than
-/// a path, its receiver, and the chain reading the receiver's value as the name `v`.
-fn once_chain(e: &Expr, v: &str) -> Option<(Expr, Expr)> {
+/// a path (`paths`: or a path too), its receiver, and the chain reading the receiver's value as the name `v`.
+fn once_chain(e: &Expr, v: &str, paths: bool) -> Option<(Expr, Expr)> {
     let at = |kind: ExprKind| Expr { span: e.span, kind };
     Some(match &e.kind {
-        ExprKind::Member { object, name, optional } => match once_chain(object, v) {
+        ExprKind::Member { object, name, optional } => match once_chain(object, v, paths) {
             Some((receiver, object)) => (receiver, at(ExprKind::Member { object: Box::new(object), name: name.clone(), optional: *optional })),
-            None if *optional && !is_plain_path(object) => {
+            None if *optional && (paths || !is_plain_path(object)) => {
                 let value = Expr { span: object.span, kind: ExprKind::Name(v.to_string()) };
                 (object.as_ref().clone(), at(ExprKind::Member { object: Box::new(value), name: name.clone(), optional: false }))
             }
             None => return None,
         },
         ExprKind::Index { object, index } => {
-            let (receiver, object) = once_chain(object, v)?;
+            let (receiver, object) = once_chain(object, v, paths)?;
             (receiver, at(ExprKind::Index { object: Box::new(object), index: index.clone() }))
         }
         ExprKind::Call { callee, args, type_args } => {
-            let (receiver, callee) = once_chain(callee, v)?;
+            let (receiver, callee) = once_chain(callee, v, paths)?;
             (receiver, at(ExprKind::Call { callee: Box::new(callee), args: args.clone(), type_args: type_args.clone() }))
         }
         ExprKind::NonNull(x) => {
-            let (receiver, x) = once_chain(x, v)?;
+            let (receiver, x) = once_chain(x, v, paths)?;
             (receiver, at(ExprKind::NonNull(Box::new(x))))
         }
         _ => return None,
     })
+}
+
+/// Whether `text` is the name `v` and only the links of a chain after it, the first a member: `v.name`,
+/// `v.padStart(9, '*')`, `v.where((x) => x > 1).toList()[0]!`; not `_max(v)`, `v.length === 0`, `v[0]` nor a second `v`.
+fn is_chain_of(text: &str, v: &str) -> bool {
+    let Some(rest) = text.strip_prefix(v) else { return false };
+    if !rest.starts_with('.') || code_word_list(rest).iter().any(|w| w == v) {
+        return false;
+    }
+    let c: Vec<char> = rest.chars().collect();
+    let mut i = 0;
+    while i < c.len() {
+        match c[i] {
+            '!' => i += 1,
+            '.' | '?' => {
+                // `.name`, `?.name`, `?.[`
+                i += if c[i] == '?' { 2 } else { 1 };
+                if c.get(i - 1) != Some(&'.') {
+                    return false;
+                }
+                let start = i;
+                while i < c.len() && (c[i].is_alphanumeric() || c[i] == '_' || c[i] == '$') {
+                    i += 1;
+                }
+                if i == start && c.get(i) != Some(&'[') {
+                    return false;
+                }
+            }
+            '(' | '[' => {
+                // to its closing one, past the texts inside
+                let mut depth = 0usize;
+                while i < c.len() {
+                    match c[i] {
+                        '(' | '[' | '{' => depth += 1,
+                        ')' | ']' | '}' => depth = depth.saturating_sub(1),
+                        q @ ('\'' | '"' | '`') => {
+                            i += 1;
+                            while i < c.len() && c[i] != q {
+                                i += if c[i] == '\\' { 2 } else { 1 };
+                            }
+                        }
+                        _ => {}
+                    }
+                    i += 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                if depth != 0 {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+    true
 }
 
 /// The chain with every `?.` made a `.`; `guards` gets the receiver of each, from the start of the chain.

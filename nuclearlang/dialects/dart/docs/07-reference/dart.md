@@ -55,6 +55,8 @@ data Point
 | Default value `= null` | omitted (`String? data;`) |
 | List or map as a parameter default | the parameter is nullable and the function begins with `xs ??= [];` (a default must be const, and a const list cannot change); a constructor's parameter: `const []` |
 | `a == b` of two lists, maps or sets | `_equals(a, b)` (what they hold; `==` compares the objects) |
+| A member of the library after `?.` (`a?.upper()`, `a?.trim().length`, `xs?.first`; `xs?.max()`) | the chain itself when the member is `value.member` here (`a?.toUpperCase()`, `a?.trim().length`, `xs?.first`); otherwise a function of the value, null with it: `_opt(xs, (_v2) => _max(_v2))` |
+| A member of a class named like a function of `dart:math` (`log`, `max`, `min`) | the member; `dart:math` is imported only when other code of the file uses the function |
 | `m["a"] += 1` on a map | `m.update('a', (v) => v + 1);` (a map's read is nullable) |
 | Constructor parameters | declared fields + `User(this.name)` |
 | Text | single quotes; `'${name}'` is written `'$name'` when the name is not followed by letters |
@@ -76,10 +78,10 @@ data Point
 | `[a, ...rest] = xs` / `{ a, "k": b } = m` | `final [a, ...rest] = xs;` / `final {'a': a, 'k': b} = m;` |
 | Existing names in a pattern | `[a, b] = [b, a];` |
 | `Result<E, T>`, `Ok(x)`, `Err(e)` | `Either<E, T>`, `Right(x)`, `Left(e)` of [fpdart](https://pub.dev/packages/fpdart) (imported automatically; no own runtime); `Ok()` → `Right(null)` |
-| `x = call()` returning `Result`, in a `Result` function | `final xResult = call(); if (xResult case Left(:final value)) return Left(value); final x = (xResult as Right<E, T>).value;` |
+| `x = call()` returning `Result`, in a `Result` function | `final xResult = call(); if (xResult case Left(:final value)) return Left(value); final x = _resultValue(xResult);` |
 | `.ok(cb)` / `.error(cb)` that transform | `.flatMap(cb)` / `.orElse(cb)` (`.map` / `.getOrElse` when the callback returns a plain value) |
 | `.ok(cb)` / `.error(cb)` that observe | a `map` / `mapLeft` that calls `cb` and returns the value unchanged |
-| `match r` with `Ok(x)` / `Err(e)` | `if (r.isRight()) { ... (r as Right<E, T>).value ... } else { ... (r as Left<E, T>).value ... }` |
+| `match r` with `Ok(x)` / `Err(e)` | `if (r.isRight()) { ... _resultValue(r) ... } else { ... _resultError(r) ... }` (two functions written once in the file: `R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;`; a cast at each read is `unnecessary_cast` from the second one) |
 | Function with `yield` | `sync*` and return `Iterable<T>`; with `~`, `async*` and `Stream<T>` |
 | `name() = Module.method` (alias) | a method with `method`'s signature that returns `Module().method(...)` (`Module.method(...)` if it is `static`) |
 | `yield ...other()` | `yield* other()` |
@@ -309,6 +311,8 @@ buy(id: string) Result<string, string>
 ```dart
 import 'package:fpdart/fpdart.dart';
 
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 class User {
   String name;
 
@@ -325,7 +329,7 @@ Either<String, User> findUser(String id) {
 Either<String, String> buy(String id) {
   final userResult = findUser(id);
   if (userResult case Left(:final value)) return Left(value);
-  final user = (userResult as Right<String, User>).value;
+  final user = _resultValue(userResult);
   final findUserResult = findUser('backup');
   if (findUserResult case Left(:final value)) return Left(value);
   return Right(user.name);
@@ -355,6 +359,8 @@ buy(id: string) Result<string, string>
 ```dart
 import 'package:fpdart/fpdart.dart';
 
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 class User {
   String name;
 
@@ -379,13 +385,13 @@ Either<String, String> buy(String id) {
     return error;
   });
   if (stockResult case Left(:final value)) return Left(value);
-  final stock = (stockResult as Right<String, int>).value;
+  final stock = _resultValue(stockResult);
   final guestResult = findUser('x').orElse((e) => Right(User('guest')));
   if (guestResult case Left(:final value)) return Left(value);
-  final guest = (guestResult as Right<dynamic, User>).value;
+  final guest = _resultValue(guestResult);
   final nameResult = findUser(id).flatMap((u) => Right(u.name));
   if (nameResult case Left(:final value)) return Left(value);
-  final name = (nameResult as Right<String, dynamic>).value;
+  final name = _resultValue(nameResult);
   return Right('$name $stock ${guest.name}');
 }
 ```
@@ -411,6 +417,10 @@ short(id: string) string
 ```dart
 import 'package:fpdart/fpdart.dart';
 
+L _resultError<L, R>(Either<L, R> result) => (result as Left<L, R>).value;
+
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 class User {
   String name;
 
@@ -424,15 +434,15 @@ Either<String, User> findUser(String id) {
 String show(String id) {
   final findUserResult = findUser(id);
   if (findUserResult.isRight()) {
-    return 'hi ${(findUserResult as Right<String, User>).value.name}';
+    return 'hi ${_resultValue(findUserResult).name}';
   } else {
-    return 'error: ${(findUserResult as Left<String, User>).value}';
+    return 'error: ${_resultError(findUserResult)}';
   }
 }
 
 String short(String id) {
   final Either<String, User> kept = findUser(id);
-  final label = kept.isRight() ? (kept as Right<String, User>).value.name : (kept as Left<String, User>).value;
+  final label = kept.isRight() ? _resultValue(kept).name : _resultError(kept);
   return label;
 }
 ```

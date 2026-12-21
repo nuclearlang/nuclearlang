@@ -2,9 +2,10 @@ import 'package:clean_flutter_project/components/characters/data/character_repos
 import 'package:clean_flutter_project/components/characters/domain/models/character.dart';
 import 'package:clean_flutter_project/components/characters/domain/models/character_error.dart';
 import 'package:clean_flutter_project/components/characters/domain/services/character_names.dart';
-import 'package:clean_flutter_project/shared/models/page.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:synapsis/synapsis.dart';
+
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
 
 class GetPageUseCase {
   GetPageUseCase(this.repository, this.names);
@@ -17,7 +18,7 @@ class GetPageUseCase {
     if (denied != null) return Left(CharacterError(message: denied));
     final dataResult = await repository.getPage(page);
     if (dataResult case Left(:final value)) return Left(value);
-    final data = (dataResult as Right<CharacterError, Page<Character>>).value;
+    final data = _resultValue(dataResult);
     Log.d(
       'page loaded',
       data: {'page': page, 'count': data.results.length},

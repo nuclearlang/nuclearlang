@@ -960,6 +960,8 @@ usecase GetPageUseCase
 Output (`lib/components/characters/domain/usecases/get_page_usecase.dart`, without the imports, which are written automatically):
 
 ```dart
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 class GetPageUseCase {
   GetPageUseCase(this.repository, this.names);
 
@@ -971,7 +973,7 @@ class GetPageUseCase {
     if (denied != null) return Left(CharacterError(message: denied));
     final dataResult = await repository.getPage(page);
     if (dataResult case Left(:final value)) return Left(value);
-    final data = (dataResult as Right<CharacterError, Page<Character>>).value;
+    final data = _resultValue(dataResult);
     Log.d(
       'page loaded',
       data: {'page': page, 'count': data.results.length},
@@ -1635,6 +1637,8 @@ usecase LoginUseCase
 Output (`lib/components/session/domain/usecases/login_usecase.dart`, without the imports, which are written automatically):
 
 ```dart
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 /// Starts the session: the token goes in every request and the ACL checks the roles. session.start publishes
 /// SessionStarted, and every screen with GlobalEvents or @screen(loggedIn) is notified.
 class LoginUseCase {
@@ -1646,7 +1650,7 @@ class LoginUseCase {
   Future<Either<AuthError, Auth>> exec(String user, String pass) async {
     final authResult = await repository.login(LoginParams(user: user, pass: pass));
     if (authResult case Left(:final value)) return Left(value);
-    final auth = (authResult as Right<AuthError, Auth>).value;
+    final auth = _resultValue(authResult);
     await session.start(auth, token: auth.token, roles: auth.roles);
     // the token is masked in the log: ***
     Log.i(
@@ -1850,6 +1854,10 @@ formmanager LoginFormManager
 Output (`lib/components/session/presentation/login/managers/login_form_manager.dart`):
 
 ```dart
+L _resultError<L, R>(Either<L, R> result) => (result as Left<L, R>).value;
+
+R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;
+
 /// The state of the login form: only validations, no business logic (that is LoginManager).
 /// @validate("user") is a remote validation: it runs when the field rules pass, 400 ms after
 /// the last keystroke, and calls the component like any state manager.

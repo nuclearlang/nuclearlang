@@ -193,6 +193,8 @@ pattern_ignore = "_"
 pattern_assign = "{{target}} = {{value}};"
 member = "{{object}}.{{name}}"
 optional_member = "{{object}}?.{{name}}"
+# a member of the library after a `?.` that is not `value.member` here (`xs?.max()`: `_max(xs)`): a function of the value
+optional_once = { template = "_opt({{object}}, {{read}})", helper = "R? _opt<T extends Object, R>(T? value, R Function(T) read) => value == null ? null : read(value);" }
 index = "{{object}}[{{index}}]"
 await = "await {{expr}}"
 ternary = "{{cond}} ? {{then}} : {{else}}"
@@ -212,8 +214,10 @@ lambda_expr = "({{params}}){{#async}} async{{/async}} => {{expr}}"
 result_err = "Left({{value}})"
 result_is_ok = "{{result}}.isRight()"
 result_is_err = "{{result}}.isLeft()"
-result_value = "({{result}} as Right<{{err}}, {{ok}}>).value"
-result_error = "({{result}} as Left<{{err}}, {{ok}}>).value"
+# read through a function: a cast written at each read is `unnecessary_cast` from the second one (the first promotes
+# the variable)
+result_value = { template = "_resultValue({{result}})", helper = "R _resultValue<L, R>(Either<L, R> result) => (result as Right<L, R>).value;" }
+result_error = { template = "_resultError({{result}})", helper = "L _resultError<L, R>(Either<L, R> result) => (result as Left<L, R>).value;" }
 result_propagate = "if ({{result}} case Left(:final value)) return Left(value);"
 result_then = "{{target}}.flatMap({{callback}})"
 result_tap = """

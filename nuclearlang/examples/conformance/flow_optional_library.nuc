@@ -1,0 +1,30 @@
+// A member of Nuclear's library after a `?.`: the same value in every target, null when the receiver is.
+pick(flag: boolean) string?
+  flag ? " Hello " : null
+
+items(flag: boolean) int[]?
+  flag ? [3, 1, 2] : null
+
+Owner(name: string?, pets: string[]?)
+
+main() void
+  a = pick(true)
+  b = pick(false)
+  print(a?.length ?? -1, b?.length ?? -1, a?.upper() ?? "none", b?.upper() ?? "none")
+  print(a?.trim() ?? "none", a?.trim().length ?? -1, a?.trim().padStart(7, "*") ?? "none", b?.trim().length ?? -1)
+  xs = items(true)
+  ys = items(false)
+  print(xs?.length ?? -1, ys?.length ?? -1, xs?.first ?? -1, ys?.first ?? -1, xs?.last ?? -1)
+  print(xs?.max() ?? -1, ys?.max() ?? -1, xs?.isEmpty ?? true, ys?.isEmpty ?? true, xs?.join("-") ?? "none")
+  print(xs?.map((x) => x * 2).join("+") ?? "none", ys?.map((x) => x * 2).join("+") ?? "none")
+  // a receiver that is a call is made once; a chain of two
+  print(pick(true)?.trim().upper() ?? "none", pick(false)?.trim().upper() ?? "none", items(true)?.sorted().first ?? -1)
+  ana = Owner("ana", ["rex", "tom"])
+  nobody = Owner(null, null)
+  print(ana.name?.upper() ?? "-", nobody.name?.upper() ?? "-", ana.pets?.first.upper() ?? "-", nobody.pets?.first.upper() ?? "-")
+  print(ana.pets?.length ?? 0, nobody.pets?.length ?? 0, ana.pets?.last.length ?? 0)
+  // the members of a regex's match
+  found = Regex(r"(?<user>\w+)@(\w+)").find("mail ana@example now")
+  nothing = Regex(r"\d+").find("no digits")
+  print(found?.text ?? "none", found?.group("user") ?? "none", found?.start ?? -1, found?.end ?? -1)
+  print(nothing?.text ?? "none", nothing?.start ?? -1, found?.text.upper() ?? "none")

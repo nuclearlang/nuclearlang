@@ -84,7 +84,9 @@ meaning of every option and template variable: `nuclear spec` and
 Nuclear's `Result<E, T>` is fpdart's `Either<E, T>` (ADR-lang-0006): `Ok(v)` → `Right(v)`, `Err(e)` → `Left(e)`,
 `Ok()` → `Right(null)`. There is no runtime of its own: the app depends on `fpdart`, imported when the code writes
 `Either`, `Right` or `Left` (`[auto_imports]` and `[names] written`). Propagation is
-`if (r case Left(:final value)) return Left(value);` and the value is read as `(r as Right<E, T>).value`.
+`if (r case Left(:final value)) return Left(value);` and the value is read as `_resultValue(r)` (`_resultError(r)`), a function the file gets once: a cast written at
+each read (`(r as Right<E, T>).value`) is `unnecessary_cast` from the second one, because the first promotes the
+variable.
 `.ok(cb)` / `.error(cb)` are `flatMap` / `orElse` (`map` / `getOrElse` when the callback returns a plain value);
 when they only observe, a `map` / `mapLeft` that calls `cb` and returns the value unchanged. `[exports]` lists what
 fpdart exports besides those names (`Task`, `Option`, `State`, `Unit`...): a model of a project named like one of

@@ -23,6 +23,7 @@
 | `a == b` of two lists, maps or sets | `_equals(a, b)` (what they hold; `===` compares the objects) |
 | `print(x)`, `"${x}"` of a decimal or of a value that may be missing | `_double(x)` (`2.0`, not `2`), `(x ?? null)` (`null`, not `undefined`) |
 | A list of nullable values or of functions (`int?[]`, `(() => int)[]`) | `(number \| null)[]`, `(() => number)[]` |
+| A member of the library after `?.` (`a?.upper()`, `a?.trim().length`; `xs?.first`, `xs?.max()`, `xs?.isEmpty`) | the chain itself when the member is `value.member` here (`a?.toUpperCase()`, `a?.trim().length`); otherwise a function of the value, null with it: `_opt(xs, (_v2) => _v2[0])`, `_opt(xs, (_v2) => _max(_v2))`, `_opt(xs, (_v2) => _v2.length === 0)` |
 | A constant at the top of a file (`PORTS = { ... }`) | `export const PORTS = { ... };` (the other files of a project import it) |
 | `x = if ...` with multi-line branches | `let x;` and an `if` that assigns in each branch |
 | Members of the module | `this.` |

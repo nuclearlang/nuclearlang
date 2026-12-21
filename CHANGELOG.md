@@ -4,6 +4,17 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A member of Nuclear's library after a `?.` is translated in every dialect.** `name?.upper()`, `xs?.first`,
+  `xs?.max()`, `found?.text` kept Nuclear's name in TypeScript and Dart (it did not compile, and a name that is not
+  Nuclear's passed `check`), and `a?.length` did in Python. Where `?.` is native the chain stays the target's own
+  when the member is `value.member` there (`a?.toUpperCase()`); otherwise it is a function of the value
+  (`_opt(xs, (_v2) => _max(_v2))`), null with its receiver.
+- **The name an arm binds has the Result's type** (`Err(e) -> print(e.length)`): the library's members on it are
+  translated (Python wrote `e.length` and failed at run time).
+- **Dart: no `unnecessary_cast` when an arm reads its value more than once.** The value of a `Result` is read
+  through `_resultValue(r)` / `_resultError(r)`, written once in the file, instead of a cast at each read.
+- **Dart: a member named like a function of `dart:math`** (`log`, `max`, `min`) no longer imports the library
+  (`unused_import`).
 - **TypeScript: a function, a parameter or a local named `eval` or `arguments` builds** (renamed `eval_`,
   `arguments_`: a module cannot name them, TS1215).
 - **`nuclear help gen` says what the web platform has**: the client of a contract and `gen connection` are mobile's.
