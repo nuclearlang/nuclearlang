@@ -59,6 +59,8 @@ project
   terminal-device [<device>] [--render kitty|sixel|text|blocks]
                                         (td) the Synapsis Terminal device: the app inside this terminal
   test [--integration] [-- <args>]           build and run test/, or integration_test/ on a device
+                                             (each file of integration_test/ in its own run; a file named
+                                             after -- is run instead of the folder: -- test/a_test.dart)
   analyze                                    build and run flutter analyze on the generated app
   check [--json]                             errors and architecture rules of every .nuc (no Flutter needed)
 
@@ -368,8 +370,24 @@ pub fn main(mut args: Vec<String>) -> ExitCode {
                 return backend_command(root, "test", &m, &rest, &[]);
             }
             let app = build(root)?;
+            let args = passthrough(&rest);
             let target = if rest.iter().any(|a| a == "--integration") { "integration_test" } else { "test" };
-            flutter(&app, &[&["test", target, "--no-pub"][..], &passthrough(&rest)].concat())
+            // the files named after `--` are the ones to run, instead of the whole folder
+            if args.iter().any(|a| a.ends_with(".dart")) {
+                return flutter(&app, &[&["test", "--no-pub"][..], &args].concat());
+            }
+            // an integration test starts the app: on a desktop device Flutter cannot start a second file of the same
+            // run ("the log reader stopped unexpectedly"), so each file is its own run
+            let files = if target == "integration_test" { test_files(&app.join(target)) } else { Vec::new() };
+            if files.len() < 2 {
+                return flutter(&app, &[&["test", target, "--no-pub"][..], &args].concat());
+            }
+            let failed: Vec<&str> = files
+                .iter()
+                .map(String::as_str)
+                .filter(|f| flutter(&app, &[&["test", f, "--no-pub"][..], &args].concat()).is_err())
+                .collect();
+            if failed.is_empty() { Ok(()) } else { Err(format!("failed: {}", failed.join(", "))) }
         }),
         "run" => with_root(project_dir, |root| {
             crate::report_to(root);
@@ -509,6 +527,21 @@ fn take_option(args: &mut Vec<String>, name: &str) -> Option<String> {
 }
 
 /// The arguments after `--`, passed to flutter as they are.
+/// The test files of a folder of the app (`integration_test/users_integration_test.dart`), in order.
+fn test_files(dir: &Path) -> Vec<String> {
+    let name = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let mut files: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|f| f.ends_with("_test.dart"))
+        .map(|f| format!("{name}/{f}"))
+        .collect();
+    files.sort();
+    files
+}
+
 fn passthrough(rest: &[String]) -> Vec<&str> {
     match rest.iter().position(|a| a == "--") {
         Some(i) => rest[i + 1..].iter().map(String::as_str).collect(),

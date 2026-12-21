@@ -1494,6 +1494,22 @@ fn a_member_named_like_a_function_of_the_definitions_imports_nothing_in_dart() {
 }
 
 #[test]
+fn an_is_arm_narrows_the_subject_as_an_if_does() {
+    let src = "size(value: (int | string | string[])?) int\n  match value\n    is int -> value + 1\n    is string -> value.length + value.upper().length\n    is string[] -> value.first.length\n    _ -> 0\n\n\
+        label(value: int | string) string = match value\n  is string -> value.upper()\n  _ -> \"number\"\n";
+    // the library's members of the arm's type, where the target writes them another way
+    let code = build(src, "python");
+    has(&code, "return len(value) + len(value.upper())");
+    has(&code, "return len(value[0])");
+    has(&code, "value.upper() if isinstance(value, str) else \"number\"");
+    let code = ts(src);
+    has(&code, "return value.length + value.toUpperCase().length;");
+    // `Number.isInteger` alone narrows nothing for TypeScript
+    has(&code, "if ((typeof value === 'number' && Number.isInteger(value))) {\n    return value + 1;");
+    has(&build(src, "dart"), "return value.length + value.toUpperCase().length;");
+}
+
+#[test]
 fn a_type_parameter_is_never_imported_nor_unknown() {
     // `A` is `re.A` in Python's definitions
     let code = build("Pair<A, B>(first: A, second: B)\n", "python");

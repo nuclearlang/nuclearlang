@@ -5790,30 +5790,15 @@ impl<'a> Emitter<'a> {
             let c = self.expr(cond).0;
             self.hoist_blocked -= u32::from(idx > 0);
             // `if x is Dog`: inside the branch x is a Dog, as it is for every target's own checker
-            let narrowed = match &cond.kind {
-                ExprKind::Is { expr, ty } => match &expr.kind {
-                    ExprKind::Name(n) if self.lookup_local(n).is_some() => Some((n.clone(), ty.clone())),
-                    _ => None,
-                },
-                _ => None,
-            };
-            let before = narrowed.as_ref().and_then(|(n, ty)| {
-                self.frames.last_mut().map(|f| f.types.insert(n.clone(), ty.clone()))
-            });
+            let is = self.narrowing(Some(cond));
             let fields = if i.branches.len() == 1 { self.null_checked_fields(cond, true) } else { Vec::new() };
             let added = self.narrow(fields);
             let locals = self.null_checked_locals(cond, true, body);
             let proven = self.prove(locals);
-            let b = self.block(body, tail);
+            let b = self.narrowed(is, |e| e.block(body, tail));
             self.unnarrow(added);
             for n in proven {
                 self.proven_locals.remove(&n);
-            }
-            if let (Some((n, _)), Some(old), Some(f)) = (narrowed, before, self.frames.last_mut()) {
-                match old {
-                    Some(t) => f.types.insert(n, t),
-                    None => f.types.remove(&n),
-                };
             }
             let key = if idx == 0 { "if" } else { "else_if" };
             out.push_str(&self.tpl(key, Ctx::new().set("cond", c).set("body", b), i.span));
@@ -6008,6 +5993,30 @@ impl<'a> Emitter<'a> {
         self.tpl("for_in", Ctx::new().set("var", var).set("iter", iter).set("body", body), f.span)
     }
 
+    /// The local a condition narrows (`x is Dog`): its name and the type it has where the condition holds.
+    fn narrowing(&self, cond: Option<&Expr>) -> Option<(String, Type)> {
+        match cond.map(|c| &c.kind) {
+            Some(ExprKind::Is { expr, ty }) => match &expr.kind {
+                ExprKind::Name(n) if self.lookup_local(n).is_some() => Some((n.clone(), ty.clone())),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// Writes with a local narrowed to a type (`narrowing`), then gives it back the type it had.
+    fn narrowed<T>(&mut self, is: Option<(String, Type)>, f: impl FnOnce(&mut Self) -> T) -> T {
+        let before = is.as_ref().and_then(|(n, ty)| self.frames.last_mut().map(|f| f.types.insert(n.clone(), ty.clone())));
+        let out = f(self);
+        if let (Some((n, _)), Some(old), Some(f)) = (is, before, self.frames.last_mut()) {
+            match old {
+                Some(t) => f.types.insert(n, t),
+                None => f.types.remove(&n),
+            };
+        }
+        out
+    }
+
     /// Condition of one match arm: `subject == value`, `subject is T`, joined with `or`.
     fn arm_condition(&mut self, subject: &Expr, patterns: &[Pattern]) -> Option<Expr> {
         let mut cond: Option<Expr> = None;
@@ -6062,16 +6071,19 @@ impl<'a> Emitter<'a> {
         // a match that gives a value and names every item of an enum has no other case: its last arm is the `else`
         let last = (!matches!(tail, Tail::None) && self.names_every_item(m)).then(|| m.arms.len() - 1);
         for (i, arm) in m.arms.iter().enumerate() {
-            let body = match &arm.body {
+            let cond = self.arm_condition(&m.subject, &arm.patterns);
+            // `is Dog ->`: in its arm the subject is a Dog, as in an if
+            let is = self.narrowing(cond.as_ref());
+            let body = self.narrowed(is, |s| match &arm.body {
                 // `"x" -> match r` whose arms throw: lowered as the block form is
-                ArmBody::Expr(e) if !single_value(e) => self.block(&Block { span: e.span, stmts: vec![value_stmt(e)] }, tail),
-                ArmBody::Expr(e) => self.lazy_block(|s| {
+                ArmBody::Expr(e) if !single_value(e) => s.block(&Block { span: e.span, stmts: vec![value_stmt(e)] }, tail),
+                ArmBody::Expr(e) => s.lazy_block(|s| {
                     let v = s.tail_expr(e, tail);
                     s.tail_value(tail, v, e.span)
                 }),
-                ArmBody::Block(b) => self.block(b, tail),
-            };
-            match self.arm_condition(&m.subject, &arm.patterns).filter(|_| last != Some(i)) {
+                ArmBody::Block(b) => s.block(b, tail),
+            });
+            match cond.filter(|_| last != Some(i)) {
                 Some(cond) => {
                     let c = self.expr(&cond).0;
                     let key = if first { "if" } else { "else_if" };
@@ -9004,9 +9016,12 @@ impl<'a> Emitter<'a> {
         let mut values = Vec::new();
         // the branches (and every condition but the first) may not run
         self.hoist_blocked += 1;
-        for (_, b) in arms {
+        for (cond, b) in arms {
             match b.stmts.as_slice() {
-                [Stmt::Expr(e)] => values.push(self.expr(e)),
+                [Stmt::Expr(e)] => {
+                    let is = self.narrowing(cond.as_ref());
+                    values.push(self.narrowed(is, |s| s.expr(e)))
+                }
                 _ => {
                     self.error(
                         codes::BRANCHING_VALUE,

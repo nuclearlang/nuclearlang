@@ -175,8 +175,8 @@ index = "{{object}}[{{index}}]"
 method_ref = "{{object}}.{{name}}.bind({{object}})"
 await = "await {{expr}}"
 ternary = "{{cond}} ? {{then}} : {{else}}"
-# basic types have no class at run time: typeof (int: Number.isInteger), lists: Array.isArray
-is = "{{#t.map}}(typeof {{expr}} === 'object' && {{expr}} !== null && !Array.isArray({{expr}})){{/t.map}}{{^t.map}}{{#t.list}}Array.isArray({{expr}}){{/t.list}}{{^t.list}}{{#t.primitive}}{{#t.is.int}}Number.isInteger({{expr}}){{/t.is.int}}{{^t.is.int}}typeof {{expr}} === '{{#t.is.string}}string{{/t.is.string}}{{#t.is.double}}number{{/t.is.double}}{{#t.is.number}}number{{/t.is.number}}{{#t.is.boolean}}boolean{{/t.is.boolean}}'{{/t.is.int}}{{/t.primitive}}{{^t.primitive}}{{expr}} instanceof {{type}}{{/t.primitive}}{{/t.list}}{{/t.map}}"
+# basic types have no class at run time: typeof (int: with Number.isInteger, which alone narrows nothing), lists: Array.isArray
+is = "{{#t.map}}(typeof {{expr}} === 'object' && {{expr}} !== null && !Array.isArray({{expr}})){{/t.map}}{{^t.map}}{{#t.list}}Array.isArray({{expr}}){{/t.list}}{{^t.list}}{{#t.primitive}}{{#t.is.int}}(typeof {{expr}} === 'number' && Number.isInteger({{expr}})){{/t.is.int}}{{^t.is.int}}typeof {{expr}} === '{{#t.is.string}}string{{/t.is.string}}{{#t.is.double}}number{{/t.is.double}}{{#t.is.number}}number{{/t.is.number}}{{#t.is.boolean}}boolean{{/t.is.boolean}}'{{/t.is.int}}{{/t.primitive}}{{^t.primitive}}{{expr}} instanceof {{type}}{{/t.primitive}}{{/t.list}}{{/t.map}}"
 cast = "{{expr}} as {{type}}"
 non_null = "{{expr}}!"
 lambda = """

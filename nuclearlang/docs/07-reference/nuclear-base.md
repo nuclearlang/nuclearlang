@@ -881,7 +881,8 @@ Maps:
   values (`[1, 2] == [1, 2]` is `true` in every dialect); two objects of a module, when they are the same object.
   A value whose type is not known (`any`) is compared as the target compares it.
 - `and`/`or`/`not` instead of `&&`/`||`/`!`.
-- `x is User` checks whether `x` is of type `User`.
+- `x is User` checks whether `x` is of type `User`. Where the check holds, the variable is of that type: inside
+  `if x is User` and inside an `is User ->` arm of `match x`, its members are the type's.
 - `x as Type` converts the type: `data = read(file) as <string, int>`.
 - `value!` asserts that the value is not null: `user.address!.city`. The `!` goes right after a name, `)` or
   `]`. Before a value, `!` is an error: write `not`.

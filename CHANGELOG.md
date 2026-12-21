@@ -4,6 +4,13 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **An `is T ->` arm of a `match` narrows its subject**, as `if x is T` does: the members of `T` are translated
+  inside the arm, in a statement and in a value (`is string -> value.length` was `value.length` in Python).
+  TypeScript: `x is int` is `(typeof x === 'number' && Number.isInteger(x))`, which narrows the variable
+  (`Number.isInteger` alone did not: `value + 1` did not compile on a union).
+- **`nuclear test --integration` runs each file of `integration_test/` in its own run** (Flutter on a desktop
+  device cannot start a second file of the same run: an app with two resources failed), and a file named after
+  `--` is run instead of the whole folder.
 - **A member of Nuclear's library after a `?.` is translated in every dialect.** `name?.upper()`, `xs?.first`,
   `xs?.max()`, `found?.text` kept Nuclear's name in TypeScript and Dart (it did not compile, and a name that is not
   Nuclear's passed `check`), and `a?.length` did in Python. Where `?.` is native the chain stays the target's own
