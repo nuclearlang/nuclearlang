@@ -24,6 +24,14 @@ The pending work of `nuclear gen` and `nuclear make`. A done item is deleted.
 
 ## Pending
 
+- **Found making every kind of every platform (2026-12-21)**:
+  - `make listener|mcp|agent|tools|state` in a backend without the kind's plugin writes the file and says only
+    "created": the project is red until `plugins(events = true)` (N0304 says it). Wanted: `make` says which plugin
+    the kind needs.
+  - In a backend or a web app `make repository billing Invoice` takes the name as it is (`repository Invoice`, the
+    entity's own name: N0303), where a mobile app writes `InvoiceRepository` and its model. Wanted: one meaning of
+    the name on every platform.
+  - Kinds with a place in the layout and no skeleton: `graph` (backend), `aggregate` and `config` (web).
 - **The client of a backend's contract on web** (`--source contract`, `gen connection`): mobile writes it; the web
   platform has no form kinds (`form`, `formmanager`) to write the form with. Its templates follow mobile's once
   it does.
