@@ -4,6 +4,16 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Fix: a `stateful` screen reaches its managers again.** `Manager.method()` in `initState` (or any method) of a
+  `stateful` screen with `@screen(providers = [Manager])` was refused with N0228 since 0.104.0, though its `State`
+  has the `context` the read needs. N0228 stays for a method of a `stateless` screen that takes no `context`.
+- **A `match` that names every item of an enum gives a value in every target.** As the last line of a function it
+  was written without its last case (TypeScript TS2366, Dart `body_might_complete_normally`), and as the value of a
+  variable it asked for a `_` arm no item was left for. Its last arm is now the other case; a value that may be
+  missing (`Tax?`) still needs its `_`.
+- **`for a, b in` over a list, a set, a text or a range is an error (N0117).** Its two names are a map's key and
+  value; on a list `check` passed, Dart and Python did not compile and TypeScript ran with the names crossed.
+
 - **The Windows archives build again (0.104.2; 0.104.0 and 0.104.1 have no release).** Staging NuclearLang's own
   Python and Node.js on Windows failed: Git Bash on the runner has no `unzip`, and GNU tar took the runner's `D:\` path
   for a remote host. A `.zip` is unpacked with the system's own `tar.exe` there, and the path is given in its POSIX form.

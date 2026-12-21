@@ -508,14 +508,22 @@ fn a_needless_bang_and_the_context_after_a_wait() {
     let screen = "@screen(route = \"/probe\", providers = [ProbeManager])\nstateless ProbeScreen\n  build(context: BuildContext) Widget\n    Text(\"x\")\n\n  \
         named(context: BuildContext, name: string?) string\n    if name != null\n      return name!.trim()\n    \"\"\n\n  \
         waits(context: BuildContext) void\n    ok = ~Popups.confirm(context, \"a\", \"b\")\n    if ok\n      ProbeManager.load()\n\n  \
-        checks(context: BuildContext) void\n    ok = ~Popups.confirm(context, \"a\", \"b\")\n    if not context.mounted\n      return\n    if ok\n      ProbeManager.load()\n";
+        checks(context: BuildContext) void\n    ok = ~Popups.confirm(context, \"a\", \"b\")\n    if not context.mounted\n      return\n    if ok\n      ProbeManager.load()\n\n  \
+        bare() void\n    ProbeManager.load()\n";
     std::fs::write(dir.join("probe_screen.nuc"), screen).unwrap();
+    // a stateful screen's methods have the `context` of its State: `initState` reaches the screen's manager
+    let stateful = "@screen(route = \"/probe/:id\", providers = [ProbeManager])\nstateful ProbeDetailScreen(id: string)\n  initState() void\n    ProbeManager.load()\n\n  \
+        build(context: BuildContext) Widget\n    Text(id)\n";
+    std::fs::write(dir.join("probe_detail_screen.nuc"), stateful).unwrap();
     let (d, _) = loader(None).load("flutter");
     let out = project::build(&app, &Manifest::read(&app).unwrap(), &d.unwrap());
     let said: Vec<String> = out.files.iter().flat_map(|f| f.diagnostics.iter().map(|x| format!("{} {}", x.code.id, x.message))).collect();
     let of = |code: &str| said.iter().filter(|x| x.starts_with(code)).cloned().collect::<Vec<_>>();
     assert!(of("N0121").len() == 1 && of("N0121")[0].contains("write `name`"), "{said:#?}");
     assert!(of("N0229").len() == 1 && of("N0229")[0].contains("`ProbeManager` (through `context`)"), "{said:#?}");
+    assert!(of("N0228").len() == 1 && of("N0228")[0].contains("which this method does not have"), "{said:#?}");
+    let detail = out.files.iter().find(|f| f.source_path.ends_with("probe_detail_screen.nuc")).map(|f| f.code.clone()).unwrap_or_default();
+    assert!(detail.contains("context.read<ProbeManager>().load()"), "{detail}");
     let _ = std::fs::remove_dir_all(&tmp);
 }
 
