@@ -4,6 +4,8 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **The MCP server's `tool_finder(tool = "gen_resource")` finds a tool without its set** (it answered the list of
+  every set). A test calls every tool of every set through `tool_run`.
 - **What `awaitAll` gives has a type**: the list of what its futures give. `squares = ~awaitAll(...)` then
   `squares.first` or `squares.isEmpty` asked to declare the type (N0115), and `squares.filter(...).length` passed the
   check and was written `.length` in Python (an `AttributeError`). `length` of a value without a type asks for its

@@ -78,7 +78,7 @@ back only on the user's yes.
 |---|---|
 | `nuclear_intro` | What NuclearLang is, its capabilities and how to work with the server (also the resource `nuclear://intro`) |
 | `start_build(request, platforms, plan, user_chose_nuclear)` | How to work, the architecture of each platform and the plan's steps |
-| `tool_finder(set, tool)` | Every set and its tools; a set's tools with their parameters; one tool whole |
+| `tool_finder(set, tool)` | Every set and its tools; a set's tools with their parameters; one tool whole (`tool` alone finds it in any set) |
 | `tool_run(tool, args)` | Runs a tool of a set: one object `{tool, args}`, the tool's parameters by name in `args`; a refused call answers the tool's parameters; a tool always listed named here answers as if called directly |
 | `manual(topic, section)` | A page of the manual (by its id, or its name alone); a topic of `nuclear help`, its sections first |
 | `rules(platform, kinds)` | The rules of only those kinds; an unknown kind answers the platform's kinds |
