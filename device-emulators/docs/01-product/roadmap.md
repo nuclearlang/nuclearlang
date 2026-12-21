@@ -17,6 +17,10 @@ of the editors are in [the extensions'](../../../extensions/AGENTS.md) roadmap.
 
 ## Pending
 
+- **A device ended from outside leaves its app running**: `q`, Ctrl+C and closing the terminal end the device, its
+  `flutter run` and its window; `kill <pid>` of `nuclear device` (SIGTERM) ends only the command, and the window stays
+  with `device list` saying none runs. Wanted: the command ends its children on SIGTERM too.
+
 - An engine of our own without a browser (flutter-pi as a guide): not started (ADR-devices-0001 postpones it).
 - User feedback of a run: `flutter pub get` was called three times, the device closed with an exception, and it
   used 1.5–2 GB of memory.

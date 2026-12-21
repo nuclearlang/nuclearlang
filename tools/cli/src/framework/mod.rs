@@ -1768,6 +1768,9 @@ fn explain_command(root: &Path, json: bool) -> Result<(), String> {
     };
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text).map_err(|e| e.to_string())?;
+    if text.trim().is_empty() {
+        return Err("nothing to explain: give the error on stdin (nuclear test 2>&1 | nuclear explain)".into());
+    }
     let map: serde_json::Value = std::fs::read_to_string(map_file)
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
