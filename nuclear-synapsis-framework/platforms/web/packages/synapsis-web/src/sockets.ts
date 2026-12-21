@@ -61,7 +61,11 @@ export class Frames {
     if (!set) {
       set = new Set();
       this.topics.set(topic, set);
-      this.out({ subscribe: topic });
+      try {
+        this.out({ subscribe: topic });
+      } catch {
+        // not open yet (a manager listens while the socket connects): resubscribe() sends it when it opens
+      }
     }
     set.add(on);
     return () => {
