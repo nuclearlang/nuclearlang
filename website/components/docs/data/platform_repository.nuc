@@ -1,5 +1,5 @@
-// The platforms of the API (content/platforms.json): each method is an http call.
-@repository(path = "content/platforms.json")
+// The platforms (content/platforms.json, content/platforms.es.json).
+@repository(path = "content")
 repository PlatformRepository
-  @get
-  all() Result<PlatformError, Platform[]>
+  @get(path = ":file.json", cache = true)
+  all(file: string) Result<PlatformError, Platform[]>

@@ -36,6 +36,7 @@ jobs:
         working-directory: website
         run: |
           (cd tools && npm ci --no-audit --no-fund)
+          node --test tools/
           node tools/content.mjs
           nuclear build
           nuclear install

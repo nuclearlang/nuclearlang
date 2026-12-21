@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-16
+updated: 2026-12-21
 related: [../02-architecture/overview.md, ../02-architecture/content.md]
 ---
 # Roadmap
@@ -23,11 +23,9 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
 ## Untested
 
 - **The Cursor page** says the VS Code extension runs in Cursor, as the user states; no Cursor was at hand to open it.
-- **The install block** shows the one-line installers; they need a published release, and there is none yet
-  (`installer/` roadmap).
 - The animations on Safari and Firefox: checked only in a Chromium browser (Brave, headless, desktop and phone
-  widths) and in the tests (where they are skipped). The same for the screenshots' tilted windows and callouts,
-  and for the logos' colour per theme (an SVG `<img>` that reads `prefers-color-scheme`).
+  widths) and in the tests (where they are skipped). The same for the copy button's mark (a CSS mask) and for the
+  logos' colour per theme (an SVG `<img>` that reads `prefers-color-scheme`).
 
 ## Pending
 
@@ -39,6 +37,10 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
   capability of the platform (a spec first), not a patch of this site; `robots.txt` naming the AI crawlers
   ([spec 019](../../../docs/04-specs/019-launch-and-growth/tasks.md), phase 1: high priority).
 
+- **The Spanish site has no address of its own**: the language is kept in the browser, so a search engine sees only
+  English and a link cannot carry it. It needs the page per route above, then `/es/…`.
+- **`nuclear add` right after `nuclear build` fails** (`synapsis-web` 404: the build writes `package.json` again without
+  the runtime's local path). `nuclear install` first works around it. It belongs to the `react` dialect.
 - **Example apps for the agent onboarding.** Its prompts (`[[onboarding]] prompts`: a todos API, an orders API, an AI
   agent endpoint, a notes app, a chat with Genkit...) have no app made from them yet, nor a page that shows what an
   agent writes for each. Asked by the user (2026-11-16) for later.

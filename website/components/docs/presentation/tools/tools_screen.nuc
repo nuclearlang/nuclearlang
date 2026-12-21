@@ -5,7 +5,7 @@ stateless ToolsScreen
     Frame(
       current = "/tools",
       content = ToolsStateBuilder(
-        loading = () => p(className = "muted center", children = "Loading…"),
+        loading = () => p(className = "muted center", children = Label(of = "loading")),
         full = (items) => Reveal(child = ToolsIndex(tools = items)),
         error = (e) => p(className = "error center", children = e.message),
       ),
@@ -17,11 +17,11 @@ stateless ToolsIndex(tools: Tool[])
       section(
         className = "page-hero",
         children = [
-          h1(className = "rise", children = "The tools"),
-          p(className = "lead rise", children = "Everything around the language: what builds, edits, runs and helps an AI agent write a Nuclear project. Each one has its page and its documents."),
+          h1(className = "rise", children = Label(of = "tools.title")),
+          p(className = "lead rise", children = Label(of = "tools.text")),
         ],
       ),
-      ...["Build", "Edit", "Run", "AI", "Editors"].map((g) =>
+      ...tools.map((t) => t.group).unique().map((g) =>
         section(
           key = g,
           className = "block reveal",
@@ -30,7 +30,7 @@ stateless ToolsIndex(tools: Tool[])
             div(
               className = "cards tools",
               children = tools.filter((t) => t.group == g).map((t) =>
-                a(key = t.key, className = "card tool", href = "/tools/${t.key}", children = [Icon(src = t.icon), h3(children = t.name), p(className = "tagline", children = t.tagline), p(children = t.pitch)])
+                a(key = t.key, className = "card tool", href = "/tools/${t.key}", children = [Icon(src = t.icon), h3(children = [t.name, if t.experimental span(className = "badge", children = Label(of = "experimental"))]), p(className = "tagline", children = t.tagline), p(children = t.pitch)])
               ),
             ),
           ],

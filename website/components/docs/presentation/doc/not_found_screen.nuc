@@ -2,4 +2,4 @@
 @screen(notFound = true, providers = [SiteManager, SearchManager])
 stateless NotFoundScreen
   build() Element
-    div(className = "site", children = [TopBar(), Missing(), Footer()])
+    Copyable(className = "site", children = [TopBar(key = "top"), Missing(key = "page"), Footer(key = "foot")])

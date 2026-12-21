@@ -1,0 +1,46 @@
+// HTTP Connections: the endpoints of every project and the tools of the MCP servers, and a request with its answer.
+stateful HttpPanel(groups: StudioGroup[])
+  picked: string = ""
+  sent: boolean = false
+
+  build() Element
+    calls: StudioCall[] = groups.map((g) => g.calls).flatten()
+    call = calls.find((c) => "${c.verb} ${c.path}" == picked) ?? calls[0]
+    fragment(
+      div(
+        className = "side",
+        children = groups.map((g) =>
+          div(
+            key = g.project,
+            children = [
+              div(className = "side-head", children = "${g.title} · ${g.project}"),
+              ...g.calls.map((c) =>
+                SideRow(key = "${c.verb} ${c.path}", active = c.path == call.path and c.verb == call.verb, onPick = () => open("${c.verb} ${c.path}"), children = [span(className = "verb v-${c.verb}", children = c.verb), span(className = "mono", children = c.path)])
+              ),
+            ],
+          )
+        ),
+      ),
+      div(
+        className = "editor pad",
+        children = [
+          p(className = "crumb", children = call.owner),
+          div(className = "request", children = [span(className = "verb v-${call.verb}", children = call.verb), span(className = "mono address", children = call.address), button(type = "button", className = "tool-button main", onClick = () => send(), children = Label(of = "send"))]),
+          if call.body != "" div(className = "side-head", children = Label(of = "body")),
+          if call.body != "" Code(html = call.body),
+          div(className = "side-head", children = [Label(of = "response"), if sent span(className = "good", children = " ${call.status}"), if sent span(children = " · ${call.time}")]),
+          sent ? Code(key = picked, className = "fade", html = call.response) : p(className = "faint", children = Label(of = "pressSend")),
+        ],
+      ),
+    )
+
+  open(call: string) void
+    setState(() =>
+      picked = call
+      sent = false
+    )
+
+  send() void
+    setState(() =>
+      sent = true
+    )

@@ -1,63 +1,107 @@
-// The home page, from site.toml (public/content/home.json): its hooks and its interactive blocks. Every output in it
-// was made by the real compiler and the real commands when the site was built.
+// The home page, from site.toml (public/content/home.json, one per language). Every output in it was made by the real
+// compiler and the real commands when the site was built.
 Home
   title: string
   lead: string
   tagline: string
   actions: Action[]
-  targetsTitle: string
-  targets: Logo[]
-  agentsTitle: string
-  agents: Logo[]
-  hooks: Hook[]
-  samplesTitle: string
-  samplesNote: string
-  samples: Sample[]
-  check: CheckDemo
-  generatorTitle: string
-  generatorText: string
-  generatorPlatform: string
-  generator: PlatformSteps[]
-  stats: PlatformStats
-  dialectsTitle: string
-  dialectsText: string
-  dialects: PlatformCode
-  logs: ExtensionModule
-  extension: Extension
-  platformsTitle: string
-  platformsText: string
-  platforms: PlatformCard[]
-  toolsTitle: string
-  toolsText: string
-  tools: ToolCard[]
-  librariesTitle: string
-  librariesText: string
-  librariesCommand: string
-  librariesExample: string
+  targets: LogoRow
+  agents: LogoRow
   install: Install
+  playground: Playlist
+  architecture: Architecture
+  extension: Extension
+  philosophy: Philosophy
+  check: CheckDemo
+  feature: Feature
+  platforms: PlatformList
+  open: OpenSource
 
 Action
   title: string
   path: string
   primary: boolean
 
-Hook
+LogoRow
+  title: string
+  logos: Logo[]
+
+// The install line of each system, highlighted.
+Install
   title: string
   text: string
-  icon: string
+  systems: InstallSystem[]
 
-// A sample: its Nuclear and what each target language's dialect writes from it (highlighted HTML).
+InstallSystem
+  name: string
+  logos: Logo[]
+  html: string
+
+Playlist
+  title: string
+  note: string
+  samples: Sample[]
+
+// A sample: its Nuclear, what each dialect writes from it (highlighted HTML) and what running it printed.
 Sample
   title: string
+  file: string
   nuclear: string
   outputs: Output[]
+  command: string
+  output: string
 
 Output
   dialect: string
   html: string
   logo: string
 
-// An agent's mistake, what `nuclear check --json` answers and what `nuclear fix` makes of it.
+// How Nuclear and Synapsis fit: columns read from left to right, each with its pieces.
+Architecture
+  title: string
+  text: string
+  columns: ArchitectureColumn[]
+
+ArchitectureColumn
+  title: string
+  nodes: ArchitectureNode[]
+
+ArchitectureNode
+  id: string
+  name: string
+  text: string
+  logos: Logo[]
+
+Extension
+  title: string
+  text: string
+  editorsTitle: string
+  editors: EditorLink[]
+
+// An editor the extension runs in: its logo and the page that explains it.
+EditorLink
+  name: string
+  src: string
+  path: string
+
+Philosophy
+  title: string
+  text: string
+  ideas: Idea[]
+  numbers: Measure[]
+
+Idea
+  title: string
+  text: string
+  icon: string
+
+// A measured number and what it measures.
+Measure
+  value: string
+  label: string
+
+// An agent's mistake, what `nuclear check --json` answers and what `nuclear fix` makes of it; `cycle`: how an agent
+// works through the MCP server.
 CheckDemo
   title: string
   text: string
@@ -65,6 +109,12 @@ CheckDemo
   diagnostics: Diagnostic[]
   json: string
   fixed: string
+  cycle: CycleStep[]
+
+CycleStep
+  title: string
+  text: string
+  tool: string
 
 Diagnostic
   code: string
@@ -73,43 +123,29 @@ Diagnostic
   message: string
   fix: string
 
+// The onboarding of one platform replayed, and one of its files built for each dialect.
+Feature
+  title: string
+  text: string
+  platform: string
+  steps: PlatformSteps[]
+  numbers: Measure[]
+  codeTitle: string
+  code: PlatformCode
+
+PlatformList
+  title: string
+  text: string
+  items: PlatformCard[]
+
 PlatformCard
   key: string
   name: string
-  dialects: string
   logos: Logo[]
   tagline: string
 
-ToolCard
-  key: string
-  name: string
-  group: string
-  tagline: string
-  icon: string
-
-// The editor block: the parts of the extension, most important first.
-Extension
+OpenSource
   title: string
   text: string
-  editorsTitle: string
-  editors: EditorLink[]
-  modules: ExtensionModule[]
-
-// An editor the extension runs in: its logo and the page that explains it.
-EditorLink
-  name: string
-  src: string
-  path: string
-
-// The install block: a tab per system (its logos and its command, highlighted) and what to run next.
-Install
-  title: string
-  text: string
-  mark: string
-  systems: InstallSystem[]
-  next: string
-
-InstallSystem
-  name: string
-  logos: Logo[]
-  html: string
+  points: Idea[]
+  actions: Action[]

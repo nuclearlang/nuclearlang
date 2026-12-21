@@ -1,0 +1,25 @@
+// A feature made by one command: the onboarding of a platform replayed, its numbers, and one of its files as each
+// dialect writes it.
+stateless FeatureBlock(feature: Feature)
+  build() Element
+    section(
+      className = "block reveal",
+      children = [
+        BlockHead(title = feature.title, text = feature.text),
+        div(
+          className = "split feature",
+          children = [
+            Terminal(steps = feature.steps, title = feature.platform),
+            div(children = [Numbers(numbers = feature.numbers), a(className = "button", href = "/start/${feature.platform}", children = Label(of = "followOnboarding"))]),
+          ],
+        ),
+        h3(children = feature.codeTitle),
+        CodeTabs(
+          titles = feature.code.outputs.map((o) => o.dialect),
+          panes = feature.code.outputs.map((o) => o.html),
+          pinned = feature.code.html,
+          pinnedTitle = feature.code.path,
+          icons = feature.code.outputs.map((o) => o.logo),
+        ),
+      ],
+    )

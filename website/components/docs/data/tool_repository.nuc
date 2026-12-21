@@ -1,5 +1,5 @@
-// The tools of the API (content/tools.json): each method is an http call.
-@repository(path = "content/tools.json")
+// The tools (content/tools.json, content/tools.es.json).
+@repository(path = "content")
 repository ToolRepository
-  @get
-  all() Result<ToolError, Tool[]>
+  @get(path = ":file.json", cache = true)
+  all(file: string) Result<ToolError, Tool[]>

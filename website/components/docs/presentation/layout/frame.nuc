@@ -2,4 +2,4 @@
 // the footer. `current` marks the top link of the page.
 stateless Frame(current: string, content: Element)
   build() Element
-    div(className = "site wide", children = [TopBar(current = current), main(className = "page", children = content), Footer()])
+    Copyable(className = "site wide", children = [TopBar(key = "top", current = current), main(key = "page", className = "page", children = content), Footer(key = "foot")])

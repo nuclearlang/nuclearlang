@@ -1,13 +1,11 @@
-// The editor: the parts of the extension, most important first, one at a time; each links to its tool's page.
-stateful ExtensionBlock(extension: Extension)
-  selected: int = 0
-
+// The extension: the editors it runs in and its interface, to try.
+stateless ExtensionBlock(extension: Extension)
   build() Element
     section(
-      className = "block extension reveal",
+      className = "block reveal",
       children = [
-        h2(children = extension.title),
-        p(className = "block-text", children = extension.text),
+        BlockHead(title = extension.title, text = extension.text),
+        StudioDemo(),
         div(
           className = "editors",
           children = [
@@ -15,18 +13,5 @@ stateful ExtensionBlock(extension: Extension)
             ...extension.editors.map((e) => a(key = e.path, className = "integration", href = e.path, children = [img(src = e.src, alt = "", width = 20, height = 20), span(children = e.name)])),
           ],
         ),
-        nav(
-          className = "modules",
-          role = "tablist",
-          children = extension.modules.map((m, i) =>
-            button(key = m.id, role = "tab", className = i == selected ? "module active" : "module", onClick = () => select(i), children = [Icon(src = m.icon, className = "module-icon"), span(children = m.name)])
-          ),
-        ),
-        ModulePanel(key = extension.modules[selected].id, module = extension.modules[selected]),
       ],
-    )
-
-  select(index: int) void
-    setState(() =>
-      selected = index
     )

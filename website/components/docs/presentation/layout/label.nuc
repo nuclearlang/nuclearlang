@@ -1,0 +1,4 @@
+// A text of the interface in the reader's language, by its key in site.toml's [ui].
+stateless Label(of: string)
+  build() Element
+    SiteStateBuilder(full = (site) => fragment(site.ui[of] ?? of), orElse = () => fragment())

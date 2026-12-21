@@ -1,0 +1,6 @@
+// The extension's demonstration: its tools and the example data they show.
+usecase GetStudioUseCase
+  (content: ContentRepository, languages: Languages)
+
+  exec() Result<ContentError, StudioContent>
+    ~content.studio(languages.file("studio"))

@@ -1,16 +1,17 @@
 // The frame of every page: the top bar, the side menu, the page and the footer, all from the site's data.
 stateless Layout(current: string, content: Element)
   build() Element
-    div(
+    Copyable(
       className = "site",
       children = [
-        TopBar(current = current),
-        div(className = "frame", children = [Sidebar(current = current), main(className = "content", children = content)]),
-        Footer(),
+        TopBar(key = "top", current = current),
+        div(key = "page", className = "frame", children = [Sidebar(current = current), main(className = "content", children = content)]),
+        Footer(key = "foot"),
       ],
     )
 
-// The top bar: the brand, the top links (the one of the current area marked), the search and GitHub.
+// The top bar: the brand, the top links (the one of the current area marked), the search, the language
+// and GitHub.
 stateless TopBar(current: string = "")
   build() Element
     header(
@@ -20,10 +21,21 @@ stateless TopBar(current: string = "")
           a(className = "brand", href = "/", children = [span(className = "logo", children = "☢"), span(children = site.title)]),
           nav(className = "links", children = site.top.map((l) => a(key = l.path, className = area(l.path) == area(current) ? "active" : "", href = l.path, children = l.title))),
           SearchBox(),
+          LanguageSwitch(),
           a(className = "github", href = site.org, children = "GitHub"),
         ),
         orElse = () => SearchBox(),
       ),
+    )
+
+// The languages of the site, the one in use marked. The link is the page's own address (empty): once the choice is
+// kept, the page loads again in it.
+stateless LanguageSwitch
+  build() Element
+    current = inject<SessionManager>().value("language") ?? "en"
+    nav(
+      className = "languages",
+      children = ["en", "es"].map((l) => a(key = l, href = "", lang = l, className = l == current ? "active" : "", onClick = () => SiteManager.speak(l), children = l == "en" ? [span(className = "hidden", children = "English"), span(children = "EN")] : [span(className = "hidden", children = "Español"), span(children = "ES")])),
     )
 
 // The menu of the documentation; the page shown is marked.
@@ -32,7 +44,7 @@ stateless Sidebar(current: string)
     aside(
       className = "sidebar",
       children = SiteStateBuilder(
-        loading = () => p(className = "muted", children = "Loading…"),
+        loading = () => p(className = "muted", children = Label(of = "loading")),
         full = (site) => div(children = site.sections.map((s) => NavGroup(key = s.title, group = s, current = current))),
         error = (e) => p(className = "error", children = e.message),
       ),

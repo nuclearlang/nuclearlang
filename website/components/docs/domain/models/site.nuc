@@ -1,5 +1,5 @@
-// The site, from site.toml (public/content/site.json): its title, the links of the top bar, the side menu, the
-// footer and the organization of its repositories.
+// The site, from site.toml (public/content/site.json, one per language): its title, the links of the top bar, the
+// side menu, the footer, the organization of its repositories and the texts of its buttons and labels (`ui`).
 Site
   title: string
   url: string
@@ -7,6 +7,7 @@ Site
   footer: string
   top: Link[]
   sections: NavSection[]
+  ui: <string, string>
 
 Link
   title: string

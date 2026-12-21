@@ -1,5 +1,5 @@
-// Code in tabs: one pane at a time (highlighted HTML, made when the site was built). With `pinned` the Nuclear stays
-// on the left and the tabs choose what it becomes on the right. `icons`: the logo of each tab ("" for none).
+// Code in tabs: one pane at a time. With `pinned` the Nuclear stays on the left and the tabs choose what it becomes on
+// the right. `icons`: the logo of each tab ("" for none).
 stateful CodeTabs(titles: string[], panes: string[], pinned: string = "", pinnedTitle: string = "Nuclear", icons: string[] = [])
   selected: int = 0
 
@@ -7,18 +7,12 @@ stateful CodeTabs(titles: string[], panes: string[], pinned: string = "", pinned
     div(
       className = pinned == "" ? "code-tabs" : "code-tabs compare",
       children = [
-        if pinned != "" div(className = "pane pinned", children = [div(className = "pane-title", children = pinnedTitle), div(className = "code", dangerouslySetInnerHTML = { "__html": pinned })]),
+        if pinned != "" div(className = "pane pinned", children = [div(className = "pane-title", children = pinnedTitle), Code(html = pinned)]),
         div(
           className = "pane",
           children = [
-            div(
-              className = "tabs",
-              role = "tablist",
-              children = titles.map((t, i) =>
-                button(key = t, role = "tab", className = i == selected ? "tab active" : "tab", onClick = () => select(i), children = [if i < icons.length and icons[i] != "" img(src = icons[i], alt = "", width = 14, height = 14), span(children = t)])
-              ),
-            ),
-            div(className = "code", dangerouslySetInnerHTML = { "__html": panes[selected] }),
+            Tabs(titles = titles, icons = icons, selected = selected, onPick = (i) => select(i)),
+            Code(html = panes[selected]),
           ],
         ),
       ],
@@ -27,4 +21,15 @@ stateful CodeTabs(titles: string[], panes: string[], pinned: string = "", pinned
   select(index: int) void
     setState(() =>
       selected = index
+    )
+
+// A row of tabs, each with its logo when it has one.
+stateless Tabs(titles: string[], selected: int, onPick: (int) => void, icons: string[] = [])
+  build() Element
+    div(
+      className = "tabs",
+      role = "tablist",
+      children = titles.map((t, i) =>
+        button(key = t, type = "button", role = "tab", className = i == selected ? "tab active" : "tab", onClick = () => onPick(i), children = [if i < icons.length and icons[i] != "" img(src = icons[i], alt = "", width = 14, height = 14), span(children = t)])
+      ),
     )

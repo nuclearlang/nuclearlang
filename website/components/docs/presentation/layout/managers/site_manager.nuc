@@ -11,3 +11,7 @@ statemanager SiteManager
   @state(SiteState.full)
   load() Result<ContentError, Site>
     ~docs.site()
+
+  // Keeps the language; the page that asked loads again and reads its texts in it.
+  speak(language: string) void
+    docs.chooseLanguage(language).error((e) => print(e.message))

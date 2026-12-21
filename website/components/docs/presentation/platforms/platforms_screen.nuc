@@ -5,7 +5,7 @@ stateless PlatformsScreen
     Frame(
       current = "/platforms",
       content = PlatformsStateBuilder(
-        loading = () => p(className = "muted center", children = "Loading…"),
+        loading = () => p(className = "muted center", children = Label(of = "loading")),
         full = (items) => Reveal(child = PlatformsIndex(platforms = items)),
         error = (e) => p(className = "error center", children = e.message),
       ),
@@ -17,8 +17,8 @@ stateless PlatformsIndex(platforms: Platform[])
       section(
         className = "page-hero",
         children = [
-          h1(className = "rise", children = "Three platforms, one framework"),
-          p(className = "lead rise", children = "Synapsis writes a mobile app, a backend or a web app from Nuclear, with the same architecture on the three."),
+          h1(className = "rise", children = Label(of = "platforms.title")),
+          p(className = "lead rise", children = Label(of = "platforms.text")),
         ],
       ),
       div(
@@ -31,7 +31,7 @@ stateless PlatformsIndex(platforms: Platform[])
               h3(children = a(href = "/platforms/${c.key}", children = c.name)),
               Logos(items = c.logos),
               p(children = c.pitch),
-              div(className = "card-links", children = [a(href = "/platforms/${c.key}", children = "How it works"), a(href = "/start/${c.key}", children = "Start")]),
+              div(className = "card-links", children = [a(href = "/platforms/${c.key}", children = Label(of = "howItWorks")), a(href = "/start/${c.key}", children = Label(of = "start"))]),
             ],
           )
         ),

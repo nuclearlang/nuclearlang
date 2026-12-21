@@ -1,5 +1,5 @@
 usecase GetSiteUseCase
-  (content: ContentRepository)
+  (content: ContentRepository, languages: Languages)
 
   exec() Result<ContentError, Site>
-    ~content.site()
+    ~content.site(languages.file("site"))

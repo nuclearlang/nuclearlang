@@ -1,0 +1,11 @@
+// Free, open and complete by itself; and where to go now.
+stateless OpenBlock(open: OpenSource)
+  build() Element
+    section(
+      className = "block open reveal",
+      children = [
+        BlockHead(title = open.title, text = open.text),
+        Ideas(ideas = open.points),
+        div(className = "actions", children = open.actions.map((x) => a(key = x.path, className = x.primary ? "button primary" : "button", href = x.path, children = x.title))),
+      ],
+    )

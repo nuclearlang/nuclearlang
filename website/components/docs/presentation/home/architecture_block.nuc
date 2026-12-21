@@ -1,0 +1,35 @@
+// How Nuclear and Synapsis fit, from left to right: what you write, what builds it, the three platforms and what comes
+// out. Picking a piece says what it is.
+stateful ArchitectureBlock(plan: Architecture)
+  picked: string = ""
+
+  build() Element
+    nodes: ArchitectureNode[] = plan.columns.map((c) => c.nodes).flatten()
+    node = nodes.find((n) => n.id == picked) ?? nodes[0]
+    section(
+      className = "block reveal",
+      children = [
+        BlockHead(title = plan.title, text = plan.text),
+        div(
+          className = "plan",
+          children = plan.columns.map((c) =>
+            div(
+              key = c.title,
+              className = "plan-column",
+              children = [
+                small(children = c.title),
+                ...c.nodes.map((n) =>
+                  button(key = n.id, type = "button", className = n.id == node.id ? "plan-node active" : "plan-node", onClick = () => pick(n.id), children = [strong(children = n.name), if n.logos.length > 0 span(className = "plan-logos", children = n.logos.map((l) => img(key = l.name, src = l.src, alt = l.name, title = l.name, width = 18, height = 18)))])
+                ),
+              ],
+            )
+          ),
+        ),
+        p(className = "plan-text", role = "status", children = [strong(children = node.name), span(children = " · ${node.text}")]),
+      ],
+    )
+
+  pick(id: string) void
+    setState(() =>
+      picked = id
+    )

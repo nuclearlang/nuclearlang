@@ -1,0 +1,4 @@
+{"format": 1, "declarations": [
+{"name":"Options","library":"copy-to-clipboard","kind":"class","modifiers":["interface"],"members":[{"name":"debug","kind":"property","type":"boolean?"},{"name":"message","kind":"property","type":"string?"},{"name":"format","kind":"property","type":"string?"},{"name":"onCopy","kind":"property","type":"((clipboardData: any) => any?","doc":"Intercept and optionally replace the clipboard item before writing."},{"name":"fallbackToPrompt","kind":"property","type":"boolean?","doc":"Enable the `window.prompt()` fallback when both `navigator.clipboard` and `execCommand` fail. Off by default in v4."}]},
+{"name":"copy","library":"copy-to-clipboard","kind":"function","params":[{"name":"text","type":"string"},{"name":"options","type":"Options?","optional":true}],"returns":"Promise<boolean>"}
+]}

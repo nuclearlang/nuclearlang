@@ -1,0 +1,276 @@
+# The demonstration of the extension: what each tool of its interface shows. The people, the runs, the times and the
+# numbers are examples, and the page says so; the code is real (the onboarding apps, checked by the compiler when the
+# site is built) and so are the icons (extensions/vscode/src/workspace.ts), the tools and their keys. The texts are in
+# English; site.es.toml holds their Spanish.
+note = "Demo with example data"
+
+# the strip, in its order; `icon`: a tool of TOOL_ICONS; `more`: the page that explains it
+tools = [
+  { key = "workspace", name = "Workspace", word = "", shortcut = "Ctrl+Alt+N", more = "/tools/vscode", text = "Your apps, their files and their actions. An error is underlined as you type, with the fix the compiler proposes." },
+  { key = "http-connections", name = "HTTP Connections", word = "HTTP", shortcut = "Ctrl+Alt+H", more = "/tools/http-connections", text = "An API client that fills itself from your code. It also calls the tools of your MCP servers." },
+  { key = "devices", name = "Devices", word = "DEV", shortcut = "Ctrl+Alt+V", more = "/tools/devices", text = "Your app in a phone or a tablet beside its code, with no emulator." },
+  { key = "monitor", name = "Monitor", word = "MON", shortcut = "Ctrl+Alt+F", more = "/tools/monitor", text = "Each request, each error with its line, and which function is slow." },
+  { key = "environments", name = "Environments", word = "ENV", shortcut = "Ctrl+Alt+Y", more = "/tools/environments", text = "Each variable in each environment. Secrets stay in the system's keyring." },
+  { key = "builder", name = "Nuclear Builder", word = "BUILD", shortcut = "Ctrl+Alt+P", more = "/tools/builder", experimental = true, text = "A spec goes through six stations, and stops where it needs your approval." },
+  { key = "teams", name = "Your software company", word = "TEAM", shortcut = "Ctrl+Alt+E", more = "/tools/builder", experimental = true, text = "The people you hire for each role, and the agent or model that works each one." },
+  { key = "reports", name = "Reports", word = "REP", shortcut = "Ctrl+Alt+K", more = "/tools/builder", experimental = true, text = "What the team spent and what it delivered, from the providers' own counts." },
+  { key = "atlas", name = "Nuclear Atlas", word = "ATLAS", shortcut = "Ctrl+Alt+A", more = "/tools/atlas", experimental = true, text = "Ask about your project; it answers from its map and Nuclear's manual." },
+  { key = "settings", name = "Settings and integrations", word = "SET", shortcut = "Ctrl+Alt+S", more = "/tools/mcp", text = "The MCP server in each AI client with one click, and the toolchains of each platform." },
+]
+todos = ["Read the guide", "Install nuclear", "Ship the first app"]
+environments = [".env", "staging", "production"]
+devices = [
+  { name = "iPhone 14 Pro", width = 393, height = 852 },
+  { name = "Pixel 7", width = 412, height = 915 },
+  { name = "iPad Mini", width = 768, height = 1024 },
+]
+
+# the apps: the onboarding of a platform. A file with a `mistake` (from → to) shows what the compiler says of it and
+# what `nuclear fix` makes of it; the build fails when the compiler has no fix for it.
+[[apps]]
+name = "api"
+platform = "backend"
+logo = "fastapi"
+serve = "$ nuclear run\nhttp://localhost:8000 · docs at /docs"
+files = [
+  { path = "components/todos/domain/usecases/update_todo.nuc", mistake = { from = "found = ~", to = "let found = ~" } },
+  { path = "components/todos/api/todos_controller.nuc", suggestions = [
+    { name = "listTodos", type = "Result<Error, Todo[]>" },
+    { name = "getTodo", type = "Result<Error, Todo>" },
+    { name = "createTodo", type = "Result<Error, Todo>" },
+    { name = "updateTodo", type = "Result<Error, Todo>" },
+    { name = "deleteTodo", type = "Result<Error, boolean>" },
+  ] },
+  { path = "components/todos/data/entities/todo.nuc" },
+  { path = "components/todos/todos_appcomponent.nuc" },
+]
+
+[[apps]]
+name = "app"
+platform = "mobile"
+logo = "flutter"
+serve = "$ nuclear run\nThe app is on Synapsis device 1"
+files = [
+  { path = "components/todos/presentation/todos/todos_screen.nuc" },
+  { path = "components/todos/presentation/todos/managers/todos_manager.nuc" },
+  { path = "components/todos/data/todo_repository.nuc" },
+]
+
+[[apps]]
+name = "web"
+platform = "web"
+logo = "react"
+serve = "$ nuclear run\nhttp://localhost:5173"
+files = [
+  { path = "components/todos/presentation/todos/todos_screen.nuc" },
+  { path = "components/todos/domain/usecases/list_todos.nuc" },
+  { path = "main.nuc" },
+]
+
+[[groups]]
+title = "Backend"
+project = "api"
+calls = [
+  { verb = "GET", path = "/todos", owner = "api › todos › list", address = "{{baseUrl}}/todos?page=1", status = "200 OK", time = "12 ms", response = '[{ "id": 1, "title": "Read the guide", "completed": true }, { "id": 2, "title": "Ship the first app", "completed": false }]' },
+  { verb = "POST", path = "/todos", owner = "api › todos › create", address = "{{baseUrl}}/todos", body = '{ "title": "Ship the first app", "completed": false }', status = "200 OK", time = "18 ms", response = '{ "id": 2, "title": "Ship the first app", "completed": false }' },
+  { verb = "PUT", path = "/todos/:id", owner = "api › todos › update", address = "{{baseUrl}}/todos/2", body = '{ "title": "Ship the first app", "completed": true }', status = "200 OK", time = "15 ms", response = '{ "id": 2, "title": "Ship the first app", "completed": true }' },
+  { verb = "DELETE", path = "/todos/:id", owner = "api › todos › remove", address = "{{baseUrl}}/todos/2", status = "200 OK", time = "11 ms", response = 'true' },
+]
+
+[[groups]]
+title = "MCP"
+project = "nuclear-mcp"
+calls = [
+  { verb = "TOOL", path = "check", owner = "nuclear-mcp › check", address = "nuclear-mcp", body = '{ "path": "api" }', status = "OK", time = "96 ms", response = '[]' },
+]
+
+[[log]]
+kind = "request"
+verb = "GET"
+path = "/todos"
+status = "200"
+time = "12 ms"
+
+[[log]]
+kind = "print"
+message = "2 todos on page 1"
+time = "10:42:07"
+
+[[log]]
+kind = "request"
+verb = "POST"
+path = "/todos"
+status = "200"
+time = "18 ms"
+
+[[log]]
+kind = "request"
+verb = "GET"
+path = "/todos/99"
+status = "404"
+time = "9 ms"
+
+[[log]]
+kind = "error"
+verb = "PUT"
+path = "/todos/2"
+status = "500"
+time = "31 ms"
+message = "database is locked"
+where = "update_todo.nuc:7"
+
+[[spots]]
+name = "ListTodos.exec"
+time = "212 ms"
+calls = "1 call"
+share = 100
+hint = "slow"
+
+[[spots]]
+name = "TodoRepository.page"
+time = "148 ms"
+calls = "8 calls"
+share = 70
+hint = "async calls in a loop"
+
+[[spots]]
+name = "TodosController.list"
+time = "14 ms"
+calls = "1 call"
+share = 8
+
+[[variables]]
+name = "DATABASE_URL"
+required = true
+values = ["sqlite:///todos.db", "postgresql://staging/todos", "postgresql://prod/todos"]
+
+[[variables]]
+name = "API_TOKEN"
+required = true
+secret = true
+values = ["kept", "kept", ""]
+
+[[variables]]
+name = "LOG_LEVEL"
+values = ["debug", "info", ""]
+
+[spec]
+title = "Due dates for the todos"
+text = "backend · api · worked by the team Reactor Four"
+criteria = ["A todo can have a due date", "GET /todos?overdue=true lists only the late ones", "A date in the past answers 400"]
+stations = [
+  { name = "Analysis", who = "Analyst", text = "The spec is clear and its criteria can be tested." },
+  { name = "Design", who = "Architect", gate = true, text = "The plan changes one entity, adds a migration and one use case. Do you approve it?" },
+  { name = "Tests first", who = "QA", text = "Three tests written, one for each criterion. All of them fail, as they should." },
+  { name = "Code", who = "Developer", text = "nuclear gen wrote the use case and its route; the developer wrote the filter." },
+  { name = "Quality", who = "QA", text = "No errors, the tests are green, the security review has no findings." },
+  { name = "Delivery", who = "DevOps", gate = true, text = "The branch is ready. Do you want to deliver it?" },
+]
+
+[[members]]
+name = "Iris"
+role = "Analyst"
+worker = "Claude Code"
+text = "Turns a request into a spec with criteria that can be tested."
+
+[[members]]
+name = "Bruno"
+role = "Architect · tech lead"
+worker = "Claude Code"
+text = "Plans the work with you and assigns each station."
+
+[[members]]
+name = "Mei"
+role = "Developer"
+worker = "OpenCode"
+text = "Runs the generators first, then writes the logic that is new."
+
+[[members]]
+name = "Omar"
+role = "QA"
+worker = "Codex"
+text = "Writes the tests before the code and reviews its security."
+
+[[members]]
+name = "Lena"
+role = "DevOps"
+worker = "Gemini CLI"
+text = "Prepares the branch, the checks and the delivery."
+
+[[bill]]
+value = "4"
+label = "specs delivered"
+
+[[bill]]
+value = "1.9 M"
+label = "tokens"
+
+[[bill]]
+value = "$6.40"
+label = "spent this week"
+
+[[bill]]
+value = "92%"
+label = "passed at the first try"
+
+[[days]]
+day = "Mon"
+tokens = "310k"
+share = 62
+
+[[days]]
+day = "Tue"
+tokens = "480k"
+share = 96
+
+[[days]]
+day = "Wed"
+tokens = "220k"
+share = 44
+
+[[days]]
+day = "Thu"
+tokens = "540k"
+share = 108
+
+[[days]]
+day = "Fri"
+tokens = "350k"
+share = 70
+
+[[talks]]
+question = "Where does the list of todos come from?"
+answer = "TodosController.list calls the facade TodosAppComponent, which runs the use case ListTodos. It reads TodoRepository.page, 20 at a time."
+
+[[talks]]
+question = "What do I need to add a due date?"
+answer = "A field in the entity Todo, a migration (nuclear migrate) and the field in NewTodo. The tech lead of Reactor Four can plan it for you."
+
+[[talks]]
+question = "Can the web app reuse those models?"
+answer = "Yes. The backend publishes its contract, and the app generates its models from it with nuclear contracts update."
+
+[[clients]]
+name = "Claude Code"
+logo = "claudecode"
+text = "~/.claude.json"
+
+[[clients]]
+name = "Cursor"
+logo = "cursor"
+text = "~/.cursor/mcp.json"
+
+[[clients]]
+name = "OpenCode"
+logo = "opencode"
+text = "opencode.json"
+
+[[toolchains]]
+name = "Backend"
+logo = "python"
+text = "Python, inside Nuclear"
+
+[[toolchains]]
+name = "Mobile"
+logo = "flutter"
+text = "Flutter, installed"

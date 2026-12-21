@@ -1,4 +1,4 @@
-// One page of tools.
-usecase ListTools(repository: ToolRepository)
+// Every tool of the tree.
+usecase ListTools(repository: ToolRepository, languages: Languages)
   exec() Result<ToolError, Tool[]>
-    ~repository.all()
+    ~repository.all(languages.file("tools"))

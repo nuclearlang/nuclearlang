@@ -1,0 +1,93 @@
+// The extension's interface, drawn in HTML to try it: the Nuclear strip (the apps, then the tools), the open tool and
+// the status bar, with example data (studio.toml). `open`: the tool shown first.
+stateless StudioDemo(open: string = "workspace")
+  build() Element
+    StudioStateBuilder(
+      loading = () => div(className = "studio studio-empty"),
+      full = (content) => Studio(content = content, open = open),
+      error = (e) => p(className = "error", children = e.message),
+    )
+
+stateful Studio(content: StudioContent, open: string)
+  tool: string = ""
+  app: int = 0
+
+  build() Element
+    current = content.tools.find((t) => t.key == (tool == "" ? open : tool)) ?? content.tools[0]
+    at = content.tools.findIndex((t) => t.key == current.key)
+    after = content.tools[(at + 1) % content.tools.length]
+    div(
+      className = "studio-block",
+      children = [
+        div(
+          className = "studio",
+          children = [
+            div(className = "studio-title", children = [span(className = "dot red"), span(className = "dot amber"), span(className = "dot green"), span(className = "studio-name", children = "todos — Visual Studio Code")]),
+            div(
+              className = "studio-body",
+              children = [
+                nav(
+                  className = "strip",
+                  children = [
+                    ...content.apps.map((a, i) =>
+                      button(key = a.name, type = "button", className = current.key == "workspace" and i == app ? "strip-app on" : "strip-app", onClick = () => openApp(i), children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": a.icon }), img(src = a.logo, alt = "", width = 14, height = 14), small(children = a.name)])
+                    ),
+                    span(key = "gap", className = "strip-gap"),
+                    ...content.tools.filter((t) => t.key != "workspace").map((t) =>
+                      button(key = t.key, type = "button", title = t.name, className = t.key == current.key ? "strip-tool t-${t.key} on" : "strip-tool t-${t.key}", onClick = () => openTool(t.key), children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": t.icon }), small(children = t.word), span(className = "hidden", children = t.name)])
+                    ),
+                  ],
+                ),
+                div(key = current.key, className = "studio-tool tool-${current.key}", children = StudioPanel(key = "${current.key}${app}", content = content, tool = current.key, app = content.apps[app])),
+              ],
+            ),
+            div(className = "studio-status", children = [span(children = "☢ Nuclear"), span(children = "${content.apps[app].platform} · ${content.apps[app].dialect}"), span(className = "status-end", children = content.note)]),
+          ],
+        ),
+        div(
+          className = "studio-caption",
+          children = [
+            div(
+              role = "status",
+              children = [
+                strong(children = current.name),
+                span(className = "kbd", children = current.shortcut),
+                if current.experimental span(className = "badge", children = Label(of = "experimental")),
+                p(children = current.text),
+              ],
+            ),
+            div(className = "studio-links", children = [a(href = current.more, children = Label(of = "readMore")), button(type = "button", className = "button", onClick = () => openTool(after.key), children = [Label(of = "next"), ": ${after.name} →"])]),
+          ],
+        ),
+      ],
+    )
+
+  openTool(key: string) void
+    setState(() =>
+      tool = key
+    )
+
+  openApp(index: int) void
+    setState(() =>
+      app = index
+      tool = "workspace"
+    )
+
+stateless StudioPanel(content: StudioContent, tool: string, app: StudioApp)
+  build() Element
+    match tool
+      "http-connections" -> HttpPanel(groups = content.groups)
+      "devices" -> DevicesPanel(devices = content.devices, todos = content.todos)
+      "monitor" -> MonitorPanel(log = content.log, spots = content.spots)
+      "environments" -> EnvironmentsPanel(environments = content.environments, variables = content.variables)
+      "builder" -> BuilderPanel(spec = content.spec)
+      "teams" -> TeamsPanel(members = content.members)
+      "reports" -> ReportsPanel(bill = content.bill, days = content.days)
+      "atlas" -> AtlasPanel(talks = content.talks)
+      "settings" -> SettingsPanel(clients = content.clients, toolchains = content.toolchains)
+      _ -> WorkspacePanel(app = app)
+
+// A row of a tool's side column that can be picked.
+stateless SideRow(active: boolean, onPick: () => void, children: Element[])
+  build() Element
+    button(type = "button", className = active ? "side-row on" : "side-row", onClick = () => onPick(), children = children)

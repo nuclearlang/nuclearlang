@@ -1,0 +1,24 @@
+// The root of a page, in the reader's language. Every block that can be copied is a `copyable` with a button of the
+// class `copy` and one `pre`: this view answers all of them, also those inside a rendered document.
+stateless Copyable(className: string, children: Element[])
+  build() Element
+    div(className = className, lang = inject<SessionManager>().value("language") ?? "en", onClick = (e) => copyFrom(e.target), children = children)
+
+copyFrom(target: any) void
+  button = target.closest(".copy")
+  if button != null
+    copy(button.closest(".copyable").querySelector("pre").textContent)
+    // taken off and read, so the mark plays again on a second copy
+    button.setAttribute("class", "copy")
+    if button.offsetWidth >= 0
+      button.setAttribute("class", "copy copied")
+
+// The button of a block written by a view (the highlighted blocks bring their own).
+stateless CopyButton
+  build() Element
+    button(type = "button", className = "copy", children = span(className = "hidden", children = Label(of = "copy")))
+
+// Highlighted code, made when the site was built, with its copy button.
+stateless Code(html: string, className: string = "")
+  build() Element
+    div(className = "code ${className}", dangerouslySetInnerHTML = { "__html": html })

@@ -1,5 +1,9 @@
-// The site reads its own content: tools/content.mjs builds public/content/ from the repositories' docs.
+// The site reads its own content: tools/content.mjs builds public/content/ from the repositories' docs. The session
+// keeps the language the reader chose (a year).
 appConfig ProjectConfig
   connections: Connection[] = [
     Http(baseUrl = "/", timeout = 10000),
+  ]
+  globals: Global[] = [
+    SessionManager(timeout = 31536000000, key = "nuclearlang.site"),
   ]

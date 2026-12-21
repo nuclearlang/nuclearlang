@@ -1,5 +1,5 @@
 usecase GetHomeUseCase
-  (content: ContentRepository)
+  (content: ContentRepository, languages: Languages)
 
   exec() Result<ContentError, Home>
-    ~content.home()
+    ~content.home(languages.file("home"))
