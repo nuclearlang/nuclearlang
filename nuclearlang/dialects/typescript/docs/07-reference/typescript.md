@@ -38,7 +38,7 @@
 | Text | single quotes; with interpolation, backticks |
 | `==` / `!=` | `===` / `!==` |
 | `and` `or` `not` | `&&` `\|\|` `!` |
-| `x is T` | `x instanceof T`; basic types: `x is string` → `typeof x === 'string'`, `x is int` → `Number.isInteger(x)`, `x is double` → `typeof x === 'number'`, `x is T[]` → `Array.isArray(x)` |
+| `x is T` | `x instanceof T`; basic types: `x is string` → `typeof x === 'string'`, `x is int` → `(typeof x === 'number' && Number.isInteger(x))` (the `typeof` narrows the variable for TypeScript), `x is double` → `typeof x === 'number'`, `x is T[]` → `Array.isArray(x)` |
 | `x as T` / `x!` | the same |
 | `a in list` | `list.includes(a)`; a map literal or `<K, V>`: `key in map`; a `Map` object: `map.has(key)` |
 | `for k, v in m` | `Object.entries(m)`; a `Map` object is iterated directly |

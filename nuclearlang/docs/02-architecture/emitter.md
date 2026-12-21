@@ -29,7 +29,8 @@ options a dialect sets and what the targets without braces needed are in [emitte
   (`Box("hi")` is a `Box<string>`, from the written ones or from the constructor's arguments, `bind_generics`), the
   return type of a generic function and of a method or attribute of a generic module with them replaced
   (`subst_type`), an optional attribute as nullable, a getter as an attribute, `xs.map((x) => ...)` as a list of what
-  the lambda gives, and a variable narrowed inside `if x is T` (the branch only).
+  the lambda gives, and a variable narrowed inside `if x is T` (the branch only) and inside an `is T ->` arm of a `match x`, as a
+  statement or as a value (`narrowing`, `narrowed`).
 - The helpers of the language (ADR-lang-0013, `helpers.rs`): `name_value` records each free name the file, its
   imports and the project do not define (`undefined`), also when the dialect has a function of that name. When one
   is a helper, the file is emitted once more with the helpers' source after its own (`transpile_alone`: every
@@ -115,7 +116,7 @@ local or parameter of that name keeps it at the top. The markers are then taken 
   for `in`, `map` (a `Map` object) / `object` (a map literal or `<K, V>`); for `eq`/`not_eq`, `null` (a side is
   `null`: Python `is None`). A bitwise operand of a comparison gets parentheses (TS binds `==` tighter);
   `-(a ** b)` under unary minus. `is` gets `t` (the type's `tinfo`: TS writes
-  `typeof`/`Number.isInteger`/`Array.isArray`). `for_entries` gets `map` and `iter_member` (the map wrapped for a member after it: `(env ?? {}).items()`). The
+  `typeof`/`Number.isInteger`/`Array.isArray`; `is int` is both: `Number.isInteger` alone narrows nothing for TypeScript). `for_entries` gets `map` and `iter_member` (the map wrapped for a member after it: `(env ?? {}).items()`). The
   operand of a spread is wrapped the same way, in a list, a map and a call (`*([b] if c else [])`, `**(x if c else y)`). Constructed `Map/Set/List<...>()` locals
   record their type.
 - `try` as the last line returns the last line of `try` and `catch` (`try_stmt` with the tail).

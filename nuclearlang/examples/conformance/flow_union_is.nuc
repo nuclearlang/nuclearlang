@@ -1,0 +1,25 @@
+// A union of types narrowed by `is`: in a match's arm and in an if, with a value that may be missing.
+classify(value: (int | string | boolean)?) string
+  match value
+    is int -> value < 0 ? "negative" : "int ${value + 1}"
+    is string -> "string of ${value.length} ${value.upper()}"
+    is boolean -> value ? "yes" : "no"
+    _ -> "nothing"
+
+size(value: string | string[]) int
+  if value is string
+    return value.trim().length
+  else if value is string[]
+    return value.length + value.join("-").length
+  0
+
+describe(value: (int | string)?) string
+  label = match value
+    is int -> "number ${value * 2}"
+    is string -> value.trim().upper()
+    _ -> "none"
+  label
+
+main() void
+  print(classify(-4), classify(7), classify("abc"), classify(true), classify(null))
+  print(size(" four "), size(["ab", "c"]), describe(21), describe(" x "), describe(null))

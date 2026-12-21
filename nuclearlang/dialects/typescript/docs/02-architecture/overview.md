@@ -57,7 +57,7 @@ never returns).
 | Nuclear | TypeScript | Why |
 |---|---|---|
 | `a == b` / `a != b` | `a === b` / `a !== b`; with `null` on a side, `a == null` / `a != null` | `null` is "no value": the loose form also covers `undefined` (an optional property, a missing argument) |
-| `x is T` | `x instanceof T`; `typeof x === 'string'`, `Number.isInteger(x)` for `int`, `Array.isArray(x)` for a list | basic types have no class at run time |
+| `x is T` | `x instanceof T`; `typeof x === 'string'`, `(typeof x === 'number' && Number.isInteger(x))` for `int`, `Array.isArray(x)` for a list | basic types have no class at run time |
 | `a in b` | `b.includes(a)` for a list; `a in b` for a map literal or `<K, V>`; `b.has(a)` for a `Map` or a `Set` | |
 | `a ~/ b` | `Math.trunc(a / b)` | |
 | `a ** b` | `a ** b`, parenthesized under unary minus | |

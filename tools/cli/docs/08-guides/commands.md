@@ -87,6 +87,8 @@ project
   terminal-device [<device>] [--render kitty|sixel|text|blocks]
                                         (td) the Synapsis Terminal device: the app inside this terminal
   test [--integration] [-- <args>]           build and run test/, or integration_test/ on a device
+                                             (each file of integration_test/ in its own run; a file named
+                                             after -- is run instead of the folder: -- test/a_test.dart)
   analyze                                    build and run flutter analyze on the generated app
   check [--json]                             errors and architecture rules of every .nuc (no Flutter needed)
 
