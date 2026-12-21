@@ -4,6 +4,11 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A class of the app named like one of Flutter's no longer warns in every file.** A project's `Summary` or
+  `Category` (names of `foundation.dart`) was hidden from the imports of `material.dart` and `widgets.dart`, which do
+  not export them: `flutter analyze` answered `undefined_hidden_name` in each file and `nuclear analyze` failed. A
+  name is hidden only from the libraries that can export it. The integration test `nuclear make integration` writes
+  had a comment `flutter analyze` reported too.
 - **A mobile app with no component yet passes `nuclear analyze`**: its generated `synapsis.g.dart` had a warning of
   `flutter analyze` (the injector, an unused variable).
 - **A command ended from outside ends what it started.** `kill <pid>` of `nuclear run` (a process manager, an
