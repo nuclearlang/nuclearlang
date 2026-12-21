@@ -4,6 +4,8 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A mobile app with no component yet passes `nuclear analyze`**: its generated `synapsis.g.dart` had a warning of
+  `flutter analyze` (the injector, an unused variable).
 - **A command ended from outside ends what it started.** `kill <pid>` of `nuclear run` (a process manager, an
   agent's script that started it in the background) ended only the command: the server stayed and held its port, so
   the next `nuclear run` found it busy; a `nuclear device` left its `flutter run` and its window. On SIGTERM or SIGHUP

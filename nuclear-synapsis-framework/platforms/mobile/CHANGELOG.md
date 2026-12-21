@@ -4,6 +4,8 @@ All notable changes to synapsis-mobile are written here; versions follow [Semant
 
 ## Unreleased
 
+- **An app with no component yet passes `nuclear analyze`.** Its generated `synapsis.g.dart` registers nothing, and
+  `flutter analyze` called the injector an unused variable: a warning in a file nobody may edit.
 - **A form with a `DateTime` field saves.** Its text was cast to a `DateTime` (`v['at'] as DateTime`: a type error
   at the first save); it is now checked (`Rules.dateTime()`, the message `synapsis.form.dateTime`) and read
   (`Rules.asDateTime`) as a number field is.
