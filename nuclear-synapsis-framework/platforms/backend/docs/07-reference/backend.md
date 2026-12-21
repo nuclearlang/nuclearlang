@@ -524,8 +524,8 @@ A project without `.env` files reads the process environment as before.
 
 #### Guards (ADR-synapsis-0007)
 
-`guards: Guard[]` in the `appConfig` checks every route, the contract's routes and the upgrade of the app's
-WebSocket; `@controller("x", guards = [...])` adds a controller's own, checked after them. They run in order and the
+`guards: Guard[]` in the `appConfig` checks every route, the contract's routes, the MCP endpoint (`/mcp`, §2.16)
+and the upgrade of the app's WebSocket; `@controller("x", guards = [...])` adds a controller's own, checked after them. They run in order and the
 first that refuses answers:
 
 | Guard | Refuses |
@@ -945,7 +945,7 @@ mcp CalculatorServer(@mount("units") units: UnitsServer, timing: McpTiming)
 - An `mcp` may extend another (`mcp PublicNotes: NotesServer`): the base's tools, resources and prompts are its own,
   with its own fields (`includeTags`...).
 - The app serves every `mcp` over streamable HTTP at `/mcp` (`/mcp/<name>` when it has several), with the app's
-  limits and origins; `nuclear run` starts it. The contract lists them (`mcp`), so HTTP Connections opens each in its
+  guards, limits and origins (a client of a guarded app sends the guards' headers); `nuclear run` starts it. The contract lists them (`mcp`), so HTTP Connections opens each in its
   MCP inspector. Over stdio, for a client that starts the server, the project's
   runtime has a command of its own (the dialect's reference names it).
 - In a test, `mcpClient(inject<CalculatorServer>())` calls it in memory: `initialize` (the server's `serverInfo`,

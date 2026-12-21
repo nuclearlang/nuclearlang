@@ -309,3 +309,31 @@ async def test_a_kept_session_remembers_its_state_and_a_call_alone_does_not() ->
     alone = mcp_client(Remembers())
     await alone.call_tool("keep", {"value": "a"})
     assert (await alone.call_tool("keep", {"value": "b"})).content[0].text == "None"
+
+
+def test_the_apps_guards_check_the_mcp_endpoint() -> None:
+    """`/mcp` is a route of the app: without the token 401, from a web page 403, with the one error body; with the
+    token the server answers."""
+    from fastapi.testclient import TestClient
+
+    from synapsis import AppConfig, NoOrigin, Token, create_app
+
+    class Guarded(AppConfig):
+        guards = [NoOrigin(), Token(value="s3cret")]
+
+    hello = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}},
+    }
+    accept = {"Accept": "application/json, text/event-stream"}
+    token = {**accept, "Authorization": "Bearer s3cret"}
+    with TestClient(create_app(Guarded(), mcp=[Notes])) as c:
+        refused = c.post("/mcp", json=hello, headers=accept)
+        assert refused.status_code == 401
+        assert refused.json() == {"status": 401, "message": "a valid token in the header 'Authorization' is required"}
+        assert c.post("/mcp", json=hello, headers={**token, "Origin": "https://evil.example"}).status_code == 403
+        assert c.post("/mcp", json=hello, headers=token).status_code == 200
+    with TestClient(create_app(AppConfig(), mcp=[Notes])) as c:
+        assert c.post("/mcp", json=hello, headers=accept).status_code == 200
