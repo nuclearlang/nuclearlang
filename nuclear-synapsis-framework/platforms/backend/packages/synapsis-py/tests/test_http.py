@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from synapsis import Http, HttpRepository, NotFound
-from synapsis.http import join, split
+from synapsis.http import join, plain, split
 
 
 class Character(BaseModel):
@@ -67,3 +67,15 @@ async def test_a_repository_calls_the_api_and_answers_its_type(monkeypatch: pyte
     missing = await repo.send("GET", ":id", {"id": 404}, decode=Character)
     assert missing.is_err and isinstance(missing.error, NotFound) and "not found" in missing.error.message
     await http.client.aclose()
+
+
+def test_a_date_and_an_exact_number_go_as_json_writes_them() -> None:
+    from datetime import datetime, timezone
+    from decimal import Decimal
+
+    at = datetime(2026, 1, 15, 9, 30, tzinfo=timezone.utc)
+    # outside a model too: a body made of the parameters, a query, a map a test sends
+    assert split("events", "POST", {"title": "a", "at": at})[2] == {"title": "a", "at": "2026-01-15T09:30:00Z"}
+    assert split("events", "GET", {"since": at})[1] == {"since": "2026-01-15T09:30:00Z"}
+    assert plain({"at": at, "price": Decimal("1.50"), "tags": ["a"]}) == {"at": "2026-01-15T09:30:00Z", "price": "1.50", "tags": ["a"]}
+    assert plain([NewCharacter(name="Rick")]) == [{"name": "Rick"}]

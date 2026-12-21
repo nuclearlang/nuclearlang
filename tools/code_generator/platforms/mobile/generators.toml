@@ -278,9 +278,9 @@ template = """
 {{Name}}Form
   id?: {{idType}}
 {{#inputFields}}
-{{#required}}
+{{#mustFill}}
   @required
-{{/required}}
+{{/mustFill}}
 {{#rules}}
   {{.}}
 {{/rules}}
@@ -419,7 +419,12 @@ stateless {{Names}}Screen
         padding = EdgeInsets.all(16),
         children = [
 {{#inputFields}}
+{{#checkbox}}
+          FormCheckbox("{{name}}", label = Text("{{label}}")),
+{{/checkbox}}
+{{^checkbox}}
           FormTextField("{{name}}", label = "{{label}}"{{#keyboard}}, keyboardType = TextInputType.{{keyboard}}{{/keyboard}}),
+{{/checkbox}}
 {{/inputFields}}
           SizedBox(height = 16),
           FormSubmit(child = Text("Save")),

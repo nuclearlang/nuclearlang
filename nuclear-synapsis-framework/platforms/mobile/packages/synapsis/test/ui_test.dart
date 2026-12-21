@@ -188,6 +188,18 @@ void main() {
       expect(Rules.asText('600123456'), '600123456');
     });
 
+    test('a DateTime field: the text a person types, a value, an empty optional one', () {
+      expect(Rules.dateTime()('2026-01-15 09:30', const {}), isNull);
+      expect(Rules.dateTime()('', const {}), isNull);
+      expect(Rules.dateTime()('tomorrow', const {}), isNotNull);
+      expect(Rules.asDateTime(' 2026-01-15 09:30 '), DateTime(2026, 1, 15, 9, 30));
+      expect(Rules.asDateTime('2026-01-15T09:30:00Z'), DateTime.utc(2026, 1, 15, 9, 30));
+      expect(Rules.asDateTime(DateTime.utc(2026)), DateTime.utc(2026));
+      // what a text field shows of a value is read back as the same value
+      expect(Rules.asDateTime('${DateTime.utc(2026, 1, 15, 9, 30)}'), DateTime.utc(2026, 1, 15, 9, 30));
+      expect(Rules.asDateTime(''), isNull);
+    });
+
     test('rules, errors after touching or submitting, remote checks', () async {
       final m = SignUpManager();
       expect(m.state.errors.keys, containsAll(['email', 'pass']));

@@ -33,6 +33,8 @@ formmanager SignUpManager
 ```
 
 - Rules: `@required @email @url @minLength(n) @maxLength(n) @min(n) @max(n) @pattern(r"...") @matches("field")`.
+- A field's type is checked and read from its text with no rule written: `int`, `double`, `bigint`, `bigdouble`,
+  `DateTime` (typed as `2026-01-15 09:30`). A `boolean` is a `FormCheckbox`; `@required` on it means "must be checked".
   Their messages come translated (English, Spanish): write no key for them; `message = "key"` only for a text of
   your own. `@validate("field")` on a manager method: a remote check, 400 ms after the
   last key; it returns the message or `null`. Business rules stay in the use case. An optional field (`phone?:

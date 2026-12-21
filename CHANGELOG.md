@@ -4,6 +4,14 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **`nuclear gen resource` with a `DateTime` or a `boolean` field writes code that works.** The generated tests
+  had no value for a date (`at =,`: the new project did not pass `check`); a client's form drew a boolean as a text
+  field it could never send, and its integration test typed only the texts, so a required number or date stopped the
+  save. Now every basic type has its value, a boolean is a checkbox that may stay unchecked, a date is typed as
+  `2026-01-15 09:30`, and the integration test fills every field the form asks.
+- **A form's `DateTime` field (mobile) is read from its text**, with its rule and its message, instead of failing at
+  the first save; **a date outside a model travels as its ISO text** in both backend dialects (a test's request body,
+  an HTTP repository's query).
 - **Nuclear Builder and the chat are experimental in the editors.** In VS Code, Nuclear Builder, Your software
   company, Reports, Nuclear Atlas and Nuclear Chat are hidden until the button *Experimental* of Settings and
   integrations is on (`nuclear.experimental`, off by default, for everyone: who used the Builder turns it on once;
