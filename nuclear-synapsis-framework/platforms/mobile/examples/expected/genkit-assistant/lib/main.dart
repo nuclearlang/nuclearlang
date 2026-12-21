@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide Summary;
+import 'package:flutter/material.dart';
 import 'package:genkit_assistant/synapsis.g.dart';
 
 Future<void> main() async {

@@ -242,7 +242,7 @@ stateless {Item}Screen
     )
 "#;
 
-const INTEGRATION: &str = r#"// Integration test: the real app on a device or emulator (nuclear test --integration -- -d <device>).
+const INTEGRATION: &str = r#"// Integration test: the real app on a device or emulator (`nuclear test --integration -- -d <device>`).
 {Item}Test
   @widget("the app starts")
   starts(tester: WidgetTester)

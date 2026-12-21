@@ -584,6 +584,30 @@ fn an_app_with_no_component_has_no_unused_injector() {
     assert!(registry.contains("  // ignore: unused_local_variable\n  final di = Synapsis.di;\n}"), "{registry}");
 }
 
+/// A project's class named like a class of the target is hidden from the imports that bring that class, and only
+/// from them: `Summary` is foundation.dart's, and `hide Summary` on material.dart was a warning of `flutter analyze`
+/// in every file of the app.
+#[test]
+fn a_project_class_is_hidden_only_from_the_libraries_that_export_its_name() {
+    let root = std::env::temp_dir().join(format!("nuclear-project-test-{}-hide", std::process::id())).join("mobile");
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("components/home/domain/models")).unwrap();
+    std::fs::write(root.join("config.nuc"), "synapsis(platform = \"mobile\", dialect = \"flutter\")\n\napp(name = \"mobile\")\n").unwrap();
+    std::fs::write(
+        root.join("main.nuc"),
+        "main() void\n  ~startSynapsis()\n  runApp(App())\n\nstateless App\n  build(context: BuildContext) Widget\n    Text(\"hi\")\n",
+    )
+    .unwrap();
+    // `Summary` is a name of foundation.dart alone; `Page` one of widgets.dart
+    std::fs::write(root.join("components/home/domain/models/summary.nuc"), "Summary\n  text: string\n").unwrap();
+    std::fs::write(root.join("components/home/domain/models/page.nuc"), "Page\n  number: int\n").unwrap();
+    let dialects: Vec<_> = ["flutter"].iter().map(|n| loader(None).load(n).0.unwrap()).collect();
+    let (_, manifest) = Manifest::find(&root.join("main.nuc"), &dialects).unwrap();
+    let out = project::build(&root, &manifest.unwrap(), &dialects[0]);
+    let main = out.files.iter().find(|f| f.out_path == "lib/main.dart").unwrap();
+    assert!(main.code.contains("import 'package:flutter/widgets.dart' hide Page;"), "{}", main.code);
+}
+
 fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
     std::fs::create_dir_all(to).unwrap();
     for entry in std::fs::read_dir(from).unwrap().flatten() {

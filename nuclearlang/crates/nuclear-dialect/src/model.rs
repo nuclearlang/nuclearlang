@@ -564,8 +564,9 @@ pub struct Dialect {
     pub editor_extensions: Vec<String>,
     /// Classes of the type definitions packages (`[dialect] defs`): class → supertypes and members.
     pub defs: HashMap<String, ClassDef>,
-    /// Class of `defs` → the libraries of the package it was read from (to tell whether the class imported
-    /// under that name is the same one).
+    /// Class of `defs` → the libraries of its package that can export it: the one that names it and the ones after
+    /// it (to tell whether the class imported under that name is the same one, and which imports hide a project's
+    /// class of that name).
     pub def_libraries: HashMap<String, Arc<Vec<String>>>,
     /// The type definitions packages of this dialect and its parents, with their full API (nuclearlang/docs/07-reference/definitions.md).
     pub typedefs: Arc<TypeDefs>,
@@ -1423,9 +1424,13 @@ impl Loader {
             let pfile = report.file(&package.dir.join("index.json").display().to_string(), "");
             let origin = Origin { dialect: d.name.clone(), file: pfile, span: Span::default() };
             let libraries = Arc::new(index.libraries.clone());
+            // a symbol is named by the first library that exports it: the libraries before that one do not
+            // (`Summary`, of foundation.dart, is not a name of widgets.dart nor of material.dart)
+            let from: Vec<_> = (0..libraries.len()).map(|i| Arc::new(libraries[i..].to_vec())).collect();
             for (class, def) in index.classes {
                 if !d.defs.contains_key(&class) {
-                    d.def_libraries.insert(class.clone(), libraries.clone());
+                    let exporting = index.symbols.get(&class).and_then(|i| from.get(*i)).unwrap_or(&libraries);
+                    d.def_libraries.insert(class.clone(), exporting.clone());
                     d.defs.insert(class, def);
                 }
             }

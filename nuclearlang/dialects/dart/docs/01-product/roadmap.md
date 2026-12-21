@@ -28,6 +28,12 @@ commands, its devices) is in that platform's roadmap.
 
 ## Pending
 
+- **Names hidden from an import that does not export them** (`undefined_hidden_name`, a warning of the analyzer):
+  the definitions name each symbol by the first library that exports it, so the libraries before it are known not to
+  export it, but the ones after it are not known: a project's `Page` (a name of `widgets.dart`) is still hidden from
+  an import of `foundation.dart`. Wanted: the definitions record every library that exports a symbol.
+- **A comment with angle brackets before a declaration** (`// a page of Result<Error, User[]>`) becomes a doc comment
+  that `flutter analyze` reports (`unintended_html_in_doc_comment`). Wanted: the emitter writes such a span as code.
 - **Flutter 3.50 deprecates `package:flutter/material.dart`** for `package:material_ui/material_ui.dart` (seen on a new
   machine where `nuclear setup` downloaded 3.50, 2026-11-18): the generated app still builds, `flutter analyze` says
   `info • deprecated_member_use`. The type definitions are of Flutter 3.47; the `flutter` dialect's imports and
