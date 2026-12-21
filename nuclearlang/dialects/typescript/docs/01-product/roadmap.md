@@ -28,6 +28,9 @@ themselves (their kinds, their runtime packages, their commands) is in each plat
 
 ## Pending
 
+- **A parameter nothing reads is TS6133 under `--noUnusedParameters`** (the flag of `stdlib-check.sh`; no generated
+  project sets it): `ignore(a: int, b: int) int = a`, a lambda's `(text) => count += 1`. A lambda's is written `_`.
+
 - **The plugin `mcp` in `nestjs`** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md), phase 3, postponed by the user on 2026-12-17; the dialect warns N0305 until then): the same kind and annotations as `fastapi`,
   `synapsis-nest/mcp` over `@modelcontextprotocol/sdk`.
 
