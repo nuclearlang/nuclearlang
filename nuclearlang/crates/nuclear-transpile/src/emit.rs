@@ -6080,6 +6080,23 @@ impl<'a> Emitter<'a> {
         self.any_here = if matches!(e.kind, ExprKind::List(_) | ExprKind::Object(_)) { level } else { 0 };
         // `u?.name.upper()` where `?.` is not native (Python): the whole chain waits for its receivers, as it does in
         // TypeScript and Dart (`(u.name.upper() if u is not None else None)`)
+        // a `?.` whose receiver is more than a path (`find()?.name`, `a?.b()?.c`), where `?.` is not native: the
+        // receiver is evaluated once and the rest of the chain is a function of its value
+        if self.has("optional_once")
+            && let Some((receiver, rest)) = once_chain(e, &format!("_v{}", self.frames.len()))
+        {
+            let name = Ident { name: format!("_v{}", self.frames.len()), span: e.span };
+            let param = Param { span: e.span, decorators: Vec::new(), name, optional: false, ty: None, default: None, named: false };
+            let l = Lambda { span: e.span, params: vec![param], ret: None, body: LambdaBody::Expr(rest) };
+            // a lambda cannot wait: a chain that does keeps the receiver in its condition
+            if !analysis::lambda_awaits(&l) {
+                let hint = self.static_type(&receiver).map(strip_nullable);
+                let object = self.expr(&receiver).0;
+                self.lambda_hints = hint.into_iter().collect();
+                let read = self.lambda(&l);
+                return (self.tpl("optional_once", Ctx::new().set("object", object).set("read", read), e.span), P_PRIMARY);
+            }
+        }
         if self.has("optional_chain") && has_inner_optional(e) {
             let mut guards = Vec::new();
             let whole = strip_optionals(e, &mut guards);
@@ -6251,15 +6268,7 @@ impl<'a> Emitter<'a> {
                 {
                     return (self.tpl("method_ref", Ctx::new().set("object", o).set("name", &name.name), e.span), P_POSTFIX);
                 }
-                // `find()?.name` where the target has no `?.`: the call is made once
-                let once = *optional && !is_plain_path(object) && self.has("optional_member_once");
-                let key = if once {
-                    "optional_member_once"
-                } else if *optional {
-                    "optional_member"
-                } else {
-                    "member"
-                };
+                let key = if *optional { "optional_member" } else { "member" };
                 (self.tpl(key, Ctx::new().set("object", o).set("name", &name.name), e.span), P_POSTFIX)
             }
             ExprKind::Index { object, index } => {
@@ -9471,6 +9480,35 @@ fn has_inner_optional(e: &Expr) -> bool {
         at = chain_object(link);
     }
     false
+}
+
+/// `find()?.name.upper()` as (`find()`, `v.name.upper()`): the innermost `?.` of a chain whose receiver is more than
+/// a path, its receiver, and the chain reading the receiver's value as the name `v`.
+fn once_chain(e: &Expr, v: &str) -> Option<(Expr, Expr)> {
+    let at = |kind: ExprKind| Expr { span: e.span, kind };
+    Some(match &e.kind {
+        ExprKind::Member { object, name, optional } => match once_chain(object, v) {
+            Some((receiver, object)) => (receiver, at(ExprKind::Member { object: Box::new(object), name: name.clone(), optional: *optional })),
+            None if *optional && !is_plain_path(object) => {
+                let value = Expr { span: object.span, kind: ExprKind::Name(v.to_string()) };
+                (object.as_ref().clone(), at(ExprKind::Member { object: Box::new(value), name: name.clone(), optional: false }))
+            }
+            None => return None,
+        },
+        ExprKind::Index { object, index } => {
+            let (receiver, object) = once_chain(object, v)?;
+            (receiver, at(ExprKind::Index { object: Box::new(object), index: index.clone() }))
+        }
+        ExprKind::Call { callee, args, type_args } => {
+            let (receiver, callee) = once_chain(callee, v)?;
+            (receiver, at(ExprKind::Call { callee: Box::new(callee), args: args.clone(), type_args: type_args.clone() }))
+        }
+        ExprKind::NonNull(x) => {
+            let (receiver, x) = once_chain(x, v)?;
+            (receiver, at(ExprKind::NonNull(Box::new(x))))
+        }
+        _ => return None,
+    })
 }
 
 /// The chain with every `?.` made a `.`; `guards` gets the receiver of each, from the start of the chain.
