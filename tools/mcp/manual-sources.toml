@@ -124,7 +124,7 @@ sha256 = "6a353f158bf9d3e0dbc84710de089fbe7f0ba1bf03d9089a2911f16c9f38313b"
 
 ["troubleshoot"]
 sources = ["tools/mcp/docs/08-guides/mcp.md"]
-sha256 = "2b97c32ba4485326cd70cd467ec0f564e4abec06d23119bf51d02d8bfd275439"
+sha256 = "b49261c1347cc57cc12d442b127f02878c5a4db98f50a97488e511d19d50d0a9"
 
 ["web/global"]
 sources = ["nuclear-synapsis-framework/platforms/web/docs/07-reference/brief/web.md", "nuclear-synapsis-framework/platforms/web/docs/07-reference/web.md"]
@@ -148,4 +148,4 @@ sha256 = "f8e683a7f28e9b68916744ed73a2ebe8c56c28ba760515c84bc6c14f4ff6a57f"
 
 ["map"]
 sources = ["tools/mcp/docs/08-guides/mcp.md"]
-sha256 = "2b97c32ba4485326cd70cd467ec0f564e4abec06d23119bf51d02d8bfd275439"
+sha256 = "b49261c1347cc57cc12d442b127f02878c5a4db98f50a97488e511d19d50d0a9"
