@@ -134,3 +134,32 @@ countsOfTests(output: string) int[]
   if words[0] + words[1] > 0
     return words
   [last(r"\+(\d+)(?: ~\d+)?(?: -\d+)?: "), last(r"\+\d+(?: ~\d+)? -(\d+): ")]
+
+// Each failed test of a run, with what it expected and what it got: a Dart test's `[E]` line and the Expected,
+// Actual and Which under it (or the exception a widget test threw before it), pytest's FAILED lines, node's ✖ lines.
+failedTests(output: string) string[]
+  lines = output.replaceAll(Regex(r"\x1b\[[0-9;?]*[A-Za-z]"), "").split("\n").map((l) => l.trim())
+  found: string[] = []
+  thrown = ""
+  for i in 0..lines.length
+    line = lines[i]
+    if line.startsWith("The following") and line.endsWith("running a test:")
+      thrown = detailFrom(lines, i + 1)
+    else if line.endsWith("[E]")
+      name = line.substring(0, line.length - 3).replaceAll(Regex(r"^\d+:\d+ \+\d+(?: ~\d+)?(?: -\d+)?: (?:.*?\.dart: )?"), "").trim()
+      detail = detailFrom(lines, i + 1)
+      found.add("${name}: ${detail.isEmpty ? thrown : detail}".substring(0, 600))
+      thrown = ""
+    else if line.startsWith("FAILED ") or line.startsWith("✖ ")
+      found.add(line.substring(0, 400))
+  found.unique().take(8)
+
+// The lines of a failure from `start` on, joined: up to a blank line, a diff or the stack (at most 10 lines).
+detailFrom(lines: string[], start: int) string
+  taken: string[] = []
+  for j in start..Math.min(start + 10, lines.length)
+    line = lines[j]
+    if line.isEmpty or line.startsWith("====") or line.startsWith("package:") or line.startsWith("dart:") or line.startsWith("When the exception") or line.startsWith("Test failed. See exception")
+      break
+    taken.add(line)
+  taken.join(" ")

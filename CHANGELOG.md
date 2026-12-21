@@ -37,6 +37,14 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   screen's managers, the widget test helpers, what `@states` expects of a manager that loads in its constructor, the
   API's documentation at `/openapi.json`.
 - **`nuclear build --apk`** is refused with the right form (`nuclear build apk`) instead of only transpiling.
+- **The MCP `test` answers each failed test with what it expected and what it got** (`failed_tests`: its name, its
+  Expected, Actual and Which), the failing `.nuc` lines once and relative to the project, and the raw output only
+  when no failed test could be read: an agent ran Flutter on `build/` to see why a `@states` failed, and the same
+  29 runs answered 137k characters.
+- **Fixed:** `nuclear gen resource ... --plural users` wrote `usersController`, `Listusers` and `usersTest`, which do
+  not compile: the plural is taken as the name is (`users` and `Users` are the same). A `,` after the last line of
+  a multi-line lambda given as an argument is named as such, with its fix (delete it), instead of "expected end of
+  line".
 
 - **The MCP server is Nuclear's manual, read on demand** (ADR-platform-0019): an agent building with Nuclear spent
   about four times the tokens of the same app written directly. Now `nuclear-mcp` lists eight tools (`nuclear_intro`,

@@ -2156,7 +2156,8 @@ fn gen_command(root: &Path, rest: Vec<String>) -> Result<(), String> {
             let path = take_option(&mut rest, "--path");
             let actions = take_option(&mut rest, "--actions");
             let screen = take_option(&mut rest, "--screen");
-            let plural = take_option(&mut rest, "--plural");
+            // `users` and `Users` are the same plural, as `user` and `User` are the same name
+            let plural = take_option(&mut rest, "--plural").map(|p| scaffold::pascal(&p));
             let [_, component, name] = rest.as_slice() else { return Err(GEN_USAGE.into()) };
             let name = scaffold::pascal(&generated_name(name, Some(&d))?);
             let component = generated_name(component, Some(&d))?;

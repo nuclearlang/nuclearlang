@@ -347,3 +347,16 @@ fn deep_nesting_is_an_error_not_a_crash() {
     // ordinary nesting stays legal
     assert!(parse("main()\n  x = ((((1))))\n").diagnostics.is_empty());
 }
+
+/// A `,` after the last line of a multi-line lambda is one error that says so and is fixed by deleting it; the rest
+/// of the call is read as if it were not there.
+#[test]
+fn comma_after_a_lambda_block_is_named() {
+    let src = "main()\n  run(\n    a = () =>\n      print(1)\n      print(2),\n    b = () => print(3),\n  )\n";
+    let parsed = parse(src);
+    assert_eq!(parsed.diagnostics.len(), 1, "{:#?}", parsed.diagnostics);
+    let d = &parsed.diagnostics[0];
+    assert!(d.message.contains("multi-line lambda takes no ','"), "{}", d.message);
+    assert!(d.fix.is_some());
+    ok(&src.replace("print(2),", "print(2)"));
+}

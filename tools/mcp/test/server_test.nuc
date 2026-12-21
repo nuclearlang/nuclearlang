@@ -145,6 +145,28 @@ tests Answers
     expect(cut.startsWith("red") and cut.endsWith("line 399") and "characters cut" in cut)
     expect(compact("a\na\na\nb") == "a\n  (the line above 2 more times)\nb")
 
+  @test("a failed test is answered with what it expected and what it got")
+  failuresOfTests() void
+    dart = """
+      00:00 +1 -1: UsersTest the manager loads the users [E]
+        Expected: [UsersState:UsersState.loading, UsersState:UsersState.full]
+          Actual: [UsersState:UsersState.full]
+           Which: at location [0] is UsersState:<UsersState.full> instead of UsersState:<UsersState.loading>
+
+        ==== diff ========================================
+      The following TestFailure was thrown running a test:
+      Expected: exactly one matching candidate
+        Actual: _TextWidgetFinder:<Found 0 widgets with text "Ada": []>
+
+      00:01 +1 -2: /w/build/app/test/users_test.dart: UsersTest the screen shows a user [E]
+        Test failed. See exception logs above.
+      """
+    found = failedTests(dart)
+    expect(found.length == 2, "${found}")
+    expect(found[0].startsWith("UsersTest the manager loads the users: Expected: [UsersState:UsersState.loading") and "Which: at location [0]" in found[0], found[0])
+    expect(found[1].startsWith("UsersTest the screen shows a user: Expected: exactly one matching candidate Actual:"), found[1])
+    expect(failedTests("FAILED test/a_test.py::T::test_x - AssertionError: 1 != 2") == ["FAILED test/a_test.py::T::test_x - AssertionError: 1 != 2"])
+
 tests Informs
   @test("an agent that only informs runs what reads, never what does the work")
   informs() void

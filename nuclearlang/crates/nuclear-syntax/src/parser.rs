@@ -62,6 +62,8 @@ struct Parser<'s> {
     in_cascade: bool,
     /// How deep the expressions, blocks and types being read are nested (`enter`).
     depth: usize,
+    /// How many multi-line lambda bodies the parser is inside.
+    lambda_blocks: usize,
 }
 
 /// Deeper than this, the parser stops instead of overflowing its stack (the language server's threads included).
@@ -69,7 +71,7 @@ const MAX_DEPTH: usize = 200;
 
 impl<'s> Parser<'s> {
     fn new(src: &'s str, toks: Vec<Token>) -> Self {
-        Parser { src, toks, pos: 0, diags: Vec::new(), in_cascade: false, depth: 0 }
+        Parser { src, toks, pos: 0, diags: Vec::new(), in_cascade: false, depth: 0, lambda_blocks: 0 }
     }
 
     // ---------- token helpers ----------
@@ -287,6 +289,21 @@ impl<'s> Parser<'s> {
     fn end_line(&mut self) {
         if self.at_newline() {
             self.bump();
+        } else if self.lambda_blocks > 0 && matches!(self.peek(), TokenKind::Punct(Punct::Comma)) {
+            // `onSave = (x) =>` and its lines, then `,`: the block's end already ends the argument
+            let span = self.span();
+            self.diags.push(
+                Diagnostic::error(
+                    codes::UNEXPECTED_TOKEN,
+                    span,
+                    "the last line of a multi-line lambda takes no ',': the end of its block ends the argument",
+                )
+                .with_fix(span, ""),
+            );
+            self.bump();
+            if self.at_newline() {
+                self.bump();
+            }
         } else if !matches!(self.peek(), TokenKind::Dedent | TokenKind::Eof) {
             self.unexpected("end of line");
             self.sync();
@@ -1375,7 +1392,10 @@ impl<'s> Parser<'s> {
     fn lambda_body(&mut self, start: usize, params: Vec<Param>, ret: Option<Type>) -> Option<Expr> {
         let body = if self.block_ahead() {
             self.bump();
-            LambdaBody::Block(self.block())
+            self.lambda_blocks += 1;
+            let b = self.block();
+            self.lambda_blocks -= 1;
+            LambdaBody::Block(b)
         } else {
             let e = self.expr()?;
             if matches!(

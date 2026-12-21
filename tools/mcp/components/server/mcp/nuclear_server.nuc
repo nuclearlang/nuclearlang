@@ -164,7 +164,8 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
       Ok(ran) -> diagnosticsOf(ran.out) == null ? ranText(ran) : describe(diagnosticsOf(ran.out)!.map((d) => { ...d, "file": "" }))
       Err(e) -> refused(e.message)
 
-  // Builds and runs a project's tests (its folder): {ok, passed, failed, failures (on the .nuc), hint, output}. After
+  // Builds and runs a project's tests (its folder): {ok, passed, failed, failed_tests (each with its Expected, Actual
+  // and Which), failures (on the .nuc), hint, output}: never run the target's test command on build/. After
   // every change. integration (mobile): the tests of integration_test/, the real app on device (devices_list: an
   // emulator, `linux`); the backend it calls must be running (project_run).
   @tool(outputSchema = null)
@@ -187,9 +188,13 @@ mcp NuclearServer(cli: CliTools, generators: GeneratorTools, backend: BackendToo
       found = jsonOf(explained.out)
       if found != null
         frames: any[] = found!["frames"] ?? []
-        failures = frames.map((f) => { "file": "${f["source"]}", "line": f["line"], "name": "${f["name"]}" })
+        // each .nuc line once, relative to the project: the failed tests already say what went wrong
+        failures = frames.map((f) => "${"${f["source"]}".replace("${root}/", "")}:${f["line"]}").unique()
         hint = "${found!["hint"] ?? ""}"
-    Json.encode({ "ok": ran.code == 0, "passed": counts[0], "failed": counts[1], "failures": failures, "hint": hint, "output": ran.code == 0 ? "" : compact(ran.out, 3000) })
+    failed = failedTests(ran.out)
+    // the raw output only when no failed test could be read from it (a build that did not compile)
+    output = ran.code == 0 or not failed.isEmpty ? "" : compact(ran.out, 2000)
+    Json.encode({ "ok": ran.code == 0, "passed": counts[0], "failed": counts[1], "failed_tests": failed, "failures": failures, "hint": hint, "output": output })
 
   // The sets by name.
   setsByName() <string, any>
