@@ -382,7 +382,7 @@ a.card:hover, .card:hover { border-color: var(--primary); text-decoration: none;
   display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; vertical-align: middle; text-transform: none; letter-spacing: 0;
   background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); font: 600 11.5px/1.7 var(--mono);
 }
-.notice { max-width: 860px; margin: 0 0 24px; padding: 10px 16px; border-radius: 10px; background: var(--bg-deep); color: var(--muted); font-size: 15px; }
+.notice { max-width: 860px; margin: 24px 0; padding: 10px 16px; border-radius: 10px; background: var(--bg-deep); color: var(--muted); font-size: 15px; }
 
 /* the languages of the site */
 .languages { display: flex; gap: 2px; font: 600 13px var(--mono); }

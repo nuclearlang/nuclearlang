@@ -26,6 +26,7 @@ stateless ToolPage(tools: Tool[], name: string)
             h1(className = "rise", children = tool.name),
             p(className = "lead rise", children = tool.tagline),
             p(className = "tagline rise", children = tool.pitch),
+            if tool.experimental p(className = "notice rise", children = Label(of = "experimentalNote")),
             if tool.logos.length > 0 div(className = "rise", children = Logos(items = tool.logos)),
           ],
         ),
