@@ -82,6 +82,12 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## Pending
 
+- **The language server sees one file for references and rename** (found walking the editor, 2026-12-21): go to
+  definition reaches the other files of a project, but *find references* answers only the file's own uses and
+  *rename* edits only that file, so renaming a use case leaves its facade with the old name (the check then says so).
+  Wanted: both over every file of the project. Also: completion after a repository or an entity offers only the
+  methods written in its file, not the ones its kind gives (`find`, `findAll`, `save`, `remove`); signature help
+  answers nothing inside a call of a project's own method.
 - **A lambda's default value is dropped** (found in Nuclear Builder's tests, 2026-12-18): `(a: int, b: int = 2) =>
   a + b` checks clean and is written `lambda a, b: a + b` in Python, so `f(1)` fails at run time. Either emit the
   default in every dialect or refuse it with a diagnostic; a top-level function is the workaround.
