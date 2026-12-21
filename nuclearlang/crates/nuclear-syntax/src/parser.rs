@@ -1271,9 +1271,20 @@ impl<'s> Parser<'s> {
             let body = if self.block_ahead() {
                 self.bump();
                 ArmBody::Block(self.block())
+            } else if self.at_kw(Keyword::Throw) {
+                // `_ -> throw Error("...")`: the arm's block with that one statement
+                let throw_start = self.span().start;
+                self.bump();
+                let value = self.expr()?;
+                let span = Span::new(throw_start, self.prev_end());
+                self.end_line();
+                ArmBody::Block(Block { span, stmts: vec![Stmt::Throw { span, value }] })
             } else {
                 let e = self.expr()?;
-                self.end_line();
+                // `"a" -> match r` with its arms below: its block already ended the line, as in `x = match r`
+                if !self.prev_is_dedent() {
+                    self.end_line();
+                }
                 ArmBody::Expr(e)
             };
             arms.push(MatchArm { span: Span::new(arm_start, self.prev_end()), patterns, body });

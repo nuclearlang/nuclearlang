@@ -134,7 +134,7 @@ export function sumUntil(limit: number): number {
 
 /** if and match are values: the last line of each branch */
 export function describe(user: User | null): string {
-  let result;
+  let result: string;
   if (user == null) {
     const prefix = 'no';
     result = prefix + 'body';

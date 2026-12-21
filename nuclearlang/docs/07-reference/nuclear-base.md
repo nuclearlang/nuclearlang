@@ -242,6 +242,18 @@ print(text)
 
 - As the value of an assignment or a `return`, each branch may have several lines; an `if` needs `else` and
   a `match` needs the `_` branch.
+- An arm's value may be another `match`, on the arm's own line with its arms below, and an arm may be a `throw`
+  (it gives no value: the type comes from the other arms):
+
+```nuclear
+grade(kind: string, score: int) string
+  match kind
+    'exam' -> match score
+      10 -> 'perfect'
+      _ -> throw Error('not graded')
+    _ -> 'none'
+```
+
 - Inside a larger expression (an argument, an operation), each branch is a single expression.
 
 ### 3.1 Destructuring

@@ -235,7 +235,7 @@ shortLabel(age: int) string
 
 ```dart
 String label(int age) {
-  var text;
+  String text;
   if (age >= 18) {
     final prefix = 'adu';
     text = prefix + 'lt';

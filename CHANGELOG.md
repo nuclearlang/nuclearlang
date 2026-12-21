@@ -4,6 +4,11 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A `match` arm takes another `match` and a `throw`**: `"exam" -> match score` with its arms below compiles as an
+  assignment's `x = match score` did, and `_ -> throw Error("...")` ends a `match` used as a value (its type comes
+  from the other arms). A variable that takes a `match` or an `if` written in branches gets its type in every
+  dialect (`int n;`, not `var n;`).
+
 - **The app of a backend is generated from its contract**: `nuclear new users_app -p mobile --backend users_api`
   installs the backend's contract and points the connection `api` at its port; `nuclear gen resource users User
   --source contract --screen users` writes the use cases, the screen (the list, the form with the contract's rules

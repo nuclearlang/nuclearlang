@@ -74,7 +74,7 @@ int sumUntil(int limit) {
 
 /// if and match are values: the last line of each branch
 String describe(User? user) {
-  var result;
+  String result;
   if (user == null) {
     final prefix = 'no';
     result = prefix + 'body';
