@@ -86,11 +86,11 @@ fix_mcp="in tools/mcp: nuclear check . && nuclear build . && uv sync --extra tes
 # the environment outside the tree: stage.sh copies the package, and a .venv in it would name this machine's paths
 step_runtimes() {
   cd "$REPO/nuclear-synapsis-framework/platforms/backend/packages/synapsis-py" &&
-    { [ -f uv.lock ] && lock=1 || lock=0; UV_PROJECT_ENVIRONMENT="$WORK/synapsis-py" uv run --quiet --extra test --extra ai python -m pytest -q; code=$?
+    { [ -f uv.lock ] && lock=1 || lock=0; UV_PROJECT_ENVIRONMENT="$WORK/synapsis-py" uv run --quiet --extra test --extra ai --extra mcp python -m pytest -q; code=$?
       [ "$lock" = 1 ] || rm -f uv.lock; [ "$code" = 0 ]; } &&
     cd ../synapsis-nest && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm test
 }
-fix_runtimes="the backend runtimes' tests: synapsis-py (uv run --extra test --extra ai pytest), synapsis-nest (npm test)"
+fix_runtimes="the backend runtimes' tests: synapsis-py (uv run --extra test --extra ai --extra mcp pytest), synapsis-nest (npm test)"
 
 # exactly the job of .github/workflows/website.yml: a failure here is a site that would not publish
 step_databases() { cd "$REPO" && sh nuclear-synapsis-framework/platforms/backend/checks/database-check/check.sh --parallel; }
