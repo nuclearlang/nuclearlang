@@ -229,8 +229,8 @@ pub mod codes {
     };
     pub const UNKNOWN_MEMBER: Code = Code {
         id: "N0116",
-        title: "unknown member of a declaration of the project",
-        explanation: "The value's type is a declaration of this project whose members are all known (its fields, methods and constructor parameters, its project bases, and the runtime classes it or its kind inherits when the type definitions list their members), and it has no member with that name. A model generated from a contract changes when the backend changes: rebuild and read the generated file.",
+        title: "unknown member of a declaration of the project or of a class of the type definitions",
+        explanation: "The value's type is a declaration of this project whose members are all known (its fields, methods and constructor parameters, its project bases, and the runtime classes it or its kind inherits when the type definitions list their members), and it has no member with that name. A model generated from a contract changes when the backend changes: rebuild and read the generated file. Written on a class of the type definitions (`Icons.settings_outline_rounded`), the class has no static member, value or named constructor of that name: `nuclear defs show <Class>` lists them.",
     };
     pub const WRONG_TYPE: Code = Code {
         id: "N0117",
@@ -251,6 +251,11 @@ pub mod codes {
         id: "N0118",
         title: "a plain name writes an inherited attribute (warning)",
         explanation: "Inside a method, a name assigned that is a member of the module is that member, also when a base class declares it: `given = x` in a method of `Member: Chat` writes Chat's `given`. The subclass may not know the base has it. Write `$given = x` to say the attribute is meant (it silences the warning), or rename the local.",
+    };
+    pub const INSTANCE_ON_MODULE: Code = Code {
+        id: "N0227",
+        title: "a method of an object called on its module",
+        explanation: "`Module.method()` written on the module itself is a call of a `static` method: any other method needs an object, and the target would refuse the call (Dart, TypeScript) or fail when it runs (Python). Call it on a value of the module, declare the method `static`, or reach the object the platform gives: a use case or a component is injected, and a statemanager is given only to the @screen that lists it in `providers` (and to the tests), never to another widget or a dialog: call it from the screen's methods, or give the widget a callback the screen fills.",
     };
     pub const NOT_ASYNC: Code = Code {
         id: "N0224",
@@ -500,6 +505,7 @@ pub mod codes {
         BIG_UNSUPPORTED,
         INHERITED_ASSIGN,
         NOT_ASYNC,
+        INSTANCE_ON_MODULE,
         SINGLE_BASE,
         KIND_REQUIRES_MEMBER,
         UNKNOWN_TEMPLATE_VAR,

@@ -345,6 +345,9 @@ pub struct Options {
     pub binary_literals: bool,
     pub map_patterns: bool,
     pub int_member_parens: bool,
+    /// The target's checker takes a field as not null after `if field != null` (TypeScript, Python); false
+    /// (Dart): a nullable field read where a null check narrowed it is written `field!`.
+    pub narrow_fields: bool,
     pub decimal_literals: bool,
     pub doc_in_text: bool,
     pub string_quote: String,
@@ -395,6 +398,7 @@ impl Default for Options {
             binary_literals: true,
             map_patterns: true,
             int_member_parens: false,
+            narrow_fields: true,
             decimal_literals: false,
             doc_in_text: false,
             string_quote: "'".into(),
@@ -517,6 +521,9 @@ pub struct Dialect {
     pub functions: BTreeMap<String, Entry<FunctionShortcut>>,
     /// `[functions] name = { template, helper }`: the helper is written once per file that calls the function.
     pub function_helpers: BTreeMap<String, Template>,
+    /// `[functions] name = { template, args = 1 }`: the template is used only for a call with that many positional
+    /// arguments; any other call is the target's own function (imported by `[auto_imports]`, which may list it too).
+    pub function_arity: BTreeMap<String, usize>,
     /// `[library.<base>]`: how each member of Nuclear's standard library (`library::MEMBERS`) is written:
     /// base (`string`, `list`, `Math`...) → member → its template.
     pub library: BTreeMap<String, BTreeMap<String, Entry<LibMember>>>,
@@ -2062,6 +2069,9 @@ impl Layer<'_> {
                             {
                                 self.d.function_helpers.insert(k.clone(), helper);
                             }
+                            if let Some(n) = tb.get("args").and_then(|n| n.as_integer()) {
+                                self.d.function_arity.insert(k.clone(), n.max(0) as usize);
+                            }
                             FunctionShortcut::Template(tpl)
                         }
                         None => continue,
@@ -2548,6 +2558,7 @@ fn parse_options(t: &toml::Table) -> Options {
     o.binary_literals = b("binary_literals", o.binary_literals);
     o.map_patterns = b("map_patterns", o.map_patterns);
     o.int_member_parens = b("int_member_parens", o.int_member_parens);
+    o.narrow_fields = b("narrow_fields", o.narrow_fields);
     o.decimal_literals = b("decimal_literals", o.decimal_literals);
     o.doc_in_text = b("doc_in_text", o.doc_in_text);
     o.string_quote = s("string_quote", &o.string_quote);
@@ -2607,7 +2618,10 @@ fn validate(d: &Dialect, report: &mut Report) {
 
     // names that rewrite identifiers
     let mut idents: Vec<(&str, &str, &Origin)> = Vec::new();
-    idents.extend(d.functions.iter().map(|(k, e)| (k.as_str(), "functions", &e.origin)));
+    // a function with `args` is the target's own for every other count: the auto-import of its name is expected
+    idents.extend(
+        d.functions.iter().filter(|(k, _)| !d.function_arity.contains_key(*k)).map(|(k, e)| (k.as_str(), "functions", &e.origin)),
+    );
     idents.extend(d.auto_imports.iter().map(|(k, e)| (k.as_str(), "auto_imports", &e.origin)));
     collide_across(&idents, top, report, "an identifier shortcut");
 

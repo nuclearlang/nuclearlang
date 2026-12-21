@@ -2,7 +2,7 @@
 id: mobile/screen
 title: screens and views (mobile): stateless, stateful, @screen, navigation, texts, popups
 kinds: [screen, stateless, stateful, widget, navigation, page]
-budget: 3000
+budget: 3400
 ---
 # Screens and views
 
@@ -33,11 +33,14 @@ stateless CharacterListScreen
   guards: [G], forward: DeniedScreen }, shell = { widget: MainShell, tab: 0 }, notFound = true,
   transition = ScreenTransition.fade)`. `:id` is a parameter of the screen.
 - Inside a screen `Manager.method()` calls its provider; `<State>Builder<Manager>` has one callback per state
-  (`initial`, `orElse` optional).
+  (`initial`, `orElse` optional). Only the screen and its methods reach its managers: a widget or a dialog of its
+  own gets a callback the screen fills (`onSave: (form: NewUserForm) => void`), else N0227.
 - `stateful Name` has fields, `initState()` and `setState(() => ...)`. Shared widgets: `shared/widgets/`.
 - Navigation: `context.goTo(Screen(...))` (replace), `~context.pushTo(Screen())` (stack, may return a value),
   `context.goBack(value)`. Never by address.
-- Texts: `"component.screen.key".tr()` / `.tr({ "n": 2 })` from `assets/i18n/<locale>/<component>.json`.
+- Texts: `"users.list.title".tr()` reads `{"list": {"title": "Users"}}` of `assets/i18n/<locale>/users.json`
+  (nested keys; the first part names the file); `"users.delete.message".tr({ "name": n })` fills `{name}`. The
+  framework's own texts (Accept, Close, the forms' messages) come translated.
 - Popups: `Popups.toast(context, text)`, `SynapsisDialog(header = ..., child = ...).show(context)`. Logs:
   `Log.d/i/s/w/e("message", data = {...})`.
 - A lambda block as a named argument: `onPressed = () =>` + indented lines, then the next argument.

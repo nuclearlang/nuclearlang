@@ -441,7 +441,7 @@ template = { file = "templates/tests.tpl" }
 results = "keep"
 void_methods = true
 provide = { template = "inject<{{name}}>()", kinds = ["repository", "usecase", "appcomponent", "service", "aggregate", "statemanager", "formmanager"] }
-imports = ["Mock", "SynapsisTest", "synapsisConfig", "registerSynapsis", "NetworkStatus", "group", "setUp", "test", "testWidgets", "blocTest", "inject"]
+imports = ["Mock", "SynapsisTest", "synapsisConfig", "registerSynapsis", "NetworkStatus", "group", "setUp", "test", "testWidgets", "blocTest", "inject", "expect", "isTrue"]
 [kinds.tests.syntax]
 method = { file = "templates/tests_method.tpl" }
 
@@ -452,7 +452,7 @@ template = { file = "templates/integration.tpl" }
 results = "keep"
 void_methods = true
 provide = { template = "inject<{{name}}>()", kinds = ["repository", "usecase", "appcomponent", "service", "aggregate", "statemanager", "formmanager"] }
-imports = ["Mock", "SynapsisTest", "IntegrationTestWidgetsFlutterBinding", "group", "setUp", "test", "testWidgets", "blocTest", "inject"]
+imports = ["Mock", "SynapsisTest", "IntegrationTestWidgetsFlutterBinding", "group", "setUp", "test", "testWidgets", "blocTest", "inject", "expect", "isTrue"]
 [kinds.integration.syntax]
 method = { file = "templates/tests_method.tpl" }
 
@@ -501,6 +501,10 @@ field = "{{#override}}@override\n{{/override}}final {{#type}}{{type}}{{/type}}{{
 # (context.goTo(Screen(...)), context.pushTo(...), context.goBack(value)) and test helpers
 [names]
 written = ["tr", "goTo", "pushTo", "goBack", "pumpScreen", "pumpRouter", "tapText", "enterTextIn", "thenReturnAsync"]
+
+# expect(condition) in a test, as in the backend: the condition must be true; expect(actual, matcher) is flutter_test's
+[functions]
+expect = { template = "expect({{arg0}}, isTrue)", args = 1 }
 
 [auto_imports]
 # in Synapsis, WebSocket is the project config connection (see replaces in [dialect]); goTo, pushTo and

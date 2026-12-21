@@ -40,7 +40,8 @@ the facade's aliases, the controller and its tests; `gen_usecase` wires a use ca
 
 **Commands:** `project_cmd {command: "install"}` once (and after `config.nuc` changes), `check`, `test`, `migrate`, `project_run`.
 The build writes `.nuclear/contract.json` and `openapi.json`, served by the app: a mobile or web app generates
-its models and repositories from it (`contracts(...)` + `contracts_update`).
+its models and repositories from it (`contracts(...)` + `contracts_update`). `GET /openapi.json` (OpenAPI 3.1) is
+the API's documentation; the app serves no Swagger page.
 
 A request's body is JSON; an invalid one answers 400 with one reason per field; errors answer their status
 (`NotFound` 404, `Invalid` 400, `Unauthorized` 401, `Forbidden` 403, `Conflict` 409); what the database

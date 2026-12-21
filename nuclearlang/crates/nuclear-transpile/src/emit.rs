@@ -194,6 +194,8 @@ pub(crate) struct Sig {
     sync: bool,
     /// The call its last line returns, if any: `Unknown` when it cannot be followed.
     tail: Option<TailCall>,
+    /// A `static` method: called on the module itself.
+    is_static: bool,
 }
 
 /// The call a body returns as its last line, to know whether what it returns can be awaited.
@@ -563,6 +565,9 @@ pub struct Emitter<'a> {
     slot_item: bool,
     /// The expression being rendered is the target of an assignment (`m[k] = v` stays an index).
     assign_target: bool,
+    /// Nullable fields of the module a null check narrowed here (`if id != null`): a target whose checker does
+    /// not narrow a field (`[options] narrow_fields = false`) reads them with `non_null`.
+    narrowed_fields: HashSet<String>,
     /// Helpers of `[library.*]` members the file uses (`base.member` → text), written once after the imports.
     helpers: BTreeMap<String, String>,
     /// Lazy imports (`[project] lazy_imports` and `[syntax] local_import`, ADR-lang-0012): each block of a function
@@ -635,7 +640,8 @@ fn sig_of(d: &Decl) -> Sig {
         _ => None,
     };
     let is_async = d.is_async || awaits;
-    Sig { ret: d.ret.clone(), is_async, sync: body && !is_async && d.decorators.is_empty(), tail }
+    let is_static = d.words.iter().any(|w| w.name == "static");
+    Sig { ret: d.ret.clone(), is_async, sync: body && !is_async && d.decorators.is_empty(), tail, is_static }
 }
 
 fn is_void(t: &Type) -> bool {
@@ -803,6 +809,7 @@ impl<'a> Emitter<'a> {
             slot_list: false,
             slot_item: false,
             assign_target: false,
+            narrowed_fields: HashSet::new(),
             helpers: BTreeMap::new(),
             lazy: Lazy::default(),
             lambda_hints: Vec::new(),
@@ -2107,6 +2114,61 @@ impl<'a> Emitter<'a> {
         self.error(codes::UNKNOWN_MEMBER, name.span, msg);
     }
 
+    /// `Module.member` written on the module itself: a method of the project's module that is not `static` has no
+    /// object there (N0227; a provided or injected one is the object the kind gives), and a class of the type
+    /// definitions has no static member, value or named constructor of that name (N0116).
+    fn check_module_member(&mut self, object: &Expr, name: &Ident, called: bool) {
+        let ExprKind::Name(n) = &object.kind else { return };
+        if !is_pascal(n) || self.lookup_local(n).is_some() || self.is_member(n) || self.provided.contains_key(n) {
+            return;
+        }
+        if let Some(info) = self.decl_info(n) {
+            // `f() = Repo.find` (an alias) names the method without calling it: the alias rules apply
+            if !called {
+                return;
+            }
+            let Some(sig) = info.method_sigs.get(&name.name) else { return };
+            if sig.is_static || info.aliases.contains_key(&name.name) || !matches!(info.kind, DeclKind::Class | DeclKind::Kind(_)) {
+                return;
+            }
+            let kind = match &info.kind {
+                DeclKind::Kind(k) => k.clone(),
+                _ => String::new(),
+            };
+            if !kind.is_empty() && self.d.kinds.get(&kind).is_some_and(|e| e.value.alias_via.is_some()) {
+                return;
+            }
+            let shown = self.src_name(name);
+            let msg = if kind == "statemanager" {
+                format!(
+                    "'{n}.{shown}()' has no '{n}' here: a statemanager is given only to the @screen that lists it in `providers` (and to the tests); call it from that screen's methods, or give this widget a callback (`onSave: (form: X) => void`) that the screen fills"
+                )
+            } else {
+                format!("'{shown}' is not a static method of '{n}': call it on a value (`{}.{shown}()`), or declare it `static {shown}(...)`", crate::naming::camel(n))
+            };
+            self.error(codes::INSTANCE_ON_MODULE, name.span, msg);
+            return;
+        }
+        if self.project.is_none() || self.open_imports || self.module.as_ref().is_some_and(|m| m.open) {
+            return;
+        }
+        let wanted = self.src_name(name);
+        let snake = crate::naming::snake(&wanted);
+        let Some((_, d)) = self.d.typedefs.get(n) else { return };
+        if d.kind != "class" || d.members.is_empty() {
+            return;
+        }
+        if d.constructors.iter().any(|c| c.name == wanted || c.name == snake) {
+            return;
+        }
+        let members: Vec<String> = self.d.typedefs.members(n).into_iter().map(|(_, m)| m.name.clone()).collect();
+        if members.iter().any(|m| *m == wanted || *m == snake) {
+            return;
+        }
+        let hint = closest(&wanted, members.iter().map(String::as_str)).map(|c| format!("; did you mean '{c}'?")).unwrap_or_default();
+        self.error(codes::UNKNOWN_MEMBER, name.span, format!("'{n}' has no member '{wanted}' in the type definitions{hint} (`nuclear defs show {n}`)"));
+    }
+
     /// Every member of `name` and its bases, when all of them are known (project declarations, or classes of the type
     /// definitions with their supers); `None` as soon as one is not, or a kind's template declares members.
     fn closed_members(&self, name: &str) -> Option<HashSet<String>> {
@@ -3394,12 +3456,8 @@ impl<'a> Emitter<'a> {
                 if field_names.contains(&p.name.name) || self.inherited_params.contains(&p.name.name) {
                     continue;
                 }
-                let mut ty = p.ty.as_ref().map(|t| self.ty(t));
-                if p.optional
-                    && let Some(t) = &ty
-                {
-                    ty = self.type_tpl("nullable", Ctx::new().set("type", t.clone()), p.span);
-                }
+                // the template makes an optional one nullable (`optional`): `id?: int` → `int? id`, `id: int | None`
+                let ty = p.ty.as_ref().map(|t| self.ty(t));
                 let text = self.tpl(
                     "field",
                     Ctx::new()
@@ -4860,11 +4918,22 @@ impl<'a> Emitter<'a> {
         }
         let n = stmts.len();
         let mut lines = Vec::new();
+        let mut narrowed = Vec::new();
         for (i, s) in stmts.iter().enumerate() {
             let pre = self.comments_before(s.span().start);
             let code = self.with_pending(|e| if i + 1 == n { e.stmt_tail(s, tail) } else { e.stmt(s) });
             lines.push(attach(pre, mark(s.span().start, code)));
+            // `if id == null` + `return`: the statements after it see `id` not null
+            if let Stmt::If(f) = s
+                && let [(cond, body)] = f.branches.as_slice()
+                && f.otherwise.is_none()
+                && matches!(body.stmts.last(), Some(Stmt::Return { .. } | Stmt::Throw { .. } | Stmt::Break(_) | Stmt::Continue(_)))
+            {
+                let fields = self.null_checked_fields(cond, false);
+                narrowed.extend(self.narrow(fields));
+            }
         }
+        self.unnarrow(narrowed);
         lines.join("\n")
     }
 
@@ -5627,7 +5696,10 @@ impl<'a> Emitter<'a> {
             let before = narrowed.as_ref().and_then(|(n, ty)| {
                 self.frames.last_mut().map(|f| f.types.insert(n.clone(), ty.clone()))
             });
+            let fields = if i.branches.len() == 1 { self.null_checked_fields(cond, true) } else { Vec::new() };
+            let added = self.narrow(fields);
             let b = self.block(body, tail);
+            self.unnarrow(added);
             if let (Some((n, _)), Some(old), Some(f)) = (narrowed, before, self.frames.last_mut()) {
                 match old {
                     Some(t) => f.types.insert(n, t),
@@ -5638,10 +5710,65 @@ impl<'a> Emitter<'a> {
             out.push_str(&self.tpl(key, Ctx::new().set("cond", c).set("body", b), i.span));
         }
         if let Some(b) = &i.otherwise {
+            let fields = match i.branches.as_slice() {
+                [(cond, _)] => self.null_checked_fields(cond, false),
+                _ => Vec::new(),
+            };
+            let added = self.narrow(fields);
             let body = self.block(b, tail);
+            self.unnarrow(added);
             out.push_str(&self.tpl("else", Ctx::new().set("body", body), i.span));
         }
         out
+    }
+
+    /// The nullable fields of the module that `cond` proves not null when it is `when` (`id != null` true,
+    /// `id == null` false; `a != null and b != null` true proves both). Only for a target that does not narrow them.
+    fn null_checked_fields(&self, cond: &Expr, when: bool) -> Vec<String> {
+        if self.d.options.narrow_fields {
+            return Vec::new();
+        }
+        let ExprKind::Binary { op, left, right } = &cond.kind else { return Vec::new() };
+        match op {
+            BinaryOp::And if when => {
+                let mut out = self.null_checked_fields(left, true);
+                out.extend(self.null_checked_fields(right, true));
+                out
+            }
+            BinaryOp::Or if !when => {
+                let mut out = self.null_checked_fields(left, false);
+                out.extend(self.null_checked_fields(right, false));
+                out
+            }
+            BinaryOp::Eq | BinaryOp::NotEq if (*op == BinaryOp::NotEq) == when => {
+                let named = match (&left.kind, &right.kind) {
+                    (ExprKind::Name(n), ExprKind::Null) | (ExprKind::Null, ExprKind::Name(n)) => n,
+                    _ => return Vec::new(),
+                };
+                // a nullable field (`label?: string`, `label: string?`) or an optional constructor parameter (`id?: int`)
+                let module = self.module.as_ref().map(|m| m.name.clone());
+                let optional_param = module.as_deref().and_then(|m| self.decl_info(m)).is_some_and(|i| {
+                    i.params.iter().any(|p| p.name.name == *named && (p.optional || p.ty.as_ref().is_some_and(|t| matches!(t.kind, TypeKind::Nullable(_)))) && p.default.is_none())
+                });
+                let nullable = self.lookup_local(named).is_none()
+                    && self.is_member(named)
+                    && (optional_param
+                        || module.and_then(|m| self.field_type(&m, named)).is_some_and(|t| matches!(t.kind, TypeKind::Nullable(_))));
+                if nullable { vec![named.clone()] } else { Vec::new() }
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Marks fields as narrowed; gives back the ones that were not, to unmark them where the narrowing ends.
+    fn narrow(&mut self, fields: Vec<String>) -> Vec<String> {
+        fields.into_iter().filter(|f| self.narrowed_fields.insert(f.clone())).collect()
+    }
+
+    fn unnarrow(&mut self, added: Vec<String>) {
+        for f in added {
+            self.narrowed_fields.remove(&f);
+        }
     }
 
     fn for_stmt(&mut self, f: &For) -> String {
@@ -5925,6 +6052,7 @@ impl<'a> Emitter<'a> {
                     return (text, prec);
                 }
                 self.check_project_member(object, name);
+                self.check_module_member(object, name, callee);
                 let o = self.expr(object);
                 let mut o = self.wrap(o, P_POSTFIX);
                 // `(5).toString(2)`: in JavaScript `5.` would start a decimal
@@ -7249,8 +7377,16 @@ impl<'a> Emitter<'a> {
         let ExprKind::Call { callee, .. } = &call.kind else { return None };
         match &callee.kind {
             ExprKind::Member { object: recv, name, .. } => {
-                let t = self.static_type(recv)?;
-                let TypeKind::Named { name: tn, .. } = &strip_nullable(t).kind else { return None };
+                // `Module.method()`: the module itself (an injected use case in a test, a static method)
+                let tn = match &recv.kind {
+                    ExprKind::Name(n) if self.lookup_local(n).is_none() && self.decl_info(n).is_some() => n.clone(),
+                    _ => {
+                        let t = self.static_type(recv)?;
+                        let TypeKind::Named { name: tn, .. } = &strip_nullable(t).kind else { return None };
+                        tn.clone()
+                    }
+                };
+                let tn = &tn;
                 let info = self.decl_info(tn)?;
                 let owner = match info.aliases.get(&name.name) {
                     Some((module, _)) => module.clone(),
@@ -7386,7 +7522,7 @@ impl<'a> Emitter<'a> {
                 let Some((module, method)) = info.aliases.get(name) else { return own.cloned() };
                 let target = self.decl_info(module)?.method_sigs.get(method)?.clone();
                 let is_async = target.is_async || own.is_some_and(|s| s.is_async);
-                Some(Sig { ret: target.ret, is_async, sync: target.sync && !is_async, tail: target.tail })
+                Some(Sig { ret: target.ret, is_async, sync: target.sync && !is_async, tail: target.tail, is_static: target.is_static })
             }
         }
     }
@@ -7553,7 +7689,11 @@ impl<'a> Emitter<'a> {
             return local;
         }
         if self.is_member(n) && !self.provided.contains_key(n) {
-            return self.member_access(n, false, span);
+            let read = self.member_access(n, false, span);
+            if !self.d.options.narrow_fields && !self.assign_target && self.narrowed_fields.contains(n) {
+                return self.tpl("non_null", Ctx::new().set("expr", read), span);
+            }
+            return read;
         }
         // a member of the module is not a free name: only what reaches outside the file may import another
         self.free_names.insert(n.to_string());
@@ -7902,6 +8042,7 @@ impl<'a> Emitter<'a> {
             && self.lookup_local(n).is_none()
             && !self.is_member(n)
             && !self.decl_names.contains_key(n)
+            && self.d.function_arity.get(&shortcut).is_none_or(|&want| args.iter().filter(|a| a.name.is_none()).count() == want)
             && let Some(f) = self.d.functions.get(&shortcut).map(|e| e.value.clone())
         {
             match f {

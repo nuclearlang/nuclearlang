@@ -70,12 +70,16 @@ tests Sets
     one = "${(~client.callTool("tool_finder", { "set": "generators", "tool": "gen_resource" })).content[0].text}"
     expect(one.startsWith("gen_resource(project: string"), one)
 
-  @test("tool_run reaches a tool of a set, and an unknown tool is named")
+  @test("tool_run reaches a tool of a set or one always listed; a wrong argument answers the parameters; an unknown tool is named")
   run() void
     theManual()
     client = mcpClient(inject<NuclearServer>())
     found = "${(~client.callTool("tool_run", { "tool": "build_code", "args": { "code": "x: int = 1" } })).content[0].text}"
     expect("x" in found, found)
+    core = "${(~client.callTool("tool_run", { "tool": "manual", "args": { "topic": "map" } })).content[0].text}"
+    expect("# The map" in core, core.substring(0, 200))
+    wrong = "${(~client.callTool("tool_run", { "tool": "workspace_show", "args": { "path": "/x" } })).content[0].text}"
+    expect("its parameters: workspace_show(workspace: string" in wrong, wrong)
     unknown = "${(~client.callTool("tool_run", { "tool": "graph_search", "args": {} })).content[0].text}"
     expect("no tool 'graph_search'" in unknown)
 

@@ -338,6 +338,13 @@ pub fn main(mut args: Vec<String>) -> ExitCode {
             if let Some(m) = non_mobile_manifest(root)? {
                 return backend_command(root, "build", &m, &rest, &[]);
             }
+            // flutter's own options go after `--`: an option before it (`--apk`) would be dropped without a word
+            let own = rest.iter().position(|a| a == "--").map_or(&rest[..], |i| &rest[..i]);
+            if let Some(flag) = own.iter().find(|a| a.starts_with('-')) {
+                return Err(format!(
+                    "unknown option '{flag}': a mobile app's release is `nuclear build <target>` (apk, appbundle, ios, ipa, web, macos, linux, windows); Flutter's own options go after `--`"
+                ));
+            }
             let app = build(root)?;
             match rest.first().filter(|t| !t.starts_with('-')) {
                 Some(target) => flutter(&app, &[&["build", target.as_str()][..], &passthrough(&rest)].concat()),

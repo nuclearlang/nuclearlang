@@ -324,6 +324,26 @@ void main() {
     });
   });
 
+  test('a kept address belongs to the address of the config it replaced', () async {
+    final memory = Local.memory;
+    Local.memory = false;
+    addTearDown(() => Local.memory = memory);
+    Future<Http> start(String baseUrl) async {
+      await Synapsis.reset();
+      await Synapsis.start(_Http([Http(baseUrl: baseUrl)]));
+      return Synapsis.connection<Http>('');
+    }
+
+    await (await start('http://127.0.0.1:8470')).changeAddress('http://192.168.1.20:8470');
+    // the next start of the same build reads it back
+    expect((await start('http://127.0.0.1:8470')).address, 'http://192.168.1.20:8470');
+    // a config with another address (another backend, another app of the same name) never takes it
+    expect((await start('http://127.0.0.1:8450')).address, 'http://127.0.0.1:8450');
+    // back to the config's address: nothing is kept any more
+    await (await start('http://127.0.0.1:8470')).changeAddress(null);
+    expect((await start('http://127.0.0.1:8470')).address, 'http://127.0.0.1:8470');
+  });
+
   group('session', () {
     test('an expired session sends no token and ends', () async {
       final sessions = await startSessions();

@@ -30,7 +30,8 @@ other components only through their app components (N0301). The shared helpers a
 
 - **The instructions** (`INSTRUCTIONS`, ≤ 1.5k characters, in every turn): what Nuclear is, ask the user before using
   it, `start_build` first, `rules` before each kind, `check` and `test`, the sets through `tool_finder` and
-  `tool_run`, never target code, never the installation.
+  `tool_run`, `manual("map")`, nothing about Nuclear read outside the server, never target code, never the
+  installation.
 - **Eight tools**, each with `outputSchema = null` (no schema and no duplicated `structuredContent`): the listing is
   about 3.3k characters. `nuclear://intro` is the same text as `nuclear_intro`.
 - **The sets**: `tool_finder` reads each set's listing (in memory, once per process: `catalog`) and answers a line
@@ -38,7 +39,9 @@ other components only through their app components (N0301). The shared helpers a
 
 ## `tool_run` and the plan
 
-1. It finds the set that has the tool (`no tool '<name>'` otherwise).
+1. One of the eight tools named in it (`manual`, `rules`, `check`, `test`, `tool_finder`) answers as if called
+   directly (`coreCall`; `nuclear_intro` and `start_build` are refused: they are called directly). Else it finds the
+   set that has the tool (`no tool '<name>'` otherwise).
 2. Under `--informs` it runs only `INFORM_TOOLS`.
 3. A tool of `WRITERS` (it writes a project) refuses until the session has a plan: `start_build` stores it with
    `ctx.setState("plan", ...)`, and `tool_run` reads it with `ctx.getState`. `start_build` refuses until
@@ -46,6 +49,7 @@ other components only through their app components (N0301). The shared helpers a
 4. It calls the set with `mcpClient(set, onElicitation = forward)`: the set's tool validates its arguments, and its
    question to the user goes to the real client (`ctx.elicit`). An accept answers `{}`, a decline or a cancel
    their action; when the client cannot ask, `forward` answers `cancel`, and the tool falls back to its preview.
+   A call the set refuses (a wrong argument) answers `error: ...` and `its parameters: <signature>`.
 
 ## The confirmation (`confirmed`)
 

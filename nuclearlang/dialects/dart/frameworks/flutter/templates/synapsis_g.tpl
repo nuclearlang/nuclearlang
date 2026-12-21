@@ -15,8 +15,10 @@ import 'synapsis_genkit.g.dart';
 import '{{import}}';
 {{/files}}
 
-/// Starts Synapsis: main calls it before runApp.
+/// Starts Synapsis: main calls it before runApp. Called again in the same process (each integration test starts
+/// the app), it starts from nothing.
 Future<void> startSynapsis() async {
+  if (Synapsis.started) await Synapsis.reset();
   await registerModels();
   // Flutter's errors with Synapsis's format: the app's frames first in sight
   Log.catchFlutterErrors(app: '{{project}}');

@@ -1,23 +1,30 @@
 ---
 id: plans/client-of-backend
-title: "Plan: the app (mobile, web) of a Synapsis backend"
-budget: 2000
+title: "Plan: the app (mobile, web) of a Synapsis backend, step by step"
+budget: 3200
 ---
 # Plan: the app of a backend
 
-1. `project_new {platform: "mobile"}` (or web) in the backend's workspace.
-2. `config.nuc`: `contracts(api = "../<backend folder>")`; `config/project_config.nuc`: `Http(connectionName = "api",
-   baseUrl = env("API_URL", "http://127.0.0.1:8000/"))`. `contracts_update`: `contracts/api/` gets the models and
-   repositories (never written by hand; a backend change is a build error here).
-3. A use case per action the app needs: `gen_usecase {component, name, calls: "UsersRepository.create"}` (written and
-   wired). Own rules: `rules(platform, ["usecase"])`.
-4. Each screen: `make {kind: "screen", component, name}`, then the state model, the manager, the view:
-   `rules(platform, ["state", "screen"])` (web: `"view"`). Forms (mobile): `rules("mobile", ["forms"])`; the model's rules
-   come from the backend.
-5. The app around them (`main.nuc`, the Material 3 theme, the splash, tabs, a delete confirmed):
-   `rules("mobile", ["app"])`.
-6. Tests first for each manager (`@states`) and screen (`@widget`): `rules(platform, ["tests"])`.
-7. `check`, `test`, `project_run` with the backend running (`project_run` on it first); the app calls it in
-   development by itself.
-8. Mobile: what the device must allow (permissions, plain http to the backend, its address, the release build):
-   `rules("mobile", ["device"])`.
+1. **Project.** `project_new {folder: <workspace>, name: "<x>_app", platform: "mobile"}` (or web).
+2. **The backend's contract.** `config.nuc`: `contracts(api = "../<x>_api")`; `config/project_config.nuc`:
+   `Http(connectionName = "api", baseUrl = env("API_URL", "http://127.0.0.1:<port>/"))` (the port: `projects_list`).
+   `contracts_update`: `contracts/api/` has the models with their rules, `ApiError` and a repository per controller.
+   Read them; never write, copy or rename them (`ApiError` comes from the name `api`).
+3. **Use cases.** One per action: `gen_usecase {component, name, calls: "UsersRepository.create"}` writes and wires
+   it. One with rules of its own: `make {kind: "usecase"}`, its body (`rules(platform, ["usecase"])`), then
+   `gen_usecase` without `calls`.
+4. **Tests first** (`rules(platform, ["tests"])`): `@states` per manager, `@widget` per screen.
+5. **Screens.** `gen_screen {component, screen, route}`: the view, its manager (it loads in its constructor) and its
+   state model; `rules(platform, ["state", "screen"])` (web: `"view"`). Only the screen reaches its managers: a
+   dialog or a form's content is a method of the screen (N0227).
+6. **Forms** (mobile): `rules("mobile", ["forms"])`; the rules come from the contract's model; their messages come
+   translated.
+7. **The app** (mobile): `rules("mobile", ["app"])`: `main.nuc`, the Material 3 theme, the splash, tabs, the
+   confirmation of a delete; texts in `assets/i18n/<locale>/<component>.json`.
+8. **The server's address** chosen by the user (a settings screen): `rules("mobile", ["device"])`.
+9. **Verify.** `check` until `ok`, `test`, `project_cmd {command: "analyze"}`.
+10. **End to end.** `project_run` on the backend; then `test {project, integration: true, device: "linux"}` (or an
+    emulator from `devices_list`): the real app against it. Show it: `project_run {project, device}`.
+11. **Release** (mobile): `project_cmd {command: "build", target: "apk"}`; the device's permissions and plain http:
+    `rules("mobile", ["device"])`.
+12. **Document** the app's `AGENTS.md` and `docs/`, and how to run both in a README.

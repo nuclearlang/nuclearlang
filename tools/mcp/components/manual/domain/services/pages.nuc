@@ -27,7 +27,7 @@ service Pages()
 
   // One line per page, `id: title`, in the order an agent reads them.
   index() string
-    order = ["intro", "work", "lang", "arch", "backend", "client", "mobile", "web", "plans", "dialects", "troubleshoot"]
+    order = ["intro", "map", "work", "lang", "arch", "backend", "client", "mobile", "web", "plans", "dialects", "troubleshoot"]
     pages = all().values.sortedBy((p) => "${rank(p.id, order) + 10}:${p.id}")
     pages.map((p) => "${p.id}: ${p.title}").join("\n")
 

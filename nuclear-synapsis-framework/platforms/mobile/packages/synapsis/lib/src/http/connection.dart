@@ -42,7 +42,8 @@ class Http implements Connection {
   String get address => _address ?? baseUrl;
 
   /// Sends the requests to [url] from now on and keeps it on the device (the next start reads it back);
-  /// `null` goes back to [baseUrl]. A settings screen that lets the user point the app at their server.
+  /// `null` goes back to [baseUrl]. A settings screen that lets the user point the app at their server. The kept
+  /// address belongs to this [baseUrl]: when the project config gives another one (a new `env`), it is forgotten.
   Future<void> changeAddress(String? url) async {
     _address = url == null || url.isEmpty ? null : url;
     dio.options.baseUrl = _slashed(address);
@@ -61,7 +62,9 @@ class Http implements Connection {
     dio.options.baseUrl = _slashed(kept);
   }
 
-  String get _storageKey => 'synapsis.http.$name.address';
+  // the config's address is part of the key: an address kept while the config said another one (a backend that
+  // moved to another port, another build of an app with the same name on this device) never overrides the new one
+  String get _storageKey => 'synapsis.http.$name.address@$baseUrl';
 
   // dio joins the base and a relative path as text: without a final `/`, `https://host` + `todos` would be the
   // host `hosttodos`

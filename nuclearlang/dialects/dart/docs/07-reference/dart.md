@@ -51,6 +51,7 @@ data Point
 | Named arguments `f(x = 1)` | `f(x: 1)` |
 | `{}` in the signature | named parameters: `{required String name}` |
 | Optional parameter `name?: string` | `String? name` |
+| A field that may be missing, read where a null check proved it there (`if id != null`, the `else` of `if id == null`, the lines after `if id == null` + `return`) | `id!` (Dart does not narrow a field; `narrow_fields = false`) |
 | Default value `= null` | omitted (`String? data;`) |
 | List or map as a parameter default | the parameter is nullable and the function begins with `xs ??= [];` (a default must be const, and a const list cannot change); a constructor's parameter: `const []` |
 | `a == b` of two lists, maps or sets | `_equals(a, b)` (what they hold; `==` compares the objects) |

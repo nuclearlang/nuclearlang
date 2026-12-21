@@ -33,7 +33,7 @@ part.
 
 1. `start_build(request, platforms, plan, user_chose_nuclear)`: how to work, the architecture, the plan's calls.
 2. Each turn, only what it needs: `rules(platform, kinds)` before writing a kind; `manual(topic, section)` for the
-   rest (`manual()` lists the pages); any other tool: `tool_finder(set)` for its parameters, then `tool_run`.
+   rest (`manual()` lists the pages; `manual("map")`, where each is); any other tool: `tool_finder(set)` for its parameters, then `tool_run`.
 3. `check` after every change (errors carry their fix), `test` until green.
 
 In these pages `gen_resource {component, name}` means `tool_run("gen_resource", {"project": <folder>, "component":
