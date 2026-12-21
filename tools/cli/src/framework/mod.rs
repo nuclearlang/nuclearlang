@@ -10,6 +10,7 @@ use nuclear_codegen::{generate, scaffold};
 use nuclear_devices as device;
 
 mod assets;
+mod children;
 mod collector;
 mod console;
 mod dependencies;
@@ -427,6 +428,7 @@ pub fn main(mut args: Vec<String>) -> ExitCode {
             Ok(())
         }
         "device" | "dv" | "terminal-device" | "td" => with_root(project_dir, |root| {
+            children::watch();
             let args = device::parse(&rest)?;
             let app = build(root)?;
             device::run(root, &app, &flutter_bin()?, args, matches!(cmd.as_str(), "terminal-device" | "td"))
@@ -1323,6 +1325,7 @@ fn run(program: &str, dir: &Path, args: &[&str]) -> Result<(), String> {
         args.join(" ")
     );
     eprintln!("{} {}", landing::dim("$"), landing::cmd(&shown));
+    children::watch();
     let mut command = Command::new(program);
     if CHILD_STDOUT_TO_STDERR.load(std::sync::atomic::Ordering::Relaxed) {
         command.stdout(std::io::stderr());

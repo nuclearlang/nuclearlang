@@ -52,6 +52,7 @@ impl RunLog {
             // piped, most tools drop their colors: the terminal still shows them
             command.env("FORCE_COLOR", "1").env("CLICOLOR_FORCE", "1");
         }
+        super::children::watch();
         let mut child = command.stdin(Stdio::inherit()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
         let out = child.stdout.take().map(|s| self.copy(s, false));
         let err = child.stderr.take().map(|s| self.copy(s, true));

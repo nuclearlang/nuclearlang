@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A command ended from outside ends what it started.** `kill <pid>` of `nuclear run` (a process manager, an
+  agent's script that started it in the background) ended only the command: the server stayed and held its port, so
+  the next `nuclear run` found it busy; a `nuclear device` left its `flutter run` and its window. On SIGTERM or SIGHUP
+  the command now ends every process below it and waits for them.
 - `nuclear install` of a `fastapi` project no longer prints setuptools' warning block of an editable install
   (`BuildBackendWarning ... !!`) each time; `nuclear explain` with nothing on its input says so (it printed
   `✗ Error` and left with 0).
