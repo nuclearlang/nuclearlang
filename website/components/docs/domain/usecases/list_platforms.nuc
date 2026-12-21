@@ -1,4 +1,4 @@
-// One page of platforms.
-usecase ListPlatforms(repository: PlatformRepository)
+// The three platforms.
+usecase ListPlatforms(repository: PlatformRepository, languages: Languages)
   exec() Result<PlatformError, Platform[]>
-    ~repository.all()
+    ~repository.all(languages.file("platforms"))

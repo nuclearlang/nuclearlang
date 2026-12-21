@@ -1,0 +1,23 @@
+// Your software company: the members of a team, each with its role and who works it.
+stateful TeamsPanel(members: StudioMember[])
+  picked: int = 0
+
+  build() Element
+    member = members[picked]
+    div(
+      className = "editor pad",
+      children = [
+        div(
+          className = "members",
+          children = members.map((m, i) =>
+            button(key = m.name, type = "button", className = i == picked ? "member on" : "member", onClick = () => pick(i), children = [span(className = "face f-${i}", children = m.name.substring(0, 1)), strong(children = m.name), small(children = m.role)])
+          ),
+        ),
+        div(className = "gate", role = "status", children = p(children = [strong(children = "${member.name} · ${member.worker}"), span(children = " ${member.text}")])),
+      ],
+    )
+
+  pick(index: int) void
+    setState(() =>
+      picked = index
+    )

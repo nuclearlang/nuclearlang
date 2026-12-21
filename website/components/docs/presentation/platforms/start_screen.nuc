@@ -7,7 +7,7 @@ stateless StartScreen(name: string)
     Frame(
       current = "/platforms",
       content = PlatformsStateBuilder(
-        loading = () => p(className = "muted center", children = "Loading…"),
+        loading = () => p(className = "muted center", children = Label(of = "loading")),
         full = (items) => Reveal(key = name, child = Onboarding(key = name, platforms = items, name = name)),
         error = (e) => p(className = "error center", children = e.message),
       ),
@@ -20,21 +20,21 @@ stateful Onboarding(platforms: Platform[], name: string)
   build() Element
     platform = platforms.find((p) => p.key == name)
     if platform == null
-      section(className = "missing", children = [h1(children = "Not found"), p(children = "There is no platform named ${name}."), a(href = "/platforms", children = "The platforms")])
+      section(className = "missing", children = [h1(children = Label(of = "notFound")), p(children = [Label(of = "noPlatform"), " ${name}"]), a(href = "/platforms", children = Label(of = "platforms.title"))])
     else
       fragment(
         PlatformTabs(platforms = platforms, current = name, base = "/start"),
         section(
           className = "page-hero",
           children = [
-            small(className = "eyebrow rise", children = "Onboarding · ${platform.name}"),
-            h1(className = "rise", children = "Build ${platform.app}"),
-            p(className = "lead rise", children = agent ? "${platform.agentSteps.length} steps. Your agent writes the app; the tools give it what it needs to know." : "${platform.steps.length} steps. Nothing written by hand: every file comes from the tools."),
+            small(className = "eyebrow rise", children = platform.name),
+            h1(className = "rise", children = [Label(of = "build"), " ${platform.app}"]),
+            p(className = "lead rise", children = Label(of = agent ? "start.agent" : "start.hand")),
             div(
               className = "pills rise",
               children = [
-                button(className = agent ? "pill active" : "pill", onClick = () => choose(true), children = "With an agent"),
-                button(className = agent ? "pill" : "pill active", onClick = () => choose(false), children = "By hand"),
+                button(className = agent ? "pill active" : "pill", onClick = () => choose(true), children = Label(of = "withAgent")),
+                button(className = agent ? "pill" : "pill active", onClick = () => choose(false), children = Label(of = "byHand")),
               ],
             ),
           ],
@@ -49,8 +49,8 @@ stateful Onboarding(platforms: Platform[], name: string)
         div(
           className = "actions",
           children = [
-            if step > 0 button(className = "button", onClick = () => go(step - 1), children = "Back"),
-            if step < (agent ? platform.agentSteps : platform.steps).length - 1 button(className = "button primary", onClick = () => go(step + 1), children = "Next"),
+            if step > 0 button(className = "button", onClick = () => go(step - 1), children = Label(of = "back")),
+            if step < (agent ? platform.agentSteps : platform.steps).length - 1 button(className = "button primary", onClick = () => go(step + 1), children = Label(of = "next")),
           ],
         ),
         agent ? Prompts(platform = platform) : step == platform.steps.length - 1 ? Done(platform = platform) : span(),
@@ -74,7 +74,7 @@ stateless StepCard(step: PlatformSteps)
       children = [
         h2(children = step.title),
         p(children = step.text),
-        Terminal(key = step.command, steps = [step], title = step.output == "" ? "run it on your machine" : "its real output", controls = false),
+        Terminal(key = step.command, steps = [step], title = Label(of = step.output == "" ? "runItYourself" : "realOutput"), controls = false),
       ],
     )
 
@@ -84,8 +84,8 @@ stateless Done(platform: Platform)
     section(
       className = "block",
       children = [
-        h2(children = "That is the whole app"),
-        p(className = "block-text", children = "${platform.stats.nucFiles} .nuc files and ${platform.stats.nucLines} lines of Nuclear, all written by the commands above; the dialect writes ${platform.stats.outLines} lines from them."),
+        h2(children = Label(of = "wholeApp")),
+        p(className = "block-text", children = platform.summary),
         CodeTabs(
           titles = platform.code.outputs.map((o) => o.path),
           panes = platform.code.outputs.map((o) => o.html),
@@ -96,9 +96,9 @@ stateless Done(platform: Platform)
         div(
           className = "actions",
           children = [
-            a(className = "button primary", href = platform.example, children = "The example in the tree"),
-            a(className = "button", href = "/platforms/${platform.key}", children = "How the platform works"),
-            ...platform.pages.slice(0, 1).map((d) => a(key = d.path, className = "button", href = d.path, children = "The guide")),
+            a(className = "button primary", href = platform.example, children = Label(of = "exampleOnGithub")),
+            a(className = "button", href = "/platforms/${platform.key}", children = Label(of = "howItWorks")),
+            ...platform.pages.slice(0, 1).map((d) => a(key = d.path, className = "button", href = d.path, children = Label(of = "guide"))),
           ],
         ),
       ],
@@ -110,9 +110,9 @@ stateless Prompts(platform: Platform)
     section(
       className = "block",
       children = [
-        h2(children = "Ask for an app"),
-        p(className = "block-text", children = "A few starting points. Say what you want; the agent reads AGENTS.md, plans it with the MCP server, runs the generators and checks every file."),
-        ul(className = "prompts", children = platform.prompts.map((t) => li(key = t, children = t))),
-        div(className = "actions", children = [a(className = "button", href = "/tools/mcp", children = "The MCP server"), a(className = "button", href = "/tools/atlas", children = "Nuclear Atlas")]),
+        h2(children = Label(of = "askForApp")),
+        p(className = "block-text", children = Label(of = "askForAppText")),
+        ul(className = "prompts", children = platform.prompts.map((t) => li(key = t, className = "copyable", children = [CopyButton(), pre(children = t)]))),
+        div(className = "actions", children = [a(className = "button", href = "/tools/mcp", children = Label(of = "mcpServer")), a(className = "button", href = "/tools/atlas", children = "Nuclear Atlas")]),
       ],
     )

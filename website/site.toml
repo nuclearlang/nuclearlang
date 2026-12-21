@@ -1,12 +1,12 @@
 # The site's data: what tools/content.mjs turns into public/content/*.json and the app shows. The pages themselves
 # are the .md of the projects of the tree (their docs/07-reference and docs/08-guides); nothing of the site is
-# written in its code. Every number the site shows is measured when it is built (the onboarding runs the real
+# written in its code. The texts here are in English; site.es.toml holds their Spanish. Every number the site shows is measured when it is built (the onboarding runs the real
 # commands), never written here.
 
 [site]
 title = "NuclearLang"
-lead = "Write only the logic."
-tagline = "An ecosystem made for AI agents and easy for people to read. Nuclear drops every line that is not business logic, so an agent writes less, guesses less and is checked on every name. One codebase becomes TypeScript, Dart and Python; Synapsis builds mobile apps, backends and web apps from it."
+lead = "Write only the logic. Ship it anywhere."
+tagline = "Nuclear is a small language that AI agents write without guessing and people read at a glance. One codebase becomes TypeScript, Dart or Python: a mobile app, an API or a web app."
 # where the site is published, the organization of its repositories and their branch
 url = "https://nuclearlang.github.io"
 org = "https://github.com/nuclearlang"
@@ -87,94 +87,168 @@ pages = ["tools/cli/docs/08-guides/README", "tools/cli/docs/08-guides/commands",
 
 [[sidebar]]
 title = "Editors"
-pages = ["extensions/docs/08-guides/README", "extensions/vscode/docs/08-guides/README", "extensions/vscode/docs/08-guides/*", "extensions/jetbrains/docs/08-guides/README", "extensions/zed/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/*", "extensions/tools/nuclear-http-connections/docs/08-guides/README", "extensions/tools/nuclear-device-manager/docs/08-guides/README", "extensions/tools/nuclear-atlas/docs/08-guides/README"]
+pages = ["extensions/docs/08-guides/README", "extensions/vscode/docs/08-guides/README", "extensions/vscode/docs/08-guides/*", "extensions/jetbrains/docs/08-guides/README", "extensions/zed/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/*", "extensions/tools/nuclear-http-connections/docs/08-guides/README", "extensions/tools/nuclear-device-manager/docs/08-guides/README", "extensions/tools/nuclear-monitor/docs/08-guides/README", "extensions/tools/nuclear-environments/docs/08-guides/README", "extensions/tools/nuclear-atlas/docs/08-guides/README"]
 
 [[sidebar]]
 title = "Internals"
 pages = ["nuclearlang/docs/08-guides/architecture"]
 
-# --- the home page: the hooks, from the most general to the most concrete; each one links to where it is explained ---
+# --- the texts of the interface: buttons and labels, drawn by the view Label(of = "<key>"). A key a view asks for and
+# this table does not hold fails the build ---
+[ui]
+loading = "Loading…"
+copy = "Copy"
+search = "Search the docs"
+notFound = "Not found"
+noTool = "There is no tool named"
+noPlatform = "There is no platform named"
+noPage = "There is no page at this address."
+goHome = "Go to the home page"
+docsInEnglish = "The documentation is in English."
+onThisPage = "On this page"
+editPage = "Edit this page on GitHub"
+run = "Run"
+nextCommand = "Run the next command"
+allCommands = "Run them all"
+startAgain = "Start again"
+agentWrote = "What the agent wrote"
+afterFix = "After nuclear fix"
+runFix = "Run nuclear fix"
+showMistake = "Show the mistake again"
+followOnboarding = "Follow the onboarding"
+howItWorks = "How it works"
+start = "Start"
+read = "Read"
+experimental = "Experimental"
+everyTool = "Every tool"
+projectOnGithub = "The project on GitHub"
+"tools.title" = "The tools"
+"tools.text" = "Everything around the language: what builds, edits, runs and helps an AI agent write a Nuclear project. Each one has its page and its documents."
+"platforms.title" = "Three platforms, one framework"
+"platforms.text" = "Synapsis writes a mobile app, a backend or a web app from Nuclear, with the same architecture on the three."
+buildExample = "Build its example app"
+exampleOnGithub = "The example on GitHub"
+"level.code" = "4 · Code"
+"level.codeTitle" = "One file of the example, and what the dialect writes from it"
+"start.agent" = "Your agent writes the app; the tools give it what it needs to know."
+"start.hand" = "Nothing written by hand: every file comes from the tools."
+build = "Build"
+withAgent = "With an agent"
+byHand = "By hand"
+back = "Back"
+next = "Next"
+runItYourself = "run it on your machine"
+realOutput = "its real output"
+wholeApp = "That is the whole app"
+guide = "The guide"
+askForApp = "Ask for an app"
+askForAppText = "A few starting points. Say what you want; the agent reads AGENTS.md, plans it with the MCP server, runs the generators and checks every file."
+mcpServer = "The MCP server"
+readMore = "Read more"
+"kind.person" = "person"
+"kind.system" = "system"
+"kind.external" = "external"
+"kind.container" = "container"
+"kind.component" = "component"
+# the extension's demonstration
+actions = "Actions"
+serve = "Run"
+stop = "Stop"
+problems = "Problems"
+noProblems = "No problems. The compiler agrees."
+quickFix = "Quick fix"
+undo = "Undo"
+terminal = "Terminal"
+send = "Send"
+body = "Body"
+response = "Response"
+pressSend = "Press Send."
+devices = "Devices"
+hotReload = "Hot reload"
+"monitor.all" = "All"
+"monitor.request" = "Requests"
+"monitor.error" = "Errors"
+measurements = "Measurements"
+active = "Active:"
+variable = "Variable"
+missing = "missing"
+readyToRun = "Every required variable has a value."
+willNotStart = "The app will not start here. Missing:"
+delivered = "Delivered. The branch is ready for your review."
+approve = "Approve"
+continue = "Continue"
+criteria = "Acceptance criteria"
+tokensByDay = "Tokens by day"
+add = "Add"
+added = "Added ✓"
+toolchains = "Toolchains"
+
+# the line under a platform's numbers ({{…}}: measured when the site is built)
+[platform]
+summary = "{{nucLines}} lines of Nuclear in {{nucFiles}} files become {{outLines}} lines in {{outFiles}} files of the target. Built when this site was built."
+
+# --- the home page, from the idea to the detail ---
 
 [[home.actions]]
-title = "Start with a platform"
+title = "Build your first app"
 path = "/start/backend"
 primary = true
 
 [[home.actions]]
-title = "See the tools"
-path = "/tools"
-
-[[home.actions]]
-title = "Language guide"
+title = "Read the guide"
 path = "/nuclearlang/docs/08-guides/README"
 
-# the chips under the hero: what Nuclear is built into (a logo of [logos] each)
+# the chips under the hero (a logo of [logos] each)
 [home.hero]
 targetsTitle = "Builds to"
 targets = ["typescript", "dart", "python", "flutter", "fastapi", "nestjs", "react"]
-agentsTitle = "Made for the agents you already use"
+agentsTitle = "Works with your agent"
 agents = ["claudecode", "cursor", "codex", "opencode"]
 
-# why Nuclear, in one line each (`icon`: a lucide icon)
-[[home.hooks]]
-title = "Built for AI, from the first word"
-icon = "brand:hook-ai"
-text = "One way to write each thing, every error as JSON with its exact fix, and a local knowledge base the agent asks instead of guessing."
+# {{site}}: the site's url; a tab per system, its logos, the command
+[home.install]
+title = "Install"
+text = "Into your user folders, each file checked by SHA-256."
+systems = [
+  { name = "Linux · macOS", logos = ["linux", "apple"], command = "curl -fsSL {{site}}/install.sh | sh" },
+  { name = "Windows", logos = ["windows"], command = "irm {{site}}/install.ps1 | iex" },
+]
 
-[[home.hooks]]
-title = "Only business logic"
-icon = "brand:hook-logic"
-text = "No imports, wiring, JSON mapping, routes or dependency injection to write: the transpiler writes what is not logic, so nobody reads or reviews it."
-
-[[home.hooks]]
-title = "Easy for people to read"
-icon = "brand:hook-read"
-text = "No semicolons, braces, new or async, and no mandatory return. What a reviewer reads is what the program does."
-
-[[home.hooks]]
-title = "Tools write the standard code"
-icon = "brand:hook-tools"
-text = "One command writes a whole resource with its tests, compiling: a model spends its tokens only on what is new."
-
-[[home.hooks]]
-title = "As fast as an expert's code"
-icon = "brand:hook-fast"
-text = "The output passes tsc --strict, flutter analyze and pyright --strict, and runs in 0.98× to 1.11× the time of hand-written programs."
-
-[[home.hooks]]
-title = "Free, open and local"
-icon = "brand:hook-local"
-text = "Apache-2.0. The compiler, the generators and the MCP server run on your machine, with their own runtimes; nothing of yours leaves it but what your agent sends."
-
-# the samples of the first interactive block: the same Nuclear, built by the real compiler to each target
-[home.samples]
-title = "Write it once. Read it in TypeScript, Dart and Python."
-note = "Every output is made by the real compiler when the site is built."
+# the playground: a sample with its `code` is built to each language of `targets` and its main() is called for the
+# output; one with a `platform` is the file `show` of that platform's onboarding, checked and built in its project
+[home.playground]
+title = "Playground"
+note = "Press Run. The code on the right and the output are the real ones, made by the compiler when this site was built."
 targets = ["typescript", "dart", "python"]
 
-[[home.samples.items]]
-title = "Models and functions"
+[[home.playground.samples]]
+title = "Models"
+file = "models.nuc"
 code = '''
 Role
   user
   admin("administrator")
 
 User(name: string, role: Role = Role.user)
-  visits: int = 0
-
   isAdmin() boolean
     role == Role.admin
 
 greet(user: User) string
   title = if user.isAdmin()
-    'Admin'
+    "Admin"
   else
-    'User'
-  '${title} ${user.name}'
+    "User"
+  "${title} ${user.name}"
+
+main() void
+  team = [User("Ada", role = Role.admin), User("Linus")]
+  for user in team
+    print(greet(user))
 '''
 
-[[home.samples.items]]
+[[home.playground.samples]]
 title = "Errors as values"
+file = "errors.nuc"
 code = '''
 ParseError(message: string)
 
@@ -191,10 +265,15 @@ describe(text: string) string
   match parseAge(text)
     Ok(age) -> "${age} years"
     Err(e) -> "invalid: ${e.message}"
+
+main() void
+  for text in ["42", "-1", "soon"]
+    print(describe(text))
 '''
 
-[[home.samples.items]]
-title = "Async without async"
+[[home.playground.samples]]
+title = "Async"
+file = "async.nuc"
 code = '''
 Weather(city: string, celsius: double)
 
@@ -209,12 +288,91 @@ report(api: WeatherApi, cities: string[]) string[]
     w = ~api.current(city)
     lines.add("${w.city}: ${w.celsius}°C")
   lines
+
+main() void
+  for line in ~report(WeatherApi(), ["Bogotá", "Kyiv"])
+    print(line)
 '''
 
-# the second block: an agent's mistake, what the compiler answers, and the fix it applies (`nuclear check`, `nuclear fix`)
+[[home.playground.samples]]
+title = "Backend API"
+platform = "backend"
+
+[[home.playground.samples]]
+title = "Web screen"
+platform = "web"
+
+[[home.playground.samples]]
+title = "Mobile app"
+platform = "mobile"
+
+# how the pieces fit, left to right; `logos` of [logos]
+[home.architecture]
+title = "How it fits together"
+text = "You write Nuclear. A dialect decides the language that comes out. Synapsis is the framework your app is made with. Pick a piece."
+
+[[home.architecture.columns]]
+title = "You write"
+nodes = [
+  { id = "nuc", name = "Your .nuc files", text = "Only the logic: models, use cases, screens and routes. No imports, wiring or JSON mapping." },
+]
+
+[[home.architecture.columns]]
+title = "Nuclear"
+nodes = [
+  { id = "nuclear", name = "nuclear", text = "The compiler. It checks every name and every architecture rule, and answers each error with its fix." },
+  { id = "dialect", name = "Dialect", text = "Data, not code: templates that say how each target is written. Change it and your .nuc stays the same." },
+]
+
+[[home.architecture.columns]]
+title = "Synapsis"
+nodes = [
+  { id = "mobile", name = "Mobile", text = "Screens, state, forms, a local database and AI, for Android, iOS and desktop." },
+  { id = "backend", name = "Backend", text = "Controllers, entities, migrations, events and agents. It publishes a contract the apps generate their models from." },
+  { id = "web", name = "Web", text = "The words of the mobile platform, in a browser. This site is made with it." },
+]
+
+[[home.architecture.columns]]
+title = "You get"
+nodes = [
+  { id = "flutter", name = "Flutter", logos = ["flutter"], text = "A complete Flutter app in Dart, ready for flutter analyze." },
+  { id = "python", name = "FastAPI", logos = ["fastapi"], text = "A Python service, typed for pyright --strict." },
+  { id = "nest", name = "NestJS", logos = ["nestjs"], text = "The same service in TypeScript, from the same .nuc." },
+  { id = "react", name = "React", logos = ["react"], text = "A React app with its router, built with Vite." },
+]
+
+# the extension: its demonstration is studio.toml
+[home.extension]
+title = "Your whole studio, inside the editor"
+text = "Code, requests, devices, logs, environments and your team of agents, one key away. This is the interface of the extension: click around."
+editorsTitle = "One extension for"
+editors = [
+  { logo = "vscode", tool = "vscode" },
+  { logo = "cursor", tool = "cursor" },
+  { logo = "androidstudio", tool = "android-studio" },
+  { logo = "intellij", tool = "intellij" },
+  { logo = "zed", tool = "zed" },
+]
+
+# why Nuclear (`icon`: a lucide icon or brand:<mark>); a number is one a report of the tree holds
+[home.philosophy]
+title = "Write the idea. Leave the rest."
+text = "Agents write more code every day, and people still have to read it. Nuclear keeps only what matters to both."
+ideas = [
+  { title = "Only the logic", icon = "brand:hook-logic", text = "Imports, dependency injection, routes and JSON mapping come from the compiler. Nobody writes them, nobody reviews them." },
+  { title = "One way to write it", icon = "brand:hook-ai", text = "Each thing has one form, and the compiler enforces the architecture. Two agents write the same feature the same way." },
+  { title = "Easy to read", icon = "brand:hook-read", text = "No braces, semicolons or async. What you read is what the program does." },
+]
+numbers = [
+  { value = "0.98×–1.11×", label = "the run time of hand-written code: two programs in TypeScript, Dart and Python" },
+  { value = "3", label = "platforms with the same words: mobile, backend and web" },
+  { value = "0", label = "lines of target code to maintain: build/ is never edited" },
+]
+
+# an agent's mistake, what the compiler answers, and the fix it applies (`nuclear check`, `nuclear fix`)
 [home.check]
-title = "Errors an agent can fix by itself"
-text = "An agent used to TypeScript writes its habits. The compiler answers with the code, the position and the exact fix; nuclear fix applies it."
+title = "Your agent stops guessing"
+text = "Through the MCP server an agent plans, reads only the rules it needs, and lets the generators write the standard code. When it slips, the compiler answers with the position and the exact fix."
 dialect = "typescript"
 code = '''
 Cart()
@@ -227,73 +385,39 @@ Cart()
         sum = sum + price
     sum
 '''
-
-# the third block: the onboarding of one platform, replayed (its real commands and output)
-[home.generator]
-title = "One command writes the feature"
-text = "The commands that made the example API, run again while the site was built. Every file they wrote compiles and is tested."
-platform = "backend"
-
-# the fourth block: the same Nuclear, built for each dialect of the platform
-[home.dialects]
-title = "Change the dialect, keep the code"
-text = "The controller of the example API, built for FastAPI and for NestJS. The .nuc file is the same."
-platform = "backend"
-
-# the editor: what a developer has without leaving it; each feature is a [[shots]] entry
-[home.extension]
-title = "Everything you need, in one extension"
-text = "The editor is the whole studio: projects, specs, agents, knowledge, APIs and devices, each one a key away. Pick a part; each has its own page."
-modules = ["workspaces", "builder", "mcp", "atlas", "http-connections", "devices"]
-editorsTitle = "One extension, five editors"
-editors = [
-  { logo = "vscode", tool = "vscode" },
-  { logo = "cursor", tool = "cursor" },
-  { logo = "androidstudio", tool = "android-studio" },
-  { logo = "intellij", tool = "intellij" },
-  { logo = "zed", tool = "zed" },
+cycle = [
+  { title = "Plan", tool = "start_build", text = "The steps of the request and the exact calls of each one." },
+  { title = "Read", tool = "rules", text = "The rules of the kinds that step writes, and nothing else." },
+  { title = "Generate", tool = "nuclear gen", text = "Standard code from a tool; the model writes what is new." },
+  { title = "Check", tool = "check · test", text = "Done means no errors and green tests." },
 ]
 
-# the logs of a Synapsis app, a block of the home page in the shape of a part of the extension ([[modules]] "logs")
-[home.logs]
-module = "logs"
+# the onboarding of one platform, replayed (its real commands and output), and its file built for each dialect
+[home.feature]
+title = "One command writes the feature"
+text = "These commands made an API with its database, routes and tests. They ran again when this site was built, and this is what they answered."
+platform = "backend"
+codeTitle = "The same file, for FastAPI and for NestJS"
+nuclear = "lines of Nuclear in the whole API"
+target = "lines the dialect writes from them"
 
 [home.platforms]
-title = "Synapsis: one framework, three platforms"
-text = "The same architecture, the same words and errors as values on a phone, a server and a browser. Pick one: each page goes from the idea to the code, level by level."
+title = "A phone, a server, a browser"
+text = "Synapsis uses the same architecture and the same words on the three. Learn one and you can read the others."
 
-[home.tools]
-title = "Everything around the language"
-text = "A command, generators, an MCP server for any AI client, editors, a private knowledge base and local agents. Each one has its page."
-
-[home.libraries]
-title = "Any library of the target"
-text = "This site animates with the npm package motion: nuclear add motion installed it, wrote it in config.nuc and generated its type definitions, so the Nuclear code calls it checked, like its own."
-code = '''
-nuclear add motion
-'''
-example = '''
-// Fades in every block with the class "reveal" when it scrolls into view.
-stateful Reveal(child: Element)
-  initState() void
-    inView(".reveal", (element) => fadeIn(element))
-
-  fadeIn(element: any) void
-    animate(element, { "opacity": [0, 1], "transform": ["translateY(24px)", "none"] }, { "duration": 0.6 })
-'''
-
-[home.install]
-title = "Install in one line"
-text = "No Rust, no build: the release of your system, checked by SHA-256, into your user folders. Then one command makes a project."
-# {{site}}: the site's url; a tab per system, its logos, the command
-systems = [
-  { name = "Linux · macOS", logos = ["linux", "apple"], command = "curl -fsSL {{site}}/install.sh | sh" },
-  { name = "Windows", logos = ["windows"], command = "irm {{site}}/install.ps1 | iex" },
+[home.open]
+title = "Yours, and complete"
+text = "Free software, on your machine, with what it needs inside."
+points = [
+  { title = "Open source", icon = "brand:hook-local", text = "Apache-2.0: the language, the framework, the tools and this site, in one repository." },
+  { title = "Everything inside", icon = "brand:install", text = "A version carries the runtimes it needs, pinned and checked by SHA-256. Mobile apps also need Flutter, which the installer can set up for you." },
+  { title = "On your machine", icon = "brand:hook-tools", text = "The compiler, the generators and the MCP server run locally. Only what your agent sends leaves it." },
 ]
-next = """
-nuclear new my_api -p backend     # a project: mobile, backend or web
-nuclear help                      # every topic, also offline
-"""
+actions = [
+  { title = "Build your first app", path = "/start/backend", primary = true },
+  { title = "Star it on GitHub", path = "https://github.com/nuclearlang/nuclearlang" },
+  { title = "Ask in Discussions", path = "https://github.com/nuclearlang/nuclearlang/discussions" },
+]
 
 # --- the tools: the index (/tools) and one page each (/tools/<key>). `pages` are the tool's documents in the tree ---
 
@@ -361,14 +485,14 @@ pages = ["tools/mcp/docs/08-guides/mcp", "installer/docs/08-guides/ai-setup"]
 key = "extensions"
 icon = "square-code"
 logos = ["jetbrains", "androidstudio", "zed"]
-shots = ["workspace"]
+studio = "workspace"
 name = "Editor extensions"
 group = "Edit"
 tagline = "VS Code, Android Studio / IntelliJ and Zed."
-pitch = "The language server gives every editor the compiler's diagnostics with their fixes, completion from the type definitions, hover, go to definition and semantic colors. VS Code adds the Nuclear workspace: one strip with the project's actions and the tools (HTTP Connections, Devices, Builder, Nuclear Atlas, settings), tasks, debugging in .nuc and hot reload."
+pitch = "The language server gives every editor the compiler's diagnostics with their fixes, completion from the type definitions, hover, go to definition and semantic colors. VS Code adds the Nuclear workspace: one strip with the project's actions and the tools (HTTP Connections, Devices, Monitor, Environments, Builder, Nuclear Atlas), tasks, debugging in .nuc and hot reload."
 highlights = [
   { title = "The compiler as you type", text = "Every error underlined with its quick fix, the same ones nuclear fix applies." },
-  { title = "The Nuclear workspace", text = "Run, debug, test and build any platform from one strip; each tool one key away (Ctrl+Alt+H, V, P, A, S)." },
+  { title = "The Nuclear workspace", text = "Run, debug, test and build any platform from one strip; each tool one key away (Ctrl+Alt+H, V, F, Y, P, A, S)." },
   { title = "Chernobyl themes", text = "Vivid, radioactive colors for Nuclear, the same in the three editors and on this site." },
 ]
 demo = '''
@@ -380,7 +504,8 @@ pages = ["extensions/docs/08-guides/README", "extensions/vscode/docs/08-guides/R
 [[tools]]
 key = "builder"
 icon = "workflow"
-shots = ["specs", "loop"]
+studio = "builder"
+experimental = true
 name = "Nuclear Builder"
 group = "AI"
 tagline = "Spec-driven development: from a spec to a feature, stage by stage."
@@ -399,14 +524,14 @@ pages = ["extensions/tools/nuclear-builder/docs/08-guides/README", "extensions/t
 [[tools]]
 key = "http-connections"
 icon = "brand:http"
-shots = ["connector"]
+studio = "http-connections"
 name = "HTTP Connections"
 group = "Edit"
 tagline = "An API client that fills itself."
 pitch = "HTTP Connections finds the services of every project of the workspace (a backend's routes, the calls of a mobile or web app) and splits them by platform, project and component, from the contract the compiler writes. Nothing to type or import: open a request in its tab, send it, read the answer."
 highlights = [
   { title = "It fills itself", text = "The services come from the projects, so they are never out of date." },
-  { title = "Organized", text = "Platform, project, component; a tab per request; environments and variables." },
+  { title = "Organized", text = "Platform, project, component; a tab per request; environments and variables; the tools of your MCP servers." },
   { title = "Inside the editor", text = "Ctrl+Alt+H in VS Code, Alt+Shift+H in Android Studio / IntelliJ: no other app." },
 ]
 demo = '''
@@ -418,7 +543,7 @@ pages = ["extensions/tools/nuclear-http-connections/docs/08-guides/README"]
 [[tools]]
 key = "devices"
 icon = "smartphone"
-shots = ["devices"]
+studio = "devices"
 name = "Devices"
 group = "Run"
 tagline = "Phones and tablets in a window, without an emulator."
@@ -436,10 +561,51 @@ project = "device-emulators"
 pages = ["device-emulators/docs/08-guides/README", "extensions/tools/nuclear-device-manager/docs/08-guides/README"]
 
 [[tools]]
+key = "monitor"
+icon = "activity"
+studio = "monitor"
+name = "Monitor"
+group = "Run"
+tagline = "What your app is doing, and which part is slow."
+pitch = "Monitor shows a running app: each request with its status and time, each error with the line of your .nuc it came from, and every message it prints. Turn measuring on and it ranks your functions by time, calls, connections and memory."
+highlights = [
+  { title = "Straight to the line", text = "An error opens the .nuc at the line that failed, not the generated file." },
+  { title = "Hot spots first", text = "Slow functions, async calls in a loop, too many connections, memory that grows." },
+  { title = "Every platform", text = "A backend, a web app or a phone app on a Synapsis device." },
+]
+demo = '''
+nuclear run --monitor
+nuclear monitor                      # the requests, the errors and the measurements
+'''
+project = "extensions/tools/nuclear-monitor"
+pages = ["extensions/tools/nuclear-monitor/docs/08-guides/README"]
+
+[[tools]]
+key = "environments"
+icon = "layers"
+studio = "environments"
+name = "Environments"
+group = "Run"
+tagline = "Every variable, in every environment, in one table."
+pitch = "Environments reads the variables your code asks for with env() and shows the value each environment gives them, from the .env files or the system's keyring. You see what is missing before the app fails to start."
+highlights = [
+  { title = "From your code", text = "A row per env() of the project, with every place that uses it." },
+  { title = "Secrets stay secret", text = "A secret lives in the system's keyring and is never written to a file." },
+  { title = "Missing, before you run", text = "A required variable without a value is marked in red." },
+]
+demo = '''
+nuclear env list
+nuclear env set DATABASE_URL postgresql://localhost/app --env staging
+'''
+project = "extensions/tools/nuclear-environments"
+pages = ["extensions/tools/nuclear-environments/docs/08-guides/README"]
+
+[[tools]]
 key = "atlas"
 icon = "brand:atlas"
 logos = ["claude"]
-shots = ["atlas"]
+studio = "atlas"
+experimental = true
 name = "Nuclear Atlas"
 group = "AI"
 tagline = "Ask about your project and the whole ecosystem, inside the editor."
@@ -459,13 +625,13 @@ pages = ["extensions/tools/nuclear-atlas/docs/08-guides/README"]
 key = "vscode"
 icon = "square-code"
 logos = ["vscode"]
-shots = ["workspace"]
+studio = "workspace"
 name = "VS Code"
 group = "Editors"
 tagline = "The whole studio: the language, the workspace and every tool."
-pitch = "The NuclearLang extension for VS Code: the compiler's diagnostics with their fixes as you type, completion from the type definitions, the Nuclear workspace, run and debug in .nuc for every platform, and the tools: Nuclear Builder, HTTP Connections, Nuclear Atlas and the devices."
+pitch = "The NuclearLang extension for VS Code: the compiler's diagnostics with their fixes as you type, completion from the type definitions, the Nuclear workspace, run and debug in .nuc for every platform, and the tools: HTTP Connections, the devices, Monitor, Environments, Nuclear Builder and Nuclear Atlas."
 highlights = [
-  { title = "Every tool", text = "Builder (Ctrl+Alt+P), HTTP Connections (Ctrl+Alt+H), Atlas (Ctrl+Alt+A), devices (Ctrl+Alt+V)." },
+  { title = "Every tool", text = "HTTP Connections (Ctrl+Alt+H), devices (Ctrl+Alt+V), Monitor (Ctrl+Alt+F), Environments (Ctrl+Alt+Y), Builder (Ctrl+Alt+P), Atlas (Ctrl+Alt+A)." },
   { title = "Debug the .nuc", text = "Breakpoints and steps on the Nuclear line, hot reload on the device beside it." },
   { title = "Chernobyl themes", text = "Vivid, radioactive colours, the same on this site." },
 ]
@@ -776,198 +942,4 @@ steps = [
   { title = "Generate the resource and its screen", text = "The model, an HTTP repository over the API, the use cases, the facade, a screen that lists the todos with its state manager, and a test.", run = "nuclear gen resource todos Todo --source rest:https://jsonplaceholder.typicode.com --path todos --fields \"id:int title:string completed:boolean\" --screen todos" },
   { title = "Check it", text = "Every file, as an agent reads it: an empty list is no error.", run = "nuclear check --json" },
   { title = "Build, test, run", text = "The Flutter app, its tests, and the app on a device: a phone window with nuclear device, or nuclear run.", command = "nuclear build && nuclear test && nuclear device pixel7" },
-]
-
-# --- the parts of the extension, as the home page shows them (most important first): a mark (`icon`: a lucide name or
-# `brand:<mark>` of tools/marks.mjs), a slogan, at most three points, its keys, its screenshots and the tool it links to.
-# `art = "orbit"`: the animated orbit of the platforms beside the text ---
-
-[[modules]]
-id = "workspaces"
-name = "Workspaces"
-icon = "layout-grid"
-title = "Every project in one place, a key away"
-points = [
-  "A tab per project, marked with its platform and its dialect.",
-  "Run, debug, build, test and check without leaving the editor.",
-  "Every tool of the extension on its own shortcut.",
-]
-keys = [
-  { key = "Ctrl+Alt+N", label = "the workspace" },
-  { key = "Ctrl+1 … 9", label = "go to a project" },
-  { key = "Ctrl+Alt+R", label = "run or serve" },
-]
-art = "orbit"
-shots = ["workspace"]
-tool = "extensions"
-
-[[modules]]
-id = "builder"
-name = "Nuclear Builder"
-icon = "workflow"
-title = "Spec-driven development, from the spec to the deploy"
-points = [
-  "A spec assistant: pick the work, write it or bring it from Jira or a GitHub issue, list what must be true at the end.",
-  "Loop engineering: specification, generate, plan, tests, code, verify, security, artifacts and deploy, every step with who did it and why.",
-  "Each role of the team is the agent or provider you hire (Claude Code, Codex, Cursor, OpenCode...); all of them get the same tools through the MCP.",
-]
-keys = [{ key = "Ctrl+Alt+P", label = "VS Code" }, { key = "Alt+Shift+P", label = "Android Studio / IntelliJ" }]
-logos = ["claude", "cursor"]
-shots = ["specs", "loop"]
-tool = "builder"
-
-[[modules]]
-id = "mcp"
-name = "MCP server"
-icon = "brand:mcp"
-title = "Your AI client looks it up instead of guessing"
-points = [
-  "nuclear-mcp gives Claude Code, Codex, Cursor, OpenCode and Gemini CLI Nuclear's manual, the generators, the compiler and the tests as tools.",
-  "Read on demand: a plan for each request, then only the rules each step needs, so a turn carries no more than it uses.",
-  "Generate first, validate always: nuclear check and the tests decide when a change is done.",
-]
-keys = [{ key = "claude mcp add --scope user nuclear -- nuclear-mcp", label = "Claude Code; one line in each client" }]
-marks = [{ icon = "brand:mcp", label = "nuclear-mcp" }]
-logos = ["claude", "cursor"]
-tool = "mcp"
-
-[[modules]]
-id = "atlas"
-name = "Nuclear Atlas"
-icon = "brand:atlas"
-title = "Ask about your project and the whole ecosystem, inside the editor"
-points = [
-  "The chat with the factory's general agent, inside the editor.",
-  "It answers from your project's map and Nuclear's manual: the same your agents read through the MCP.",
-  "Answered by the agent or provider you pick: Claude Code by default.",
-]
-keys = [{ key = "Ctrl+Alt+A", label = "VS Code" }]
-logos = ["claude"]
-shots = ["atlas"]
-tool = "atlas"
-
-[[modules]]
-id = "http-connections"
-name = "HTTP Connections"
-icon = "brand:http"
-title = "An API client that fills itself"
-points = [
-  "It finds the services of every project and splits them by platform, project and component: nothing to type or import, so you start testing at once.",
-  "A tab per request: several services side by side, with environments, variables and copy as curl.",
-  "No other app eating RAM beside the editor: one key away.",
-]
-keys = [{ key = "Ctrl+Alt+H", label = "VS Code" }, { key = "Alt+Shift+H", label = "Android Studio / IntelliJ" }]
-shots = ["connector"]
-tool = "http-connections"
-
-[[modules]]
-id = "devices"
-name = "Devices"
-icon = "smartphone"
-title = "Devices without an emulator, inside the editor"
-points = [
-  "Your app in a phone or tablet frame beside its code: iPhone, Pixel, Galaxy, iPad.",
-  "No Android emulator nor virtual machine: a headless browser the editor drives.",
-  "Hot reload and breakpoints in the .nuc, as on any device.",
-]
-keys = [{ key = "Ctrl+Alt+V", label = "the devices" }, { key = "Ctrl+Alt+L", label = "hot reload" }]
-logos = ["flutter"]
-shots = ["devices"]
-tool = "devices"
-
-[[modules]]
-id = "logs"
-name = "Logs"
-icon = "scroll-text"
-title = "Logs you actually want to read"
-points = [
-  "One block per log, coloured by its level: info, success, warning, error.",
-  "A breadcrumb to the place: component › kind › Class.method, every component in its own colour.",
-  "The .nuc file and line at the foot, the failing line marked first, secrets masked.",
-]
-keys = []
-shots = ["logs"]
-link = "/mobile/reference/synapsis"
-
-# --- the screenshots of the editor: an image of public/shots/ each and its callouts (`spots`: x and y as fractions of
-# the image, from its top left corner) ---
-
-[[shots]]
-id = "logs"
-image = "/shots/logs.webp"
-alt = "Four logs of a Synapsis app: info, success, warning and error, each with its breadcrumb, its data, and the .nuc file and line"
-caption = "flutter test"
-spots = [
-  { x = 0.78, y = 0.065, label = "component › kind › Class.method" },
-  { x = 0.45, y = 0.366, label = "secrets masked" },
-  { x = 0.73, y = 0.19, label = "the .nuc file and line" },
-  { x = 0.9, y = 0.853, label = "the line that failed" },
-]
-
-[[shots]]
-id = "workspace"
-image = "/shots/workspace.webp"
-alt = "The Nuclear workspace in VS Code: a strip of project tabs, each marked with its platform and dialect, beside the files of the selected project"
-caption = "The workspace"
-spots = [
-  { x = 0.27, y = 0.25, label = "a tab per project" },
-  { x = 0.7, y = 0.16, label = "its platform and dialect" },
-  { x = 0.27, y = 0.57, label = "open one more" },
-]
-
-[[shots]]
-id = "specs"
-image = "/shots/specs.webp"
-alt = "The spec assistant of Nuclear Builder: the kind of work, the spec written or imported from Jira or GitHub, its acceptance criteria and who leads"
-caption = "The spec assistant"
-spots = [
-  { x = 0.25, y = 0.09, label = "the kind of work" },
-  { x = 0.38, y = 0.375, label = "write it, or from Jira or GitHub" },
-  { x = 0.4, y = 0.693, label = "acceptance criteria, checked at the end" },
-  { x = 0.17, y = 0.812, label = "who leads" },
-]
-
-[[shots]]
-id = "loop"
-image = "/shots/loop.webp"
-alt = "A run of Nuclear Builder: its stages from specification to deploy, each step with who did it, and the detail of one step"
-caption = "Loop engineering"
-spots = [
-  { x = 0.3, y = 0.025, label = "spec → … → deploy" },
-  { x = 0.37, y = 0.225, label = "nuclear gen writes 15 files" },
-  { x = 0.07, y = 0.775, label = "who takes part" },
-  { x = 0.74, y = 0.24, label = "what it did, and why" },
-]
-
-[[shots]]
-id = "atlas"
-image = "/shots/atlas.webp"
-alt = "Nuclear Atlas: a question about the ecosystem answered by the general agent"
-caption = "Nuclear Atlas"
-spots = [
-  { x = 0.34, y = 0.27, label = "the general agent" },
-  { x = 0.24, y = 0.55, label = "from Nuclear's manual" },
-]
-
-[[shots]]
-id = "connector"
-image = "/shots/connector.webp"
-alt = "HTTP Connections: the services of every project, found by itself and split by platform, project and component, and a request open beside them"
-caption = "HTTP Connections"
-spots = [
-  { x = 0.42, y = 0.16, label = "found by itself, per project" },
-  { x = 0.2, y = 0.69, label = "split by platform" },
-  { x = 0.74, y = 0.205, label = "a tab per request" },
-  { x = 0.33, y = 0.095, label = "environments" },
-]
-
-[[shots]]
-id = "devices"
-image = "/shots/devices.webp"
-alt = "A Synapsis device inside VS Code: the app in an iPhone frame beside its main.nuc"
-caption = "A Synapsis device"
-spots = [
-  { x = 0.74, y = 0.125, label = "pick a device" },
-  { x = 0.64, y = 0.55, label = "your app, beside its code" },
-  { x = 0.6, y = 0.035, label = "hot reload, debug" },
 ]

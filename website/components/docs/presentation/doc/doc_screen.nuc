@@ -21,7 +21,7 @@ stateless DocBody(current: string)
     Layout(
       current = current,
       content = PageStateBuilder(
-        loading = () => p(className = "muted", children = "Loading…"),
+        loading = () => p(className = "muted", children = Label(of = "loading")),
         full = (page) => DocPage(page = page),
         error = (e) => Missing(),
       ),
@@ -33,13 +33,13 @@ stateless DocPage(page: Page)
     div(
       className = "doc",
       children = [
-        article(className = "markdown", dangerouslySetInnerHTML = { "__html": page.html }),
+        div(children = [if inject<SessionManager>().value("language") == "es" p(className = "notice", children = Label(of = "docsInEnglish")), article(className = "markdown", lang = "en", dangerouslySetInnerHTML = { "__html": page.html })]),
         aside(
           className = "outline",
           children = [
-            if page.headings.length > 0 h4(children = "On this page"),
+            if page.headings.length > 0 h4(children = Label(of = "onThisPage")),
             ul(children = page.headings.map((h) => li(key = h.id, className = "level-${h.level}", children = a(href = "#${h.id}", children = h.text)))),
-            a(className = "edit", href = page.source, children = "Edit this page on GitHub"),
+            a(className = "edit", href = page.source, children = Label(of = "editPage")),
           ],
         ),
       ],
@@ -49,5 +49,5 @@ stateless Missing
   build() Element
     section(
       className = "missing",
-      children = [h1(children = "Not found"), p(children = "There is no page at this address."), a(href = "/", children = "Go to the home page")],
+      children = [h1(children = Label(of = "notFound")), p(children = Label(of = "noPage")), a(href = "/", children = Label(of = "goHome"))],
     )

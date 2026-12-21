@@ -1,5 +1,5 @@
-// The marks of NuclearLang's own tools (the MCP server, HTTP Connections, Nuclear Atlas) and the
-// orbit of the workspaces: SVG built on the trefoil of the logo, coloured for each theme (an <img> SVG reads
+// The marks of NuclearLang's own tools (the MCP server, HTTP Connections, Nuclear Atlas), of the ideas and of the
+// install: SVG built on the trefoil of the logo, coloured for each theme (an <img> SVG reads
 // prefers-color-scheme) and still for a reader who asks for less motion.
 const ACCENT = ['#3d7a00', '#a7ff00']
 const SECOND = ['#00838f', '#2fe0f0']
@@ -60,21 +60,6 @@ ${trefoil(32, 32, 11)}`)
 
 // The workspaces: every platform turning around the same Nuclear, joined; `logos` are the simple-icons of the
 // platforms' dialects: { path, hex, label } at the top, the bottom right and the bottom left
-const orbit = logos => svg(200, `
-<circle class="ln" fill="none" stroke-width="1.5" cx="100" cy="100" r="88"/>
-<g class="spin"><circle class="as" fill="none" stroke-width="2" stroke-dasharray="3 9" cx="100" cy="100" r="88"/>
-<circle class="a glow" cx="100" cy="12" r="4"/><circle class="c" cx="100" cy="188" r="3"/></g>
-<path class="cs flow" fill="none" stroke-width="2" stroke-dasharray="6 6" d="M${point(100, 100, 70, -90)}L${point(100, 100, 70, 30)}L${point(100, 100, 70, 150)}Z"/>
-<g class="pulse">${trefoil(100, 100, 27)}</g>
-${logos.map((l, i) => {
-    const [x, y] = point(100, 100, 70, [-90, 30, 150][i])
-    return `<circle class="bg cs" stroke-width="2" cx="${x}" cy="${y}" r="17"/><path fill="#${l.hex}" transform="translate(${x - 10} ${y - 10}) scale(.8333)" d="${l.path}"/>`
-  }).join('')}`, `
-.spin{transform-origin:100px 100px;animation:spin 24s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.flow{animation:flow 2.4s linear infinite}@keyframes flow{to{stroke-dashoffset:-24}}
-.pulse{transform-origin:100px 100px;animation:pulse 3s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}
-.glow{filter:drop-shadow(0 0 4px #a7ff00)}`)
-
 // --- the hooks of the home page: one small animated picture each ---
 const R = 'fill="none" stroke-linecap="round" stroke-linejoin="round"'
 
@@ -115,12 +100,6 @@ const hookTools = () => svg(64, `
 .spark{transform-box:fill-box;transform-origin:center;animation:spark 1.6s ease-in-out infinite}@keyframes spark{50%{transform:scale(.4);opacity:.3}}`)
 
 // As fast as an expert's code: a bolt with speed lines
-const hookFast = () => svg(64, `
-${[16, 32, 48].map((y, i) => `<line class="cs speed" style="animation-delay:-${i * 0.25}s" x1="4" y1="${y}" x2="22" y2="${y}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 10"/>`).join('')}
-<path class="y bolt" d="M38 4 20 36h12l-4 24 20-34H36l6-22z"/>`,
-`.speed{animation:speed .8s linear infinite}@keyframes speed{to{stroke-dashoffset:16}}
-.bolt{animation:bolt 1.6s ease-in-out infinite}@keyframes bolt{50%{filter:drop-shadow(0 0 6px #ffc400)}}`)
-
 // Free, open and local: a shield whose check draws itself
 const hookLocal = () => svg(64, `
 <path class="as" ${R} stroke-width="3" d="M32 6 52 13v17c0 13-9 22-20 28C21 52 12 43 12 30V13z"/>
@@ -134,5 +113,4 @@ const install = () => svg(64, `
 <g class="drop">${trefoil(32, 22, 11)}<path class="as" ${R} stroke-width="3" d="M26 38l6 5 6-5"/></g>`,
 `.drop{animation:drop 2.2s cubic-bezier(.5,0,.5,1) infinite}@keyframes drop{0%{transform:translateY(-10px);opacity:0}25%{opacity:1}70%{transform:translateY(4px);opacity:1}100%{transform:translateY(8px);opacity:0}}`)
 
-export const marks = { install, mcp, http, atlas, 'hook-ai': hookAi, 'hook-logic': hookLogic, 'hook-read': hookRead, 'hook-tools': hookTools, 'hook-fast': hookFast, 'hook-local': hookLocal }
-export { orbit }
+export const marks = { install, mcp, http, atlas, 'hook-ai': hookAi, 'hook-logic': hookLogic, 'hook-read': hookRead, 'hook-tools': hookTools, 'hook-local': hookLocal }

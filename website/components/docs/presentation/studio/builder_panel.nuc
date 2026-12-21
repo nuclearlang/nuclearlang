@@ -1,0 +1,35 @@
+// Nuclear Builder: a spec going through its stations, each worked by a member of the team; a gate waits for you.
+stateful BuilderPanel(spec: StudioSpec)
+  at: int = 1
+
+  build() Element
+    station = spec.stations[at < spec.stations.length ? at : spec.stations.length - 1]
+    ended = at >= spec.stations.length
+    div(
+      className = "editor pad",
+      children = [
+        strong(children = spec.title),
+        p(className = "faint", children = spec.text),
+        ol(
+          className = "stations",
+          children = spec.stations.map((s, i) =>
+            li(key = s.name, className = i < at ? "done" : i == at ? "now" : "", children = [span(className = "station-mark", children = i < at ? "✓" : i == at and s.gate ? "!" : "${i + 1}"), strong(children = s.name), small(children = s.who)])
+          ),
+        ),
+        div(
+          className = "gate",
+          role = "status",
+          children = [
+            p(children = ended ? Label(of = "delivered") : station.text),
+            button(type = "button", className = "tool-button main", onClick = () => advance(), children = Label(of = ended ? "startAgain" : station.gate ? "approve" : "continue")),
+          ],
+        ),
+        div(className = "side-head", children = Label(of = "criteria")),
+        ul(className = "criteria", children = spec.criteria.map((c) => li(key = c, className = at > 4 ? "met" : "", children = c))),
+      ],
+    )
+
+  advance() void
+    setState(() =>
+      at = at >= spec.stations.length ? 0 : at + 1
+    )

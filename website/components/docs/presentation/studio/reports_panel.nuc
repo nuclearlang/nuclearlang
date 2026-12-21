@@ -1,0 +1,14 @@
+// The reports: what the team spent, and its tokens by day.
+stateless ReportsPanel(bill: Measure[], days: StudioDay[])
+  build() Element
+    div(
+      className = "editor pad",
+      children = [
+        Numbers(numbers = bill),
+        div(className = "side-head", children = Label(of = "tokensByDay")),
+        ul(
+          className = "days",
+          children = days.map((d) => li(key = d.day, children = [small(children = d.tokens), span(className = "column", style = { "height": "${d.share}px" }), small(children = d.day)])),
+        ),
+      ],
+    )

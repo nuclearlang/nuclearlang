@@ -4,9 +4,10 @@
 
 # NuclearLang
 
-**Escribe solo la lógica.** Un lenguaje mínimo hecho para que lo escriban los agentes de IA y lo lean las personas.
-Un solo código se convierte en TypeScript, Dart o Python, y su framework, **Synapsis**, construye apps móviles,
-backends y apps web a partir de él.
+**Escribe solo la lógica. Llévala a donde quieras.**
+
+Un lenguaje pequeño que los agentes de IA escriben sin adivinar y las personas leen de un vistazo. Un solo código se
+convierte en TypeScript, Dart o Python; su framework, **Synapsis**, hace con él apps móviles, APIs y apps web.
 
 [Sitio web](https://nuclearlang.github.io) · [Tutorial](nuclear-synapsis-framework/docs/08-guides/tutorial.md) ·
 [Extensión de VS Code](https://marketplace.visualstudio.com/items?itemName=nuclearlang.nuclearlang) ·
@@ -20,9 +21,16 @@ backends y apps web a partir de él.
 
 ## Instalar
 
+Linux y macOS:
+
 ```sh
-curl -fsSL https://nuclearlang.github.io/install.sh | sh     # Linux y macOS
-irm https://nuclearlang.github.io/install.ps1 | iex          # Windows (PowerShell)
+curl -fsSL https://nuclearlang.github.io/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://nuclearlang.github.io/install.ps1 | iex
 ```
 
 Un comando instala el compilador, el servidor de lenguaje, la extensión del editor (VS Code, Cursor, VSCodium,
@@ -52,6 +60,36 @@ usecase UpdateTodo(repository: TodoRepository)
 El mismo Nuclear construye un backend NestJS (`dialect = "nestjs"`); una app Flutter con `-p mobile`; una app React
 con `-p web`.
 
+## Cómo encaja todo
+
+```mermaid
+flowchart LR
+  nuc["Tus archivos .nuc<br/><small>solo la lógica</small>"] --> cli["nuclear<br/><small>el compilador y un dialecto</small>"]
+  cli --> mobile["Synapsis · móvil"] --> flutter["Flutter"]
+  cli --> backend["Synapsis · backend"] --> python["FastAPI"]
+  backend --> node["NestJS"]
+  cli --> web["Synapsis · web"] --> react["React"]
+```
+
+Un **dialecto** son datos, no código: dice cómo se escribe cada destino. Cámbialo y tu `.nuc` sigue igual.
+**Synapsis** da a las tres plataformas la misma arquitectura y las mismas palabras.
+
+## La extensión
+
+[<img src="docs/assets/extension.es.webp" alt="El espacio de trabajo de Nuclear en VS Code: una tira con las apps y las herramientas, un caso de uso con un error subrayado y el arreglo que propone el compilador">](https://nuclearlang.github.io)
+
+Una extensión para VS Code y Cursor, con plugins para Android Studio, IntelliJ y Zed. Sus herramientas, en VS Code:
+
+| Herramienta | Tecla | Qué hace |
+|---|---|---|
+| [Espacio de trabajo](extensions/vscode/docs/08-guides/workspace.md) | `Ctrl+Alt+N` | tus apps, sus archivos y acciones; cada error con su arreglo mientras escribes |
+| [HTTP Connections](extensions/tools/nuclear-http-connections/docs/08-guides/README.md) | `Ctrl+Alt+H` | un cliente de API que se rellena solo a partir de tu código; también llama a herramientas MCP |
+| [Dispositivos](extensions/tools/nuclear-device-manager/docs/08-guides/README.md) | `Ctrl+Alt+V` | tu app en un teléfono o una tableta junto a su código, sin emulador |
+| [Monitor](extensions/tools/nuclear-monitor/docs/08-guides/README.md) | `Ctrl+Alt+F` | cada petición, cada error con su línea, y qué función es lenta |
+| [Entornos](extensions/tools/nuclear-environments/docs/08-guides/README.md) | `Ctrl+Alt+Y` | cada variable en cada entorno; los secretos, en el llavero del sistema |
+| [Nuclear Builder](extensions/tools/nuclear-builder/docs/08-guides/README.md) (experimental) | `Ctrl+Alt+P` | una spec trabajada por tu equipo de agentes, con tu aprobación; su equipo (`E`) y sus informes (`K`) |
+| [Nuclear Atlas](extensions/tools/nuclear-atlas/docs/08-guides/README.md) (experimental) | `Ctrl+Alt+A` | preguntas sobre tu proyecto, respondidas con su mapa y el manual de Nuclear |
+
 ## Por qué
 
 - **Los agentes gastan sus tokens en código que siempre es igual.** En Nuclear solo se escribe la lógica de negocio:
@@ -60,8 +98,9 @@ con `-p web`.
   para que un agente compruebe los nombres en vez de inventarlos.
 - **Hecho para agentes desde el principio:** un servidor MCP que es el manual de Nuclear (un plan para cada pedido,
   y luego solo las reglas que necesita cada paso), una skill para Claude Code, Codex y Cursor, y `llms.txt`.
-- **El resultado es lo que escribiría un experto**: FastAPI, NestJS, Flutter o React normales, legibles y rápidos;
-  Nuclear nunca reemplaza las herramientas propias del lenguaje destino.
+- **El resultado es lo que escribiría un experto**: FastAPI, NestJS, Flutter o React normales, legibles y rápidos
+  ([de 0.98× a 1.11×](nuclear-synapsis-framework/eval/thesis/results/REPORT.md) el tiempo de dos programas escritos a
+  mano en cada lenguaje); Nuclear nunca reemplaza las herramientas propias del lenguaje destino.
 
 ## Qué hay dentro
 

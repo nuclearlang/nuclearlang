@@ -6,3 +6,5 @@ appcomponent DocsComponent
   search() = SearchUseCase.exec
   listTools() = ListTools.exec
   listPlatforms() = ListPlatforms.exec
+  studio() = GetStudioUseCase.exec
+  chooseLanguage() = ChooseLanguageUseCase.exec

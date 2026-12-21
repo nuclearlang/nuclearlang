@@ -9,7 +9,7 @@ stateless Diagram(level: PlatformLevels)
         div(
           className = "c4-boxes",
           children = level.boxes.map((b) =>
-            div(key = b.name, className = "c4-box kind-${b.kind}", children = [small(children = b.kind), strong(children = b.name), span(children = b.text)])
+            div(key = b.name, className = "c4-box kind-${b.kind}", children = [small(children = Label(of = "kind.${b.kind}")), strong(children = b.name), span(children = b.text)])
           ),
         ),
         ul(

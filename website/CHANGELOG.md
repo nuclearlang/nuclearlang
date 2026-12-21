@@ -4,6 +4,11 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- A new home page: the install line per system, a playground with six samples and their real output, a diagram of how
+  Nuclear and Synapsis fit, and the extension's interface to try, tool by tool.
+- The site in Spanish, with a switch in the top bar; the documentation stays in English.
+- A button to copy every block of code and every command, also in the documentation.
+- A page for Monitor and one for Environments. A tool's page shows its part of the extension instead of screenshots.
 - First public version.
 - Deploy to GitHub Pages (`nuclearlang.github.io`) from CI, with the SPA `404.html` fallback.
 - The AI menu has the MCP server's page (`docs/ai/mcp`); the Synapsis menu gets the generators' guide by its pattern.

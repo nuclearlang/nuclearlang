@@ -1,6 +1,6 @@
 // A terminal that replays real commands: each step shows its command and the output it gave when the site was built.
 // "Run the next command" shows one more; at the end it starts again (`controls = false`: every step, no buttons).
-stateful Terminal(steps: PlatformSteps[], title: string = "terminal", controls: boolean = true)
+stateful Terminal(steps: PlatformSteps[], title: Element | string = "terminal", controls: boolean = true)
   shown: int = 1
 
   build() Element
@@ -15,7 +15,7 @@ stateful Terminal(steps: PlatformSteps[], title: string = "terminal", controls: 
               key = s.command,
               className = "terminal-step",
               children = [
-                pre(className = "prompt", children = "$ ${s.command}"),
+                div(className = "copyable", children = [CopyButton(), pre(className = "prompt", children = s.command)]),
                 if s.output != "" pre(className = "output", children = s.output),
               ],
             )
@@ -24,8 +24,8 @@ stateful Terminal(steps: PlatformSteps[], title: string = "terminal", controls: 
         if controls div(
           className = "terminal-actions",
           children = [
-            button(className = "button primary", onClick = () => next(), children = shown < steps.length ? "Run the next command" : "Start again"),
-            if shown < steps.length button(className = "button", onClick = () => all(), children = "Run them all"),
+            button(className = "button primary", onClick = () => next(), children = Label(of = shown < steps.length ? "nextCommand" : "startAgain")),
+            if shown < steps.length button(className = "button", onClick = () => all(), children = Label(of = "allCommands")),
           ],
         ),
       ],

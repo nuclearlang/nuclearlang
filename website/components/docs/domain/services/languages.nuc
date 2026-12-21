@@ -1,0 +1,14 @@
+// The language the site is read in, kept in the browser by the session: English, or Spanish. The documentation is in
+// English only; every other text has a file per language (`home.json`, `home.es.json`).
+service Languages
+  (session: SessionManager)
+
+  current() string
+    session.value("language") ?? "en"
+
+  file(name: string) string
+    current() == "en" ? name : "${name}.${current()}"
+
+  // Written at once, before the link that asked for it loads the page again.
+  choose(language: string) void
+    session.start({ "token": "", "values": { "language": language } })

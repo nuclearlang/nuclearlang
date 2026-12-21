@@ -1,0 +1,13 @@
+// The extension's demonstration, read once.
+@stateModel(StudioState)
+statemanager StudioManager
+  (docs: DocsComponent)
+    load()
+
+  @state(StudioState.loading)
+  loading()
+
+  @before(loading)
+  @state(StudioState.full)
+  load() Result<ContentError, StudioContent>
+    ~docs.studio()

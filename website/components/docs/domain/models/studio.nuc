@@ -1,0 +1,130 @@
+// The extension's demonstration (studio.toml, public/content/studio.json, one per language): the tools of the strip and
+// the example data each one shows. The code in it is real; the runs, the people and the numbers are examples.
+StudioContent
+  note: string
+  tools: StudioTool[]
+  apps: StudioApp[]
+  groups: StudioGroup[]
+  devices: StudioDevice[]
+  todos: string[]
+  log: StudioLine[]
+  spots: StudioSpot[]
+  environments: string[]
+  variables: StudioVariable[]
+  spec: StudioSpec
+  members: StudioMember[]
+  bill: Measure[]
+  days: StudioDay[]
+  talks: StudioTalk[]
+  clients: StudioClient[]
+  toolchains: StudioClient[]
+
+// A tool of the strip: its icon (the extension's own SVG), its word on the strip, its key and what it does.
+StudioTool
+  key: string
+  name: string
+  word: string
+  shortcut: string
+  icon: string
+  text: string
+  more: string
+  experimental: boolean
+
+StudioApp
+  name: string
+  platform: string
+  dialect: string
+  icon: string
+  logo: string
+  files: StudioFile[]
+  serve: string
+
+// A file of an app: its code, and the errors the compiler finds in it with the code after their fix.
+StudioFile
+  path: string
+  name: string
+  folder: string
+  html: string
+  fixed: string
+  problems: Diagnostic[]
+  suggestions: StudioSuggestion[]
+
+StudioSuggestion
+  name: string
+  type: string
+
+// The endpoints of a project, or the tools of an MCP server.
+StudioGroup
+  title: string
+  project: string
+  calls: StudioCall[]
+
+StudioCall
+  verb: string
+  path: string
+  owner: string
+  address: string
+  body: string
+  status: string
+  time: string
+  response: string
+
+StudioDevice
+  name: string
+  width: int
+  height: int
+
+StudioLine
+  kind: string
+  verb: string
+  path: string
+  status: string
+  time: string
+  message: string
+  where: string
+
+// A function the monitor measured: its time, its calls and its share of the slowest one.
+StudioSpot
+  name: string
+  time: string
+  calls: string
+  share: int
+  hint: string
+
+StudioVariable
+  name: string
+  required: boolean
+  secret: boolean
+  values: string[]
+
+StudioSpec
+  title: string
+  text: string
+  criteria: string[]
+  stations: StudioStation[]
+
+StudioStation
+  name: string
+  who: string
+  text: string
+  gate: boolean
+
+StudioMember
+  name: string
+  role: string
+  worker: string
+  text: string
+
+StudioDay
+  day: string
+  tokens: string
+  share: int
+
+StudioTalk
+  question: string
+  answer: string
+
+StudioClient
+  name: string
+  logo: string
+  text: string

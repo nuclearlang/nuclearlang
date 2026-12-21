@@ -1,0 +1,15 @@
+{
+"format": 1,
+"libraries": ["copy-to-clipboard"],
+"reexports": {},
+"symbols": {
+  "Options": 0,
+  "copy": 0
+},
+"defaults": {
+  "copy": 0
+},
+"classes": {
+  "Options": {"supers":[],"members":["debug","fallbackToPrompt","format","message","onCopy"],"kind":"interface"}
+}
+}

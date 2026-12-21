@@ -10,5 +10,6 @@ Tool
   pages: ToolPages[]
   pitch: string
   project: string
-  shots: Shot[]
+  studio: string
+  experimental: boolean
   tagline: string

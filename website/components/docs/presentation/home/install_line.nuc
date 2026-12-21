@@ -1,0 +1,24 @@
+// The install line of the reader's system, ready to copy.
+stateful InstallLine(install: Install)
+  selected: int = 0
+
+  build() Element
+    div(
+      className = "install",
+      children = [
+        div(
+          className = "install-systems",
+          role = "tablist",
+          children = install.systems.map((s, i) =>
+            button(key = s.name, type = "button", role = "tab", className = i == selected ? "active" : "", onClick = () => select(i), children = [...s.logos.map((l) => img(key = l.name, src = l.src, alt = "", width = 14, height = 14)), span(children = s.name)])
+          ),
+        ),
+        Code(className = "install-code", html = install.systems[selected].html),
+        p(className = "install-text", children = install.text),
+      ],
+    )
+
+  select(index: int) void
+    setState(() =>
+      selected = index
+    )

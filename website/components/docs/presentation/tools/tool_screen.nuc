@@ -1,11 +1,11 @@
 // The page of one tool (/tools/mcp): what it is, why it matters, how it starts, and the index of its documents.
-@screen(route = "/tools/:name", providers = [ToolsManager, SiteManager, SearchManager])
+@screen(route = "/tools/:name", providers = [ToolsManager, StudioManager, SiteManager, SearchManager])
 stateless ToolScreen(name: string)
   build() Element
     Frame(
       current = "/tools",
       content = ToolsStateBuilder(
-        loading = () => p(className = "muted center", children = "Loading…"),
+        loading = () => p(className = "muted center", children = Label(of = "loading")),
         full = (items) => Reveal(key = name, child = ToolPage(tools = items, name = name)),
         error = (e) => p(className = "error center", children = e.message),
       ),
@@ -15,38 +15,38 @@ stateless ToolPage(tools: Tool[], name: string)
   build() Element
     tool = tools.find((t) => t.key == name)
     if tool == null
-      section(className = "missing", children = [h1(children = "Not found"), p(children = "There is no tool named ${name}."), a(href = "/tools", children = "Every tool")])
+      section(className = "missing", children = [h1(children = Label(of = "notFound")), p(children = [Label(of = "noTool"), " ${name}"]), a(href = "/tools", children = Label(of = "everyTool"))])
     else
       fragment(
         section(
           className = "page-hero",
           children = [
             Icon(src = tool.icon, className = "icon big rise"),
-            small(className = "eyebrow rise", children = tool.group),
+            small(className = "eyebrow rise", children = [tool.group, if tool.experimental span(className = "badge", children = Label(of = "experimental"))]),
             h1(className = "rise", children = tool.name),
             p(className = "lead rise", children = tool.tagline),
             p(className = "tagline rise", children = tool.pitch),
             if tool.logos.length > 0 div(className = "rise", children = Logos(items = tool.logos)),
           ],
         ),
-        ...tool.shots.map((s) => section(key = s.id, className = "block reveal", children = ShotView(shot = s))),
+        section(className = tool.studio == "" ? "" : "block reveal", children = [if tool.studio != "" StudioDemo(open = tool.studio)]),
         section(
-          className = "hooks",
-          children = tool.highlights.map((h) => article(key = h.title, className = "hook reveal", children = [h3(children = h.title), p(children = h.text)])),
+          className = "ideas reveal",
+          children = tool.highlights.map((h) => article(key = h.title, children = [h3(children = h.title), p(children = h.text)])),
         ),
         section(
           className = "block reveal",
-          children = [h2(children = "Start"), div(className = "code", dangerouslySetInnerHTML = { "__html": tool.demo })],
+          children = [h2(children = Label(of = "start")), Code(html = tool.demo)],
         ),
         section(
           className = "block reveal",
           children = [
-            h2(children = "Read"),
+            h2(children = Label(of = "read")),
             ul(
               className = "doc-index",
               children = tool.pages.map((d) => li(key = d.path, children = a(href = d.path, children = d.title))),
             ),
-            a(className = "button", href = tool.project, children = "The project on GitHub"),
+            a(className = "button", href = tool.project, children = Label(of = "projectOnGithub")),
           ],
         ),
         nav(

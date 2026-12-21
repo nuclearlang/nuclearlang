@@ -4,9 +4,10 @@
 
 # NuclearLang
 
-**Write only the logic.** A minimal language made to be written by AI agents and read by people. One codebase
-becomes TypeScript, Dart or Python, and its framework, **Synapsis**, builds mobile apps, backends and web apps from
-it.
+**Write only the logic. Ship it anywhere.**
+
+A small language that AI agents write without guessing and people read at a glance. One codebase becomes TypeScript,
+Dart or Python; its framework, **Synapsis**, makes mobile apps, APIs and web apps from it.
 
 [Website](https://nuclearlang.github.io) · [Tutorial](nuclear-synapsis-framework/docs/08-guides/tutorial.md) ·
 [VS Code extension](https://marketplace.visualstudio.com/items?itemName=nuclearlang.nuclearlang) ·
@@ -20,9 +21,16 @@ it.
 
 ## Install
 
+Linux and macOS:
+
 ```sh
-curl -fsSL https://nuclearlang.github.io/install.sh | sh     # Linux and macOS
-irm https://nuclearlang.github.io/install.ps1 | iex          # Windows (PowerShell)
+curl -fsSL https://nuclearlang.github.io/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://nuclearlang.github.io/install.ps1 | iex
 ```
 
 One command installs the compiler, the language server, the editor extension (VS Code, Cursor, VSCodium, Windsurf,
@@ -51,6 +59,36 @@ usecase UpdateTodo(repository: TodoRepository)
 The same Nuclear builds a NestJS backend instead (`dialect = "nestjs"`); a Flutter app with `-p mobile`; a React
 app with `-p web`.
 
+## How it fits together
+
+```mermaid
+flowchart LR
+  nuc["Your .nuc files<br/><small>only the logic</small>"] --> cli["nuclear<br/><small>the compiler and a dialect</small>"]
+  cli --> mobile["Synapsis · mobile"] --> flutter["Flutter"]
+  cli --> backend["Synapsis · backend"] --> python["FastAPI"]
+  backend --> node["NestJS"]
+  cli --> web["Synapsis · web"] --> react["React"]
+```
+
+A **dialect** is data, not code: it says how each target is written. Change it and your `.nuc` stays the same.
+**Synapsis** gives the three platforms the same architecture and the same words.
+
+## The extension
+
+[<img src="docs/assets/extension.webp" alt="The Nuclear workspace in VS Code: a strip with the apps and the tools, a use case with a mistake underlined, and the fix the compiler proposes">](https://nuclearlang.github.io)
+
+One extension for VS Code and Cursor, with plugins for Android Studio, IntelliJ and Zed. Its tools, in VS Code:
+
+| Tool | Key | What it does |
+|---|---|---|
+| [Workspace](extensions/vscode/docs/08-guides/workspace.md) | `Ctrl+Alt+N` | your apps, their files and actions; every error with its fix as you type |
+| [HTTP Connections](extensions/tools/nuclear-http-connections/docs/08-guides/README.md) | `Ctrl+Alt+H` | an API client that fills itself from your code; it also calls MCP tools |
+| [Devices](extensions/tools/nuclear-device-manager/docs/08-guides/README.md) | `Ctrl+Alt+V` | your app in a phone or a tablet beside its code, with no emulator |
+| [Monitor](extensions/tools/nuclear-monitor/docs/08-guides/README.md) | `Ctrl+Alt+F` | each request, each error with its line, and which function is slow |
+| [Environments](extensions/tools/nuclear-environments/docs/08-guides/README.md) | `Ctrl+Alt+Y` | each variable in each environment; secrets in the system's keyring |
+| [Nuclear Builder](extensions/tools/nuclear-builder/docs/08-guides/README.md) (experimental) | `Ctrl+Alt+P` | a spec worked by your team of agents, with your approval; its team (`E`) and reports (`K`) |
+| [Nuclear Atlas](extensions/tools/nuclear-atlas/docs/08-guides/README.md) (experimental) | `Ctrl+Alt+A` | questions about your project, answered from its map and Nuclear's manual |
+
 ## Why
 
 - **Agents spend their tokens on code that is always the same.** In Nuclear only the business logic is written:
@@ -59,8 +97,9 @@ app with `-p web`.
   agent checks names instead of inventing them.
 - **Made for agents from the start:** an MCP server that is Nuclear's manual (a plan for each request, then only the
   rules each step needs), a skill for Claude Code, Codex and Cursor, and `llms.txt`.
-- **The output is what an expert would write**: plain FastAPI, NestJS, Flutter or React, readable and fast; Nuclear
-  never replaces the target's own tools.
+- **The output is what an expert would write**: plain FastAPI, NestJS, Flutter or React, readable and fast
+  ([0.98× to 1.11×](nuclear-synapsis-framework/eval/thesis/results/REPORT.md) the time of two hand-written programs in
+  each language); Nuclear never replaces the target's own tools.
 
 ## What is inside
 

@@ -1,7 +1,7 @@
 # AGENTS.md — the website
 
 The site of NuclearLang, written in Nuclear with the web platform of Synapsis (dialect `react`). It sells the idea
-(a home page of hooks, a page per tool, a page per platform from the context down to the code, an onboarding per
+(a home page with a playground and the extension's demonstration, a page per tool, a page per platform from the context down to the code, an onboarding per
 platform) and publishes the documentation: the reference (`docs/07-reference/`) and the guides (`docs/08-guides/`)
 of every project of the tree. The app only reads JSON, written by a build script that also runs the compiler and
 the onboardings' commands. ADR key: `website`.
@@ -9,11 +9,12 @@ the onboardings' commands. ADR key: `website`.
 ## Stack
 
 - The app: Nuclear (`.nuc`), `config.nuc` = `synapsis(platform = "web", dialect = "react")`; built into
-  `build/app` (React, Vite, vitest). The animations: the npm package `motion`, added with `nuclear add motion`
-  (its type definitions in `defs/`).
+  `build/app` (React, Vite, vitest). The animations: the npm package `motion`; the copy buttons:
+  `copy-to-clipboard`; both added with `nuclear add` (their type definitions in `defs/`).
 - The content: `tools/content.mjs` (Node.js) with `markdown-it`, `shiki`, `smol-toml`, `simple-icons` (the logos)
   `devicon` (the logos simple-icons leaves out) and `lucide-static` (the icons) (`tools/package.json`); `tools/marks.mjs` draws the marks of the tree's own tools.
-- The texts, menus, links and addresses: `site.toml`.
+- The texts, menus, links and addresses: `site.toml`; the extension's demonstration: `studio.toml`; the Spanish of
+  both: `site.es.toml`.
 - CI: `.github/workflows/website.yml` at the root of the tree (content, build, tests, bundle). Publishing: the
   workflow of the `nuclearlang.github.io` repository builds this folder from `main` and deploys it (the roadmap).
 
@@ -22,6 +23,7 @@ the onboardings' commands. ADR key: `website`.
 ```sh
 cd website
 (cd tools && npm ci)             # markdown-it, shiki, smol-toml
+node --test tools/               # the translation's tests
 node tools/content.mjs           # public/content, public/static, llms.txt, sitemap, installers; runs the onboardings (needs `nuclear` installed)
 UPDATE_EXAMPLES=1 node tools/content.mjs   # a generator changed on purpose: write the onboardings' examples again
 nuclear build                    # the app into build/app (public/ copied)
@@ -38,13 +40,14 @@ nuclear run                      # vite dev, http://localhost:5173
 
 | Folder | Holds |
 |---|---|
-| `config.nuc`, `main.nuc`, `config/` | the project, the app (the router), the `Http(baseUrl = "/")` connection |
-| `components/docs/` | the one component: `data/` (the repositories of the content, the tools and the platforms), `domain/` (models, use cases, the search score), `presentation/` (`home/`, `tools/`, `platforms/` with the onboarding, `doc/`, `layout/` with the views the pages share) |
-| `defs/` | the type definitions of `motion` (written by `nuclear add`) |
-| `test/docs_test.nuc` | the search, a page, the home page, a tool, a platform, an onboarding (the repositories are mocks) |
-| `public/` | `styles.css`, `favicon.svg`, `shots/` (the editor's screenshots); the rest is written by `tools/content.mjs` (ignored by git) |
+| `config.nuc`, `main.nuc`, `config/` | the project, the app (the router), the `Http(baseUrl = "/")` connection and the session that keeps the language |
+| `components/docs/` | the one component: `data/` (the repositories of the content, the tools and the platforms), `domain/` (models, use cases, the search score, the languages), `presentation/` (`home/`, `studio/` with the demonstration, `tools/`, `platforms/` with the onboarding, `doc/`, `layout/` with the views the pages share) |
+| `defs/` | the type definitions of `motion` and `copy-to-clipboard` (written by `nuclear add`) |
+| `test/docs_test.nuc` | the search, a page, the home page, the playground, the demonstration, the language, a tool, a platform, an onboarding (the repositories are mocks) |
+| `public/` | `styles.css`, `favicon.svg`; the rest is written by `tools/content.mjs` (ignored by git) |
 | `site.toml` | every text, menu, link and address of the site; the tools, the platforms (their C4 levels) and the onboardings' steps |
-| `tools/` | `content.mjs` and its `package.json` |
+| `studio.toml`, `site.es.toml` | the demonstration's example data; the Spanish of every text |
+| `tools/` | `content.mjs`, `localize.mjs` (the languages), `marks.mjs` and `package.json` |
 | `build/` | generated: never edit |
 
 ## Rules
@@ -58,12 +61,16 @@ nuclear run                      # vite dev, http://localhost:5173
   a change of their steps changes the examples of the platforms (`UPDATE_EXAMPLES=1`, then `UPDATE_GOLDEN=1 cargo
   test`) and their guides (`onboarding-<platform>.md`).
 - **No content in the code.** A page is a `.md` of a project's `07-reference/` or `08-guides/`; every other text is
-  in `site.toml`. Change the document in its project, not here. A tool or a platform lists its pages in
+  in `site.toml` (a button's, in its `[ui]`). Change the document in its project, not here. A tool or a platform lists its pages in
   `site.toml`; a missing page fails the build.
 - A new area of the documentation (a dialect, a platform, a tool with guides) gets a line in `site.toml`'s
   `[[sidebar]]`; a page matched by a `*` pattern needs none.
 - **A logo goes next to a name, never inside a text**: chips, tabs and cards carry it, an explanation does not.
-- The site is in English ([ADR-platform-0001](../docs/03-adr/0001-english-everywhere.md)).
+- **Every text has its Spanish** ([ADR-website-0004](docs/03-adr/0004-two-languages-and-a-demonstration-of-the-extension.md)):
+  a new or changed text of `site.toml` or `studio.toml` changes its line in `site.es.toml`, or the build fails. The
+  documentation stays in English.
+- **The demonstration shows what the extension has**: a tool changes there, its panel changes here. Its example data is
+  marked as that; its code and errors are the compiler's.
 - A page's address is `/<project>/<reference|guide>/<name>` (`route` in `tools/content.mjs`): renaming or moving a
   published document changes its address. An address must keep three parts: the app's screens route no deeper.
 
@@ -74,7 +81,7 @@ nuclear run                      # vite dev, http://localhost:5173
 | [docs/00-context/vision.md](docs/00-context/vision.md) | you need what the site is for and what it does not do |
 | [docs/02-architecture/overview.md](docs/02-architecture/overview.md) | you change the app: its screens, routes, shared views, motion, state and tests |
 | [docs/02-architecture/content.md](docs/02-architecture/content.md) | you change how pages, menus, the home page, the tools, the platforms, the onboardings, the plain pages or `llms.txt` are made |
-| [docs/03-adr/README.md](docs/03-adr/README.md) | you need why the site sells with hooks, why the onboardings run at build time, why `motion` |
+| [docs/03-adr/README.md](docs/03-adr/README.md) | you need why the site sells the idea, why two languages and a demonstration, why the onboardings run at build time, why `motion` |
 | [docs/01-product/roadmap.md](docs/01-product/roadmap.md) | you look for what is pending (publishing, routes, plain copies of the screens) |
 | [README.md](README.md) | the short introduction |
 

@@ -1,0 +1,22 @@
+// Settings and integrations: the MCP server added to each AI client, and the toolchains.
+stateful SettingsPanel(clients: StudioClient[], toolchains: StudioClient[])
+  added: string[] = []
+
+  build() Element
+    div(
+      className = "editor pad",
+      children = [
+        div(className = "side-head", children = "MCP · nuclear-mcp"),
+        ul(
+          className = "settings",
+          children = clients.map((c) => li(key = c.name, children = [img(src = c.logo, alt = "", width = 18, height = 18), span(children = c.name), small(children = c.text), button(type = "button", className = c.name in added ? "tool-button main" : "tool-button", onClick = () => toggle(c.name), children = Label(of = c.name in added ? "added" : "add"))])),
+        ),
+        div(className = "side-head", children = Label(of = "toolchains")),
+        ul(className = "settings", children = toolchains.map((t) => li(key = t.name, children = [img(src = t.logo, alt = "", width = 18, height = 18), span(children = t.name), small(children = t.text)]))),
+      ],
+    )
+
+  toggle(name: string) void
+    setState(() =>
+      added = name in added ? added.filter((n) => n != name) : [...added, name]
+    )

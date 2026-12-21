@@ -1,0 +1,19 @@
+// Why Nuclear: its ideas, and the numbers that hold them.
+stateless PhilosophyBlock(philosophy: Philosophy)
+  build() Element
+    section(
+      className = "block reveal",
+      children = [
+        BlockHead(title = philosophy.title, text = philosophy.text),
+        Ideas(ideas = philosophy.ideas),
+        Numbers(numbers = philosophy.numbers),
+      ],
+    )
+
+stateless Ideas(ideas: Idea[])
+  build() Element
+    div(className = "ideas", children = ideas.map((i) => article(key = i.title, children = [Icon(src = i.icon), h3(children = i.title), p(children = i.text)])))
+
+stateless Numbers(numbers: Measure[])
+  build() Element
+    div(className = "numbers", children = numbers.map((n) => div(key = n.label, className = "number", children = [strong(children = n.value), span(children = n.label)])))

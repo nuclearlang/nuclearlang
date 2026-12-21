@@ -20,28 +20,54 @@ code() PlatformCode
 logo() Logo
   Logo(name = "React", src = "/logos/react.svg")
 
-shot() Shot
-  Shot(
-    id = "connector",
-    image = "/shots/connector.webp",
-    alt = "HTTP Connections",
-    caption = "HTTP Connections",
-    spots = [ShotSpot(x = 0.5, y = 0.5, label = "copy as curl")],
-  )
+diagnostic() Diagnostic
+  Diagnostic(code = "N0116", line = 6, col = 23, message = "did you mean 'completed'?", fix = "")
 
-module() ExtensionModule
-  ExtensionModule(
-    id = "http-connections",
-    name = "HTTP Connections",
-    icon = "/brand/http.svg",
-    title = "An API client that fills itself",
-    points = ["It finds the services of every project."],
-    keys = [ShotKey(key = "Ctrl+Alt+H", label = "VS Code")],
-    logos = [],
-    marks = [],
-    art = "",
-    shots = [shot()],
-    more = "/tools/http-connections",
+ideas() Idea[]
+  [Idea(title = "Only the logic", text = "The compiler writes the rest.", icon = "/brand/logic.svg")]
+
+measures() Measure[]
+  [Measure(value = "99", label = "lines of Nuclear")]
+
+action() Action
+  Action(title = "Build your first app", path = "/start/backend", primary = true)
+
+studioTool(key: string, name: string) StudioTool
+  StudioTool(key = key, name = name, word = key, shortcut = "Ctrl+Alt+N", icon = "<svg></svg>", text = "About ${name}.", more = "/tools/mcp", experimental = key == "builder")
+
+studio() StudioContent
+  StudioContent(
+    note = "Demo with example data",
+    tools = [
+      studioTool("workspace", "Workspace"),
+      studioTool("http-connections", "HTTP Connections"),
+      studioTool("devices", "Devices"),
+      studioTool("monitor", "Monitor"),
+      studioTool("environments", "Environments"),
+      studioTool("builder", "Nuclear Builder"),
+      studioTool("teams", "Your software company"),
+      studioTool("reports", "Reports"),
+      studioTool("atlas", "Nuclear Atlas"),
+      studioTool("settings", "Settings"),
+    ],
+    apps = [StudioApp(name = "api", platform = "backend", dialect = "fastapi", icon = "<svg></svg>", logo = "/logos/fastapi.svg", serve = "http://localhost:8000", files = [StudioFile(path = "update_todo.nuc", name = "update_todo.nuc", folder = "usecases", html = "<pre>completd</pre>", fixed = "<pre>completed</pre>", problems = [diagnostic()], suggestions = [])])],
+    groups = [StudioGroup(title = "Backend", project = "api", calls = [StudioCall(verb = "GET", path = "/todos", owner = "api › todos", address = "{{baseUrl}}/todos", body = "", status = "200 OK", time = "12 ms", response = "<pre>the answer</pre>")])],
+    devices = [StudioDevice(name = "Pixel 7", width = 412, height = 915)],
+    todos = ["Read the guide"],
+    log = [
+      StudioLine(kind = "request", verb = "GET", path = "/todos", status = "200", time = "12 ms", message = "", where = ""),
+      StudioLine(kind = "error", verb = "PUT", path = "/todos/2", status = "500", time = "31 ms", message = "database is locked", where = "update_todo.nuc:7"),
+    ],
+    spots = [StudioSpot(name = "ListTodos.exec", time = "212 ms", calls = "1 call", share = 100, hint = "slow")],
+    environments = [".env", "production"],
+    variables = [StudioVariable(name = "API_TOKEN", required = true, secret = true, values = ["kept", ""])],
+    spec = StudioSpec(title = "Due dates", text = "backend", criteria = ["A todo can have a due date"], stations = [StudioStation(name = "Analysis", who = "Analyst", text = "Clear.", gate = false), StudioStation(name = "Design", who = "Architect", text = "Do you approve it?", gate = true)]),
+    members = [StudioMember(name = "Iris", role = "Analyst", worker = "Claude Code", text = "Writes the spec.")],
+    bill = measures(),
+    days = [StudioDay(day = "Mon", tokens = "310k", share = 62)],
+    talks = [StudioTalk(question = "Where from?", answer = "From the use case."), StudioTalk(question = "And then?", answer = "To the screen.")],
+    clients = [StudioClient(name = "Cursor", logo = "/logos/cursor.svg", text = "mcp.json")],
+    toolchains = [StudioClient(name = "Mobile toolchain", logo = "/logos/flutter.svg", text = "Flutter")],
   )
 
 stats() PlatformStats
@@ -52,37 +78,18 @@ home() Home
     title = "NuclearLang",
     lead = "Write only the logic.",
     tagline = "A language.",
-    actions = [Action(title = "Start", path = "/start/backend", primary = true)],
-    targetsTitle = "Builds to",
-    targets = [logo()],
-    agentsTitle = "Made for your agents",
-    agents = [Logo(name = "Claude Code", src = "/logos/claudecode.svg")],
-    hooks = [Hook(title = "Made for agents", text = "One way to write each thing.", icon = "/icons/bot.svg")],
-    samplesTitle = "Write it once",
-    samplesNote = "A note.",
-    samples = [Sample(title = "Models", nuclear = "<pre>nuclear</pre>", outputs = [Output(dialect = "typescript", html = "<pre>ts</pre>", logo = "/logos/typescript.svg")])],
-    check = CheckDemo(title = "Errors an agent can fix", text = "Text.", wrong = "<pre>let x</pre>", diagnostics = [Diagnostic(code = "N0022", line = 1, col = 1, message = "declare by assigning", fix = "let  → ")], json = "<pre>[]</pre>", fixed = "<pre>x</pre>"),
-    generatorTitle = "One command writes the feature",
-    generatorText = "Text.",
-    generatorPlatform = "backend",
-    generator = [step("nuclear new todos_api -p backend", "created config.nuc")],
-    stats = stats(),
-    dialectsTitle = "Change the dialect",
-    dialectsText = "Text.",
-    dialects = code(),
-    logs = module(),
-    extension = Extension(title = "Everything in one extension", text = "Text.", editorsTitle = "Five editors", editors = [EditorLink(name = "Zed", src = "/logos/zed.svg", path = "/tools/zed")], modules = [module()]),
-    platformsTitle = "Three platforms",
-    platformsText = "Text.",
-    platforms = [PlatformCard(key = "web", name = "Web", dialects = "react", logos = [logo()], tagline = "In a browser.")],
-    toolsTitle = "The tools",
-    toolsText = "Text.",
-    tools = [ToolCard(key = "mcp", name = "MCP server", group = "AI", tagline = "Nuclear in any client.", icon = "/icons/plug.svg")],
-    librariesTitle = "Any library",
-    librariesText = "Text.",
-    librariesCommand = "<pre>nuclear add motion</pre>",
-    librariesExample = "<pre>example</pre>",
-    install = Install(title = "Install in one line", text = "Text.", mark = "/brand/install.svg", systems = [InstallSystem(name = "Windows", logos = [logo()], html = "<pre>irm</pre>")], next = "<pre>nuclear new</pre>"),
+    actions = [action()],
+    targets = LogoRow(title = "Builds to", logos = [logo()]),
+    agents = LogoRow(title = "Works with your agent", logos = [Logo(name = "Claude Code", src = "/logos/claudecode.svg")]),
+    install = Install(title = "Install", text = "Into your folders.", systems = [InstallSystem(name = "Linux", logos = [logo()], html = "<div class='copyable'><button class='copy'>Copy</button><pre>curl install.sh</pre></div>"), InstallSystem(name = "Windows", logos = [logo()], html = "<pre>irm install.ps1</pre>")]),
+    playground = Playlist(title = "Playground", note = "Press Run.", samples = [Sample(title = "Models", file = "models.nuc", nuclear = "<pre>nuclear</pre>", outputs = [Output(dialect = "typescript", html = "<pre>ts</pre>", logo = "/logos/typescript.svg")], command = "nuclear build models.nuc", output = "Admin Ada")]),
+    architecture = Architecture(title = "How it fits together", text = "Pick a piece.", columns = [ArchitectureColumn(title = "You write", nodes = [ArchitectureNode(id = "nuc", name = "Your .nuc files", text = "Only the logic.", logos = [])]), ArchitectureColumn(title = "You get", nodes = [ArchitectureNode(id = "react", name = "React app", text = "Built with Vite.", logos = [logo()])])]),
+    extension = Extension(title = "Your whole studio", text = "Click around.", editorsTitle = "One extension for", editors = [EditorLink(name = "Zed", src = "/logos/zed.svg", path = "/tools/zed")]),
+    philosophy = Philosophy(title = "Write the idea", text = "Text.", ideas = ideas(), numbers = measures()),
+    check = CheckDemo(title = "Your agent stops guessing", text = "Text.", wrong = "<pre>let x</pre>", diagnostics = [Diagnostic(code = "N0022", line = 1, col = 1, message = "declare by assigning", fix = "let  → ")], json = "<pre>[]</pre>", fixed = "<pre>x</pre>", cycle = [CycleStep(title = "Plan", text = "The steps.", tool = "start_build")]),
+    feature = Feature(title = "One command writes the feature", text = "Text.", platform = "backend", steps = [step("nuclear new todos_api -p backend", "created config.nuc")], numbers = measures(), codeTitle = "The same file", code = code()),
+    platforms = PlatformList(title = "Three platforms", text = "Text.", items = [PlatformCard(key = "web", name = "Web", logos = [logo()], tagline = "In a browser.")]),
+    open = OpenSource(title = "Yours", text = "Text.", points = ideas(), actions = [action()]),
   )
 
 tool() Tool
@@ -95,7 +102,8 @@ tool() Tool
     highlights = [ToolHighlights(title = "Generate first", text = "The generators, as tools.")],
     icon = "/icons/plug.svg",
     logos = [logo()],
-    shots = [shot()],
+    studio = "http-connections",
+    experimental = true,
     demo = "<pre>nuclear-mcp tools</pre>",
     project = "https://github.com/example/tree/main/tools/mcp",
     pages = [ToolPages(title = "The MCP server", path = "/mcp/guide/mcp")],
@@ -118,6 +126,7 @@ platform() Platform
     steps = [step("nuclear new todos_api -p backend", "created config.nuc"), step("nuclear check --json", "[]")],
     code = code(),
     stats = stats(),
+    summary = "99 lines of Nuclear.",
   )
 
 @mock([ContentRepository, ToolRepository, PlatformRepository])
@@ -133,6 +142,7 @@ DocsTest
           footer = "Footer text",
           top = [Link(title = "Guide", path = "/nuclearlang/guide/README")],
           sections = [NavSection(title = "Reference", items = [Link(title = "Base", path = "/nuclearlang/reference/nuclear-base")])],
+          ui = { "run": "Run", "runFix": "Run nuclear fix", "send": "Send", "quickFix": "Quick fix", "docsInEnglish": "The documentation is in English." },
         ),
       ),
     )
@@ -145,6 +155,7 @@ DocsTest
       ]),
     )
     when(ContentRepository.home).thenReturn(Ok(home()))
+    when(ContentRepository.studio).thenReturn(Ok(studio()))
     when(ToolRepository.all).thenReturn(Ok([tool()]))
     when(PlatformRepository.all).thenReturn(Ok([platform()]))
 
@@ -165,21 +176,53 @@ DocsTest
     ~screen.findByText("Base")
     ~screen.findByText("Guide")
 
-  @widget("the home page shows its hooks, a tab per target, the agent's fix and the replayed commands")
+  @widget("the home page shows its blocks, in order: the lead, the playground, the extension, the replayed commands")
   showsHome()
     renderScreen(HomeScreen())
     ~screen.findByText("Write only the logic.")
-    ~screen.findByText("Made for agents")
     ~screen.findByText("typescript")
+    ~screen.findByText("How it fits together")
+    ~screen.findByText("Your whole studio")
     ~screen.findByText("Run nuclear fix")
-    ~screen.findByText("\$ nuclear new todos_api -p backend")
-    ~screen.findByText("Every tool")
-    ~screen.findByText("Everything in one extension")
-    ~screen.findByText("Made for your agents")
-    ~screen.findByText("Install in one line")
+    ~screen.findByText("nuclear new todos_api -p backend")
     ~screen.findByText("Zed")
-    ~screen.findAllByText("An API client that fills itself")
-    ~screen.findAllByText("Ctrl+Alt+H")
+
+  @widget("Run shows what the sample printed")
+  runsSample()
+    renderScreen(HomeScreen())
+    expect(screen.queryByText("Admin Ada")).toBeNull()
+    fireEvent.click(~screen.findByText("Run"))
+    ~screen.findByText("Admin Ada")
+
+  @widget("a piece of the architecture says what it is")
+  picksPiece()
+    renderScreen(HomeScreen())
+    fireEvent.click(~screen.findByText("React app"))
+    ~screen.findByText("Built with Vite.", exact = false)
+
+  @widget("every tool of the extension's demonstration opens")
+  opensEveryTool()
+    renderScreen(HomeScreen())
+    for t in studio().tools.skip(1)
+      fireEvent.click(~screen.findByTitle(t.name))
+      ~screen.findByText("About ${t.name}.")
+
+  @widget("the demonstration fixes an error and sends a request")
+  worksInTheDemo()
+    renderScreen(HomeScreen())
+    ~screen.findByText("completd")
+    fireEvent.click(~screen.findByText("Quick fix"))
+    ~screen.findByText("completed")
+    fireEvent.click(~screen.findByTitle("HTTP Connections"))
+    fireEvent.click(~screen.findByText("Send"))
+    ~screen.findByText("the answer")
+
+  @test("the site is read in the language that was chosen, and in English until then")
+  remembersLanguage()
+    expect(Languages.file("home")).toEqual("home")
+    expect(okOf(ChooseLanguageUseCase.exec("es"))).toEqual("es")
+    expect(Languages.file("home")).toEqual("home.es")
+    Languages.choose("en")
 
   @widget("the page of a tool shows its pitch, how it starts and the index of its documents")
   showsTool()
@@ -193,20 +236,20 @@ DocsTest
   @widget("a tool that does not exist says so")
   missingTool()
     renderScreen(ToolScreen(name = "nope"))
-    ~screen.findByText("There is no tool named nope.")
+    ~screen.findByText("nope", exact = false)
 
   @widget("the page of a platform shows its levels down to the code")
   showsPlatform()
     renderScreen(PlatformScreen(name = "backend"))
     ~screen.findByText("Your API and its clients")
-    ~screen.findByText("4 · Code")
+    ~screen.findByText("level.code")
     ~screen.findByText("build/app/todos_controller.py")
 
   @widget("the onboarding of a platform shows its first step and its real output")
   showsOnboarding()
     renderScreen(StartScreen(name = "backend"))
-    ~screen.findByText("Build todos_api")
-    ~screen.findByText("With an agent")
+    ~screen.findAllByText("todos_api", exact = false)
+    ~screen.findByText("withAgent")
     ~screen.findByText("A todos API on SQLite.")
-    ~screen.findAllByText("\$ nuclear new todos_api -p backend")
-    ~screen.findByText("Next")
+    ~screen.findAllByText("nuclear new todos_api -p backend")
+    ~screen.findByText("next")

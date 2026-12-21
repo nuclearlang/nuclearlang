@@ -1,0 +1,7 @@
+// Keeps the language the reader chose; the next page read is in it.
+usecase ChooseLanguageUseCase
+  (languages: Languages)
+
+  exec(language: string) Result<ContentError, string>
+    languages.choose(language)
+    Ok(language)

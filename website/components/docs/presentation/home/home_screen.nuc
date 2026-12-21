@@ -1,13 +1,14 @@
-// The home page: the hooks, from the most general to the most concrete, each one a small interactive block that
-// links to where it is explained. Every text comes from site.toml (home.json); every output was made by the real
-// compiler and the real commands when the site was built.
-@screen(route = "/", providers = [HomeManager, SiteManager, SearchManager])
+// The home page, from the idea to the detail: the lead, the install line and the playground; how the pieces fit; the
+// extension, in a working copy of its interface; why Nuclear; how an agent works with it; a feature made by one
+// command; the platforms; and where to start. Every text comes from site.toml (home.json), every output from the real
+// compiler and the real commands when the site was built; the extension's demonstration says it shows example data.
+@screen(route = "/", providers = [HomeManager, StudioManager, SiteManager, SearchManager])
 stateless HomeScreen
   build() Element
     Frame(
       current = "/",
       content = HomeStateBuilder(
-        loading = () => p(className = "muted center", children = "Loading…"),
+        loading = () => p(className = "muted center", children = Label(of = "loading")),
         full = (home) => Reveal(child = HomeBody(home = home)),
         error = (e) => p(className = "error center", children = e.message),
       ),
@@ -17,20 +18,15 @@ stateless HomeBody(home: Home)
   build() Element
     fragment(
       Hero(home = home),
-      section(
-        className = "hooks",
-        children = home.hooks.map((h) => article(key = h.title, className = "hook reveal", children = [Icon(src = h.icon, className = "icon hook-icon"), h3(children = h.title), p(children = h.text)])),
-      ),
-      InstallBlock(install = home.install),
-      Samples(home = home),
-      CheckBlock(demo = home.check),
-      section(className = "block reveal", children = ModulePanel(module = home.logs)),
-      GeneratorBlock(home = home),
-      DialectsBlock(home = home),
+      Playground(playlist = home.playground),
+      div(className = "hero-logos reveal", children = [home.targets, home.agents].map((r) => div(key = r.title, className = "targets", children = [small(children = r.title), Logos(items = r.logos)]))),
+      ArchitectureBlock(plan = home.architecture),
       ExtensionBlock(extension = home.extension),
-      PlatformsBlock(home = home),
-      ToolsBlock(home = home),
-      LibrariesBlock(home = home),
+      PhilosophyBlock(philosophy = home.philosophy),
+      CheckBlock(demo = home.check),
+      FeatureBlock(feature = home.feature),
+      PlatformsBlock(platforms = home.platforms),
+      OpenBlock(open = home.open),
     )
 
 stateless Hero(home: Home)
@@ -38,196 +34,17 @@ stateless Hero(home: Home)
     section(
       className = "hero",
       children = [
-        div(className = "glow"),
-        p(className = "logo big rise", children = "☢"),
-        h1(className = "rise", children = home.title),
-        p(className = "lead rise", children = home.lead),
+        h1(className = "rise", children = home.lead),
         p(className = "tagline rise", children = home.tagline),
+        div(className = "rise", children = InstallLine(install = home.install)),
         div(
           className = "actions rise",
           children = home.actions.map((x) => a(key = x.path, className = x.primary ? "button primary" : "button", href = x.path, children = x.title)),
         ),
-        div(className = "targets rise", children = [small(children = home.targetsTitle), Logos(items = home.targets)]),
-        div(className = "targets agents rise", children = [small(children = home.agentsTitle), Logos(items = home.agents)]),
       ],
     )
 
-// The samples: pick one, then the target; the Nuclear stays beside what it becomes.
-stateful Samples(home: Home)
-  selected: int = 0
-
+// The title of a block and what it says.
+stateless BlockHead(title: string, text: string)
   build() Element
-    section(
-      className = "block reveal",
-      children = [
-        h2(children = home.samplesTitle),
-        div(
-          className = "pills",
-          children = home.samples.map((s, i) =>
-            button(key = s.title, className = i == selected ? "pill active" : "pill", onClick = () => select(i), children = s.title)
-          ),
-        ),
-        CodeTabs(
-          key = home.samples[selected].title,
-          titles = home.samples[selected].outputs.map((o) => o.dialect),
-          panes = home.samples[selected].outputs.map((o) => o.html),
-          pinned = home.samples[selected].nuclear,
-          icons = home.samples[selected].outputs.map((o) => o.logo),
-        ),
-        p(className = "muted", children = home.samplesNote),
-      ],
-    )
-
-  select(index: int) void
-    setState(() =>
-      selected = index
-    )
-
-// An agent's mistake: the code, what the compiler answers, and the code after `nuclear fix`.
-stateful CheckBlock(demo: CheckDemo)
-  fixed: boolean = false
-
-  build() Element
-    section(
-      className = "block check reveal",
-      children = [
-        h2(children = demo.title),
-        p(className = "block-text", children = demo.text),
-        div(
-          className = "split",
-          children = [
-            div(
-              className = "pane",
-              children = [
-                div(className = "pane-title", children = fixed ? "after nuclear fix" : "what the agent wrote"),
-                div(className = "code", dangerouslySetInnerHTML = { "__html": fixed ? demo.fixed : demo.wrong }),
-              ],
-            ),
-            div(
-              className = "pane",
-              children = [
-                div(className = "pane-title", children = fixed ? "nuclear check: no errors" : "nuclear check --json"),
-                fixed ? pre(className = "ok", children = "[]") : div(className = "code", dangerouslySetInnerHTML = { "__html": demo.json }),
-              ],
-            ),
-          ],
-        ),
-        ul(
-          className = "diagnostics",
-          children = demo.diagnostics.map((d) =>
-            li(key = "${d.line}:${d.col}", className = fixed ? "done" : "", children = [span(className = "diag-code", children = d.code), span(children = " line ${d.line}: ${d.message}")])
-          ),
-        ),
-        button(className = "button primary", onClick = () => toggle(), children = fixed ? "Show the mistake again" : "Run nuclear fix"),
-      ],
-    )
-
-  toggle() void
-    setState(() =>
-      fixed = not fixed
-    )
-
-stateless GeneratorBlock(home: Home)
-  build() Element
-    section(
-      className = "block reveal",
-      children = [
-        h2(children = home.generatorTitle),
-        p(className = "block-text", children = home.generatorText),
-        div(
-          className = "split",
-          children = [
-            Terminal(steps = home.generator, title = home.generatorPlatform),
-            div(
-              className = "stats",
-              children = [
-                Stat(value = "${home.stats.nucFiles}", label = ".nuc files, made by the commands"),
-                Stat(value = "${home.stats.nucLines}", label = "lines of Nuclear"),
-                Stat(value = "${home.stats.outLines}", label = "lines of code the dialect writes from them"),
-                a(className = "button", href = "/start/${home.generatorPlatform}", children = "Follow the whole onboarding"),
-              ],
-            ),
-          ],
-        ),
-      ],
-    )
-
-stateless Stat(value: string, label: string)
-  build() Element
-    div(className = "stat", children = [strong(children = value), span(children = label)])
-
-stateless DialectsBlock(home: Home)
-  build() Element
-    section(
-      className = "block reveal",
-      children = [
-        h2(children = home.dialectsTitle),
-        p(className = "block-text", children = home.dialectsText),
-        CodeTabs(
-          titles = home.dialects.outputs.map((o) => o.dialect),
-          panes = home.dialects.outputs.map((o) => o.html),
-          pinned = home.dialects.html,
-          pinnedTitle = home.dialects.path,
-          icons = home.dialects.outputs.map((o) => o.logo),
-        ),
-      ],
-    )
-
-stateless PlatformsBlock(home: Home)
-  build() Element
-    section(
-      className = "block reveal",
-      children = [
-        h2(children = home.platformsTitle),
-        p(className = "block-text", children = home.platformsText),
-        div(
-          className = "cards three",
-          children = home.platforms.map((c) =>
-            article(
-              key = c.key,
-              className = "card platform-${c.key}",
-              children = [
-                h3(children = a(href = "/platforms/${c.key}", children = c.name)),
-                Logos(items = c.logos),
-                p(children = c.tagline),
-                div(className = "card-links", children = [a(href = "/platforms/${c.key}", children = "How it works"), a(href = "/start/${c.key}", children = "Start")]),
-              ],
-            )
-          ),
-        ),
-      ],
-    )
-
-stateless ToolsBlock(home: Home)
-  build() Element
-    section(
-      className = "block reveal",
-      children = [
-        h2(children = home.toolsTitle),
-        p(className = "block-text", children = home.toolsText),
-        div(
-          className = "cards tools",
-          children = home.tools.map((t) =>
-            a(key = t.key, className = "card tool", href = "/tools/${t.key}", children = [Icon(src = t.icon), small(children = t.group), h3(children = t.name), p(children = t.tagline)])
-          ),
-        ),
-        a(className = "button", href = "/tools", children = "Every tool"),
-      ],
-    )
-
-stateless LibrariesBlock(home: Home)
-  build() Element
-    section(
-      className = "block reveal",
-      children = [
-        h2(children = home.librariesTitle),
-        p(className = "block-text", children = home.librariesText),
-        div(
-          className = "split",
-          children = [
-            div(className = "code", dangerouslySetInnerHTML = { "__html": home.librariesCommand }),
-            div(className = "code", dangerouslySetInnerHTML = { "__html": home.librariesExample }),
-          ],
-        ),
-      ],
-    )
+    div(className = "block-head", children = [h2(children = title), p(className = "block-text", children = text)])

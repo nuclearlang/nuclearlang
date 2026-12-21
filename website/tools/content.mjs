@@ -2,11 +2,13 @@
 // the guides (`docs/08-guides/`) of every project. The app (written in Nuclear) only reads it.
 //
 //   public/content/<key>.json   one page: title, html (code already highlighted), headings, its source on GitHub
-//   public/content/site.json    the site: title, top links, side menu, footer, repositories (site.toml)
+//   public/content/site.json    the site: title, top links, side menu, footer, repositories, interface texts (site.toml)
 //   public/content/search.json  the search index: title, headings and words of every page
-//   public/content/home.json    the home page: its hooks, the samples and their outputs, the agent's fix (the real compiler)
+//   public/content/home.json    the home page: the samples and their outputs, the agent's fix (the real compiler)
+//   public/content/studio.json  the extension's demonstration (studio.toml), its code checked by the compiler
 //   public/content/tools.json   every tool: its page and its documents
 //   public/content/platforms.json  every platform: its levels, its onboarding run again, its code built per dialect
+//   public/content/{site,home,studio,tools,platforms}.es.json  the same, with the texts in Spanish (site.es.toml)
 //   public/logos/<name>.svg     the logos of the integrations (simple-icons), coloured for each theme
 //   public/icons/<name>.svg     the icons the site uses (lucide), in the theme's accent
 //   public/brand/<mark>.svg     the marks of NuclearLang's own tools and the orbit of the workspaces (tools/marks.mjs)
@@ -24,7 +26,8 @@ import MarkdownIt from 'markdown-it'
 import { bundledLanguages, createHighlighter } from 'shiki'
 import { parse } from 'smol-toml'
 import * as simpleIcons from 'simple-icons'
-import { marks, orbit } from './marks.mjs'
+import { languages as translations, localizer } from './localize.mjs'
+import { marks } from './marks.mjs'
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const config = parse(readFileSync(join(project, 'site.toml'), 'utf8'))
@@ -33,6 +36,11 @@ const site = (process.env.SITE_URL || config.site.url).replace(/\/$/, '')
 const org = config.site.org.replace(/\/$/, '')
 const branch = config.site.branch
 const out = join(project, 'public')
+const studioConfig = parse(readFileSync(join(project, 'studio.toml'), 'utf8'))
+const fail = message => {
+  console.error(message)
+  process.exit(1)
+}
 
 const GRAMMAR = 'nuclearlang/docs/07-reference/grammar'
 if (!existsSync(join(tree, 'nuclearlang/docs/07-reference/nuclear-base.md'))) {
@@ -87,7 +95,7 @@ for (const p of grammar.repository?.['doc-tag']?.patterns ?? []) if (p.contentNa
 const chernobyl = JSON.parse(readFileSync(join(tree, 'extensions/vscode/themes/chernobyl-color-theme.json'), 'utf8'))
 // the languages of the pages' code blocks (and of the sample's targets) that shiki knows
 const fences = new Set(pages.flatMap(p => [...read(p).matchAll(/^```(\w+)/gm)].map(m => m[1])))
-for (const t of [...config.home.samples.targets, 'json', 'shellscript', 'typescript', 'dart', 'python']) fences.add(t)
+for (const t of [...config.home.playground.targets, 'json', 'shellscript', 'typescript', 'dart', 'python']) fences.add(t)
 const languages = [...fences].filter(l => l in bundledLanguages)
 const highlighter = await createHighlighter({
   themes: [{ ...chernobyl, name: 'chernobyl' }, 'github-light'],
@@ -95,18 +103,24 @@ const highlighter = await createHighlighter({
 })
 const aliases = { sh: 'shellscript', bash: 'shellscript', zsh: 'shellscript', ts: 'typescript', js: 'javascript', py: 'python', yml: 'yaml' }
 const known = new Set(highlighter.getLoadedLanguages())
-const highlight = (code, lang) => {
+// a block with its copy button (the view Copyable answers it): `<div class="copyable">`
+const highlight = (code, lang, problems = []) => {
   const l = aliases[lang] || lang
-  return highlighter.codeToHtml(code, {
+  const html = highlighter.codeToHtml(code, {
     lang: known.has(l) ? l : 'text',
     themes: { light: 'github-light', dark: 'chernobyl' },
     defaultColor: false,
+    // a problem of the compiler, underlined (its positions count from 1)
+    decorations: problems.map(d => ({ start: { line: d.line - 1, character: d.col - 1 }, end: { line: d.end_line - 1, character: d.end_col - 1 }, properties: { class: 'wrong' } })),
   })
+  return `<div class="copyable"><button type="button" class="copy"><span class="hidden">Copy</span></button>${html}</div>`
 }
 
 // --- markdown: ids on headings, links rewritten to the app's routes or to the repository on GitHub ---
 const slug = text => text.toLowerCase().replace(/<[^>]+>/g, '').replace(/[`*_]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
-const md = new MarkdownIt({ html: true, highlight })
+const md = new MarkdownIt({ html: true })
+// markdown-it wraps a highlighted block that does not start with <pre> in another one: the rule writes it as it is
+md.renderer.rules.fence = (tokens, i) => highlight(tokens[i].content.trimEnd(), tokens[i].info.trim().split(/\s+/)[0])
 let current = { path: '', base: tree, headings: [] }
 md.renderer.rules.heading_open = (tokens, i, options, env, self) => {
   const text = tokens[i + 1].children.map(t => t.content).join('')
@@ -136,6 +150,19 @@ md.renderer.rules.link_open = (tokens, i, options, env, self) => {
     }
   }
   return linkOpen(tokens, i, options, env, self)
+}
+// a file of the app's texts, once per language
+const localize = Object.fromEntries(translations.map(l => [l, localizer(join(project, `site.${l}.toml`))]))
+const writeTexts = (name, make) => {
+  writeFileSync(join(out, 'content', `${name}.json`), JSON.stringify(finish(make)))
+  for (const l of translations) writeFileSync(join(out, 'content', `${name}.${l}.json`), JSON.stringify(finish(localize[l].texts(make))))
+}
+// the measured numbers inside a text, once it is translated: `{{nucLines}}` from the object's own `stats`
+const finish = value => {
+  if (Array.isArray(value)) return value.map(finish)
+  if (!value || typeof value !== 'object') return value
+  const filled = v => (typeof v === 'string' && value.stats ? v.replace(/\{\{(\w+)\}\}/g, (m, k) => value.stats[k] ?? m) : v)
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, finish(filled(v))]))
 }
 const words = html => html.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')
   .toLowerCase().split(/[^\p{L}\p{N}_]+/u).filter(w => w.length > 2)
@@ -172,9 +199,14 @@ const sections = config.sidebar.map(section => {
   const items = section.pages.flatMap(expand).filter(x => !seen.has(x) && seen.add(x))
   return { title: section.title, items: items.map(x => ({ title: titleOf(x), path: route(x) })) }
 })
-writeFileSync(join(out, 'content', 'site.json'), JSON.stringify({
-  title: config.site.title, url: site, org, footer: config.site.footer, top: config.top.map(t => ({ ...t, path: address(t.path) })), sections,
-}))
+// every text a view asks for by its key is in [ui]
+for (const f of walk(project, 'components').filter(f => f.endsWith('.nuc')))
+  for (const [, expression] of readFileSync(join(project, f), 'utf8').matchAll(/Label\(of = ([^)]*)\)/g))
+    for (const [, compared, key] of expression.matchAll(/(== )?"([^"]*)"/g))
+      if (!compared && !key.includes('${') && !(key in config.ui)) fail(`${f}: no "${key}" in [ui] of site.toml`)
+writeTexts('site', {
+  title: config.site.title, url: site, org, footer: config.site.footer, top: config.top.map(t => ({ ...t, path: address(t.path) })), sections, ui: config.ui,
+})
 
 // --- what the installed compiler makes when the site is built: the samples, the agent's fix, the onboardings ---
 const nuclear = process.env.NUCLEAR || 'nuclear'
@@ -197,20 +229,27 @@ const must = (dir, line) => {
   }
   return r.output
 }
+// an answer without the lines that say what is run (`$ nuclear check . --json`)
+const withoutEcho = text => text.split('\n').filter(l => !l.startsWith('$ ')).join('\n').trim()
 // the language a generated file is highlighted as
 const LANG = { '.ts': 'typescript', '.dart': 'dart', '.py': 'python' }
 const extOf = f => f.slice(f.lastIndexOf('.'))
 
-// the samples: each one built for each target language
-const samples = config.home.samples.items.map((item, i) => {
-  const file = join(scratch, `sample${i}.nuc`)
-  writeFileSync(file, item.code.trim() + '\n')
-  return {
-    title: item.title,
-    nuclear: highlight(item.code.trim(), 'nuclear'),
-    outputs: config.home.samples.targets.map(dialect => ({ dialect, html: highlight(must(scratch, `nuclear build ${file} --dialect ${dialect}`), dialect) })),
-  }
-})
+// the playground's samples of the language: each one built for each target, and its main() called for its output
+const CALL = 'import asyncio, inspect, runpy, sys\nr = runpy.run_path(sys.argv[1])["main"]()\nif inspect.iscoroutine(r): asyncio.run(r)'
+const samples = new Map(config.home.playground.samples.filter(s => s.code).map(s => {
+  writeFileSync(join(scratch, s.file), s.code.trim() + '\n')
+  const outputs = config.home.playground.targets.map(dialect => ({ dialect, code: must(scratch, `nuclear build ${s.file} --dialect ${dialect}`) }))
+  const program = join(scratch, s.file.replace('.nuc', '.py'))
+  writeFileSync(program, outputs.find(o => o.dialect === 'python').code + '\n')
+  const run = spawnSync('python3', ['-c', CALL, program], { encoding: 'utf8' })
+  if (run.status !== 0 || !run.stdout.trim()) fail(`the sample ${s.file} does not run:\n${run.stderr ?? run.error}`)
+  return [s.file, {
+    title: s.title, file: s.file, nuclear: highlight(s.code.trim(), 'nuclear'),
+    outputs: outputs.map(o => ({ dialect: o.dialect, html: highlight(o.code, o.dialect) })),
+    command: `nuclear build ${s.file} --dialect python   # then main()`, output: run.stdout.trim(),
+  }]
+}))
 
 // an agent's mistake: what `nuclear check --json` answers and what `nuclear fix` makes of it
 const mistake = join(scratch, 'mistake.nuc')
@@ -225,6 +264,7 @@ must(scratch, `nuclear fix ${mistake} --dialect ${config.home.check.dialect}`)
 const check = {
   title: config.home.check.title,
   text: config.home.check.text,
+  cycle: config.home.check.cycle,
   wrong: highlight(wrong.trim(), 'nuclear'),
   diagnostics: found.map(d => ({ code: d.code, line: d.line, col: d.col, message: d.message, fix: d.fix ? `${d.fix.replace} → ${d.fix.with}` : '' })),
   json: highlight(JSON.stringify(found.map(({ file, 'explanation-context': _, ...d }) => d), null, 2), 'json'),
@@ -308,6 +348,7 @@ const onboardings = new Map(config.onboarding.map(o => {
     .replaceAll('{{app}}', posix.basename(o.example)).replaceAll('{{prompt}}', o.prompts[0])
   const agentSteps = config.agent_onboarding.map(st => ({ title: st.title, text: st.text, command: fill(st.command), output: '' }))
   return [o.platform, {
+    dir,
     app: posix.basename(o.example),
     agentSteps,
     prompts: o.prompts,
@@ -317,6 +358,34 @@ const onboardings = new Map(config.onboarding.map(o => {
     stats: { nucFiles: made.length, nucLines: linesOf(dir, made), outFiles: generated.files, outLines: generated.lines },
   }]
 }))
+// what a developer sees of an app of the demonstration: its files, and what the compiler says of a file with a mistake
+const demoApps = studioConfig.apps.map(app => {
+  const { dir, code } = onboardings.get(app.platform)
+  return {
+    name: app.name, platform: app.platform, dialect: code.outputs[0].dialect, serve: app.serve, logo: app.logo,
+    files: app.files.map(f => {
+      const file = join(dir, f.path)
+      if (!existsSync(file)) fail(`studio.toml: ${app.name} has no file ${f.path}`)
+      const right = readFileSync(file, 'utf8')
+      const wrong = f.mistake ? right.replace(f.mistake.from, f.mistake.to) : right
+      let problems = []
+      if (f.mistake) {
+        writeFileSync(file, wrong)
+        problems = JSON.parse(withoutEcho(runIn(dir, 'nuclear check --json').output))
+        must(dir, 'nuclear fix .')
+        const fixed = readFileSync(file, 'utf8')
+        writeFileSync(file, right)
+        if (!problems.length || fixed !== right) fail(`studio.toml: the mistake of ${f.path} is not one nuclear fix corrects`)
+      }
+      return {
+        path: f.path, name: posix.basename(f.path), folder: posix.dirname(f.path).split('/').slice(-1)[0].replace('.', app.name),
+        html: highlight(wrong.trim(), 'nuclear', problems), fixed: f.mistake ? highlight(right.trim(), 'nuclear') : '',
+        problems: problems.map(d => ({ code: d.code, line: d.line, col: d.col, message: d.message, fix: '' })), suggestions: f.suggestions ?? [],
+      }
+    }),
+  }
+})
+const answers = new Map([...onboardings].map(([key, o]) => [key, ['nuclear check --json', 'nuclear build .'].map(line => withoutEcho(must(o.dir, line))).filter(Boolean).join('\n')]))
 rmSync(scratch, { recursive: true, force: true })
 
 // the documents a tool or a platform lists, by their path in the tree: each must be a page
@@ -401,115 +470,88 @@ const icon = (owner, name) => {
   writeFileSync(join(out, 'icons', `${name}.svg`), lucideSvg(owner, name, THEME.accentLight, THEME.accentDark))
   return `/icons/${name}.svg`
 }
-// the screenshots of the editor: an image of public/shots/, the keys it answers to and its callouts
-const shots = new Map(config.shots.map(sh => {
-  if (!existsSync(join(out, sh.image))) {
-    console.error(`[[shots]] ${sh.id}: no image ${sh.image} in public/`)
-    process.exit(1)
-  }
-  return [sh.id, { id: sh.id, image: sh.image, alt: sh.alt, caption: sh.caption, spots: sh.spots }]
-}))
-const shotsOf = (owner, ids = []) => ids.map(id => {
-  if (!shots.has(id)) {
-    console.error(`${owner}: no [[shots]] "${id}" in site.toml`)
-    process.exit(1)
-  }
-  return shots.get(id)
-})
-// the orbit of the workspaces: the platforms (their first dialect's logo) around the same Nuclear
-const platformLogo = key => {
-  const source = config.logos[config.platforms.find(p => p.key === key).dialects[0]]
-  const slug = typeof source === 'object' ? source.simple : source
-  const i = Object.values(simpleIcons).find(x => x?.slug === slug)
-  return { path: i.path, hex: i.hex }
-}
-writeFileSync(join(out, 'brand', 'orbit.svg'), orbit(['mobile', 'backend', 'web'].map(platformLogo)))
-const ART = { orbit: '/brand/orbit.svg' }
-// the parts of the extension, most important first; each links to its tool's page
-const modules = new Map(config.modules.map(m => {
-  if (!m.link && !config.tools.some(t => t.key === m.tool)) {
-    console.error(`[[modules]] ${m.id}: no tool "${m.tool}"`)
-    process.exit(1)
-  }
-  if (m.art && !ART[m.art]) {
-    console.error(`[[modules]] ${m.id}: no art "${m.art}"`)
-    process.exit(1)
-  }
-  return [m.id, {
-    id: m.id, name: m.name, icon: icon(m.id, m.icon), title: m.title, points: m.points, keys: m.keys,
-    logos: (m.logos ?? []).map(l => logo(m.id, l)), marks: (m.marks ?? []).map(k => ({ name: k.label, src: icon(m.id, k.icon) })),
-    art: m.art ? ART[m.art] : '', shots: shotsOf(m.id, m.shots), more: m.link ?? `/tools/${m.tool}`,
-  }]
-}))
-
 // an output of a dialect, with the logo of its language or framework for its tab
 const withLogo = o => ({ ...o, logo: logos.get(o.dialect)?.src ?? '' })
 
 const tools = config.tools.map(t => ({
   key: t.key, name: t.name, group: t.group, tagline: t.tagline, pitch: t.pitch, highlights: t.highlights,
-  icon: icon(t.key, t.icon), logos: (t.logos ?? []).map(l => logo(t.key, l)), shots: shotsOf(t.key, t.shots),
+  icon: icon(t.key, t.icon), logos: (t.logos ?? []).map(l => logo(t.key, l)), studio: t.studio ?? '', experimental: !!t.experimental,
   demo: highlight(t.demo.trim(), 'shellscript'), project: `${org}/lang/tree/${branch}/${t.project}`, pages: pagesOf(t.key, t.pages),
 }))
-writeFileSync(join(out, 'content', 'tools.json'), JSON.stringify(tools))
+writeTexts('tools', tools)
 
-const platforms = config.platforms.map(p => ({
+const platforms = config.platforms.map(p => {
+  const { dir: _, ...onboarding } = onboardings.get(p.key)
+  return {
   key: p.key, name: p.name, dialects: p.dialects.join(' · '), logos: p.dialects.map(d => logo(p.key, d)), tagline: p.tagline, pitch: p.pitch,
   levels: p.levels.map(l => ({ level: l.level, title: l.title, text: l.text, boxes: l.boxes, flows: l.flows.map(flowOf) })),
   pages: pagesOf(p.key, p.pages),
-  ...onboardings.get(p.key),
-  code: { ...onboardings.get(p.key).code, outputs: onboardings.get(p.key).code.outputs.map(withLogo) },
-}))
-writeFileSync(join(out, 'content', 'platforms.json'), JSON.stringify(platforms))
+  ...onboarding,
+  summary: config.platform.summary,
+  code: { ...onboarding.code, outputs: onboarding.code.outputs.map(withLogo) },
+  }
+})
+writeTexts('platforms', platforms)
 
 const h = config.home
-const lead = platforms.find(p => p.key === h.generator.platform)
-writeFileSync(join(out, 'content', 'home.json'), JSON.stringify({
+const lead = platforms.find(p => p.key === h.feature.platform)
+const ideas = list => list.map(i => ({ ...i, icon: icon(i.title, i.icon) }))
+const actions = list => list.map(a => ({ title: a.title, path: address(a.path), primary: !!a.primary }))
+// a sample of a platform is the file its onboarding shows, checked and built in its project
+const platformSample = s => {
+  const p = platforms.find(x => x.key === s.platform)
+  return { title: s.title, file: posix.basename(p.code.path), nuclear: p.code.html, outputs: p.code.outputs.map(({ dialect, html }) => ({ dialect, html })),
+    command: 'nuclear check --json && nuclear build .', output: answers.get(s.platform) }
+}
+writeTexts('home', {
   title: config.site.title,
   lead: config.site.lead,
   tagline: config.site.tagline,
-  actions: h.actions.map(a => ({ title: a.title, path: address(a.path), primary: !!a.primary })),
-  targetsTitle: h.hero.targetsTitle,
-  targets: h.hero.targets.map(t => logo('home.hero', t)),
-  agentsTitle: h.hero.agentsTitle,
-  agents: h.hero.agents.map(t => logo('home.hero', t)),
-  hooks: h.hooks.map(k => ({ title: k.title, text: k.text, icon: icon(k.title, k.icon) })),
-  samplesTitle: h.samples.title,
-  samplesNote: h.samples.note,
-  samples: samples.map(sample => ({ ...sample, outputs: sample.outputs.map(withLogo) })),
-  check,
-  generatorTitle: h.generator.title,
-  generatorText: h.generator.text,
-  generatorPlatform: lead.key,
-  generator: lead.steps.filter(s => s.output),
-  stats: lead.stats,
-  dialectsTitle: h.dialects.title,
-  dialectsText: h.dialects.text,
-  dialects: platforms.find(p => p.key === h.dialects.platform).code,
-  platformsTitle: h.platforms.title,
-  platformsText: h.platforms.text,
-  logs: modules.get(h.logs.module),
+  actions: actions(h.actions),
+  targets: { title: h.hero.targetsTitle, logos: h.hero.targets.map(t => logo('home.hero', t)) },
+  agents: { title: h.hero.agentsTitle, logos: h.hero.agents.map(t => logo('home.hero', t)) },
+  install: { title: h.install.title, text: h.install.text,
+    systems: h.install.systems.map(x => ({ name: x.name, logos: x.logos.map(l => logo('home.install', l)), html: highlight(fillSite(x.command), 'shellscript') })) },
+  playground: { title: h.playground.title, note: h.playground.note,
+    samples: h.playground.samples.map(s => (s.code ? samples.get(s.file) : platformSample(s))).map(s => ({ ...s, outputs: s.outputs.map(withLogo) })) },
+  architecture: { title: h.architecture.title, text: h.architecture.text,
+    columns: h.architecture.columns.map(c => ({ title: c.title, nodes: c.nodes.map(n => ({ ...n, logos: (n.logos ?? []).map(l => logo(n.id, l)) })) })) },
   extension: { title: h.extension.title, text: h.extension.text, editorsTitle: h.extension.editorsTitle,
-    editors: h.extension.editors.map(e => ({ ...logo('home.extension', e.logo), path: `/tools/${e.tool}` })), modules: h.extension.modules.map(id => {
-    if (!modules.has(id)) {
-      console.error(`home.extension: no [[modules]] "${id}"`)
-      process.exit(1)
-    }
-    return modules.get(id)
-  }) },
-  platforms: platforms.map(p => ({ key: p.key, name: p.name, dialects: p.dialects, logos: p.logos, tagline: p.tagline })),
-  toolsTitle: h.tools.title,
-  toolsText: h.tools.text,
-  tools: tools.filter(t => t.group !== 'Editors').map(t => ({ key: t.key, name: t.name, group: t.group, tagline: t.tagline, icon: t.icon })),
-  librariesTitle: h.libraries.title,
-  librariesText: h.libraries.text,
-  librariesCommand: highlight(h.libraries.code.trim(), 'shellscript'),
-  librariesExample: highlight(h.libraries.example.trim(), 'nuclear'),
-  install: {
-    title: h.install.title, text: h.install.text, mark: icon('home.install', 'brand:install'),
-    systems: h.install.systems.map(x => ({ name: x.name, logos: x.logos.map(l => logo('home.install', l)), html: highlight(fillSite(x.command), 'shellscript') })),
-    next: highlight(h.install.next.trim(), 'shellscript'),
-  },
-}))
+    editors: h.extension.editors.map(e => ({ ...logo('home.extension', e.logo), path: `/tools/${e.tool}` })) },
+  philosophy: { ...h.philosophy, ideas: ideas(h.philosophy.ideas) },
+  check,
+  feature: { title: h.feature.title, text: h.feature.text, platform: lead.key, codeTitle: h.feature.codeTitle, code: lead.code,
+    steps: lead.steps.filter(s => s.output),
+    numbers: [{ value: `${lead.stats.nucLines}`, label: h.feature.nuclear }, { value: `${lead.stats.outLines}`, label: h.feature.target }] },
+  platforms: { title: h.platforms.title, text: h.platforms.text,
+    items: platforms.map(p => ({ key: p.key, name: p.name, logos: p.logos, tagline: p.tagline })) },
+  open: { title: h.open.title, text: h.open.text, points: ideas(h.open.points), actions: actions(h.open.actions) },
+})
+
+// the extension's demonstration: the strip's icons are the extension's own, read from its source
+const workspace = readFileSync(join(tree, 'extensions/vscode/src/workspace.ts'), 'utf8')
+const stripIcon = (table, name, size) => {
+  const at = workspace.indexOf(`const ${table}: Record`)
+  const body = workspace.slice(at, workspace.indexOf('\n};', at)).match(new RegExp(`^  '?${name}'?: '(.*)',$`, 'm'))
+  if (at < 0 || !body) fail(`extensions/vscode/src/workspace.ts: no icon "${name}" in ${table}`)
+  return `<svg viewBox="0 0 ${size} ${size}" fill="none" stroke="currentColor" stroke-width="${size / 15}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body[1]}</svg>`
+}
+for (const t of studioConfig.tools)
+  if (!config.tools.some(x => `/tools/${x.key}` === t.more)) fail(`studio.toml: ${t.key} links to no tool of site.toml (${t.more})`)
+const asJson = text => (text ? highlight(JSON.stringify(JSON.parse(text), null, 2), 'json') : '')
+writeTexts('studio', {
+  ...studioConfig,
+  tools: studioConfig.tools.map(t => ({ experimental: false, ...t, icon: t.key === 'workspace' ? '' : stripIcon('TOOL_ICONS', t.key, 24) })),
+  apps: demoApps.map(a => ({ ...a, logo: logo(a.name, a.logo).src, icon: stripIcon('GLYPHS', a.platform, 16) })),
+  groups: studioConfig.groups.map(g => ({ ...g, calls: g.calls.map(c => ({ ...c, body: asJson(c.body), response: asJson(c.response) })) })),
+  log: studioConfig.log.map(l => ({ verb: '', path: '', status: '', message: '', where: '', ...l })),
+  spots: studioConfig.spots.map(x => ({ hint: '', ...x })),
+  variables: studioConfig.variables.map(v => ({ required: false, secret: false, ...v })),
+  spec: { ...studioConfig.spec, stations: studioConfig.spec.stations.map(x => ({ gate: false, ...x })) },
+  clients: studioConfig.clients.map(c => ({ ...c, logo: logo(c.name, c.logo).src })),
+  toolchains: studioConfig.toolchains.map(c => ({ ...c, logo: logo(c.name, c.logo).src })),
+})
+for (const l of translations) localize[l].close()
 
 // llms.txt (llmstxt.org): what an AI agent reads first; llms-full.txt carries the short sheets and the reference
 const briefs = pages.filter(p => p.includes('/07-reference/brief/'))

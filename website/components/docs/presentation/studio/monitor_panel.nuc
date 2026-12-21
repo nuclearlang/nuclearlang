@@ -1,0 +1,32 @@
+// The monitor: the console of the running app (its requests, its errors with their line) and the time of each function.
+stateful MonitorPanel(log: StudioLine[], spots: StudioSpot[])
+  shown: string = "all"
+
+  build() Element
+    div(
+      className = "editor pad",
+      children = [
+        div(
+          className = "filters",
+          children = ["all", "request", "error"].map((k) => button(key = k, type = "button", className = k == shown ? "tool-button main" : "tool-button", onClick = () => filterBy(k), children = Label(of = "monitor.${k}"))),
+        ),
+        ul(
+          className = "log",
+          children = log.filter((l) => shown == "all" or l.kind == shown).map((l) =>
+            li(key = "${l.time}${l.path}${l.message}", className = "log-${l.kind}", children = [span(className = "verb v-${l.verb}", children = l.verb), span(className = "mono", children = l.path), span(className = "status s-${l.status.substring(0, 1)}", children = l.status), span(children = l.message), if l.where != "" a(href = "/tools/monitor", children = l.where), small(children = l.time)])
+          ),
+        ),
+        div(className = "side-head", children = Label(of = "measurements")),
+        ul(
+          className = "spots",
+          children = spots.map((s) =>
+            li(key = s.name, children = [span(className = "mono", children = s.name), span(className = "bar", children = span(style = { "width": "${s.share}%" })), span(className = "mono", children = s.time), small(children = s.calls), if s.hint != "" span(className = "badge", children = s.hint)])
+          ),
+        ),
+      ],
+    )
+
+  filterBy(kind: string) void
+    setState(() =>
+      shown = kind
+    )

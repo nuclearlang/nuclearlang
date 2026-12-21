@@ -6,7 +6,7 @@ stateless PlatformScreen(name: string)
     Frame(
       current = "/platforms",
       content = PlatformsStateBuilder(
-        loading = () => p(className = "muted center", children = "Loading…"),
+        loading = () => p(className = "muted center", children = Label(of = "loading")),
         full = (items) => Reveal(key = name, child = PlatformPage(platforms = items, name = name)),
         error = (e) => p(className = "error center", children = e.message),
       ),
@@ -16,7 +16,7 @@ stateless PlatformPage(platforms: Platform[], name: string)
   build() Element
     platform = platforms.find((p) => p.key == name)
     if platform == null
-      section(className = "missing", children = [h1(children = "Not found"), p(children = "There is no platform named ${name}."), a(href = "/platforms", children = "The platforms")])
+      section(className = "missing", children = [h1(children = Label(of = "notFound")), p(children = [Label(of = "noPlatform"), " ${name}"]), a(href = "/platforms", children = Label(of = "platforms.title"))])
     else
       fragment(
         PlatformTabs(platforms = platforms, current = name, base = "/platforms"),
@@ -27,7 +27,7 @@ stateless PlatformPage(platforms: Platform[], name: string)
             h1(className = "rise", children = platform.name),
             p(className = "lead rise", children = platform.tagline),
             p(className = "tagline rise", children = platform.pitch),
-            div(className = "actions rise", children = [a(className = "button primary", href = "/start/${name}", children = "Build its example app"), a(className = "button", href = platform.example, children = "The example on GitHub")]),
+            div(className = "actions rise", children = [a(className = "button primary", href = "/start/${name}", children = Label(of = "buildExample")), a(className = "button", href = platform.example, children = Label(of = "exampleOnGithub"))]),
           ],
         ),
         ...platform.levels.map((l) => Diagram(key = l.level, level = l)),
@@ -37,9 +37,9 @@ stateless PlatformPage(platforms: Platform[], name: string)
             div(
               className = "c4-head",
               children = [
-                span(className = "c4-level", children = "4 · Code"),
-                h3(children = "One file of the example, and what the dialect writes from it"),
-                p(children = "${platform.stats.nucLines} lines of Nuclear in ${platform.stats.nucFiles} files become ${platform.stats.outLines} lines in ${platform.stats.outFiles} files of the target. Built when this site was built."),
+                span(className = "c4-level", children = Label(of = "level.code")),
+                h3(children = Label(of = "level.codeTitle")),
+                p(children = platform.summary),
               ],
             ),
             CodeTabs(
@@ -54,7 +54,7 @@ stateless PlatformPage(platforms: Platform[], name: string)
         section(
           className = "block reveal",
           children = [
-            h2(children = "Read"),
+            h2(children = Label(of = "read")),
             ul(className = "doc-index", children = platform.pages.map((d) => li(key = d.path, children = a(href = d.path, children = d.title)))),
           ],
         ),

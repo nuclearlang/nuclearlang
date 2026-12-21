@@ -1,0 +1,33 @@
+// The variables of a project by environment: the active one, the secrets kept in the keyring and what is missing.
+stateful EnvironmentsPanel(environments: string[], variables: StudioVariable[])
+  active: int = 0
+
+  build() Element
+    missing = variables.filter((v) => v.required and v.values[active] == "")
+    div(
+      className = "editor pad",
+      children = [
+        div(className = "filters", children = [span(className = "faint", children = Label(of = "active")), ...environments.map((e, i) => button(key = e, type = "button", className = i == active ? "tool-button main" : "tool-button", onClick = () => choose(i), children = e))]),
+        div(
+          className = "grid-scroll",
+          children = table(
+            className = "variables",
+            children = [
+              thead(key = "head", children = tr(children = [th(key = "name", children = Label(of = "variable")), ...environments.map((e, i) => th(key = e, className = i == active ? "on" : "", children = e))])),
+              tbody(
+                key = "body",
+                children = variables.map((v) =>
+                  tr(key = v.name, children = [td(key = "name", className = "mono", children = v.name), ...v.values.map((x, i) => td(key = environments[i], className = i == active ? "mono on" : "mono", children = x == "" ? (v.required ? span(className = "bad", children = Label(of = "missing")) : span(className = "faint", children = "—")) : v.secret ? [span(key = "value", children = "••••••••"), small(key = "from", children = " keyring")] : x))])
+                ),
+              ),
+            ],
+          ),
+        ),
+        p(role = "status", className = missing.length == 0 ? "good" : "bad", children = [Label(of = missing.length == 0 ? "readyToRun" : "willNotStart"), missing.length == 0 ? "" : " ${missing.map((v) => v.name).join(", ")}"]),
+      ],
+    )
+
+  choose(index: int) void
+    setState(() =>
+      active = index
+    )

@@ -1,0 +1,50 @@
+// The devices: the app in the frame of a phone or a tablet, with its size and hot reload.
+stateful DevicesPanel(devices: StudioDevice[], todos: string[])
+  device: int = 0
+  reloads: int = 0
+  done: int[] = [1]
+
+  build() Element
+    current = devices[device]
+    fragment(
+      div(
+        className = "side",
+        children = [
+          div(className = "side-head", children = Label(of = "devices")),
+          ...devices.map((d, i) => SideRow(key = d.name, active = i == device, onPick = () => choose(i), children = [span(children = d.name), small(children = "${d.width} × ${d.height}")])),
+        ],
+      ),
+      div(
+        className = "editor stage",
+        children = [
+          div(className = "device-bar", children = [span(children = "${current.name} · ${current.width} × ${current.height}"), button(type = "button", className = "tool-button", onClick = () => reload(), children = ["⚡ ", Label(of = "hotReload")])]),
+          div(
+            key = "${current.name}${reloads}",
+            className = "phone",
+            style = { "aspectRatio": "${current.width} / ${current.height}" },
+            children = div(
+              className = "phone-app",
+              children = [
+                strong(children = "Todos"),
+                ...todos.map((t, i) => button(key = t, type = "button", className = i in done ? "todo done" : "todo", onClick = () => toggle(i), children = [span(children = i in done ? "☑" : "☐"), span(children = t)])),
+              ],
+            ),
+          ),
+        ],
+      ),
+    )
+
+  choose(index: int) void
+    setState(() =>
+      device = index
+    )
+
+  reload() void
+    setState(() =>
+      reloads = reloads + 1
+    )
+
+  toggle(index: int) void
+    setState(() =>
+      done = index in done ? done.filter((d) => d != index) : [...done, index]
+    )
