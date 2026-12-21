@@ -37,6 +37,7 @@ import { nuclearCommand } from './toolchains';
 import { advance, markerHasApps, ONBOARDING, Onboarding, resume, Step, WELCOMED, withoutGone } from './onboarding';
 import { toolEnv } from '../../tools/nuclear-builder/src/support';
 import { assetUrl } from './assetsPage';
+import { closeExperimental, experimental, EXPERIMENTAL, HIDDEN, shown, whenExperimental } from './experimental';
 
 interface Tool {
   id: string;
@@ -54,7 +55,7 @@ interface Tool {
 /** The tools of the strip, in the chosen language (a function: read when drawn): the AI factory first (the Builder, its
  * company, the chat), then the tools of a running project, then the ones not built yet, the settings last. */
 export function tools(): Tool[] {
-  return [
+  const all: Tool[] = [
     {
       id: 'builder',
       label: 'Nuclear Builder',
@@ -148,6 +149,8 @@ export function tools(): Tool[] {
       planned: [],
     },
   ];
+  // Nuclear Builder and the chat are experimental: in the strip only with `nuclear.experimental` on
+  return all.filter((t) => experimental() || !(HIDDEN.tools as readonly string[]).includes(t.id));
 }
 
 /** The actions of a project, by platform: each platform has its own (mobile runs on a device and hot reloads,
@@ -266,22 +269,39 @@ export function activateWorkspace(context: vscode.ExtensionContext, http: HttpMo
   context.subscriptions.push(notices.onDidChange.event(() => ws.refresh()));
   // back to the window: a workspace or an app deleted meanwhile (a watcher can miss a folder removed whole) drawn crossed out
   context.subscriptions.push(vscode.window.onDidChangeWindowState((s) => s.focused && ws.refresh()));
-  followChatNotices();
-  // the chat's buttons (a run's gate, a spec's draft, a team offered to a folder's channel) are answered from the start,
-  // not only once the Builder's page was opened
-  followBuilderChat();
+  // Nuclear Builder and the chat are experimental (`nuclear.experimental`): nothing of theirs starts while it is off.
+  // The chat's buttons (a run's gate, a spec's draft, a team offered to a folder's channel) are answered from the
+  // start, not only once the Builder's page was opened; runs a closed or crashed editor left half done are
+  // recovered and resumed where they stopped
+  const startExperimental = () => {
+    if (!experimental()) return;
+    followChatNotices();
+    followBuilderChat();
+    setTimeout(() => experimental() && resumeOrphans(ws.projects().map((p) => p.root)), 3000);
+  };
+  startExperimental();
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration(EXPERIMENTAL)) return;
+      startExperimental();
+      // turned off: its pages close and the chat's connection ends; the strip and the welcome are drawn again
+      if (!experimental()) {
+        void closeExperimental();
+        disposeChat();
+      }
+      ws.refresh();
+    }),
+  );
   // the Builder's specs and runs, in the column while the Builder is the open tool (spec 011 requirement 25)
   context.subscriptions.push(sidebarChanged.event(() => ws.builderChanged()));
-  // runs a closed or crashed editor left half done: recovered and resumed where they stopped
-  setTimeout(() => resumeOrphans(ws.projects().map((p) => p.root)), 3000);
   // Nuclear Chat (spec 013): the chat as a full tab on the last project, a GIF service's key, its one connection
   context.subscriptions.push(
-    vscode.commands.registerCommand('nuclear.chat.open', () => {
+    vscode.commands.registerCommand('nuclear.chat.open', whenExperimental(() => {
       const root = context.workspaceState.get<string>(LAST_PROJECT) ?? ws.projects()[0]?.root;
       if (root) openChatTab(context, root);
       else void vscode.window.showWarningMessage(l10n.t('Open a Nuclear project to talk to its team.'));
-    }),
-    vscode.commands.registerCommand('nuclear.chat.gifKey', () => chatGifKey()),
+    })),
+    vscode.commands.registerCommand('nuclear.chat.gifKey', whenExperimental(() => chatGifKey())),
     { dispose: disposeChat },
   );
   // every external connection, checked now and regularly: a notification when one stops answering
@@ -325,7 +345,7 @@ export function activateWorkspace(context: vscode.ExtensionContext, http: HttpMo
     vscode.commands.registerCommand('nuclear.workspace.openProject', () => ws.openProject()),
     vscode.commands.registerCommand('nuclear.workspace.tool', (id?: string) => ws.openTool(id)),
     // a member's direct message or a team's channel in Nuclear Atlas (the Builder's and the company screen's clicks)
-    vscode.commands.registerCommand('nuclear.atlas.open', (root?: string, channel?: string) => ws.openAtlas(root, channel)),
+    vscode.commands.registerCommand('nuclear.atlas.open', whenExperimental((root?: string, channel?: string) => ws.openAtlas(root, channel))),
     vscode.commands.registerCommand('nuclear.workspace.action', (id?: string) => ws.action(id)),
     vscode.commands.registerCommand('nuclear.workspace.welcome', () => WelcomePanel.show(context, ws)),
     vscode.commands.registerCommand('nuclear.workspace.addToVsCode', () => ws.addToVsCode()),
@@ -706,7 +726,7 @@ class Workspace implements vscode.WebviewViewProvider {
             { label: `$(symbol-key) ${l10n.t('Rename an app')}`, id: 'renameApp' },
             { label: `$(trash) ${l10n.t('Remove an app')}`, id: 'removeApp' },
             { label: `$(file-code) ${l10n.t('Open .workspace/workspace.nuc')}`, id: 'marker' },
-            { label: `$(comment-discussion) ${l10n.t('Do it with me by chat')}`, description: 'Nuclear Atlas', id: 'chat' },
+            ...(experimental() ? [{ label: `$(comment-discussion) ${l10n.t('Do it with me by chat')}`, description: 'Nuclear Atlas', id: 'chat' }] : []),
           ]
         : []),
       ...this.recent()
@@ -2268,7 +2288,7 @@ class WelcomePanel {
     const logo = assetUrl(this.panel.webview, this.context.extensionUri, 'icons/icon.svg');
     const cur = this.ws.workspace();
     const keyOf = (id: string) => tools().find((t) => t.id === id)?.key ?? 'Ctrl+Alt+N';
-    const chat = (step: string) => `<button class="chat" data-chat="${step}">💬 ${w.byChat}</button>`;
+    const chat = (step: string) => (experimental() ? `<button class="chat" data-chat="${step}">💬 ${w.byChat}</button>` : '');
     const step1 = cur
       ? `<p class="ok">✓ <b>${esc(cur.name)}</b> <code>${esc(cur.root)}</code></p>
 <p><button class="secondary" id="another">${w.createAnother}</button> <button class="secondary" id="openws">${w.openWs}</button></p>`
@@ -2287,10 +2307,10 @@ ${this.ws.recent().length ? `<p class="muted">${w.recent}</p>${this.ws.recent().
 <label>${w.appName}<input id="appname" data-base="${esc(cur.name.replace(/[^A-Za-z0-9_]+/g, '_'))}" placeholder="${esc(cur.name.replace(/[^A-Za-z0-9_]+/g, '_'))}_api"></label></div>
 <p><button id="add">${w.addApp}</button> ${chat('apps')}</p>`
       : `<p class="muted">${w.firstWs}</p>`;
-    const tour = TOUR.map((id) => `<div class="card"><b>${(w as Record<string, string>)[`tour.${id}.title`]}</b><p>${(w as Record<string, string>)[`tour.${id}`]}</p><p class="muted"><kbd>${keyOf(id)}</kbd> <a data-tool="${id}">${w.openIt}</a></p></div>`).join('');
+    const tour = shown(TOUR, HIDDEN.tools).map((id) => `<div class="card"><b>${(w as Record<string, string>)[`tour.${id}.title`]}</b><p>${(w as Record<string, string>)[`tour.${id}`]}</p><p class="muted"><kbd>${keyOf(id)}</kbd> <a data-tool="${id}">${w.openIt}</a></p></div>`).join('');
     const body = `
 <h1><img src="${logo}" alt=""> ${w.welcome}</h1>
-<p class="lead">${w.lead3}</p>
+<p class="lead">${experimental() ? w.lead3 : w.lead3Plain}</p>
 ${onboarding ? `<p class="muted">${w.resumes} <a data-skip="1">${w.skip}</a></p>` : ''}
 <section class="${(cur ? 'done' : 'now')}"><h2>1 · ${w.step1}</h2><p>${w.step1About}</p>${step1}</section>
 <section class="${(!cur ? '' : at === 'apps' || at === 'workspace' ? 'now' : 'done')}"><h2>2 · ${w.step2}</h2><p>${w.step2About}</p>${step2}${cur && (at === 'apps' || at === 'workspace') ? `<p><button class="secondary" data-next="tour">${w.nextTour}</button></p>` : ''}</section>

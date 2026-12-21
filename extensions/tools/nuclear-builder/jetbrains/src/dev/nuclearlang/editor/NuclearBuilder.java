@@ -68,6 +68,12 @@ public final class NuclearBuilder {
     }
 
     public static final class Window implements ToolWindowFactory {
+        /** Experimental: the window is listed only with the setting on (Settings > Tools > NuclearLang). */
+        @Override
+        public boolean shouldBeAvailable(@NotNull Project project) {
+            return NuclearSettings.experimental();
+        }
+
         @Override
         public void createToolWindowContent(@NotNull Project project, @NotNull ToolWindow window) {
             Panel panel = new Panel(project);
@@ -92,6 +98,11 @@ public final class NuclearBuilder {
             if (project == null) return;
             ToolWindow w = ToolWindowManager.getInstance(project).getToolWindow("Nuclear Builder");
             if (w != null) w.activate(null);
+        }
+
+        @Override
+        public void update(@NotNull AnActionEvent e) {
+            e.getPresentation().setEnabledAndVisible(NuclearSettings.experimental());
         }
 
         @Override

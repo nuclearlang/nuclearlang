@@ -7,6 +7,7 @@ import { SetupPanel } from './setupPanel';
 import { migrateSettings } from './migrateSettings';
 import { TeamsPanel } from '../../tools/nuclear-builder/src/teams/panel';
 import { ReportsPanel } from '../../tools/nuclear-builder/src/reports/panel';
+import { whenExperimental } from './experimental';
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -113,8 +114,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   // the set-up of the AI services (ADR-installer-0002): a command, and an offer on a machine that was never set up
   context.subscriptions.push(
     vscode.commands.registerCommand('nuclear.ai.setup', () => SetupPanel.show(context)),
-    vscode.commands.registerCommand('nuclear.builder.teams', (o?: { wizard?: boolean }) => TeamsPanel.show(context, !!o?.wizard)),
-    vscode.commands.registerCommand('nuclear.builder.reports', (f?: { team?: string; member?: string }) => ReportsPanel.show(context, f)),
+    vscode.commands.registerCommand('nuclear.builder.teams', whenExperimental((o?: { wizard?: boolean }) => TeamsPanel.show(context, !!o?.wizard))),
+    vscode.commands.registerCommand('nuclear.builder.reports', whenExperimental((f?: { team?: string; member?: string }) => ReportsPanel.show(context, f))),
   );
   // while the onboarding goes on (the workspace, its apps, the tour), it makes the offer itself at its last step
   if (!workspace.onboardingActive) void SetupPanel.offer(context);

@@ -107,6 +107,10 @@ How a run and a debug session work: [run, debug and tasks](run-and-debug.md).
 The tools are at the bottom of the strip, each an icon in its colour over a word; hover one (or reach it with Tab)
 to see its name and key. The open one has a frame and a glowing bar; a dashed icon is a tool not built yet.
 
+Nuclear Builder, Your software company, Reports and Nuclear Atlas are **experimental**: they are in the strip only
+after you turn on **Experimental** in the header of *Settings and integrations* (`Ctrl+Alt+S`), and the same button
+hides them again; their teams, specs, runs and settings are kept while hidden.
+
 | Tool | Icon | Key | State | Guide |
 |---|---|---|---|---|
 | Nuclear Builder | a factory | `Ctrl+Alt+P` | built | [Nuclear Builder](../../../tools/nuclear-builder/docs/08-guides/README.md) |

@@ -1,8 +1,8 @@
 # VS Code extension
 
-The NuclearLang extension for VS Code (`nuclearlang`, 0.80.0): the client of the language server, semantic
+The NuclearLang extension for VS Code (`nuclearlang`, the platform's one version): the client of the language server, semantic
 highlighting, code metrics, the Nuclear workspace, run and debug of Synapsis projects of every platform, the
-Chernobyl themes, and it bundles the tools (Nuclear Builder, HTTP Connections, Nuclear Atlas, Nuclear Monitor, Environments, the devices), whose code is
+Chernobyl themes, and it bundles the tools (HTTP Connections, Nuclear Monitor, Environments, the devices, and Nuclear Builder and Nuclear Atlas, experimental: shown with `nuclear.experimental`), whose code is
 in `../tools/<tool>/src/`. Its `theme/` also generates the themes and icons of the JetBrains and Zed extensions. What
 the three extensions share: [`../AGENTS.md`](../AGENTS.md).
 
