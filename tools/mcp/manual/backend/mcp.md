@@ -34,6 +34,6 @@ mcp NotesServer(timing: McpTiming)
   `reportProgress`, `sample`, `elicit`, `setState`, `getState`.
 - Middleware as dependencies: `McpTiming`, `McpLogging`, `McpRateLimit`, `McpErrors`, `McpCache`; settings in
   `config.nuc`: `mcp(rateLimit = 50, ...)`. `@mount("prefix") other: OtherServer` serves another under a prefix.
-- Served at `/mcp` by `project_run`; over stdio by the dialect's command (fastapi: `python -m synapsis.mcp [<Name>]`; without a name, the server no other uses).
+- Served at `/mcp` by `project_run`, behind the app's guards (a client sends their headers); over stdio by the dialect's command (fastapi: `python -m synapsis.mcp [<Name>]`; without a name, the server no other uses).
 - Tests: `client = mcpClient(inject<NotesServer>())`, `~client.callTool("add_note", { "text": "x" })` (`data`).
 More: `manual("mcp-servers")`.

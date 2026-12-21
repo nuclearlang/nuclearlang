@@ -140,6 +140,9 @@ params) => { "value": "red" }` (the content is an acceptance; `McpElicitResult(a
 { "mcpServers": { "calculator": { "type": "http", "url": "http://localhost:8000/mcp" } } }
 ```
 
+The app's guards check `/mcp` as they check every route: with `guards = [Token(value = env("API_TOKEN"))]` a client
+without the token gets 401, so its entry carries it (`"headers": { "Authorization": "Bearer <token>" }`).
+
 The build writes them in the contract (`.nuclear/contract.json`, `mcp`), so **HTTP Connections** shows each server
 under its component as `MCP /mcp`: open it to connect, list and run its tools (a form from their schema), read its
 resources and templates, get its prompts, answer its sampling and elicitation, change the roots, ping it and read

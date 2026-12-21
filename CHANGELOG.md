@@ -4,6 +4,14 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- `nuclear install` of a `fastapi` project no longer prints setuptools' warning block of an editable install
+  (`BuildBackendWarning ... !!`) each time; `nuclear explain` with nothing on its input says so (it printed
+  `✗ Error` and left with 0).
+- **Security: a backend's guards check its MCP endpoint.** A `fastapi` backend with `guards` (`nuclear new --token`)
+  and an `mcp` answered at `/mcp` without the token. It is refused as every route is (the backend platform's
+  CHANGELOG).
+- **Web: a stream listened to while the WebSocket connects no longer throws `the socket is not open`** (the web
+  platform's CHANGELOG).
 - **The MCP server's `tool_finder(tool = "gen_resource")` finds a tool without its set** (it answered the list of
   every set). A test calls every tool of every set through `tool_run`.
 - **What `awaitAll` gives has a type**: the list of what its futures give. `squares = ~awaitAll(...)` then

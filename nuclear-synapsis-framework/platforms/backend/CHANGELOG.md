@@ -4,6 +4,11 @@ All notable changes to synapsis-backend are written here; versions follow [Seman
 
 ## Unreleased
 
+- **Security: the app's guards check the MCP endpoint.** A `fastapi` backend with `guards` in its `appConfig`
+  (`nuclear new --token` writes `[NoOrigin(), Token(...)]`) and an `mcp` answered at `/mcp` without the token: any
+  process of the machine, or a web page, listed and called its tools. `/mcp` is now refused as every route is (401
+  without the token, 403 from a web page, with the one error body). A client of a guarded app sends the token in
+  its headers.
 - **A date outside a model travels as its ISO text, in `fastapi` and `nestjs`.** A test's
   `appClient().post(body = { "at": DateTime.utc(...) })` failed in `fastapi` only (`datetime is not JSON
   serializable`), and a date in the query of an HTTP repository was written as each target prints it. A body made of

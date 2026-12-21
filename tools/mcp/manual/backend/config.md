@@ -29,7 +29,7 @@ appConfig ProjectConfig
 | `WebSocketServer(path)` | websocket (and events) |
 
 - A connection has a `name` (`"default"`); a kind picks another with `connectionName`.
-- Guards check every route, headers only: `Token(value, header = "Authorization")` (401), `NoOrigin()` (403).
+- Guards check every route and `/mcp`, headers only: `Token(value, header = "Authorization")` (401), `NoOrigin()` (403).
 - `origins`: the web apps whose browsers may call it (CORS). In development (`project_run`) every local address is
   allowed already.
 - Limits: `maxBodySize: int` (1 MB), `maxPageSize: int` (100). The app listens on 127.0.0.1 (`HOST`, `PORT`).
