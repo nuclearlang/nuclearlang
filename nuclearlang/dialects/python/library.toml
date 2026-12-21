@@ -7,7 +7,7 @@
 
 [library.string]
 length = 'len({{recv}})'
-isEmpty = 'len({{recv}}) == 0'
+isEmpty = { template = 'len({{recv}}) == 0', not = 'len({{recv}}) > 0' }
 codeAt = 'ord({{recv}}[{{arg0}}])'
 upper = '{{recv}}.upper()'
 lower = '{{recv}}.lower()'
@@ -51,7 +51,7 @@ toBigDouble = { template = '_to_bigdouble({{recv}})', helper = { file = "templat
 
 [library.list]
 length = 'len({{recv}})'
-isEmpty = 'len({{recv}}) == 0'
+isEmpty = { template = 'len({{recv}}) == 0', not = 'len({{recv}}) > 0' }
 first = '{{recv}}[0]'
 last = '{{recv}}[-1]'
 add = '{{recv}}.append({{arg0}})'
@@ -95,10 +95,10 @@ slice = '{{recv}}[{{arg0}}:{{#arg1}}{{arg1}}{{/arg1}}]'
 take = '{{recv}}[:{{arg0}}]'
 skip = '{{recv}}[{{arg0}}:]'
 reversed = '{{recv}}[::-1]'
-sorted = 'sorted({{recv}})'
+sorted = 'sorted({{recv}}{{#has_args}}, key=functools.cmp_to_key({{arg0}}){{/has_args}})'
 sortedBy = 'sorted({{recv}}, key={{arg0}})'
 reverse = '{{recv}}.reverse()'
-sort = '{{recv}}.sort()'
+sort = '{{recv}}.sort({{#has_args}}key=functools.cmp_to_key({{arg0}}){{/has_args}})'
 sortBy = '{{recv}}.sort(key={{arg0}})'
 unique = 'list(dict.fromkeys({{recv}}))'
 flatten = '[y for x in {{recv}} for y in x]'
@@ -112,14 +112,14 @@ def _group_by[T, K](xs: list[T], key: Callable[[T], K]) -> dict[K, list[T]]:
 
 [library.map]
 length = 'len({{recv}})'
-isEmpty = 'len({{recv}}) == 0'
+isEmpty = { template = 'len({{recv}}) == 0', not = 'len({{recv}}) > 0' }
 remove = '{{recv}}.pop({{arg0}}, None)'
 keys = 'list({{recv}}.keys())'
 values = 'list({{recv}}.values())'
 
 [library.set]
 length = 'len({{recv}})'
-isEmpty = 'len({{recv}}) == 0'
+isEmpty = { template = 'len({{recv}}) == 0', not = 'len({{recv}}) > 0' }
 add = { template = '_add_to({{recv}}, {{arg0}})', helper = """
 def _add_to[T](s: set[T], x: T) -> bool:
     if x in s:

@@ -257,6 +257,11 @@ pub mod codes {
         title: "a `!` on a value already known not to be null (warning)",
         explanation: "Inside `if user != null`, `user` is not null: `user!.id` asserts what is already known, and the target's checker warns about it (Dart's analyzer). Write `user.id`. It holds while the branch does not assign the name again; inside a lambda the check does not reach.",
     };
+    pub const REQUIRED_AFTER_OPTIONAL: Code = Code {
+        id: "N0122",
+        title: "a required parameter after one with a value",
+        explanation: "The parameters with a value (`name?: Type`, `name: Type = value`) go after the required ones: Python and Dart refuse `page(size: int = 10, query: string)`, and a call could not leave `size` out. Write `page(query: string, size: int = 10)`; a call that passed `size` by its place (`page(20, \"ana\")`) passes it by name (`page(\"ana\", size = 20)`). The parameters are not moved for you: a call in another file that passes them by their place would change its meaning without a word.",
+    };
     pub const CONTEXT_AFTER_AWAIT: Code = Code {
         id: "N0229",
         title: "the screen's context used after a `~` (warning)",
@@ -520,6 +525,7 @@ pub mod codes {
         BIG_UNSUPPORTED,
         INHERITED_ASSIGN,
         NEEDLESS_NON_NULL,
+        REQUIRED_AFTER_OPTIONAL,
         CONTEXT_AFTER_AWAIT,
         NOT_ASYNC,
         INSTANCE_ON_MODULE,

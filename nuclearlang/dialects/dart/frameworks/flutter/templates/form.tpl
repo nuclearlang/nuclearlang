@@ -84,7 +84,7 @@
 {{#fields}}
         {{name}}: {{#tinfo.is.int}}Rules.asInt(v['{{name}}']){{^optional}}!{{/optional}}{{/tinfo.is.int}}
 {{#tinfo.is.double}}Rules.asDouble(v['{{name}}']){{^optional}}!{{/optional}}{{/tinfo.is.double}}{{#tinfo.is.bigint}}Rules.asBigInt(v['{{name}}']){{^optional}}!{{/optional}}{{/tinfo.is.bigint}}{{#tinfo.is.bigdouble}}Rules.asBigDouble(v['{{name}}']){{^optional}}!{{/optional}}{{/tinfo.is.bigdouble}}
-{{#tinfo.is.boolean}}v['{{name}}'] == true{{/tinfo.is.boolean}}{{^tinfo.is.int}}{{^tinfo.is.double}}{{^tinfo.is.boolean}}{{^tinfo.is.bigint}}{{^tinfo.is.bigdouble}}v['{{name}}'] as {{type}}{{#optional}}?{{/optional}}{{/tinfo.is.bigdouble}}{{/tinfo.is.bigint}}{{/tinfo.is.boolean}}{{/tinfo.is.double}}{{/tinfo.is.int}},
+{{#tinfo.is.boolean}}v['{{name}}'] == true{{/tinfo.is.boolean}}{{^tinfo.is.int}}{{^tinfo.is.double}}{{^tinfo.is.boolean}}{{^tinfo.is.bigint}}{{^tinfo.is.bigdouble}}{{#tinfo.is.string}}{{#optional}}Rules.asText(v['{{name}}']){{/optional}}{{^optional}}v['{{name}}'] as String{{/optional}}{{/tinfo.is.string}}{{^tinfo.is.string}}v['{{name}}'] as {{type}}{{#optional}}?{{/optional}}{{/tinfo.is.string}}{{/tinfo.is.bigdouble}}{{/tinfo.is.bigint}}{{/tinfo.is.boolean}}{{/tinfo.is.double}}{{/tinfo.is.int}},
 {{/fields}}
       );
 {{#methods_code}}

@@ -56,6 +56,8 @@ main() void
   `(a: int) => T`. Literals: `1_000`, `[a, ...b]`, `{ key: value }`, `0..10` (0 to 9), `"""` multi-line.
 - Lambdas `x => x * 2`; a block as last argument: `items.forEach(item)` + indented block; a block as a named
   argument: `onTap = () =>` + indented block, with no `,` after its last line.
+- Parameters with a value (`x?: T`, `x: T = v`) go after the required ones (N0122); a dependency is never named
+  like a method of its class (N0102).
 - Names: PascalCase types, camelCase the rest; no visibility words. `//` comments; the one above a declaration is
   its doc comment.
 - Errors are values: `Result<E, T>`, `Ok(v)`, `Err(e)` (`manual("lang-results")`).
@@ -63,7 +65,8 @@ main() void
 ## The library is Nuclear's
 
 `xs.length`, `xs.add(x)`, `addAll`, `remove`, `s.upper()`, `lower()`, `trim()`, `join`, `split`, `map`, `filter`,
-`x in xs`; `replace` changes the first occurrence, `replaceAll` every one. A target's name (`push`, `len`,
+`x in xs`, `not xs.isEmpty` (no `isNotEmpty`), `xs.sorted((a, b) => b - a)`; `replace` changes the first occurrence,
+`replaceAll` every one. A target's name (`push`, `len`,
 `toUpperCase`, `contains`) is an error with the Nuclear name as its fix. Helpers without `use`: `chunk`, `uniqBy`,
 `partition`, `orderBy`, `zip`, `camelCase`, `pick`, `get`, `merge`, `memoize` (functions, never members).
 A target library's class (from `install_dependency`) is written as the library names it: `defs_show` before using it.

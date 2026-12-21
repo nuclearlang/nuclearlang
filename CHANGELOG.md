@@ -4,6 +4,26 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **N0122: a required parameter after one with a value** (`page(size: int = 10, query: string)`), in every
+  dialect; Python and Dart used to come out invalid. The message says how to move it (not moved for you: a call in
+  another file could pass it by its place). **N0102 also for a dependency named like a method** (`Service(pages:
+  Pages)` with `pages()`): Python's field hid the method, TypeScript and Dart did not compile.
+
+- **`not xs.isEmpty` as an expert writes it**: `xs.isNotEmpty` in Dart, `xs.length > 0` in TypeScript, `len(xs) > 0`
+  in Python (a `not` form of a member in `library.toml`), never `!xs.isEmpty`. **`sorted` and `sort` take a
+  comparator**: `xs.sorted((a, b) => b - a)`; every dialect used to drop it and sort ascending. **A container's
+  property on a value without a type** (`answer["items"].isEmpty`) is N0115 where the dialect does not write it as
+  the value's own: Python's `len(x) == 0` was an AttributeError, TypeScript's always false.
+
+- **What the v2 runs of 2026-12-21 found, fixed**: `new --backend` finds the backend however its folder is written
+  (absolute, `users_api` or `../users_api`) and, when none is there, says where it looked and which backends are
+  next to it; `nuclear test` of a backend with nothing installed (its `build/` deleted) installs first, as `run`
+  does; a database resource's generated tests cover every action (list, change, remove) and a value its rules refuse
+  (400); a mobile repository whose route answers or takes a map, or answers `any`, gets a test that compiles; an
+  optional text left empty in a form is no value (`Rules.asText`), never `""` that its rules refuse; `pumpScreen`
+  shows the screen inside a router, so a splash goes on to its next screen in a test instead of failing with
+  "No GoRouter found in context".
+
 - **A `match` arm takes another `match` and a `throw`**: `"exam" -> match score` with its arms below compiles as an
   assignment's `x = match score` did, and `_ -> throw Error("...")` ends a `match` used as a value (its type comes
   from the other arms). A variable that takes a `match` or an `if` written in branches gets its type in every

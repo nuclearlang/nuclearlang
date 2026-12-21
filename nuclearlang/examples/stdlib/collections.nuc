@@ -24,6 +24,12 @@ main() void
   print("group", groups["even"]!.join(","), groups["odd"]!.join(","))
   bySize = ["bb", "a", "ccc"].sortedBy((w) => w.length)
   print("sortedBy", bySize.join(","), "words", ["bb", "a"].sorted().join(","))
+  // a comparator: the longest word first, then in alphabetical order
+  words = ["pear", "fig", "apple", "kiwi", "plum"]
+  byTwo = words.sorted((a, b) => a.length != b.length ? b.length - a.length : a.compareTo(b))
+  inPlace = xs.copy()
+  inPlace.sort((a, b) => b - a)
+  print("comparator", xs.sorted((a, b) => b - a).join(","), byTwo.join(","), inPlace.join(","), "kept", words.join(","))
   s = Set.of([1, 2, 3])
   added = s.add(3)
   print("set", s.length, 2 in s, added, s.union(Set.of([4])).length)

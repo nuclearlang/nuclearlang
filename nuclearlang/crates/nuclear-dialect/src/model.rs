@@ -110,6 +110,9 @@ pub struct LibMember {
     pub template: Template,
     /// A function the template calls, written once per file that uses the member (`helper = "..."`).
     pub helper: Option<Template>,
+    /// The member under `not`, as an expert writes it (`not = "{{recv}}.isNotEmpty"`): `not xs.isEmpty` is one
+    /// expression of the target, never a negation of another.
+    pub negated: Option<Template>,
 }
 
 /// A package of extension kinds (ADR-synapsis-0004): `kinds/<name>/kind.toml` with `[package]` (name, version, platform,
@@ -2331,9 +2334,9 @@ impl Layer<'_> {
                     self.error(file, codes::BAD_DIALECT_FILE, span, format!("'{name}' is not a member of Nuclear's {base} (`nuclear help library`)"));
                     continue;
                 }
-                let (tv, hv) = match v {
-                    toml::Value::Table(tbl) => (tbl.get("template"), tbl.get("helper")),
-                    other => (Some(other), None),
+                let (tv, hv, nv) = match v {
+                    toml::Value::Table(tbl) => (tbl.get("template"), tbl.get("helper"), tbl.get("not")),
+                    other => (Some(other), None, None),
                 };
                 let Some(tv) = tv else {
                     let span = locate_key(&self.report.files[file].text, &["library", base], name);
@@ -2342,12 +2345,13 @@ impl Layer<'_> {
                 };
                 let Some(template) = self.template(file, &["library", base], name, tv) else { continue };
                 let helper = hv.and_then(|h| self.template(file, &["library", base], name, h));
+                let negated = nv.and_then(|h| self.template(file, &["library", base], name, h));
                 let origin = self.origin(file, &["library", base], name);
                 self.d
                     .library
                     .entry(base.clone())
                     .or_default()
-                    .insert(name.clone(), Entry { value: LibMember { template, helper }, origin });
+                    .insert(name.clone(), Entry { value: LibMember { template, helper, negated }, origin });
             }
         }
     }

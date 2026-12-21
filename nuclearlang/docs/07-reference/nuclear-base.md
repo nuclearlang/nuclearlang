@@ -789,6 +789,14 @@ There is no private, public nor protected in NuclearLang.
 A function or method receives only the parameters written in its signature. Without parentheses
 (`getSales` + block) it receives no parameters.
 
+The parameters with a value (`name?: Type`, `name: Type = value`) go after the required ones: `page(size: int = 10,
+query: string)` is N0122 (Python and Dart refuse it). Write `page(query: string, size: int = 10)`, and a call that
+passed `size` by its place passes it by name (`page("ana", size = 20)`). A widget's parameters are passed by name and
+have no order.
+
+A class's dependency is a member of it: a header or constructor parameter named like one of its methods (`pages:
+Pages` and `pages()`) is N0102.
+
 ## 5. Types
 
 | Description | Types | Examples |

@@ -64,7 +64,7 @@ data Size
 ```dart
 extension Words on String {
   List<String> words() {
-    return split(RegExp('\\s+')).where((w) => !w.isEmpty).toList();
+    return split(RegExp('\\s+')).where((w) => w.isNotEmpty).toList();
   }
 }
 

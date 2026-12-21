@@ -1637,3 +1637,55 @@ fn to_string_of_an_unknown_value_is_any() {
         assert!(out.contains(want) && !out.contains("true"), "{d}: {out}");
     }
 }
+
+/// `not xs.isEmpty` is written as an expert writes it in each target (`xs.isNotEmpty`, `xs.length > 0`,
+/// `len(xs) > 0`), never a negated `isEmpty`; a comparison around it keeps its parentheses.
+#[test]
+fn not_is_empty_is_the_targets_own_form() {
+    let src = "has(xs: int[], name: string) boolean\n  not xs.isEmpty and not name.isEmpty\n\nsame(xs: int[], flag: boolean) boolean\n  (not xs.isEmpty) == flag\n";
+    for (d, want, same) in [
+        ("dart", "xs.isNotEmpty && name.isNotEmpty", "xs.isNotEmpty == flag"),
+        ("typescript", "(xs.length > 0) && (name.length > 0)", "(xs.length > 0) === flag"),
+        ("python", "(len(xs) > 0) and (len(name) > 0)", "(len(xs) > 0) == flag"),
+    ] {
+        let out = build(src, d);
+        assert!(out.contains(want) && out.contains(same) && !out.contains("isEmpty)") && !out.contains("== 0"), "{d}: {out}");
+    }
+}
+
+/// A property of the library on a value without a type is N0115 where the dialect writes it otherwise (Python's
+/// `len(x) == 0` would be `x.isEmpty`, an AttributeError; TypeScript's would always be false); Dart's dynamic value
+/// has it. A declared type writes it.
+#[test]
+fn is_empty_of_an_untyped_value_asks_for_its_type() {
+    let src = "empty(answer: <string, any>) boolean\n  answer[\"items\"].isEmpty\n";
+    for d in ["python", "typescript"] {
+        assert!(codes(src, d).contains(&"N0115"), "{d}");
+    }
+    assert!(!codes(src, "dart").contains(&"N0115"));
+    let typed = "empty(answer: <string, any>) boolean\n  items: any[] = answer[\"items\"]\n  items.isEmpty\n";
+    assert!(!codes(typed, "python").contains(&"N0115"));
+}
+
+/// A required parameter after one with a value is N0122 in every dialect (Python and Dart refuse it); named
+/// parameters have no order.
+#[test]
+fn a_required_parameter_after_one_with_a_value_is_n0122() {
+    let src = "page(size: int = 10, query: string) string\n  \"${query} ${size}\"\n";
+    for d in ["python", "typescript", "dart"] {
+        assert!(codes(src, d).contains(&"N0122"), "{d}");
+    }
+    assert!(!codes("page(query: string, size: int = 10, nick?: string) string\n  query\n", "python").contains(&"N0122"));
+    // a widget's parameters are passed by name: they have no order
+    let widget = "stateless Picker(start: string = \"\", onClose: () => void)\n  build(context: BuildContext) Widget\n    Text(start)\n";
+    assert!(!codes(widget, "flutter").contains(&"N0122"));
+}
+
+/// A header or constructor parameter named like a method of its class is N0102 in every dialect.
+#[test]
+fn a_dependency_named_like_a_method_is_n0102() {
+    let src = "Pages\n  all() string[] = []\n\nService(pages: Pages)\n  pages() string[]\n    []\n";
+    for d in ["python", "typescript", "dart"] {
+        assert!(codes(src, d).contains(&"N0102"), "{d}");
+    }
+}

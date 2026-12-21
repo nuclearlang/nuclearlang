@@ -82,7 +82,8 @@ tests {{Name}}
 # a value that must be true, `each` a list (one file per item), `merge` adds the lines a facade lacks. The values:
 # Name/name, Names/names (plural), component/Component, fields (name, type, optional, id, last, sample and sample2
 # that keep its rules, rules as `@email`, unique, column (`length = 255, unique = true` or false), required, label,
-# keyboard), data (the fields without the key), models (Model, fields, main), rest/db/contract, restScreen, restList,
+# keyboard, invalid (a value its rules refuse, or false), text (a string)), data (the fields without the key; the
+# first with an invalid value is `bad`), invalidField (its name, or false), models (Model, fields, main), rest/db/contract, restScreen, restList,
 # contractScreen, path, baseUrl, paged, Page, items, idType, actions.<action>, each_action (action, method, UseCase,
 # alias, is.<action>), screen/Screen, uniqueField (the first field with `@unique`, or false). A contract's resource adds Repository, Error, Input, connection, inputFields,
 # formFields, listParam/listArg/listCall, subtitle, inputSample, formSample, itemSample, created, createdLabel,
@@ -379,6 +380,55 @@ tests {{Names}}Test
     expect(again.error.status == 409)
 
 {{/uniqueField}}
+{{#actions.list}}
+  @test("lists the {{names}}")
+  lists() void
+    app = inject<{{Component}}AppComponent>()
+    ~app.create{{Name}}(New{{Name}}({{#data}}{{name}} = {{sample}}{{^last}}, {{/last}}{{/data}}))
+    ~app.create{{Name}}(New{{Name}}({{#data}}{{name}} = {{sample2}}{{^last}}, {{/last}}{{/data}}))
+    all = ~app.list{{Names}}(1)
+    expect(all.isOk)
+    expect(all.value.length == 2)
+
+{{/actions.list}}
+{{#actions.update}}
+  @test("a {{name}}'s data can be changed")
+  updates() void
+    app = inject<{{Component}}AppComponent>()
+    made = ~app.create{{Name}}(New{{Name}}({{#data}}{{name}} = {{sample}}{{^last}}, {{/last}}{{/data}}))
+    changed = ~app.update{{Name}}(made.value.id, New{{Name}}({{#data}}{{name}} = {{sample2}}{{^last}}, {{/last}}{{/data}}))
+    expect(changed.isOk)
+{{#data}}
+{{#text}}
+    expect(changed.value.{{name}} == {{sample2}})
+{{/text}}
+{{/data}}
+
+{{/actions.update}}
+{{#actions.delete}}
+  @test("a {{name}} can be removed")
+  removes() void
+    app = inject<{{Component}}AppComponent>()
+    made = ~app.create{{Name}}(New{{Name}}({{#data}}{{name}} = {{sample}}{{^last}}, {{/last}}{{/data}}))
+    gone = ~app.delete{{Name}}(made.value.id)
+    expect(gone.isOk)
+{{#actions.get}}
+    found = ~app.get{{Name}}(made.value.id)
+    expect(found.error.status == 404)
+{{/actions.get}}
+
+{{/actions.delete}}
+{{#invalidField}}
+  @test("a {{name}} whose {{invalidField}} breaks its rules is refused with 400")
+  invalid() void
+    api = appClient()
+    // the same request with valid values is created: only the broken rule refuses the other
+    valid = ~api.post("/{{names|kebab}}", body = { {{#data}}"{{name}}": {{sample2}}{{^last}}, {{/last}}{{/data}} })
+    expect(valid.status == 201)
+    answer = ~api.post("/{{names|kebab}}", body = { {{#data}}"{{name}}": {{#bad}}{{invalid}}{{/bad}}{{^bad}}{{sample}}{{/bad}}{{^last}}, {{/last}}{{/data}} })
+    expect(answer.status == 400)
+
+{{/invalidField}}
 {{/actions.create}}
 {{#actions.get}}
   @test("a missing {{name}} is not found")

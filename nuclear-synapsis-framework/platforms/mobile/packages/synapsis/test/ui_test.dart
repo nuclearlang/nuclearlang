@@ -181,6 +181,13 @@ void main() {
   });
 
   group('forms', () {
+    test('an optional text left empty is no value', () {
+      expect(Rules.asText(''), isNull);
+      expect(Rules.asText('  '), isNull);
+      expect(Rules.asText(null), isNull);
+      expect(Rules.asText('600123456'), '600123456');
+    });
+
     test('rules, errors after touching or submitting, remote checks', () async {
       final m = SignUpManager();
       expect(m.state.errors.keys, containsAll(['email', 'pass']));

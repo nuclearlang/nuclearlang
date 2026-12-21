@@ -207,7 +207,7 @@ called again before its answer comes drops the older answer when it comes back l
 | `SynapsisTest.requests` | the requests sent (`method`, `uri`, `path`, `query`, `body`) |
 | `SynapsisTest.replace<T>(fake)` | replaces any class of the injector with a fake or a mock |
 | `SynapsisTest.startSession(data, token, roles, permissions)`, `SynapsisTest.reset()` | |
-| `tester.pumpScreen(screen)`, `tester.pumpRouter(router)`, `tester.tapText(text)`, `tester.enterTextIn(label, text)` | mount and use screens (network images are ignored) |
+| `tester.pumpScreen(screen)`, `tester.pumpRouter(router)`, `tester.tapText(text)`, `tester.enterTextIn(label, text)` | mount and use screens (network images are ignored); `pumpScreen` shows the screen inside a router and waits, so a screen that navigates (a splash after its time) shows the next one; `settle = false` sees it before |
 | `tester.closeScreen()` | closes the screen and lets its timers run (a splash's minimum time and `onLoad`), so none is left pending |
 | `isOk`, `isErr`, `isOkWith(value)`, `isErrWith(error)` | `Either` matchers |
 | `when(() => mock.method()).thenReturnAsync(value)` | the answer of an async method of a mocktail mock |

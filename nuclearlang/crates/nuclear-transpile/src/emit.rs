@@ -575,6 +575,10 @@ pub struct Emitter<'a> {
     proven_locals: HashSet<String>,
     /// The `~` of the function being written, once it waited: the screen's context used after it is N0229.
     gap: Option<Span>,
+    /// The operand of a `not` being written (`not xs.isEmpty`), and the one a library property wrote with its `not`
+    /// form (`xs.isNotEmpty`), so the `not` itself is not written again.
+    negate: Option<Span>,
+    negated_at: Option<Span>,
     /// Helpers of `[library.*]` members the file uses (`base.member` → text), written once after the imports.
     helpers: BTreeMap<String, String>,
     /// Lazy imports (`[project] lazy_imports` and `[syntax] local_import`, ADR-lang-0012): each block of a function
@@ -820,6 +824,8 @@ impl<'a> Emitter<'a> {
             narrowed_fields: HashSet::new(),
             proven_locals: HashSet::new(),
             gap: None,
+            negate: None,
+            negated_at: None,
             helpers: BTreeMap::new(),
             lazy: Lazy::default(),
             lambda_hints: Vec::new(),
@@ -1559,6 +1565,19 @@ impl<'a> Emitter<'a> {
                                 Member::Ctor(c) => params = c.params.list.clone(),
                                 _ => {}
                             }
+                        }
+                    }
+                    // a dependency named like a method: Python's field hides the method, TypeScript and Dart refuse both
+                    for p in &params {
+                        if methods.contains_key(&p.name.name) {
+                            self.error(
+                                codes::DUPLICATE_DECL,
+                                p.name.span,
+                                format!(
+                                    "'{0}' is a parameter of '{1}' and one of its methods; each member is declared once: rename the dependency ('{0}Source') or the method",
+                                    p.name.name, d.name.name
+                                ),
+                            );
                         }
                     }
                     member_names.extend(params.iter().map(|p| p.name.name.clone()));
@@ -2860,6 +2879,20 @@ impl<'a> Emitter<'a> {
             methods: Value::List(Vec::new()),
             generics: generic_list(&d.generics),
         });
+        // N0122, once per declaration: its own parameters (a kind whose parameters are props, passed by name, has no
+        // order: a React or Flutter widget), then each method's
+        if !matches!(&kind, DeclKind::Kind(k) if self.d.kinds.get(k).is_some_and(|e| e.value.named_params)) {
+            self.param_order(&ctor_params);
+        }
+        if let Body::Members(ms) = &d.body {
+            for m in ms {
+                if let Member::Method(md) = m
+                    && let Some(p) = &md.params
+                {
+                    self.param_order(&p.list);
+                }
+            }
+        }
         match kind {
             DeclKind::Function => self.function(d),
             DeclKind::Enum => self.enum_decl(d),
@@ -3021,6 +3054,22 @@ impl<'a> Emitter<'a> {
                 self.decl_info(tn).and_then(|i| i.methods.get(&name.name).cloned())
             }
             _ => None,
+        }
+    }
+
+    /// N0122: a required parameter after one with a value (Python and Dart refuse it, and a call could not leave
+    /// the optional one out). Named parameters have no order.
+    fn param_order(&mut self, params: &[Param]) {
+        let mut with_value: Option<&Param> = None;
+        for p in params.iter().filter(|p| !p.named) {
+            if p.optional || p.default.is_some() {
+                with_value.get_or_insert(p);
+            } else if let Some(o) = with_value {
+                let (q, o) = (&p.name.name, &o.name.name);
+                let msg = format!("'{q}' is required and comes after '{o}', which has a value: move '{q}' before '{o}' (the parameters with a value go last), and a call that passes '{o}' by its place passes it by name");
+                self.error(codes::REQUIRED_AFTER_OPTIONAL, p.name.span, msg);
+                return;
+            }
         }
     }
 
@@ -6078,7 +6127,14 @@ impl<'a> Emitter<'a> {
                 }
                 // `~call()` kept as a Result keeps the call too
                 self.keep_next = keep && *op == UnaryOp::Await;
+                // `not xs.isEmpty`: the member's own `not` form (`xs.isNotEmpty`), when the dialect has one
+                self.negate = (*op == UnaryOp::Not).then_some(expr.span);
                 let operand = self.expr(expr);
+                self.negate = None;
+                // written whole, with the precedence of its own text
+                if *op == UnaryOp::Not && self.negated_at.take_if(|s| *s == expr.span).is_some() {
+                    return operand;
+                }
                 // `-(a ** b)`: TypeScript rejects `-a ** b`
                 let pow = matches!(expr.kind, ExprKind::Binary { op: BinaryOp::Pow, .. });
                 let operand = self.wrap(operand, if pow { P_POSTFIX } else { P_UNARY });
@@ -6745,6 +6801,7 @@ impl<'a> Emitter<'a> {
     /// member (an ordinary member access is written), after N0114 for a target's name on a base type and N0115
     /// for a receiver without a known type whose member differs between bases.
     fn library_access(&mut self, object: &Expr, name: &Ident, args: Option<&[Arg]>, type_args: &[Type], span: Span) -> Option<String> {
+        let negating = self.negate.take() == Some(span) && args.is_none();
         let member_name = self.src_name(name);
         if let ExprKind::Name(obj) = &object.kind
             && self.lookup_local(obj).is_none()
@@ -6788,8 +6845,50 @@ impl<'a> Emitter<'a> {
             Some(Recv::Base(b)) => b,
             Some(Recv::Unknown) | None => {
                 // a property of a value without a type is the value's own (`m.text` of a chat message): only a
-                // method call whose name belongs to one base, or is written the same for all of them, is the library's
+                // method call whose name belongs to one base, or is written the same for all of them, is the library's.
+                // A container's property this dialect writes otherwise (`isEmpty`: `len(x) == 0`) would fail or lie as
+                // the value's own: its type is asked for
                 if !is_call {
+                    // only a container's (`isEmpty`, `length`): `e.message`, `m.text` are a value's own fields too
+                    let bases: Vec<&str> = library::bases_with(&member_name)
+                        .into_iter()
+                        .filter(|b| library::member(b, &member_name).is_some_and(|m| m.property))
+                        .collect();
+                    let containers = ["string", "list", "map", "set"];
+                    let bases = if bases.iter().all(|b| containers.contains(b)) { bases } else { Vec::new() };
+                    let plain = format!("_recv.{member_name}");
+                    let written_otherwise = bases.iter().any(|b| {
+                        self.lib_entry(b, &member_name)
+                            .is_some_and(|e| e.template.render(&Ctx::new().set("recv", "_recv".to_string()).into_value()) != plain)
+                    });
+                    if written_otherwise {
+                        let shown = match &object.kind {
+                            ExprKind::Name(n) | ExprKind::SelfField(n) => format!("'{n}'"),
+                            _ => "the value before the dot".to_string(),
+                        };
+                        let msg = format!(
+                            "the type of {shown} is not known, and '{member_name}' is written differently for {} in this dialect: declare its type",
+                            bases.join(", ")
+                        );
+                        self.error(codes::RECEIVER_TYPE, object.span, msg);
+                        return None;
+                    }
+                    // `not w.isEmpty` where every container writes its `not` form the same (Dart's `w.isNotEmpty`)
+                    let entries: Vec<_> = bases.iter().filter_map(|b| self.lib_entry(b, &member_name)).collect();
+                    if negating
+                        && !entries.is_empty()
+                        && entries.len() == bases.len()
+                        && entries[0].negated.is_some()
+                        && entries.iter().all(|e| e.negated == entries[0].negated)
+                    {
+                        let mut entry = entries[0].clone();
+                        entry.template = entry.negated.take()?;
+                        let recv = self.expr(object);
+                        let recv = self.wrap(recv, P_POSTFIX);
+                        self.negated_at = Some(span);
+                        let key = format!("{}.{member_name}", bases[0]);
+                        return Some(self.library_render(&key, &entry, Some(recv), None, Vec::new(), &[], type_args));
+                    }
                     return None;
                 }
                 // what a method of a module of the program gives and nothing declares (`orders.where(...)`, a
@@ -6871,10 +6970,15 @@ impl<'a> Emitter<'a> {
             self.error(codes::LIBRARY_NAME, name.span, format!("'{0}' is a method of {base}: write {0}(...)", member_name));
             return None;
         }
-        let Some(entry) = self.lib_entry(m.base, &member_name) else {
+        let Some(mut entry) = self.lib_entry(m.base, &member_name) else {
             self.error(codes::MISSING_TEMPLATE, span, format!("the dialect has no template for library.{}.{}", m.base, member_name));
             return None;
         };
+        // under `not`: the member's own negation (`xs.isNotEmpty`, `len(xs) > 0`)
+        if negating && let Some(not) = entry.negated.take() {
+            entry.template = not;
+            self.negated_at = Some(span);
+        }
         let recv = self.expr(object);
         let mut recv = self.wrap(recv, P_POSTFIX);
         // `(5).toFixed(2)`: in JavaScript `5.` would start a decimal
@@ -6899,6 +7003,8 @@ impl<'a> Emitter<'a> {
                 acc.into_iter().chain(elem.clone()).collect()
             }
             ("string", "replaceAll") => vec![named_type("Match", Vec::new(), span)],
+            // a comparator: `(a, b) => ...`, both elements
+            ("list", "sorted" | "sort") => elem.iter().flat_map(|t| [t.clone(), t.clone()]).collect(),
             _ => elem.clone().into_iter().collect(),
         };
         let key = format!("{}.{}", m.base, member_name);

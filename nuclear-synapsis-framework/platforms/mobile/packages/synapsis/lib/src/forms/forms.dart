@@ -92,6 +92,10 @@ abstract final class Rules {
       ? v.toInt()
       : int.tryParse('${v ?? ''}'.trim());
 
+  /// The value of an optional text field: an empty one (or only spaces) is no value, so the request leaves it out
+  /// instead of sending `""` that its rules refuse.
+  static String? asText(Object? v) => v is String && v.trim().isEmpty ? null : v as String?;
+
   static double? asDouble(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}'.trim());
 
   /// The value of a `bigint` field: the value, or the text of a text field.

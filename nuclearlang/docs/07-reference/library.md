@@ -12,7 +12,11 @@
   `keys`, `values`, `year`. Methods for everything else.
 - **The receiver's type decides the member.** It is known from a declared type, a literal, a library member, a
   declared function or a type definition. When it is not known and the name belongs to two types that are not
-  written the same way, the transpiler asks for a type on the receiver (a fix in the diagnostic).
+  written the same way, the transpiler asks for a type on the receiver (a fix in the diagnostic). A container's
+  property (`isEmpty`, `length`) on a value without a type is asked for too where the dialect does not write it as
+  the value's own (`answer["items"].isEmpty`); any other property of such a value is its own field (`e.message`).
+- **`not xs.isEmpty` is one expression of the target**, as an expert writes it (`xs.isNotEmpty`, `xs.length > 0`,
+  `len(xs) > 0`), never a negated `isEmpty`.
 - **A library's own members stay its own.** The receiver is not a value of a base type when it is a module (`np` of
   `use numpy as np`) or a function, a class or an object of a library's type definitions (`lodash`): `np.max(list)`
   and `lodash.map(list, f)` are written as they are, also when the name is one of this library.
@@ -73,8 +77,8 @@
 | `min()` `max()` | `T?` | `null` on an empty list |
 | `join(separator = "")` | `string` | |
 | `slice(start, end?)` `take(n)` `skip(n)` | `T[]` | new lists |
-| `reversed()` `sorted()` `sortedBy(key)` | `T[]` | new lists; `key: (x: T) => K` |
-| `reverse()` `sort()` `sortBy(key)` | `void` | in place |
+| `reversed()` `sorted(compare?)` `sortedBy(key)` | `T[]` | new lists; `key: (x: T) => K`; `compare: (a: T, b: T) => int`, negative when `a` goes first (`(a, b) => b - a`: descending) |
+| `reverse()` `sort(compare?)` `sortBy(key)` | `void` | in place |
 | `unique()` | `T[]` | first occurrences, in order |
 | `flatten()` | `T[]` | of a `T[][]` |
 | `copy()` | `T[]` | a shallow copy |

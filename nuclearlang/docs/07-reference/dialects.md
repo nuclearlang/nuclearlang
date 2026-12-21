@@ -547,6 +547,7 @@ sqrt = "Math.sqrt({{arg0}})"
 | bases | `string`, `list`, `map`, `set`, `int`, `double`, `number` (what `int` and `double` share), `boolean`, `bytes`, `datetime`, `duration`, `regex`, `match`, `error`, `any` (`toString`); objects `Math`, `Json`, `String`, `DateTime`, `Duration`, `Regex`, `Set`, `Bytes`, `Error` (`new` is the constructor) |
 | variables | `recv` (the value before the dot), `args`, `arg0`..., `has_args`, `n`, `named.<name>` (a named argument; a literal `true`/`false` is a flag), `call_args` (every argument as the target writes a call), `argN_is.<base>` (the static type of an argument: `split` takes a string or a Regex), `elem` (the element type), `type_args`, and for the first expression lambda among the arguments `fn.param`, `fn.params`, `fn.p0`, `fn.p1`, `fn.body`, `fn.cond` (the body where a condition goes: a conditional expression keeps its parentheses) |
 | `helper` | A function the template calls, written once per file after the imports. `[functions]`, `[syntax]` and `[operators]` entries take `helper` too (`print` in Python, `non_null`, `coalesce_once`) |
+| `not` | A property's form under `not`, as an expert writes it: `isEmpty = { template = "{{recv}}.isEmpty", not = "{{recv}}.isNotEmpty" }` writes `not xs.isEmpty` as `xs.isNotEmpty`, never `!xs.isEmpty` |
 
 `[syntax] renamed_params` (optional, usually `{ template, helper }`): a parameter renamed because it would hide a
 function of the target (`list` → `list_`) keeps its own name outside. Its template gets `renamed` (a list of `{ name,
@@ -558,7 +559,8 @@ The emitter rewrites a member when the receiver's type is known (`nuclear-base.m
 result, a declared or alias signature, `inject<T>()`, a `Result`'s `value`/`error`, the parameters of a callback
 from the receiver's element type). A target's name on a base type is N0114 (`library::WRONG`); a method of a value
 without a type whose templates differ between bases is N0115; a property of a value without a type is the value's
-own and is written as it is. The platform contract does not list library members: every language dialect renders
+own and is written as it is, except a container's (`string`, `list`, `map`, `set`: `isEmpty`, `length`) that the
+dialect writes otherwise (N0115); under `not`, one whose `not` form is the same for every container takes it. The platform contract does not list library members: every language dialect renders
 the whole vocabulary (`nuclear spec` prints it).
 
 ## 6. Validation

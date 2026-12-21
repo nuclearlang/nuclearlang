@@ -75,7 +75,7 @@ What a resource is made of on each platform:
 | Domain | one use case per action | one use case per action |
 | Facade | an alias per use case | an alias per use case |
 | Entry | the controller with a route per action | with `--screen`, the screen with its state manager |
-| Tests | for a database resource | with the repository mocked |
+| Tests | for a database resource: one per action (create and get, list, change, remove), a taken unique value (409), a missing row (404) and a value the rules refuse (400) | with the repository mocked |
 
 ## 2. A use case
 

@@ -8,7 +8,7 @@ mcp GeneratorTools(toolchain: ToolchainAppComponent, research: ResearchAppCompon
   // A new project of a platform (backend: fastapi or nestjs; mobile: flutter; web: react), finished and building:
   // folder is where its folder is made (a workspace's root: /w with name users_api makes /w/users_api; the project's
   // own folder is taken as its parent); name, its folder and its name (snake_case). Inside a workspace it becomes
-  // one of its apps. backend (mobile): the folder of its Synapsis backend (users_api, next to it, or absolute): the
+  // one of its apps. backend (mobile): the folder of its Synapsis backend (absolute, or relative to folder or to the new app): the
   // app gets its contract (models, repositories, error) and the connection at the backend's port, and the answer
   // lists their signatures; then gen_resource with source "contract". Its answer lists the files.
   @tool

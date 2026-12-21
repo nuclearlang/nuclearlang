@@ -12,7 +12,7 @@ budget: 2500
    database plugin and connection: `rules("backend", ["config"])`.
 4. **Each resource.** `gen_resource {component, name, source: "db", fields: "name:string@minLength(2)
    email:string@email@unique"}` writes the entity (a unique column), the models with the rules, repository, a use
-   case per action (a taken unique value is a Conflict, 409), the facade, the controller and its tests.
+   case per action (a taken unique value is a Conflict, 409), the facade, the controller and its tests (each action, 409, 404, 400).
 5. **Own rules.** Each: a test first, the use case (`rules("backend", ["usecase"])`), then `gen_usecase {component,
    name, route: "POST users/{id}/x"}`.
 6. **Verify.** `project_cmd {command: "install"}`, `check` until `[]`, `test` until green; `project_run`, then

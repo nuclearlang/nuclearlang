@@ -1765,7 +1765,8 @@ Rules of a field of the form model (decorators on the field; all accept `message
 
 An `int` or `double` field also validates that it is a number, a `bigint` or `bigdouble` field that it is the text of
 its type (`Rules.bigint()`, `Rules.bigdouble()`; `fromValues` reads it with `Rules.asBigInt` / `asBigDouble`); an empty optional one (`field?: T`) passes every
-rule except `@required`. A `message` is a key of the dictionary (§6.16) or the text; without `message`,
+rule except `@required`, and an empty optional `string` is no value (`fromValues` reads it with `Rules.asText`: the
+request leaves it out instead of sending `""`). A `message` is a key of the dictionary (§6.16) or the text; without `message`,
 Synapsis's text in the app's language. A field's error shows when the user leaves it or when the form is sent.
 
 ```nuclear

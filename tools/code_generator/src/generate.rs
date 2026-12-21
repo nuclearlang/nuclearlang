@@ -415,6 +415,9 @@ fn fields_value(fields: &[Field]) -> Value {
                     // a nested model is left out: optional), and another one
                     ("sample".into(), s(field_sample(f, 0))),
                     ("sample2".into(), s(field_sample(f, 1))),
+                    // a value its rules refuse (`"not-an-email"`), for the test of a 400; none: false
+                    ("invalid".into(), invalid_sample(f).map(Value::Str).unwrap_or(Value::Bool(false))),
+                    ("text".into(), Value::Bool(f.ty == "string")),
                     // its rules as a model writes them (`@email`), apart from `unique`, which is the table's
                     ("rules".into(), Value::List(f.rules.iter().filter(|r| *r != "unique").map(|r| s(format!("@{r}"))).collect())),
                     ("unique".into(), Value::Bool(f.rules.iter().any(|r| r == "unique"))),
@@ -428,6 +431,17 @@ fn fields_value(fields: &[Field]) -> Value {
             })
             .collect(),
     )
+}
+
+/// The fields without the key; the first with a value its rules refuse is marked `bad` (the one a 400's test breaks).
+fn data_value(fields: &[Field]) -> Value {
+    let mut v = fields_value(fields);
+    if let (Value::List(items), Some(i)) = (&mut v, fields.iter().position(|f| invalid_sample(f).is_some()))
+        && let Value::Map(m) = &mut items[i]
+    {
+        m.insert("bad".into(), Value::Bool(true));
+    }
+    v
 }
 
 /// A value of a model for the tests: `Character(id = 1, name = "name", origin = CharacterOrigin(...), episode = [])`;
@@ -452,6 +466,26 @@ pub const BASIC: [&str; 8] = ["int", "double", "bigint", "bigdouble", "boolean",
 
 /// A value of a field for the tests that keeps its rules: an email for `@email`, a text as long as `@minLength`
 /// asks and no longer than `@maxLength`; `variant` gives another one (0, 1...).
+/// A text a field's rules refuse, as Nuclear writes it: a bad email or url, one shorter than its `minLength` or longer
+/// than its `maxLength`; `None` when its rules accept every text.
+fn invalid_sample(f: &Field) -> Option<String> {
+    if f.ty != "string" {
+        return None;
+    }
+    let arg = |rule: &str| f.rules.iter().find_map(|r| r.strip_prefix(&format!("{rule}(")).and_then(|x| x.strip_suffix(')')).and_then(|x| x.trim().parse::<usize>().ok()));
+    let has = |rule: &str| f.rules.iter().any(|r| r == rule);
+    let text = if has("email") {
+        "not-an-email".to_string()
+    } else if has("url") {
+        "not a url".to_string()
+    } else if let Some(min) = arg("minLength").filter(|n| *n > 0) {
+        "x".repeat(min - 1)
+    } else {
+        "x".repeat(arg("maxLength")? + 1)
+    };
+    Some(format!("\"{text}\""))
+}
+
 fn field_sample(f: &Field, variant: usize) -> String {
     if f.ty != "string" {
         return sample(&f.ty, &f.name);
@@ -547,7 +581,9 @@ pub fn context(r: &Resource) -> Value {
         ("idType".into(), s(id)),
         ("fields".into(), fields_value(&main.fields)),
         // the fields without the key: what a new one takes
-        ("data".into(), fields_value(&main.fields.iter().filter(|f| f.name != "id").cloned().collect::<Vec<_>>())),
+        ("data".into(), data_value(&main.fields.iter().filter(|f| f.name != "id").cloned().collect::<Vec<_>>())),
+        // the field the test of a 400 sends with a value its rules refuse (none: false)
+        ("invalidField".into(), main.fields.iter().filter(|f| f.name != "id").find(|f| invalid_sample(f).is_some()).map(|f| s(&f.name)).unwrap_or(Value::Bool(false))),
         ("uniqueField".into(), main.fields.iter().find(|f| f.rules.iter().any(|r| r == "unique")).map(|f| s(&f.name)).unwrap_or(Value::Bool(false))),
         ("rest".into(), Value::Bool(matches!(r.source, Source::Rest { .. }))),
         ("db".into(), Value::Bool(r.source == Source::Db)),

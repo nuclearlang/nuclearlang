@@ -651,3 +651,24 @@ away from zero; `toInt`, `toDouble`, `indexOf` on lists, `remove`, `groupBy`, `t
 `base64`, `datetime`, `functools`, `random` and `asyncio` are imported when written, and those names are reserved
 for Nuclear identifiers (`json_`). `string.length` counts characters, not UTF-16 code units; `string.split("")` is
 not valid (use `chars()`).
+
+`not xs.isEmpty` is written as `len(xs) > 0`, and `sorted` takes a comparator (negative when `a` goes first):
+
+```nuclear
+newestFirst(xs: string[]) string[]
+  not xs.isEmpty ? xs.sorted((a, b) => b.compareTo(a)) : ["none"]
+```
+
+```python
+from __future__ import annotations
+
+import functools
+
+
+def _compare(a: str, b: str) -> int:
+    return (a > b) - (a < b)
+
+
+def newest_first(xs: list[str]) -> list[str]:
+    return sorted(xs, key=functools.cmp_to_key(lambda a, b: _compare(b, a))) if len(xs) > 0 else ["none"]
+```

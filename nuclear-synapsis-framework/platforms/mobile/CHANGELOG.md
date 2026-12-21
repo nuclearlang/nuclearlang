@@ -4,6 +4,9 @@ All notable changes to synapsis-mobile are written here; versions follow [Semant
 
 ## Unreleased
 
+- `Rules.asText`: an optional text field left empty is no value, so its request leaves it out instead of sending `""`
+  that its rules refuse. `tester.pumpScreen` shows the screen inside a router: a screen that navigates (a splash after
+  its time) shows the next one, never "No GoRouter found in context"; `settle: false` sees the splash itself.
 - Exact numbers (ADR-lang-0015): a model's `bigint` / `bigdouble` fields are a JSON text both ways (`BigIntJson`,
   `BigDoubleJson`; a JSON number or another text is a `FormatException`); a local table compares and sorts their text
   by value (`LocalTable(exact:)`); a form validates their text (`Rules.bigint`, `Rules.bigdouble`) and its `@min` /
