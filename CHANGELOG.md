@@ -21,7 +21,9 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 - **What `awaitAll` gives has a type**: the list of what its futures give. `squares = ~awaitAll(...)` then
   `squares.first` or `squares.isEmpty` asked to declare the type (N0115), and `squares.filter(...).length` passed the
   check and was written `.length` in Python (an `AttributeError`). `length` of a value without a type asks for its
-  type in Python and TypeScript, as the reference says (`Bytes` has a `length` too, which hid the rule).
+  type in Python and TypeScript, as the reference says (`Bytes` has a `length` too, which hid the rule). **A project
+  that built before can get N0115 on such a line** (a test that counts a list of a JSON body,
+  `page.body["results"].length`): declare it, `results: any[] = page.body["results"]`, then `results.length`.
 - **A date is the same in every dialect.** In TypeScript every date was read in UTC: `DateTime(2026, 3, 9, 23).hour`
   gave the hour in UTC, `toLocal()` changed nothing and `isUtc` was always true (Nuclear Chat's web page showed its
   hours in UTC), and `==` of two dates compared the objects. A local date is now a `Dates.Local`, read in local time.
