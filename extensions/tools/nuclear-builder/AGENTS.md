@@ -62,7 +62,7 @@ All of it is in this folder, in two parts while spec 011 (the software factory) 
 | `jetbrains/src/dev/nuclearlang/editor/NuclearBuilder.java` | the *Nuclear Builder* tool window: a run as `nuclear-builder … --events`, its questions as dialogs |
 
 ## Stack
-- Nuclear, `python` dialect (Python 3.12+, httpx, the `mcp` library as `tools/mcp` uses it) for the set-up, the
+- Nuclear, `python` dialect (Python 3.12+, httpx, FastMCP 3 as `tools/mcp` uses it: the kind `mcp`'s library) for the set-up, the
   command and its MCP server
 - TypeScript, bundled with esbuild into the VS Code extension: the page is plain HTML and script, its diagram React
   19 with React Flow 12 (`@xyflow/react`), bundled apart for the browser

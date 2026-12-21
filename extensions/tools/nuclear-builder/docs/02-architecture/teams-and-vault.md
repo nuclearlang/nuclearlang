@@ -250,7 +250,7 @@ new team is `team create`, members added or removed `team member add|remove`.
   imported or made the default, or the language changes; a command that changes one team (a member added, removed
   or updated, a rename, the logo, a save) gives that team back and only it is replaced; a key kept asks `vault list`
   again. `agents --json` (the wizard's) runs beside it when the page loads, never in its way. Every `nuclear-builder`
-  command starts in under 100 ms (the `mcp` library is loaded only by `member`, `chat-host` and `mcp`, which import
+  command starts in under 100 ms (FastMCP is loaded only by `member`, `chat-host` and `mcp`, which import
   their modules when they run). The page draws its frame at once, a shimmering skeleton of its panels until the
   state comes. With `work` (the company), the state carries the cards, each logo read as a `data:` URL (`logoData`,
   read only, 1 MB at most). The roster's pictures reach a page once per load as the page's URLs of the files

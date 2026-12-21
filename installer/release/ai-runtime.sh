@@ -58,8 +58,9 @@ build "$CHAT"
 build "$CHAT_SERVICE"
 
 # 3. the packages: the versions the MCP server's tests ran with (its uv.lock) bind the whole resolution; --no-sources,
-# or an editable source of the server would install a link to this checkout instead of the package itself
-uv export --quiet --project "$MCP" --frozen --no-dev --no-emit-project --no-hashes \
+# or an editable source of the server would install a link to this checkout instead of the package itself. The runtime
+# is installed from its folder ($RUNTIME), never through the lock: a path is no constraint
+uv export --quiet --project "$MCP" --frozen --no-dev --no-emit-project --no-emit-package synapsis-py --no-hashes \
   --output-file "$work/tmp/constraints.txt"
 uv pip install --quiet --no-sources --python "$PY" --constraints "$work/tmp/constraints.txt" \
   "$RUNTIME[mcp]" "$BUILDER" "$CHAT" "websockets>=13" "httpx>=0.28"

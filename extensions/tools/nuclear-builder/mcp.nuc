@@ -2,13 +2,14 @@ use json
 use asyncio
 use logging
 use pathlib{ Path }
-use mcp/server/mcpserver{ MCPServer }
-use mcp/server/mcpserver/exceptions{ MCPServerError }
+use fastmcp{ FastMCP }
+use fastmcp/exceptions{ FastMCPError, NotFoundError }
 
-// `nuclear-builder mcp`: the Builder's MCP server on stdio (ADR-platform-0009), built as the Nuclear MCP server is
-// (tools/mcp: the `mcp` library's MCPServer, a tool per method with its comment): every action of the Builder's pages,
-// a tool of the same name and arguments as its command (tools.nuc), in one project (`--root`, else the project of
-// the folder it starts in). The factory gives it to every agent it runs, beside `nuclear-mcp`.
+// `nuclear-builder mcp`: the Builder's MCP server on stdio (ADR-platform-0009), built on FastMCP 3 as the Nuclear MCP
+// server is (the rule of the kind `mcp`: one MCP library in the AI archive's Python), a tool per method with its
+// comment: every action of the Builder's pages, a tool of the same name and arguments as its command (tools.nuc), in
+// one project (`--root`, else the project of the folder it starts in). The factory gives it to every agent it runs,
+// beside `nuclear-mcp`.
 
 BUILDER_INSTRUCTIONS = "Nuclear Builder, NuclearLang's software factory, in one project: everything its pages do. A spec (spec_new, with acceptance criteria: ask the user for them when they are not given) goes through a run (run_start) worked by a team; a run stops at its gates for an answer (run_answer) and its progress is in runs and run_file. To work from a document (slides, a brief), read it with project_read, write one spec per feature with its criteria, then start their runs. What is the user's stays the user's: a tool that answers `waiting: spending` or `needsUser` is waiting for the user's confirmation; tell the user and never answer it yourself. Merging a pull request is never yours."
 
@@ -24,11 +25,11 @@ toolName(method: any) string
   name.endsWith("_tool") ? name.substring(0, name.length - 5) : name
 
 // The Builder's MCP server for the project `root`; `informs`: only the informing agent's tools.
-builderMcpServer(root: string, informs: boolean = false) MCPServer
-  server = MCPServer("nuclear_builder", instructions = BUILDER_INSTRUCTIONS)
+builderMcpServer(root: string, informs: boolean = false) FastMCP
+  server = FastMCP("nuclear_builder", instructions = BUILDER_INSTRUCTIONS)
   for tool in BuilderTools(root).all()
     if not informs or toolName(tool) in INFORM_TOOLS
-      server.addTool(tool, name = toolName(tool))
+      server.tool(tool, name = toolName(tool))
   server
 
 // The tools of the server as data: [{name, description, schema}] (what the chat's local member reads).
@@ -36,7 +37,7 @@ builderToolList(root: string = ".") <string, any>[]
   logging.getLogger("httpx").setLevel(logging.WARNING)
   found: <string, any>[] = []
   for tool in asyncio.run(builderMcpServer(root).listTools())
-    found.add({ "name": tool.name, "description": tool.description ?? "", "schema": tool.inputSchema })
+    found.add({ "name": tool.name, "description": tool.description ?? "", "schema": tool.parameters })
   found
 
 // One call of a tool by its name, as the MCP server makes it (the arguments checked against its schema): its text and
@@ -49,7 +50,7 @@ callBuilderTool(root: string, name: string, input: <string, any>) <string, any>
     failed = result.isError == true or (jsonLine(text.trim()) ?? ({} as <string, any>))["error"] != null
     { "text": text, "error": failed }
   catch e
-    if not isinstance(e, MCPServerError) and not isinstance(e, ValueError) and not isinstance(e, OSError)
+    if not isinstance(e, FastMCPError) and not isinstance(e, NotFoundError) and not isinstance(e, ValueError) and not isinstance(e, OSError)
       throw e
     cause = e.__cause__
     { "text": cause != null and (isinstance(cause, ValueError) or isinstance(cause, OSError)) ? "${cause}" : "${e}", "error": true }
@@ -62,7 +63,7 @@ mcpLine(args: string[]) int
     print(json.dumps({ "instructions": BUILDER_INSTRUCTIONS, "tools": builderToolList(root) }, indent = 1))
     return 0
   logging.getLogger("httpx").setLevel(logging.WARNING)
-  builderMcpServer("${Path(root).resolve()}", "--informs" in args).run()
+  builderMcpServer("${Path(root).resolve()}", "--informs" in args).run(showBanner = false)
   0
 
 // The names of the tools, in their order (no server needed).

@@ -10,7 +10,8 @@
 # (--all-targets, 0 warnings), nuclear (this tree's nuclear staged in a temporary installation, first on PATH: the
 # later steps run it, never the one installed in the user's HOME), vscode (npm run compile, npm test: the Spanish of
 # every text, no local-model setting), builder (Nuclear Builder: nuclear check, build, pytest), mcp (nuclear check,
-# build, pytest), runtimes (synapsis-py pytest, synapsis-nest npm test), databases (both backend dialects on SQLite,
+# build, pytest), runtimes (synapsis-py pytest, synapsis-nest npm test), ai (the AI archive of this machine built and
+# tried as the release builds it: installer/release/ai-runtime.sh), databases (both backend dialects on SQLite,
 # PostgreSQL, MySQL and MariaDB in Docker, every pair at the same time: database-check --parallel), website (as .github/workflows/website.yml:
 # content.mjs without UPDATE_EXAMPLES, so an onboarding example that is no longer what `nuclear new` writes fails here;
 # nuclear build, install, test, the bundle), installer (package.sh,
@@ -74,7 +75,7 @@ fix_vscode="in extensions/vscode: npm run compile and npm test (a text without S
 
 step_builder() {
   cd "$REPO/extensions/tools/nuclear-builder" && nuclear check . --json > /dev/null && nuclear build . && cd build &&
-    uv run --quiet --no-project --with httpx --with mcp --with pytest python -m pytest -q nuclear_builder/tests
+    uv run --quiet --no-project --with httpx --with 'fastmcp>=3.4.16,<4' --with pytest python -m pytest -q nuclear_builder/tests
 }
 fix_builder="in extensions/tools/nuclear-builder: nuclear check . && nuclear build . && cd build && pytest nuclear_builder/tests"
 
@@ -93,6 +94,10 @@ step_runtimes() {
 fix_runtimes="the backend runtimes' tests: synapsis-py (uv run --extra test --extra ai --extra mcp pytest), synapsis-nest (npm test)"
 
 # exactly the job of .github/workflows/website.yml: a failure here is a site that would not publish
+# the AI archive as release.yml's job `ai` builds and tries it: its services in one Python, from the MCP server's lock
+step_ai() { cd "$REPO" && NUCLEAR="$WORK/nuclearlang/bin/nuclear" installer/release/ai-runtime.sh; }
+fix_ai="the AI archive: NUCLEAR=<nuclear> installer/release/ai-runtime.sh says what failed (the services share one Python: one version of each package)"
+
 step_databases() { cd "$REPO" && sh nuclear-synapsis-framework/platforms/backend/checks/database-check/check.sh --parallel; }
 fix_databases="sh nuclear-synapsis-framework/platforms/backend/checks/database-check/check.sh <dialect> <database> for the pair that failed (needs Docker running)"
 
@@ -119,9 +124,9 @@ summary_ok() {
   [ -z "$ONLY" ] && echo "${GREEN}Tag it:${OFF} git tag v$VERSION && git push origin v$VERSION; then installer/release/after-release.sh $VERSION"
 }
 
-for s in version rust clippy nuclear vscode builder mcp runtimes databases website installer; do
+for s in version rust clippy nuclear vscode builder mcp runtimes ai databases website installer; do
   case $ONLY in ''|*",$s,"*) ;; *) continue ;; esac
-  case $s in builder|mcp|website) staged_path ;; esac
+  case $s in builder|mcp|ai|website) staged_path ;; esac
   start=$(date +%s)
   printf '%s' "  $s ... "
   if ( "step_$s" ) > "$LOGS/$s.log" 2>&1; then
