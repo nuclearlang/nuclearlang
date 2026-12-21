@@ -89,6 +89,9 @@ One extension for VS Code and Cursor, with plugins for Android Studio, IntelliJ 
 | [Nuclear Builder](extensions/tools/nuclear-builder/docs/08-guides/README.md) (experimental) | `Ctrl+Alt+P` | a spec worked by your team of agents, with your approval; its team (`E`) and reports (`K`) |
 | [Nuclear Atlas](extensions/tools/nuclear-atlas/docs/08-guides/README.md) (experimental) | `Ctrl+Alt+A` | questions about your project, answered from its map and Nuclear's manual |
 
+The experimental tools are hidden until you turn on **Experimental** in the header of *Settings and integrations*
+(`Ctrl+Alt+S`); the same button hides them again, and nothing is deleted.
+
 ## Why
 
 - **Agents spend their tokens on code that is always the same.** In Nuclear only the business logic is written:

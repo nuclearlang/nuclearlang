@@ -37,6 +37,7 @@
 "How it works" = "Cómo funciona"
 "Read" = "Leer"
 "Experimental" = "Experimental"
+"Hidden until you turn on Experimental in the header of Settings and integrations (Ctrl+Alt+S)." = "Oculto hasta que actives Experimental en la cabecera de Ajustes e integraciones (Ctrl+Alt+S)."
 "Every tool" = "Todas las herramientas"
 "The project on GitHub" = "El proyecto en GitHub"
 "The tools" = "Las herramientas"

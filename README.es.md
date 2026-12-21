@@ -90,6 +90,9 @@ Una extensión para VS Code y Cursor, con plugins para Android Studio, IntelliJ 
 | [Nuclear Builder](extensions/tools/nuclear-builder/docs/08-guides/README.md) (experimental) | `Ctrl+Alt+P` | una spec trabajada por tu equipo de agentes, con tu aprobación; su equipo (`E`) y sus informes (`K`) |
 | [Nuclear Atlas](extensions/tools/nuclear-atlas/docs/08-guides/README.md) (experimental) | `Ctrl+Alt+A` | preguntas sobre tu proyecto, respondidas con su mapa y el manual de Nuclear |
 
+Las herramientas experimentales están ocultas hasta que actives **Experimental** en la cabecera de *Ajustes e
+integraciones* (`Ctrl+Alt+S`); el mismo botón las vuelve a ocultar, y no se borra nada.
+
 ## Por qué
 
 - **Los agentes gastan sus tokens en código que siempre es igual.** En Nuclear solo se escribe la lógica de negocio:
