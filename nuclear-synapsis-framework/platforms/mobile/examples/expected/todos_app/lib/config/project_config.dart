@@ -16,5 +16,12 @@ class ProjectConfig extends AppConfig {
     ),
   ];
   @override
-  final List<Global> globals = [Events(), SessionManager(timeout: Duration(minutes: 30)), NetworkManager()];
+  final List<Global> globals = [
+    Events(),
+    SessionManager(timeout: Duration(minutes: 30)),
+    NetworkManager(),
+    Translations(locales: ['en']),
+  ];
 }
+
+// the app's languages: each one has its texts in assets/i18n/<locale>/<component>.json
