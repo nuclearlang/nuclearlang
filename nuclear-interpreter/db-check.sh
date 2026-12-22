@@ -5,6 +5,7 @@
 #   - every way of encrypting a connection (`sslmode`), with what must be refused, and a user that must show a
 #     certificate (`sslcert`, `sslkey`);
 #   - the migrations and two transactions that lock each other (tests/database.rs);
+#   - the Redis cache, plain and over TLS (tests/cache.rs);
 #   - the app served (`nuc run`) under requests in parallel, and the connections its pool opened.
 # `db-check.sh postgres` runs only that one. One `ok` / `FAIL` line per database and stage; exits 1 if any failed.
 set -u
@@ -12,7 +13,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 project="$root/nuclear-synapsis-framework/platforms/backend/examples/examples-backend/store_api"
 nuc="$root/target/debug/nuc"
-databases=${*:-postgres mysql mariadb}
+databases=${*:-postgres mysql mariadb redis}
 prefix="nuc-db-check-$$"
 work=$(mktemp -d)
 failed=0
@@ -20,7 +21,7 @@ app=
 
 cleanup() {
   [ -n "$app" ] && kill "$app" 2>/dev/null
-  for database in $databases; do docker rm -f "$prefix-$database" >/dev/null 2>&1; done
+  for database in $databases redis; do docker rm -f "$prefix-$database" >/dev/null 2>&1; done
   rm -rf "$work"
 }
 trap cleanup EXIT INT TERM
@@ -69,6 +70,30 @@ tests() {
   esac
 }
 
+# the cache: a Redis with a password, plain and over TLS (tests/cache.rs)
+cache() { # cache <stage> <address>
+  if out=$(cd "$root" && NUC_REDIS="$2" cargo test -q -p nuclear-interpreter --test cache 2>&1); then report ok redis "$1" "kept, found, forgotten"
+  else report FAIL redis "$1" "tests/cache.rs"; echo "$out" | grep -v '^$' | head -8 | cut -c1-300 | sed 's/^/      /'; fi
+}
+if [ -z "$*" ] || echo " $* " | grep -q ' redis '; then
+  docker run -d --name "$prefix-redis" -p 127.0.0.1::6379 -p 127.0.0.1::6380 -v "$certs:/certs:ro" redis:7-alpine \
+    redis-server --requirepass nuclear --tls-port 6380 --tls-cert-file /certs/server.pem --tls-key-file /certs/server.key \
+    --tls-ca-cert-file /certs/ca.pem --tls-auth-clients no >/dev/null
+  tries=0
+  until docker exec "$prefix-redis" redis-cli -a nuclear --no-auth-warning ping 2>/dev/null | grep -q PONG; do
+    tries=$((tries + 1)); [ "$tries" -gt 60 ] && break; sleep 0.5
+  done
+  plain=$(docker port "$prefix-redis" 6379/tcp | sed 's/.*://')
+  secure=$(docker port "$prefix-redis" 6380/tcp | sed 's/.*://')
+  cache "the cache, not encrypted" "redis://:nuclear@127.0.0.1:$plain/1"
+  cache "the cache over TLS, the server's certificate checked" "rediss://:nuclear@127.0.0.1:$secure?sslrootcert=$ca"
+  if out=$(cd "$root" && NUC_REDIS="rediss://:nuclear@127.0.0.1:$secure" cargo test -q -p nuclear-interpreter --test cache 2>&1); then
+    report FAIL redis "the cache over TLS without its authority" "it was not refused"
+  else report ok redis "the cache over TLS without its authority" "refused, as it must be"; fi
+  docker rm -f "$prefix-redis" >/dev/null 2>&1
+fi
+databases=$(echo "$databases" | sed 's/redis//')
+
 for database in $databases; do
   name="$prefix-$database"
   # published twice: at 127.0.0.1, the address the certificate names, and at 127.0.0.2, one it does not
@@ -93,7 +118,7 @@ for database in $databases; do
         -e MARIADB_ROOT_PASSWORD=nuclear -e MARIADB_DATABASE=store \
         --health-cmd 'healthcheck.sh --connect --innodb_initialized' --health-interval 1s --health-retries 120 \
         mariadb:11 --ssl-ca=/certs/ca.pem --ssl-cert=/certs/server.pem --ssl-key=/certs/server.key >/dev/null ;;
-    *) echo "usage: db-check.sh [postgres|mysql|mariadb]..." >&2; exit 2 ;;
+    *) echo "usage: db-check.sh [postgres|mysql|mariadb|redis]..." >&2; exit 2 ;;
   esac
   tries=0
   until [ "$(docker inspect -f '{{.State.Health.Status}}' "$name" 2>/dev/null)" = healthy ]; do

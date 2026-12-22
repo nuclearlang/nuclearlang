@@ -1257,3 +1257,8 @@ mod tests {
         assert_eq!(m["fields"][0]["rules"]["pattern"], json!(text));
     }
 }
+
+// ---------- without a dialect ----------
+
+mod platform;
+pub use platform::{Platform, of_platform};

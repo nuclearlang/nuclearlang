@@ -24,7 +24,7 @@ cargo clippy -p nuclear-interpreter --all-targets
 cargo run -q -p nuclear-interpreter -- <file.nuc> [args]   # run a program: its `main`, or its top-level lines
 cargo run -q -p nuclear-interpreter -- test <folder>        # the tests of a project of Synapsis (`run`: serve it)
 cargo run -q -p nuclear-interpreter -- migrate status --project <folder>   # its migrations (make, up, down, status)
-nuclear-interpreter/db-check.sh               # PostgreSQL, MySQL and MariaDB with TLS: the tests of store_api, each sslmode, a client certificate, the migrations, a refused transaction, the pool (needs Docker and openssl)
+nuclear-interpreter/db-check.sh               # PostgreSQL, MySQL, MariaDB and Redis with TLS: the tests of store_api, each sslmode, a client certificate, the migrations, a refused transaction, the pool (needs Docker and openssl)
 nuclear-interpreter/wasm-check.sh             # the same program folders with the WebAssembly build (needs node)
 PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture   # each program of the suites: ok or FAIL
 ```
@@ -39,7 +39,8 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 - `src/synapsis/`: the framework: the kinds and their instances (`mod.rs`), models (`model.rs`), entities and
   repositories (`entity.rs`), the databases (`db.rs`: SQLite, PostgreSQL, MySQL), the tables as data and their SQL (`schema.rs`), `nuc migrate`
   (`migrate.rs`), the routes and the test client (`web.rs`), the app's WebSocket (`socket.rs`), the HTTP
-  repositories (`remote.rs`).
+  repositories (`remote.rs`), the Redis cache (`cache.rs`), the project's contract and OpenAPI
+  document (`contract.rs`, made by the language's crate with no dialect).
 - `library/`: what the interpreter has written in Nuclear (`http.nuc`; `backend.nuc`: the errors, the conditions of
   a query, the connections and the guards of a backend; `migrations.nuc`: the steps of a migration).
 - `src/main.rs`: the command `nuc`.
@@ -49,6 +50,7 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
   `tests/backend-pending.txt` names the tests that do not pass yet.
 - `tests/database.rs`: a project's entities change and `nuc migrate` keeps the rows; two transactions that lock each
   other both end well (`NUC_DATABASE`: on a server, as `db-check.sh` runs it).
+- `tests/cache.rs`: the Redis cache on the server `NUC_REDIS` names (`db-check.sh` starts one).
 - `tests/parity.rs`: the language's program folders and the helpers' tests, run here against their expected output; `tests/pending.txt`
   names the programs that do not pass yet.
 - `docs/`: this project's documents (the table below).
