@@ -1837,3 +1837,21 @@ fn an_enum_item_has_one_member() {
         assert!(codes(&src.replace("role.name", "role.value"), d).contains(&"N0116"));
     }
 }
+
+#[test]
+fn an_int_where_a_double_goes_is_converted() {
+    let src = "half(n: int) double = n\n\napply(f: (x: int) => double) double = f(2)\n\nmain() void\n  n = 4\n  ratio: double = n\n  weights: double[] = [1, n]\n  counts = [1, 2]\n  all: double[] = counts\n  print(half(n), apply((x) => x * 2), ratio, weights, all)\n";
+    let dart = build(src, "dart");
+    for want in ["return n.toDouble();", "apply((x) => (x * 2).toDouble())", "final double ratio = n.toDouble();", "[1, n.toDouble()]", "counts.map((e) => e.toDouble()).toList()"] {
+        assert!(dart.contains(want), "{want}\n{dart}");
+    }
+    let py = build(src, "python");
+    for want in ["return float(n)", "lambda x: float(x * 2)", "ratio: float = float(n)", "[1.0, float(n)]", "[float(x) for x in counts]"] {
+        assert!(py.contains(want), "{want}\n{py}");
+    }
+    // an int is a double in TypeScript: only a list something else holds is copied
+    let t = ts(src);
+    assert!(t.contains("const ratio: number = n;") && t.contains("counts.slice()"), "{t}");
+    // a constructor of the type definitions
+    assert!(build("gap(n: int) Widget = SizedBox(width = n)\n", "flutter").contains("SizedBox(width: n.toDouble())"));
+}

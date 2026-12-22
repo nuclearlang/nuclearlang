@@ -635,6 +635,37 @@ def run(command: str, text: str) -> str:
         return json.dumps(text)
 ```
 
+### An `int` where a `double` goes (base §5)
+
+```nuclear
+half(n: int) double = n
+
+scale(x: double, by: double = 2) double = x * by
+
+twice(n: int) double
+  ratio: double = n
+  weights: double[] = [1, n]
+  scale(n, by = ratio) + weights.sum()
+```
+
+```python
+from __future__ import annotations
+
+
+def half(n: int) -> float:
+    return float(n)
+
+
+def scale(x: float, by: float = 2.0) -> float:
+    return x * by
+
+
+def twice(n: int) -> float:
+    ratio: float = float(n)
+    weights: list[float] = [1.0, float(n)]
+    return scale(float(n), ratio) + sum(weights)
+```
+
 ### Exact numbers (base §5.1)
 
 `bigint` is `int`; `bigdouble` is `Decimal`, computed in the context `_EXACT` (no rounding: the default context keeps 28 digits) of the dialect's runtime (`templates/bigdouble.tpl`). `~/` is `_idiv` and `%` is `_big_rem` (toward zero, as the other targets); a decimal is printed by `_dec_text`.

@@ -284,6 +284,8 @@ pub const SYNTAX: &[TemplateSpec] = &[
     t("show_enum_value", &["expr", "type"], "optional: an enum whose items have values (`low(\"Low\")`) in print, an interpolated text or `item.value`: the item's value (`Low`); absent: the item itself"),
     t("show_enum_name_nullable", &["expr", "type"], "optional: show_enum_name of an enum that may be missing (`null`)"),
     t("show_enum_value_nullable", &["expr", "type"], "optional: show_enum_value of an enum that may be missing (`null`)"),
+    t("int_to_double", &["expr", "value"], "optional: an `int` given where a `double` goes (a return, a declared name, an argument, what a lambda gives), for a target that tells them apart (Dart: `n.toDouble()`); `expr` is ready for a member (`(a + b)`), `value` is as written (`a + b`)"),
+    t("int_list_to_double", &["expr"], "optional: an `int[]` given where a `double[]` goes: a new list of its values as doubles"),
     t("show_any", &["expr"], "optional: a value declared `any` in print or an interpolated text, where the target writes a boolean or a missing value another way (Python)"),
     t("map_sure", &["object", "index"], "optional: `m[k]!` of a map whose values are never null, as the target's read that fails when the key is absent (Python: `m[k]`)"),
     t("map_get_or", &["object", "index", "default"], "optional: `m[k] ?? d` of such a map with a literal or a name as the default (Python: `m.get(k, d)`)"),

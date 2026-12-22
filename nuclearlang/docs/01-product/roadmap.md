@@ -168,11 +168,9 @@ Each passes `nuclear check`. The plan is [spec 010](../../../docs/04-specs/010-m
 
 **The generated code does not compile:**
 - `Set<int>.add(1.0)` and `true in [1, 2]` pass `nuclear check` and fail `tsc` / Dart.
-- **An `int` where a `double` goes** passes the check and is not Dart: a return (`half(n: int) double = n`), a
-  declared variable (`ratio: double = n`), an argument, a list (`weights: double[] = [1, n]`) and what a lambda gives
-  (`sumBy(items, (i) => i.count)`, `mean(items.map((i) => i.count))`: the helpers of numbers take `double`). Python
-  keeps the integer (prints `2`, not `2.0`). To decide: a diagnostic with its fix (`n.toDouble()`), or the dialect
-  converts where the type asked for is known.
+- An `int` where a `double` goes is not converted yet in three places: one that may be missing (`int?` for a
+  `double?`), a list or a map inside another (`int[][]`, `<string, int>` for `<string, double>`), and an argument of
+  a method of an object of the type definitions (a constructor and a function of them are converted).
 - `a is b` with a variable `b` passes the check and fails in every target.
 - `Dog(name: string) : Animal(name)` passes the check and calls the base without its argument.
 - TypeScript (TS2367): an enum value compared with another (`Color.red == Color.green`), a `match` on a constant.

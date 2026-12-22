@@ -101,6 +101,8 @@ show_enum_name = "{{expr}}.name"
 show_enum_value = "{{expr}}.value"
 show_enum_name_nullable = "{{expr}}?.name"
 show_enum_value_nullable = "{{expr}}?.value"
+int_to_double = "{{expr}}.toDouble()"
+int_list_to_double = "{{expr}}.map((e) => e.toDouble()).toList()"
 show_bigdouble = { template = "_decText({{expr}})", helper = "String _decText(Decimal d) {\n  final s = d.toString();\n  return s.contains('.') ? s : '$s.0';\n}" }
 show_bigdouble_nullable = { template = "({{expr}} == null ? 'null' : _decText({{expr}}!))", helper = "String _decText(Decimal d) {\n  final s = d.toString();\n  return s.contains('.') ? s : '$s.0';\n}" }
 main = """

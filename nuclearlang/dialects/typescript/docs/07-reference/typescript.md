@@ -1247,6 +1247,35 @@ try {
 throw new Error('something went wrong');
 ```
 
+### An `int` where a `double` goes (base §5)
+
+```nuclear
+half(n: int) double = n
+
+scale(x: double, by: double = 2) double = x * by
+
+twice(n: int) double
+  ratio: double = n
+  weights: double[] = [1, n]
+  scale(n, by = ratio) + weights.sum()
+```
+
+```typescript
+export function half(n: number): number {
+  return n;
+}
+
+export function scale(x: number, by: number = 2): number {
+  return x * by;
+}
+
+export function twice(n: number): number {
+  const ratio: number = n;
+  const weights: number[] = [1, n];
+  return scale(n, ratio) + weights.reduce((a, b) => a + b, 0);
+}
+```
+
 ### Exact numbers (base §5.1)
 
 `bigint` is TypeScript's `bigint` (a literal gets `n`); `bigdouble` is the class `BigDouble` of the dialect's runtime (`templates/bigdouble.tpl`, written once in a file that uses the type: an exact decimal on a `bigint`), whose methods write the operators (`plus`, `times`, `div`, `cmp`...).

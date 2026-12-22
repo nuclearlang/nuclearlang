@@ -4,6 +4,12 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **An `int` given where a `double` goes is a `double` there, in every dialect.** `half(n: int) double = n`,
+  `ratio: double = count`, an argument, a list (`weights: double[] = [1, n]`) and what a lambda gives
+  (`sumBy(items, (i) => i.count)`: the helpers of numbers take `double`) passed the check, did not compile in Dart
+  and printed `2` instead of `2.0` in Python. The value is converted where the type asked for is known, also in a
+  constructor of the type definitions (`SizedBox(width = n)`); an `int[]` given for a `double[]` is a new list.
+
 - **An enum's item has one member, the same in every dialect**: `value` in a key-value enum (`level.value` is
   `High`), `name` in the others (`role.name` is `admin`). `level.value` was `undefined` in TypeScript and passed the
   check. Any other member of an item is N0116, with its fix.
