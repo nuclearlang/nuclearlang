@@ -97,7 +97,7 @@ tests), the map in `docs/02-architecture/overview.md` and, in a workspace, the w
 | Project | Where the skeleton is | Code |
 |---|---|---|
 | Mobile | Rust templates in `scaffold.rs`: project, component, screen (`--manager`, `--state`, `--route`), statemanager / statemodel (`presentation`), stateful, usecase, repository, model, service, aggregate, config, test, event, widget, guard, global, page (`--route`, `--not-found`), integration | `make` of the command; `component`, `screen`, `config`, `in_component`, `test`, `shared`, `presentation`, `app_wide` of `scaffold.rs` |
-| Backend, web | The `[skeletons]` entry of the kind in the platform's `generators.toml`, written at its `[layout]` path, with `{{Name}}`, `{{name}}`, `{{Component}}`, `{{component}}`, `{{table}}` filled | `make_from_layout` of the command |
+| Backend, web | The `[skeletons]` entry of the kind in the platform's `generators.toml`, written at its `[layout]` path, with `{{Name}}`, `{{name}}`, `{{Component}}`, `{{component}}`, `{{table}}`, `{{Base}}` filled. An entry may be a table: `place` (the kind whose `[layout]` path it takes), `suffix` (the end the name always has: `make repository billing Invoice` → `InvoiceRepository`; `{{Base}}` is the name without it), `with` + `with_name` (the kind written with it when the project declares none of that name: a repository's entity, a graph's state, a state manager's state model). After writing, `make` names the plugin of a kind the project has not enabled | `make_from_layout` of the command |
 
 `scaffold.rs` also holds the files of a new project (`project`, `backend_project`, `web_project`, with `NewOptions`:
 `websocket` and `token`, ADR-synapsis-0007/0008; `with_environment` adds the `.gitignore` and the `.env` of the

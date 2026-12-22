@@ -3421,6 +3421,11 @@ impl<'a> Emitter<'a> {
                 self.provided.insert(n, tpl.clone());
             }
         }
+        if let Some((kname, k)) = &kind
+            && let Some(w) = &k.works_on
+        {
+            self.check_works_on(d, kname, w);
+        }
         // decorators that provide objects to the declaration: @provider([CounterManager])
         for dec in &d.decorators {
             // `provider` = every argument of @provider; `screen.providers` = the argument providers of @screen
@@ -4305,6 +4310,46 @@ impl<'a> Emitter<'a> {
             }
             _ => None,
         }
+    }
+
+    /// N0230: the declaration a kind works on (`[kinds.<k>] works_on`: a repository's entity) is one of the project.
+    /// Only in a project: a single file cannot see the declarations of the files beside it.
+    fn check_works_on(&mut self, d: &Decl, kname: &str, w: &nuclear_dialect::model::WorksOn) {
+        if self.project.is_none() {
+            return;
+        }
+        let dec = d.decorators.iter().find(|x| x.name == w.decorator);
+        let args = || dec.and_then(|x| x.args.as_ref()).into_iter().flatten();
+        if !w.unless.is_empty() && args().any(|a| a.name.as_ref().is_some_and(|n| n.name == w.unless)) {
+            return;
+        }
+        let named = args().find(|a| a.name.is_none()).map(|a| (self.src_text_any(a.value.span), a.value.span));
+        let (subject, span) =
+            named.unwrap_or_else(|| (d.name.name.strip_suffix(w.suffix.as_str()).unwrap_or(&d.name.name).to_string(), d.name.span));
+        let is_one = self.decl_info(&subject).is_some_and(|i| matches!(&i.kind, DeclKind::Kind(k) if w.kinds.contains(k)));
+        if is_one {
+            return;
+        }
+        let what = w.kinds.join(" or ");
+        let known: Vec<&str> = self
+            .decl_names
+            .iter()
+            .filter(|(_, out)| self.decls.get(*out).is_some_and(|i| matches!(&i.kind, DeclKind::Kind(k) if w.kinds.contains(k))))
+            .map(|(src, _)| src.as_str())
+            .collect();
+        let hint = closest(&subject, known.iter().copied()).map(|c| format!(" (did you mean '{c}'?)")).unwrap_or_default();
+        self.error(
+            codes::KIND_WORKS_ON,
+            span,
+            format!(
+                "'{kname} {}' works on '{subject}', which is no {what} of this project{hint}: name it <{}>{} or write @{}(<{}>)",
+                d.name.name,
+                pascal_word(&what),
+                w.suffix,
+                w.decorator,
+                pascal_word(&what)
+            ),
+        );
     }
 
     fn decl_info(&self, name: &str) -> Option<&DeclInfo> {
@@ -10088,6 +10133,12 @@ fn angles_as_code(text: &str) -> String {
     }
     out.extend(&chars[last..]);
     out
+}
+
+/// `entity` → `Entity`: a kind's word as the name of a declaration in a message.
+fn pascal_word(word: &str) -> String {
+    let mut c = word.chars();
+    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
 
 /// How many times `word` is written in `src` as a whole word.

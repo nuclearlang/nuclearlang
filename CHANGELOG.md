@@ -4,6 +4,16 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **`nuclear make` in a backend and a web app**: the name of a repository is what it is about, as in a mobile app
+  (`make repository billing Invoice` writes `InvoiceRepository`, and in a backend its entity `Invoice` when the
+  project declares none; it wrote `repository Invoice`, the entity's own name); a kind of a plugin the project has
+  not enabled says the line to add to `config.nuc`; `graph` (backend, with its state), `aggregate` and `config`
+  (web) have their skeleton.
+
+- **A repository whose entity the project does not declare is an error of the check** (N0230):
+  `repository Invoicerepository` passed `nuclear check` and failed later in TypeScript (TS2344). The message names
+  the entity it looked for and the two ways to say it (`<Entity>Repository`, `@repository(<Entity>)`).
+
 - **TypeScript: what `awaitAll` gives for a list written in place is a list** (`~awaitAll([a(), b()])` was a tuple
   for the checker: `both.isEmpty` after it was TS2367).
 

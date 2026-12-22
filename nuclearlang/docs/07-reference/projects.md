@@ -411,6 +411,7 @@ Kind fields for frameworks:
 | `provide = { template = "inject<{{name}}>()", kinds = ["usecase"] }` | inside the kind, a program declaration of those kinds is read with the template: `GetUser.exec()` → `inject<GetUser>().exec()` |
 | `results = "keep"` | inside the kind, a `Result` never propagates: it is kept as a value (tests) |
 | `void_methods = true` | its methods do not return their last line (tests) |
+| `works_on = { decorator = "repository", suffix = "Repository", kinds = ["entity"], unless = "path" }` | the declaration each one works on: the first argument of that decorator, else its own name without the suffix; the project must declare it with one of those kinds (`N0230`). With the argument `unless` it works on none |
 | `imports` | imported if the generated code writes that name |
 
 `[decorators]` of the dialect:

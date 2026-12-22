@@ -15,10 +15,11 @@ entity = """
   @primary(generated = true)
   id: int
 """
-repository = """
-// The queries of {{Name}}.
+# the name is the entity's (`make repository billing Invoice` → InvoiceRepository); its entity is written with it
+repository = { suffix = "Repository", with = "entity", with_name = "{{Base}}", template = """
+// The queries of {{Base}}.
 repository {{Name}}
-"""
+""" }
 model = """
 // What {{Name}} carries.
 {{Name}}
@@ -64,6 +65,16 @@ state = """
 {{Name}}
   input: string
 """
+# its state is written with it
+graph = { with = "state", with_name = "{{Base}}State", template = """
+// The steps of {{Name}}: each method is a node, which receives the state and returns what changes.
+@state({{Base}}State)
+graph {{Name}}()
+  @start
+  @next("end")
+  first(state: {{Base}}State) <string, any>
+    { "input": state.input }
+""" }
 config = """
 // The connections of {{component}}.
 config {{Name}}

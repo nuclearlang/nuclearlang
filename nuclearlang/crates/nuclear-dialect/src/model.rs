@@ -100,6 +100,27 @@ pub struct Kind {
     pub needs_body: bool,
     /// Members of the class the kind extends that a declaration may not declare (`close` of a state manager): N0223.
     pub sealed: Vec<String>,
+    /// The declaration every one of this kind works on (a repository's entity): N0230 when the project declares none.
+    pub works_on: Option<WorksOn>,
+}
+
+/// `works_on = { decorator = "repository", suffix = "Repository", kinds = ["entity"], unless = "path" }`: the
+/// declaration a kind works on is the first argument of that decorator, else its own name without the suffix; it
+/// must be a declaration of the project of one of those kinds. With the argument `unless` it works on none.
+#[derive(Debug, Clone, Default)]
+pub struct WorksOn {
+    pub decorator: String,
+    pub suffix: String,
+    pub kinds: Vec<String>,
+    pub unless: String,
+}
+
+/// What a skeleton says besides its text (`Dialect::skeleton_extras`).
+#[derive(Debug, Clone, Default)]
+pub struct SkeletonExtra {
+    pub suffix: String,
+    /// (kind, name): `("entity", "{{Base}}")`.
+    pub with: Option<(String, String)>,
 }
 
 /// One member of the standard library as a dialect writes it (`[library.list] add = "{{recv}}.push({{args}})"`).
@@ -627,6 +648,10 @@ pub struct Dialect {
     /// `[skeletons] screen = { place = "stateless", template = "..." }`: a skeleton whose file goes where another
     /// kind's does (a screen is a view).
     pub skeleton_places: BTreeMap<String, String>,
+    /// `[skeletons] repository = { suffix = "Repository", with = "entity", with_name = "{{Base}}", template = "..." }`:
+    /// kind → the end its name always has (added to a name without it; `{{Base}}` is the name without it) and the
+    /// kind written with it when the project declares none of that name (a repository's entity, a graph's state).
+    pub skeleton_extras: BTreeMap<String, SkeletonExtra>,
     /// `[[generators.<what>]]` of the platform (ADR-codegen-0001): the files `nuclear gen <what>` writes, in order, each a
     /// template over the resource (its names, fields, models, actions, source). The same for every dialect.
     pub generators: BTreeMap<String, Vec<GenPiece>>,
@@ -1545,6 +1570,17 @@ fn load_generators(d: &mut Dialect, file: Option<&Path>, report: &mut Report) {
         if place != kind {
             d.skeleton_places.insert(kind.clone(), place.to_string());
         }
+        if let toml::Value::Table(t) = value {
+            let text = |k: &str| t.get(k).and_then(|v| v.as_str()).unwrap_or_default().to_string();
+            let with = Some(text("with")).filter(|w| !w.is_empty());
+            if let Some(w) = with.as_ref().filter(|w| !d.layout.contains_key(*w)) {
+                err(report, format!("{shown}: [skeletons] {kind} is written with '{w}', which has no place in [layout]"));
+            }
+            let extra = SkeletonExtra { suffix: text("suffix"), with: with.map(|w| (w, text("with_name"))) };
+            if !extra.suffix.is_empty() || extra.with.is_some() {
+                d.skeleton_extras.insert(kind.clone(), extra);
+            }
+        }
         d.skeletons.insert(kind.clone(), text.trim_start().to_string());
     }
 }
@@ -2187,6 +2223,7 @@ impl Layer<'_> {
             "void_methods",
             "needs_body",
             "sealed",
+            "works_on",
         ];
         for (k, v) in t {
             let Some(tb) = v.as_table() else { continue };
@@ -2282,6 +2319,15 @@ impl Layer<'_> {
                 keep_results: tb.get("results").and_then(|x| x.as_str()) == Some("keep"),
                 void_methods: tb.get("void_methods").and_then(|x| x.as_bool()).unwrap_or(false),
                 needs_body: tb.get("needs_body").and_then(|x| x.as_bool()).unwrap_or(false),
+                works_on: tb.get("works_on").and_then(|x| x.as_table()).map(|w| {
+                    let text = |k: &str| w.get(k).and_then(|x| x.as_str()).unwrap_or_default().to_string();
+                    WorksOn {
+                        decorator: text("decorator"),
+                        suffix: text("suffix"),
+                        kinds: Self::string_list(w.get("kinds")),
+                        unless: text("unless"),
+                    }
+                }),
                 sealed: tb
                     .get("sealed")
                     .and_then(|x| x.as_array())
