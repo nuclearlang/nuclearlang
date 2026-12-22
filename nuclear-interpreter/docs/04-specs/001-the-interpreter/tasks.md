@@ -17,12 +17,13 @@ Each phase ends with its tests green, `cargo clippy` clean and its documents wri
 - [x] **4. The HTTP server and WebAssembly** (feature D): `Http.serve` over `hyper` and `tokio`, each request on
   a thread (`tests/http.rs`); the interpreter builds for WASI and runs the program folders there
   (`wasm-check.sh`).
-- [ ] **5. The backend platform** (features E). Done, on SQLite: `nuc run` and `nuc test` of a project, the kinds
+- [ ] **5. The backend platform** (features E). Done, on SQLite, PostgreSQL, MySQL and MariaDB (`db-check.sh`:
+  the 18 tests of `store_api` on each, every `sslmode`, and the app served under requests in parallel): `nuc run` and `nuc test` of a project, the kinds
   by their word or their folder in `platform.toml`, injection by type, models and their rules, entities with
   relations, repositories and their queries, exact columns, use cases, `@transactional`, facades, controllers with
   guards and the one error body, listeners and `publish`, tests with `appClient()`. The examples `todos_api`,
   `rick_api` and `store_api` pass their own tests; `tasks_api` passes 7 of 9 (`tests/backend-pending.txt`).
-  Left: PostgreSQL, MySQL and MariaDB; migrations; the app's WebSocket; HTTP repositories; `GET /openapi.json`
+  A pool of connections and TLS to the servers (`sslmode`), checked by `db-check.sh`. Migrations (`nuc migrate`), checked on the four databases (`tests/database.rs`). The app's WebSocket (`src/synapsis/socket.rs`). The limits of the `appConfig`, CORS (`origins`), `@key` written, HTTP repositories (`src/synapsis/remote.rs`). Left: `GET /openapi.json`
   ([roadmap](../../01-product/roadmap.md)).
 - [ ] **6. MCP** (feature F), checked with the backend's MCP conformance check.
 - [ ] **7. AI** (features G).

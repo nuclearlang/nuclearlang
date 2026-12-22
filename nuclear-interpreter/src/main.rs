@@ -68,27 +68,35 @@ enum Task {
     Program,
     Serve { port: i64, host: String },
     Test,
+    Migrate(synapsis::migrate::Asked),
 }
 
 /// The files of a project of Synapsis (the folder of its `config.nuc`) and that file, read apart: it configures
 /// the project, it is not a part of its program.
-fn project(folder: &Path, tests: bool, files: &mut Files) -> Result<&'static File, String> {
+fn project(folder: &Path, tests: bool, files: &mut Files) -> Result<(&'static File, PathBuf), String> {
     let folder = folder.canonicalize().map_err(|e| format!("{}: {e}", folder.display()))?;
     let Some(root) = folder.ancestors().find(|a| a.join("config.nuc").exists()) else {
         return Err(format!("{}: not a project of Synapsis (no config.nuc)", folder.display()));
     };
     let config = root.join("config.nuc");
-    let mut skip = vec![config.clone()];
+    // a migration is a program of its own, run by `nuc migrate`
+    let mut skip = vec![config.clone(), root.join("migrations")];
     if !tests {
         skip.push(root.join("test"));
     }
     let mut seen = Vec::new();
     sources(root, &skip).iter().try_for_each(|s| load(s, &mut seen, files))?;
     let src = std::fs::read_to_string(&config).map_err(|e| format!("{}: {e}", config.display()))?;
-    parse(&config.display().to_string(), &src)
+    parse(&config.display().to_string(), &src).map(|file| (file, root.to_path_buf()))
 }
 
-fn run(program: &'static Program, task: &Task, config: Option<&'static File>) -> Result<bool, String> {
+fn run(
+    program: &'static Program,
+    task: &Task,
+    config: Option<&'static File>,
+    root: &Path,
+    library: &[&'static File],
+) -> Result<bool, String> {
     let it = Interp::new(program);
     let shown = |error: nuclear_interpreter::value::Value| error.display();
     match task {
@@ -99,6 +107,16 @@ fn run(program: &'static Program, task: &Task, config: Option<&'static File>) ->
             }
             it.top().map_err(shown)?;
             Ok(synapsis::run_tests(&it))
+        }
+        Task::Migrate(asked) => {
+            it.top().map_err(shown)?;
+            match synapsis::migrate::run(&it, root, library, asked) {
+                Ok(()) => Ok(true),
+                Err(error) => {
+                    eprintln!("error: {error}");
+                    Ok(false)
+                }
+            }
         }
         #[cfg(not(target_family = "wasm"))]
         Task::Serve { port, host } => {
@@ -113,7 +131,11 @@ fn run(program: &'static Program, task: &Task, config: Option<&'static File>) ->
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let Some(first) = args.next() else {
-        eprintln!("usage: nuc <file.nuc> [args] | nuc run [folder] [--port n] [--host name] | nuc test [folder]");
+        eprintln!(
+            "usage: nuc <file.nuc> [args] | nuc run [folder] [--port n] [--host name] | nuc test [folder] | \
+             nuc migrate [make \"<message>\" [--rename <old>=<new>]... | up | down | status] [--to <migration>] [--fake] \
+             [--transaction all|each|none] [--project <folder>]"
+        );
         return ExitCode::from(2);
     };
     if first == "--version" {
@@ -121,32 +143,69 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let mut folder = PathBuf::from(".");
+    let wrong = |message: &str| {
+        eprintln!("{message}");
+        ExitCode::from(2)
+    };
     let task = match first.as_str() {
         "test" => Task::Test,
         "run" => Task::Serve { port: 8000, host: "127.0.0.1".to_string() },
+        "migrate" => {
+            use synapsis::migrate::{Asked, Command};
+            let mut asked = Asked { command: Command::Up, to: None, fake: false, transaction: "all".to_string() };
+            let mut words: Vec<String> = Vec::new();
+            let mut renames = Vec::new();
+            while let Some(arg) = args.next() {
+                match arg.as_str() {
+                    "--fake" => asked.fake = true,
+                    "--to" | "--transaction" | "--rename" | "--project" => {
+                        let Some(value) = args.next() else { return wrong(&format!("{arg} takes a value")) };
+                        match arg.as_str() {
+                            "--to" => asked.to = Some(value),
+                            "--transaction" => asked.transaction = value,
+                            "--rename" => renames.push(value),
+                            _ => folder = PathBuf::from(value),
+                        }
+                    }
+                    _ => words.push(arg),
+                }
+            }
+            asked.command = match words.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+                [] | ["up"] => Command::Up,
+                ["down"] => Command::Down,
+                ["status"] => Command::Status,
+                ["make", message] => Command::Make { message: message.to_string(), renames },
+                _ => return wrong("nuc migrate [make \"<message>\" | up | down | status]"),
+            };
+            Task::Migrate(asked)
+        }
         _ => Task::Program,
     };
     let task = match task {
-        Task::Program => Task::Program,
-        mut task => {
+        Task::Serve { mut port, mut host } => {
             while let Some(arg) = args.next() {
-                match (arg.as_str(), &mut task) {
-                    ("--port", Task::Serve { port, .. }) => match args.next().and_then(|p| p.parse().ok()) {
-                        Some(given) => *port = given,
-                        None => {
-                            eprintln!("--port takes a number");
-                            return ExitCode::from(2);
-                        }
+                match arg.as_str() {
+                    "--port" => match args.next().and_then(|p| p.parse().ok()) {
+                        Some(given) => port = given,
+                        None => return wrong("--port takes a number"),
                     },
-                    ("--host", Task::Serve { host, .. }) => *host = args.next().unwrap_or_default(),
+                    "--host" => host = args.next().unwrap_or_default(),
                     _ => folder = PathBuf::from(arg),
                 }
             }
-            task
+            Task::Serve { port, host }
         }
+        Task::Test => {
+            if let Some(arg) = args.next() {
+                folder = PathBuf::from(arg);
+            }
+            Task::Test
+        }
+        task => task,
     };
     let (mut library, mut files) = (Vec::new(), Vec::new());
     let mut config = None;
+    let mut root = PathBuf::new();
     let loaded =
         LIBRARY.iter().try_for_each(|(name, src)| parse(name, src).map(|file| library.push(file))).and_then(|_| {
             match task {
@@ -156,7 +215,10 @@ fn main() -> ExitCode {
                     siblings(Path::new(&first)).iter().try_for_each(|s| load(s, &mut seen, &mut files))?;
                     load(Path::new(&first), &mut seen, &mut files)
                 }
-                _ => project(&folder, matches!(task, Task::Test), &mut files).map(|file| config = Some(file)),
+                _ => project(&folder, matches!(task, Task::Test), &mut files).map(|(file, at)| {
+                    config = Some(file);
+                    root = at;
+                }),
             }
         });
     if let Err(message) = loaded {
@@ -175,12 +237,12 @@ fn main() -> ExitCode {
     };
     if cfg!(target_family = "wasm") {
         // no threads: the program runs here
-        return ended(run(program, &task, config));
+        return ended(run(program, &task, config, &root, &library));
     }
     // the program runs on a thread with room for its deepest calls
     let thread = std::thread::Builder::new()
         .stack_size(nuclear_interpreter::interp::STACK)
-        .spawn(move || run(program, &task, config));
+        .spawn(move || run(program, &task, config, &root, &library));
     match thread.map(|thread| thread.join()) {
         Ok(Ok(done)) => ended(done),
         _ => {

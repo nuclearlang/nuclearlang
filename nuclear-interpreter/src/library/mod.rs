@@ -7,6 +7,36 @@ pub mod exact;
 pub mod http;
 mod io;
 pub mod json;
+
+/// One request to another server, answered whole: its status and its body as text. An error status is an answer.
+#[cfg(not(target_family = "wasm"))]
+pub fn fetch(
+    method: &str,
+    url: &str,
+    headers: &[(String, String)],
+    body: Option<&str>,
+    seconds: f64,
+) -> Result<(i64, String), String> {
+    let config = ureq::Agent::config_builder()
+        .timeout_global(Some(std::time::Duration::from_secs_f64(seconds.clamp(0.001, 86_400.0))))
+        .http_status_as_error(false)
+        .build();
+    let agent = ureq::Agent::new_with_config(config);
+    let mut request = ureq::http::Request::builder().method(method).uri(url);
+    for (name, value) in headers {
+        request = request.header(name.as_str(), value.as_str());
+    }
+    let request = request.body(body.unwrap_or("").to_string()).map_err(|e| e.to_string())?;
+    let mut answer = agent.run(request).map_err(|e| e.to_string())?;
+    let text = answer.body_mut().read_to_string().map_err(|e| e.to_string())?;
+    Ok((i64::from(answer.status().as_u16()), text))
+}
+
+/// WebAssembly has no network of its own.
+#[cfg(target_family = "wasm")]
+pub fn fetch(_: &str, _: &str, _: &[(String, String)], _: Option<&str>, _: f64) -> Result<(i64, String), String> {
+    Err("there is no network here".to_string())
+}
 mod list;
 mod map;
 mod number;

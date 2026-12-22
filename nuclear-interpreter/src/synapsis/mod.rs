@@ -3,7 +3,11 @@
 
 pub mod db;
 mod entity;
+pub mod migrate;
 mod model;
+pub mod remote;
+pub mod schema;
+pub mod socket;
 pub mod web;
 
 use crate::interp::{Flow, Interp};
@@ -28,6 +32,14 @@ pub struct App {
     pub env: RwLock<HashMap<String, String>>,
     /// Tests run: the database is in memory, with the tables of every entity.
     pub testing: AtomicBool,
+    /// `nuc migrate` runs: the tables are the migrations' to make.
+    pub migrating: AtomicBool,
+    /// The steps a migration did, kept for who runs it.
+    pub steps: Mutex<Vec<schema::Step>>,
+    /// The clients of the app's WebSocket.
+    pub sockets: Mutex<Vec<Arc<socket::Client>>>,
+    /// The sockets a test opened, with what each was pushed.
+    pub test_sockets: socket::TestSockets,
 }
 
 impl App {
@@ -35,6 +47,8 @@ impl App {
     pub fn reset(&self) {
         self.instances.lock().unwrap().clear();
         *self.db.write().unwrap() = None;
+        self.sockets.lock().unwrap().clear();
+        self.test_sockets.lock().unwrap().clear();
     }
 }
 
@@ -170,6 +184,14 @@ pub(crate) fn config(it: &Interp) -> R<Option<Arc<Object>>> {
     }
 }
 
+/// A number of the `appConfig` that changes one of the platform's limits (`maxBodySize`, `maxPageSize`).
+pub(crate) fn limit(it: &Interp, name: &str, default: i64) -> i64 {
+    match config(it).ok().flatten().and_then(|c| c.get(name)) {
+        Some(Value::Int(most)) if most > 0 => most,
+        _ => default,
+    }
+}
+
 /// The app's database, opened at its first use.
 pub(crate) fn database(it: &Interp) -> R<Arc<db::Db>> {
     if let Some(db) = &*it.app.db.read().unwrap() {
@@ -187,17 +209,32 @@ pub(crate) fn database(it: &Interp) -> R<Arc<db::Db>> {
     });
     let Some((kind, connection)) = found else { return Err(it.error("the app has no database connection")) };
     let testing = it.app.testing.load(Ordering::Relaxed);
-    if kind != "SQLite" && !testing {
-        return Err(it.error(format!("a {kind} connection is not built into the interpreter yet")));
-    }
-    let file =
-        if testing { ":memory:".to_string() } else { connection.get("file").map(|f| f.display()).unwrap_or_default() };
+    let field = |name: &str| connection.get(name).map(|f| f.display()).unwrap_or_default();
+    // a test's database is in memory; NUC_TEST_DATABASE names a server to run the same tests on, emptied first
+    let (flavor, address) = match (testing, std::env::var("NUC_TEST_DATABASE")) {
+        (true, Ok(server)) if server.starts_with("postgres") => (db::Flavor::Postgres, server),
+        (true, Ok(server)) => (db::Flavor::MySql, server),
+        (true, Err(_)) => (db::Flavor::Sqlite, ":memory:".to_string()),
+        (false, _) if kind == "SQLite" => (db::Flavor::Sqlite, field("file")),
+        (false, _) if kind == "Postgres" => (db::Flavor::Postgres, field("url")),
+        (false, _) => (db::Flavor::MySql, field("url")),
+    };
     let mut slot = it.app.db.write().unwrap();
     if let Some(db) = &*slot {
         return Ok(db.clone());
     }
-    let db = Arc::new(db::Db::open(&file).map_err(|e| it.error(e))?);
-    if testing || connection.get("createTables").is_some_and(|c| c.truthy()) {
+    let db = Arc::new(db::Db::open(flavor, &address).map_err(|e| it.error(e))?);
+    // said once: whether what the app and its database say to each other is encrypted
+    static SAID: AtomicBool = AtomicBool::new(false);
+    if flavor != db::Flavor::Sqlite && !SAID.swap(true, Ordering::Relaxed) {
+        let how = if db.secured.is_empty() { "not encrypted" } else { db.secured.as_str() };
+        eprintln!("database: {flavor:?}, {how}");
+    }
+    if testing && flavor != db::Flavor::Sqlite {
+        entity::drop_tables(it, &db)?;
+    }
+    let migrating = it.app.migrating.load(Ordering::Relaxed);
+    if !migrating && (testing || connection.get("createTables").is_some_and(|c| c.truthy())) {
         entity::create_tables(it, &db)?;
     }
     *slot = Some(db.clone());
@@ -207,29 +244,43 @@ pub(crate) fn database(it: &Interp) -> R<Arc<db::Db>> {
 // ---------- transactions and events ----------
 
 /// Runs a `@transactional` method: an `Ok` writes what its repositories did, an `Err` or an error undoes it.
-/// A transactional call inside another joins it.
-pub fn transaction(it: &Interp, run: impl FnOnce() -> R) -> R {
+/// A transactional call inside another joins it. One the database refuses only because another ran at the same
+/// time runs again from its start, up to three times.
+pub fn transaction(it: &Interp, run: impl Fn() -> R) -> R {
     if TRANSACTION.with(|t| t.borrow().is_some()) {
         return run();
     }
     let db = database(it)?;
-    db.begin().map_err(|e| entity::refused(it, e))?;
-    TRANSACTION.with(|t| *t.borrow_mut() = Some(Vec::new()));
-    let done = run();
-    let events = TRANSACTION.with(|t| t.borrow_mut().take()).unwrap_or_default();
-    let good = match &done {
-        Ok(Value::Result(r)) => r.0,
-        Ok(_) => true,
-        Err(_) => false,
-    };
-    db.end(good).map_err(|e| entity::refused(it, e))?;
-    if good {
-        // the events of a transaction leave after its commit
-        for (topic, value) in events {
-            send(it, &topic, value)?;
+    let mut attempt = 1;
+    loop {
+        db.begin().map_err(|e| entity::refused(it, e))?;
+        TRANSACTION.with(|t| *t.borrow_mut() = Some(Vec::new()));
+        let done = run();
+        let events = TRANSACTION.with(|t| t.borrow_mut().take()).unwrap_or_default();
+        let good = match &done {
+            Ok(Value::Result(r)) => r.0,
+            Ok(_) => true,
+            Err(_) => false,
+        };
+        let busy = matches!(&done, Err(Flow::Throw(Value::Object(e))) if e.class.is_a("TransactionConflict"));
+        let ended = db.end(good);
+        if (busy || matches!(ended, Err(db::Refusal::Busy))) && attempt < 3 {
+            // two that refused each other do not start again at the same instant
+            let nanos =
+                std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
+            std::thread::sleep(std::time::Duration::from_millis(10 * attempt + u64::from(nanos % 40)));
+            attempt += 1;
+            continue;
         }
+        ended.map_err(|e| entity::refused(it, e))?;
+        if good {
+            // the events of a transaction leave after its commit: never for one undone, once for one run again
+            for (topic, value) in events {
+                send(it, &topic, value)?;
+            }
+        }
+        return done;
     }
-    done
 }
 
 /// `publish(topic, value)`: to the listeners of the app, as the data a client would read.
@@ -251,6 +302,7 @@ fn publish(it: &Interp, topic: &str, value: &Value) -> R {
 }
 
 fn send(it: &Interp, topic: &str, value: Value) -> R<()> {
+    socket::publish(it, topic, &value);
     for class in it.program.classes.values().filter(|c| c.word == "listener") {
         for decl in class.methods.values() {
             let consumes = decorator(&decl.decorators, "consumer")
@@ -276,7 +328,7 @@ fn send(it: &Interp, topic: &str, value: Value) -> R<()> {
 // ---------- what a project calls without declaring it ----------
 
 pub fn is_global(name: &str) -> bool {
-    matches!(name, "inject" | "expect" | "env" | "publish" | "appClient")
+    matches!(name, "inject" | "expect" | "env" | "publish" | "appClient" | "migrationStep")
 }
 
 pub fn global(it: &Interp, name: &str, types: &'static [Type], args: Args) -> R {
@@ -298,6 +350,7 @@ pub fn global(it: &Interp, name: &str, types: &'static [Type], args: Args) -> R 
                 (None, None) => Value::str(""),
             })
         }
+        "migrationStep" => migrate::step(it, args),
         "publish" => match (args.pos.first(), args.pos.get(1)) {
             (Some(topic), Some(value)) => publish(it, &topic.display(), value),
             _ => Err(it.error("publish(topic, value) takes a topic and a value")),
@@ -319,6 +372,7 @@ pub fn has_method(object: &Object, name: &str) -> bool {
     match object.class.name {
         "Query" => is_query_word(name) || entity::CRUD.contains(&name),
         "AppClient" => web::CLIENT.contains(&name),
+        "AppSocket" => socket::TEST_SOCKET.contains(&name),
         _ => object.class.word == "repository" && (is_query_word(name) || entity::CRUD.contains(&name)),
     }
 }
@@ -326,6 +380,7 @@ pub fn has_method(object: &Object, name: &str) -> bool {
 pub fn method(it: &Interp, object: &Arc<Object>, name: &str, args: Args) -> R {
     match object.class.name {
         "AppClient" => web::client(it, name, args),
+        "AppSocket" => socket::test_method(it, object, name, args),
         "Query" => entity::query_method(it, object, name, args),
         _ => entity::repository_method(it, object, name, args),
     }
