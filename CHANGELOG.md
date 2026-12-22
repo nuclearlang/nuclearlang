@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **`nuclear-builder` in a terminal**: `metrics --view burndown|flow|quality|indicators` says its numbers (it
+  printed nothing without `--json`); `nuclear-builder --version`; an unknown command is one line that names
+  `nuclear-builder help`, not the whole help.
+
 - **`nuclear make` in a backend and a web app**: the name of a repository is what it is about, as in a mobile app
   (`make repository billing Invoice` writes `InvoiceRepository`, and in a backend its entity `Invoice` when the
   project declares none; it wrote `repository Invoice`, the entity's own name); a kind of a plugin the project has

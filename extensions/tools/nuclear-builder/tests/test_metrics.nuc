@@ -194,6 +194,11 @@ testTheMetricsCommandReadsTheLedgerOfEveryProject(tmpPath: Path, monkeypatch: an
   said = json.loads(capsys.readouterr().out)
   expect(((said["bill"] as <string, any>)["total"] as <string, any>)["costUsd"] == 0.75)
   expect(metricsLine(["--by", "month", "--json"]) == 1)
+  capsys.readouterr()
+  // in a terminal every view says something
+  for said in [["burndown", "Burndown: "], ["flow", "Flow ("], ["quality", "Quality "], ["indicators", "Indicators: "]]
+    expect(metricsLine(["--view", said[0]]) == 0)
+    expect(capsys.readouterr().out.startsWith(said[1]), said[0])
   // the MCP tool answers the same
   tool = json.loads(BuilderTools("${tmpPath}").metricsTool(view = "throughput"))
   expect((tool["throughput"] as <string, any>)["delivered"] == 1)
