@@ -151,7 +151,8 @@ back only on the user's yes.
 Specs: `spec_create`, `spec_list`, `spec_show`, `spec_edit`, `spec_move`, `spec_migrate`, `spec_delete`,
 `spec_accept`, `spec_discard`. Runs: `run_start`, `runs`, `run_file`, `run_journal`, `run_answer`, `run_resume`,
 `run_retry`, `run_restart`, `run_stop`. QA's checks: `checks`, `check_switch`, `check_add`, `check_mark`. The line
-and the reports: `line_show`, `line_set`, `ci_export`, `connections_check`, `metrics`.
+and the reports: `line_show`, `line_set`, `ci_export`, `connections_check`, `metrics` (with no `view`, every report
+in a few lines; a `view` gives that report whole).
 
 ### `teams`: the teams, their members and their skills (each change asks first)
 
@@ -159,6 +160,11 @@ and the reports: `line_show`, `line_set`, `ci_export`, `connections_check`, `met
 `team_export`, `team_import`, `team_logo`, `team_suggest`, `team_name_suggest`, `team_runnable`, `team_roster`,
 `team_temperaments`; `member_add`, `member_edit`, `member_remove`, `skills_set`; `skills_list`, `skills_show`,
 `skills_clone`, `skills_create`, `skills_update`, `skills_delete`; `agents_list`, `models_list`.
+
+The long lists answer a summary first and the detail on request: `skills_list` gives each skill with the start of
+its description (`skills_show(id)`: the skill whole), `team_temperaments` each one's name and description
+(`team_temperaments(id)`: its voice and look), `models_list` each provider's model ids (`models_list(provider)`:
+that provider's models whole).
 
 ## 4. What the editor does and this server does not
 

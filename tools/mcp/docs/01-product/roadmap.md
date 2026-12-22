@@ -15,10 +15,6 @@ The pending work of the server. A done item is deleted.
 - **`mcp_inspect` lists a backend's MCP servers, not their tools**: the contract names each server and its path;
   its tools need the server running (`project_run`) and a client of it.
 
-- **The answers of the `builder` and `teams` sets have no budget**: they are Nuclear Builder's JSON whole. On a
-  machine with 12 runs `metrics()` is 57k characters (`bill` 13k, `context` 16k), `skills_list` 21k,
-  `team_temperaments` 18k, `models_list` 14k. Wanted: a summary first and the detail on request.
-
 ## Untested
 
 - Antigravity on a whole request: its quota ran out in the run of 2026-12-18 once the backend was done and checked

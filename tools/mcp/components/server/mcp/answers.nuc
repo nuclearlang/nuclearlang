@@ -62,6 +62,71 @@ workspaceRun(toolchain: ToolchainAppComponent, args: string[], folder: string? =
 builderRun(toolchain: ToolchainAppComponent, args: string[], folder: string? = null, stdin: string = "") string
   answerOf(~runIn(toolchain, ["nuclear-builder", ...args], folder, stdin))
 
+// A text of a summary: at most `chars` characters.
+shortText(text: string, chars: int = 100) string
+  text.length > chars ? "${text.substring(0, chars).trim()}…" : text
+
+// An entry of a list as a summary reads it: without the keys of `drop`, its long texts cut.
+shortEntry(entry: any, drop: string[], chars: int = 100) any
+  if not (entry is <string, any>)
+    return entry
+  fields: <string, any> = entry
+  out: <string, any> = {}
+  for k in fields.keys.filter((k) => not (k in drop))
+    value = fields[k]
+    out[k] = (value is string) ? shortText(value, chars) : value
+  out
+
+// A command's JSON answer as a summary (rule 2: every answer is small): each entry of its lists without the keys of
+// `drop` and with its long texts cut, and `more`, the call that gives the detail. An error stays as it is.
+summaryOf(text: string, drop: string[], more: string, chars: int = 100) string
+  found = jsonOf(text)
+  if found == null or "error" in found!
+    return text
+  out: <string, any> = {}
+  for key in found!.keys
+    value = found![key]
+    if value is any[]
+      items: any[] = value
+      out[key] = items.map((e) => shortEntry(e, drop, chars))
+    else
+      out[key] = value
+  out["more"] = more
+  Json.encode(out)
+
+// The models of every provider as a summary: each provider's kind and the ids of its models.
+modelsBrief(text: string) string
+  found = jsonOf(text)
+  if found == null
+    return text
+  providers = found!["providers"]
+  if not (providers is <string, any>)
+    return text
+  all: <string, any> = providers
+  for name in all.keys
+    one = all[name]
+    if one is <string, any>
+      provider: <string, any> = one
+      models: any[] = provider["models"] ?? []
+      provider["models"] = models.map((m) => (m is <string, any>) ? m["id"] : m)
+  found!["more"] = "models_list(provider) gives a provider's models whole: what each costs, its size, whether it fits"
+  Json.encode(found!)
+
+// The temperaments as a summary (each its id, name and what it is like in `lang`), or the whole one of `id`.
+temperamentsBrief(text: string, id: string, lang: string) string
+  try
+    found = json.loads(text)
+    if not (found is any[])
+      return text
+    all: any[] = found
+    if not id.isEmpty
+      one = all.filter((t) => t["id"] == id)
+      return one.isEmpty ? refused("no temperament '${id}': ${all.map((t) => "${t["id"]}").join(", ")}") : Json.encode(one.first)
+    said = (v: any) => (v is <string, any>) ? (v[lang] ?? v["en"]) : v
+    Json.encode({ "temperaments": all.map((t) => { "id": t["id"], "name": said(t["name"]), "description": said(t["description"]) }), "more": "team_temperaments(id) gives one whole: its voice and its look" })
+  catch e
+    return text
+
 // An error answer.
 refused(text: string) string
   Json.encode({ "error": text })
