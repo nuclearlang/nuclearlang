@@ -1,11 +1,18 @@
-// The devices: the app in the frame of a phone or a tablet, with its size and hot reload.
+// The devices: the app in the frame of a phone or a tablet, with its size and hot reload. The app is the onboarding's
+// todos, drawn as Material 3 draws it: a form that adds one, filters with their counts and the list.
 stateful DevicesPanel(devices: StudioDevice[], todos: string[], icon: string, runs: string)
   device: int = 0
   reloads: int = 0
   done: int[] = [1]
+  added: string[] = []
+  draft: string = ""
+  filter: string = "all"
 
   build() Element
     current = devices[device]
+    items = [...todos, ...added]
+    left = items.length - done.length
+    shown = items.map((t, i) => i).filter((i) => filter == "all" or (filter == "done") == (i in done))
     fragment(
       div(
         className = "side",
@@ -22,13 +29,37 @@ stateful DevicesPanel(devices: StudioDevice[], todos: string[], icon: string, ru
           div(className = "device-bar", children = [span(children = "${current.name} · ${current.width} × ${current.height}"), button(type = "button", className = "tool-button", onClick = () => reload(), children = ["⚡ ", Label(of = "hotReload")])]),
           div(
             key = "${current.name}${reloads}",
-            className = "phone",
+            className = current.width > 600 ? "phone tablet" : "phone",
             style = { "aspectRatio": "${current.width} / ${current.height}" },
             children = div(
               className = "phone-app",
               children = [
-                strong(children = "Todos"),
-                ...todos.map((t, i) => button(key = t, type = "button", className = i in done ? "todo done" : "todo", onClick = () => toggle(i), children = [span(children = i in done ? "☑" : "☐"), span(children = t)])),
+                div(className = "app-status", children = [span(children = "9:41"), span(className = "app-notch"), span(children = "● ● ▮")]),
+                div(
+                  className = "app-bar",
+                  children = [
+                    strong(children = "Todos"),
+                    small(children = [Label(of = "phone.left"), " ${left} / ${items.length}"]),
+                    div(className = "app-progress", children = span(style = { "width": "${items.length == 0 ? 0 : done.length * 100 / items.length}%" })),
+                  ],
+                ),
+                SiteStateBuilder(
+                  orElse = () => fragment(),
+                  full = (site) => div(
+                    className = "app-form",
+                    children = [
+                      input(className = "app-input", value = draft, placeholder = site.ui["phone.hint"] ?? "", onChange = (e) => type(e.target.value), onKeyDown = (e) => key(e.key)),
+                      button(type = "button", className = "app-add", title = site.ui["phone.add"] ?? "", onClick = () => add(), children = "+"),
+                    ],
+                  ),
+                ),
+                div(className = "app-chips", children = ["all", "pending", "done"].map((f) => button(key = f, type = "button", className = f == filter ? "app-chip on" : "app-chip", onClick = () => show(f), children = [Label(of = "phone.${f}"), " ${f == "all" ? items.length : f == "done" ? done.length : left}"]))),
+                div(
+                  className = "app-list",
+                  children = shown.length == 0
+                    ? [p(key = "none", className = "app-empty", children = Label(of = "phone.empty"))]
+                    : shown.map((i) => button(key = items[i], type = "button", className = i in done ? "app-todo done tone${i % 4}" : "app-todo tone${i % 4}", onClick = () => toggle(i), children = [span(className = "app-check", children = i in done ? "✓" : ""), span(children = items[i])])),
+                ),
               ],
             ),
           ),
@@ -49,4 +80,26 @@ stateful DevicesPanel(devices: StudioDevice[], todos: string[], icon: string, ru
   toggle(index: int) void
     setState(() =>
       done = index in done ? done.filter((d) => d != index) : [...done, index]
+    )
+
+  type(text: string) void
+    setState(() =>
+      draft = text
+    )
+
+  key(name: string) void
+    if name == "Enter"
+      add()
+
+  add() void
+    if draft.trim() != ""
+      setState(() =>
+        added = [...added, draft.trim()]
+        draft = ""
+        filter = filter == "done" ? "all" : filter
+      )
+
+  show(name: string) void
+    setState(() =>
+      filter = name
     )

@@ -531,3 +531,9 @@
 "Result" = "Resultado"
 "structured content" = "contenido estructurado"
 "Run the backend, then Connect: the inspector speaks to its MCP server over Streamable HTTP." = "Ejecuta el backend y pulsa Conectar: el inspector habla con su servidor MCP por Streamable HTTP."
+# the app in the devices
+"to do" = "por hacer"
+"What needs doing?" = "¿Qué hay que hacer?"
+"Pending" = "Pendientes"
+"Done" = "Hechas"
+"Nothing here." = "Nada por aquí."
