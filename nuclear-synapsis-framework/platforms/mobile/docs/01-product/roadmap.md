@@ -35,12 +35,6 @@ Done; each needs a manual test.
 
 ## Pending
 
-- **`nuclear test` of an app with no test fails**: `flutter test` answers "No tests were found" and exit 1, where a
-  web app with none passes (`vitest --passWithNoTests`). Wanted: the same answer on every platform.
-- **A release build warns about the Cupertino icons**: `nuclear build apk` of a generated app says `Expected to
-  find fonts for (MaterialIcons, packages/cupertino_icons/CupertinoIcons), but found (MaterialIcons)`. The app's
-  `pubspec.yaml` has no `cupertino_icons` (`flutter create` adds it); to decide: add it, or find what names them.
-
 - **Found writing the skills library (2026-11-18)**: no plurals in `tr`; no portable words for push notifications, location or in-app purchases.
 - **Genkit:** interrupts (tool confirmations), middleware (retry), the Developer UI from `nuclear run`, the
   generators `nuclear g chat|flow|tools`, a persistent `Knowledge` (today in memory), multimodal parts (images)

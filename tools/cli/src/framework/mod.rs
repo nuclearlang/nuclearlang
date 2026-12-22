@@ -377,6 +377,11 @@ pub fn main(mut args: Vec<String>) -> ExitCode {
             if args.iter().any(|a| a.ends_with(".dart")) {
                 return flutter(&app, &[&["test", "--no-pub"][..], &args].concat());
             }
+            // an app with no test passes, as on every platform (`flutter test` answers "No tests were found" and 1)
+            if !has_tests(&app.join(target)) {
+                println!("✓ no tests in {target}/");
+                return Ok(());
+            }
             // an integration test starts the app: on a desktop device Flutter cannot start a second file of the same
             // run ("the log reader stopped unexpectedly"), so each file is its own run
             let files = if target == "integration_test" { test_files(&app.join(target)) } else { Vec::new() };
@@ -544,6 +549,14 @@ fn test_files(dir: &Path) -> Vec<String> {
     files
 }
 
+/// Whether a folder of the generated app holds a test file (`*_test.dart`), at any depth.
+fn has_tests(dir: &Path) -> bool {
+    std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
+        let path = e.path();
+        if path.is_dir() { has_tests(&path) } else { path.to_string_lossy().ends_with("_test.dart") }
+    })
+}
+
 fn passthrough(rest: &[String]) -> Vec<&str> {
     match rest.iter().position(|a| a == "--") {
         Some(i) => rest[i + 1..].iter().map(String::as_str).collect(),
@@ -609,6 +622,9 @@ fn any_manifest(root: &Path) -> Result<Manifest, String> {
 
 /// The packages the generated app needs (`dev:` for tests), added when the app's pubspec lacks them.
 const PACKAGES: &[&str] = &[
+    // the font of the icons Flutter's own Cupertino widgets draw (`flutter create --empty` leaves it out, and a
+    // release build then says the font is missing)
+    "cupertino_icons",
     "flutter_bloc",
     "fpdart",
     "go_router",
