@@ -43,7 +43,7 @@ platform = "backend"
 logo = "fastapi"
 serve = "$ nuclear run\nhttp://localhost:8000 · docs at /docs"
 files = [
-  { path = "components/todos/domain/usecases/update_todo.nuc", mistake = { from = "found = ~", to = "let found = ~" } },
+  { path = "components/todos/domain/usecases/update_todo.nuc" },
   { path = "components/todos/api/todos_controller.nuc", suggestions = [
     { name = "listTodos", type = "Result<Error, Todo[]>" },
     { name = "getTodo", type = "Result<Error, Todo>" },
@@ -85,14 +85,21 @@ calls = [
   { verb = "POST", path = "/todos", owner = "api › todos › create", address = "{{baseUrl}}/todos", body = '{ "title": "Ship the first app", "completed": false }', status = "200 OK", time = "18 ms", response = '{ "id": 2, "title": "Ship the first app", "completed": false }' },
   { verb = "PUT", path = "/todos/:id", owner = "api › todos › update", address = "{{baseUrl}}/todos/2", body = '{ "title": "Ship the first app", "completed": true }', status = "200 OK", time = "15 ms", response = '{ "id": 2, "title": "Ship the first app", "completed": true }' },
   { verb = "DELETE", path = "/todos/:id", owner = "api › todos › remove", address = "{{baseUrl}}/todos/2", status = "200 OK", time = "11 ms", response = 'true' },
+  { verb = "MCP", path = "/mcp", owner = "api › calculator › mcp", address = "{{baseUrl}}/mcp", status = "", time = "", response = "" },
 ]
 
-[[groups]]
-title = "MCP"
-project = "nuclear-mcp"
-calls = [
-  { verb = "TOOL", path = "check", owner = "nuclear-mcp › check", address = "nuclear-mcp", body = '{ "path": "api" }', status = "OK", time = "96 ms", response = '[]' },
+# the MCP inspector of HTTP Connections, on the server of a backend (the calculator of the example mcp_tools): what
+# connecting answers, and each tool with the form its input schema gives and what running it answers
+[mcp]
+server = "CalculatorServer"
+version = "1.0.0"
+protocol = "2025-06-18"
+capabilities = "tools · resources · prompts · logging"
+tools = [
+  { name = "add_numbers", description = "Adds two numbers.", fields = [{ name = "first", type = "integer", value = "2" }, { name = "second", type = "integer", value = "40" }], result = "42", structured = '{ "result": 42 }', time = "3 ms" },
+  { name = "multiply", description = "Multiplies two numbers and says so in the client's log.", fields = [{ name = "first", type = "integer", value = "6" }, { name = "second", type = "integer", value = "7" }], result = "42", structured = '{ "result": 42 }', log = "info · multiplying 6 by 7", time = "4 ms" },
 ]
+
 
 [[log]]
 kind = "request"

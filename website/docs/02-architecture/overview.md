@@ -61,7 +61,9 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
   (the strip: the apps numbered, then the tools as the extension draws them, an icon in its colour over a word and a HUD
   frame on the open one, the tools not built yet faint; and the pane of the open tool: its tree, or what the extension
   says of it), the editor with the tool's tab and the status bar, which always says it shows example data. Each panel
-  draws its own `EditorTab` and lays out its page as the tool does. `ToolShot` (the home page's sections) shows only the
+  draws its own `EditorTab` and lays out its page as the tool does; the `MCP` row of HTTP Connections opens `McpInspector`
+  (connect, list the tools, run one with the form of its schema). The code it shows is the onboardings' real files: no
+  example shows a line that is not valid Nuclear. `ToolShot` (the home page's sections) shows only the
   editor. The home page opens it
   on the workspace; a tool's page, on that tool (`studio` in `site.toml`). An experimental tool is not in its strip
   (the extension hides it too), unless its own page opens it. It keeps the editor's own palette. Its keys are shown, never captured: a browser uses some of them. On a phone the strip lies on top. A new tool

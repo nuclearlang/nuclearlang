@@ -4,6 +4,9 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The agents' section says Nuclear is made for agents and MCP servers, on LangChain, LangGraph and FastMCP (MCP with
+  the fastapi dialect). HTTP Connections in the demonstration opens the MCP inspector; the editor no longer shows a
+  line that is not valid Nuclear.
 - "Write the idea. Leave the rest." is now "Agents and MCP servers, in a few lines": a tab for tools, an agent, a
   graph and an MCP server, each with its plugin, its `nuclear make` and its code from the backend's examples.
 - The home page again, the most important first and always dark: the syntax at the top (the playground under the

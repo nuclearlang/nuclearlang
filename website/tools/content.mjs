@@ -588,6 +588,7 @@ writeTexts('studio', {
   tools: studioConfig.tools.map(t => ({ experimental: false, about: '', ...t, icon: t.key === 'workspace' ? '' : stripIcon('TOOL_ICONS', t.key, 24) })),
   planned: studioConfig.planned.map(t => ({ ...t, icon: stripIcon('TOOL_ICONS', t.key, 24) })),
   // VS Code around it: the activity bar (the Nuclear container last, open), the editor's actions of a Nuclear file
+  mcp: { ...studioConfig.mcp, tools: studioConfig.mcp.tools.map(t => ({ log: '', ...t, structured: asJson(t.structured) })) },
   chrome: {
     logo: logo('studio', 'vscode').src, nuclear: extensionIcon,
     activity: ['files', 'search', 'git-branch', 'bug-play', 'blocks'].map(plainIcon),

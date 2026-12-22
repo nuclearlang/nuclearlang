@@ -1,0 +1,93 @@
+// The MCP inspector of HTTP Connections, on the server of a backend: connect over Streamable HTTP, list its tools, open
+// one (its form comes from its input schema) and run it; the sections the inspector has beside the tools.
+stateful McpInspector(mcp: StudioMcp, label: string, address: string, icon: string)
+  connected: boolean = false
+  listed: boolean = false
+  picked: int = 0
+  ran: boolean = false
+
+  build() Element
+    tool = mcp.tools[picked]
+    div(
+      className = "editor pad mcp",
+      children = [
+        EditorTab(label = label, icon = icon),
+        div(
+          className = "mcp-row",
+          children = [
+            span(className = connected ? "mcp-state on" : "mcp-state", children = Label(of = connected ? "mcp.open" : "mcp.closed")),
+            span(className = "http-select", children = "Streamable HTTP ▾"),
+            span(className = "mcp-target mono", children = address),
+            button(type = "button", className = connected ? "tool-button" : "tool-button main", onClick = () => connect(), children = Label(of = connected ? "mcp.disconnect" : "mcp.connect")),
+            span(className = "pill", children = "mcp.json"),
+          ],
+        ),
+        if connected p(key = "info", className = "faint mcp-info", children = [Label(of = "mcp.server"), " ${mcp.server} ${mcp.version} · ", Label(of = "mcp.protocol"), " ${mcp.protocol} · ", Label(of = "mcp.capabilities"), " ${mcp.capabilities}"]),
+        connected
+          ? div(
+            key = "inspector",
+            children = [
+              div(className = "monitor-tabs mcp-tabs", children = ["tools", "resources", "prompts", "ping", "roots", "history", "notifications"].map((k) => span(key = k, className = k == "tools" ? "on" : "", children = Label(of = "mcp.${k}")))),
+              div(
+                className = "mcp-body",
+                children = [
+                  div(
+                    className = "mcp-list",
+                    children = [
+                      button(type = "button", className = "tool-button", onClick = () => list(), children = Label(of = "mcp.list")),
+                      ...(listed ? mcp.tools.map((t, i) => button(key = t.name, type = "button", className = i == picked ? "mcp-item on" : "mcp-item", onClick = () => pick(i), children = [strong(children = t.name), small(children = t.description)])) : [p(key = "none", className = "faint", children = Label(of = "mcp.noItems"))]),
+                    ],
+                  ),
+                  listed
+                    ? div(
+                      key = tool.name,
+                      className = "mcp-detail",
+                      children = [
+                        strong(className = "mono", children = tool.name),
+                        p(className = "faint", children = tool.description),
+                        ...tool.fields.map((f) => div(key = f.name, className = "mcp-field", children = [span(children = [f.name, small(children = " ${f.type}")]), span(className = "mcp-input mono", children = f.value)])),
+                        button(type = "button", className = "tool-button main", onClick = () => run(), children = Label(of = "mcp.run")),
+                        if ran div(
+                          key = "result",
+                          className = "mcp-result fade",
+                          children = [
+                            div(className = "side-head caps", children = [Label(of = "mcp.result"), span(className = "faint", children = " · ${tool.time}")]),
+                            pre(className = "mcp-text mono", children = tool.result),
+                            if tool.log != "" p(className = "mcp-log mono", children = tool.log),
+                            div(className = "side-head caps", children = Label(of = "mcp.structured")),
+                            Code(html = tool.structured),
+                          ],
+                        ),
+                      ],
+                    )
+                    : p(key = "pick", className = "faint mcp-detail", children = Label(of = "mcp.pick")),
+                ],
+              ),
+            ],
+          )
+          : p(key = "closed", className = "faint mcp-info", children = Label(of = "mcp.pressConnect")),
+      ],
+    )
+
+  connect() void
+    setState(() =>
+      connected = not connected
+      listed = false
+      ran = false
+    )
+
+  list() void
+    setState(() =>
+      listed = true
+    )
+
+  pick(index: int) void
+    setState(() =>
+      picked = index
+      ran = false
+    )
+
+  run() void
+    setState(() =>
+      ran = true
+    )
