@@ -38,26 +38,6 @@ fn runtime() -> &'static tokio::runtime::Runtime {
     })
 }
 
-fn decode(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let hex =
-            |at: usize| std::str::from_utf8(bytes.get(at..at + 2)?).ok().and_then(|h| u8::from_str_radix(h, 16).ok());
-        match (bytes[i], hex(i + 1)) {
-            (b'%', Some(byte)) => {
-                out.push(byte);
-                i += 2;
-            }
-            (b'+', _) => out.push(b' '),
-            (b, _) => out.push(b),
-        }
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
 fn text_map(pairs: impl Iterator<Item = (String, String)>) -> Value {
     let mut map: IndexMap<HKey, (Value, Value)> = IndexMap::new();
     for (k, v) in pairs {
@@ -86,7 +66,7 @@ fn answer(it: &Interp, handler: &Value, head: hyper::http::request::Parts, host:
     let query = head.uri.query().unwrap_or("");
     let pairs = query.split('&').filter(|p| !p.is_empty()).map(|p| {
         let (k, v) = p.split_once('=').unwrap_or((p, ""));
-        (decode(k), decode(v))
+        (super::decode(k), super::decode(v))
     });
     let headers =
         head.headers.iter().map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned()));

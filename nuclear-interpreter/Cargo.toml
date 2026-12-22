@@ -15,6 +15,7 @@ name = "nuc"
 path = "src/main.rs"
 
 [dependencies]
+toml.workspace = true
 nuclear-diag.workspace = true
 nuclear-syntax.workspace = true
 indexmap = "2"
@@ -25,6 +26,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # the network: only where there is one (not in WebAssembly)
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "macros"] }
+rusqlite = { version = "0.32", features = ["bundled", "collation"] }
 hyper = { version = "1", features = ["server", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 http-body-util = "0.1"
