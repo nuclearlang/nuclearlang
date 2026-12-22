@@ -56,7 +56,7 @@ data Point
 | List or map as a parameter default | the parameter is nullable and the function begins with `xs ??= [];` (a default must be const, and a const list cannot change); a constructor's parameter: `const []` |
 | `a == b` of two lists, maps or sets | `_equals(a, b)` (what they hold; `==` compares the objects) |
 | A member of the library after `?.` (`a?.upper()`, `a?.trim().length`, `xs?.first`; `xs?.max()`) | the chain itself when the member is `value.member` here (`a?.toUpperCase()`, `a?.trim().length`, `xs?.first`); otherwise a function of the value, null with it: `_opt(xs, (_v2) => _max(_v2))` |
-| A member of a class named like a function of `dart:math` (`log`, `max`, `min`) | the member; `dart:math` is imported only when other code of the file uses the function |
+| `Math` and `**` | `dart:math` through its prefix (`math.max(a, b)`, `math.pow(a, b)`, `import 'dart:math' as math;`): a member or a local named `log`, `max` or `min` never hides the function; a local named `math` is `math_` |
 | `m["a"] += 1` on a map | `m.update('a', (v) => v + 1);` (a map's read is nullable) |
 | Constructor parameters | declared fields + `User(this.name)` |
 | Text | single quotes; `'${name}'` is written `'$name'` when the name is not followed by letters |
@@ -880,6 +880,40 @@ enum Level {
 }
 ```
 
+An item's member: `value` in a key-value enum, `name` in the others.
+
+```nuclear
+Role
+  user
+  admin
+
+Level
+  low("Low")
+  high("High")
+
+label(level: Level, role: Role) string = "${level.value} ${role.name}"
+```
+
+```dart
+enum Role {
+  user,
+  admin
+}
+
+enum Level {
+  low('Low'),
+  high('High');
+
+  const Level(this.value);
+
+  final String value;
+}
+
+String label(Level level, Role role) {
+  return '${level.value} ${role.name}';
+}
+```
+
 ### Operators (base §6.1)
 
 ```nuclear
@@ -1105,6 +1139,35 @@ void main() {
 }
 ```
 
+### An `int` where a `double` goes (base §5)
+
+```nuclear
+half(n: int) double = n
+
+scale(x: double, by: double = 2) double = x * by
+
+twice(n: int) double
+  ratio: double = n
+  weights: double[] = [1, n]
+  scale(n, by = ratio) + weights.sum()
+```
+
+```dart
+double half(int n) {
+  return n.toDouble();
+}
+
+double scale(double x, [double by = 2]) {
+  return x * by;
+}
+
+double twice(int n) {
+  final double ratio = n.toDouble();
+  final List<double> weights = [1, n.toDouble()];
+  return scale(n.toDouble(), ratio) + weights.fold(0.0, (a, b) => a + b);
+}
+```
+
 ### Exact numbers (base §5.1)
 
 `bigint` is `BigInt`; `bigdouble` is `Decimal` of `package:decimal` (imported when used; the app depends on the package). `%` is `remainder` (the dividend's sign); `/` of two `Decimal` is `_decDiv`, Nuclear's rounding; a decimal is printed by `_decText` (its `.0`).
@@ -1153,7 +1216,7 @@ ask whether both are local or both in UTC); `Regex` is
 is a `NuclearError` (an `Exception` with a `message`, written once per file) and `e.message` is `e.toString()`,
 which also works for any other thrown object. `xs.map(f)` and `xs.filter(f)` end with `.toList()`; `find` is
 `where(f).firstOrNull`; `reverse` in place, `min`, `max`, `sortBy`, `groupBy`, `cbrt`, `hypot` and `Bytes.fromHex`
-are helpers written once per file. `dart:math` and `dart:convert` are imported when their names are written.
+are helpers written once per file. `dart:math` (as `math`) and `dart:convert` are imported when their names are written.
 `string.length` counts UTF-16 code units; `chars()` gives the characters.
 
 `not xs.isEmpty` is written as `xs.isNotEmpty`, and `sorted` takes a comparator (negative when `a` goes first):

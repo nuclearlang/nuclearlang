@@ -603,7 +603,7 @@ Output (`lib/shared/models/page.dart`):
 part 'page.g.dart';
 
 /// A page of an API list: always info + results; only the model of each result changes
-/// (Page<Character>, Page<Episode>...). It lives in shared/: every component uses it.
+/// (`Page<Character>`, `Page<Episode>`...). It lives in shared/: every component uses it.
 @JsonSerializable(explicitToJson: true)
 class PageInfo {
   const PageInfo({required this.count, required this.pages, this.next, this.prev});
@@ -2453,6 +2453,8 @@ Future<void> registerModels() async {
 /// The components' configs, every class of the injector, and the global components' events.
 Future<void> registerSynapsis() async {
   await Synapsis.addConfig(CharactersConfig(), component: 'characters');
+  // an app with no component registers nothing
+  // ignore: unused_local_variable
   final di = Synapsis.di;
   Local.register(Character.table, component: 'characters');
   di.registerLazySingleton(() => CharacterRepository());

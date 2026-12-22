@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide Summary;
+import 'package:flutter/material.dart';
 import 'package:genkit_assistant/components/assistant/ai/assistant.dart';
 import 'package:synapsis/synapsis.dart';
 import 'package:synapsis_genkit/synapsis_genkit.dart';

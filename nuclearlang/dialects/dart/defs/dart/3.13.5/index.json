@@ -396,6 +396,25 @@
   "utf8": 3,
   "zlib": 5
 },
+"also": {
+  "BytesBuilder": [6],
+  "Future": [1],
+  "FutureExtensions": [1],
+  "FutureIterable": [1],
+  "FutureRecord2": [1],
+  "FutureRecord3": [1],
+  "FutureRecord4": [1],
+  "FutureRecord5": [1],
+  "FutureRecord6": [1],
+  "FutureRecord7": [1],
+  "FutureRecord8": [1],
+  "FutureRecord9": [1],
+  "IterableExtensions": [4],
+  "NullableIterableExtensions": [4],
+  "ParallelWaitError": [1],
+  "Stream": [1],
+  "log": [8]
+},
 "classes": {
   "ArgumentError": {"supers":["Error"],"members":["invalidValue","message","name","toString"],"params":["message","name"]},
   "AsciiCodec": {"supers":["Encoding"],"members":["decode","decoder","encode","encoder","name"],"params":["_allowInvalid"]},

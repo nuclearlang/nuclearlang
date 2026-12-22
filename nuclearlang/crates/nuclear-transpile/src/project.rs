@@ -944,9 +944,6 @@ fn build_with(
         if let Some(mut file) = p.file {
             let mut idents = Vec::new();
             identifiers(&nuclear_syntax::lex(&p.source).tokens, &mut idents);
-            if !helpers && !from_package(&p.path) {
-                diagnostics.extend(architecture(dialect, &ctx, &kinds, &public_decls, &file, &p.path, &idents));
-            }
             if dialect.platform.is_some() {
                 let (found, diags) = crate::contract::env_uses(&file);
                 env_read.extend(found.into_iter().map(|u| u.name));
@@ -961,6 +958,11 @@ fn build_with(
                 p.default_kind,
             );
             code = e.file(&file);
+            if !helpers && !from_package(&p.path) {
+                // a local or a member named like a declaration of another component is the file's own
+                idents.retain(|(n, _)| !e.only_local(n));
+                diagnostics.extend(architecture(dialect, &ctx, &kinds, &public_decls, &file, &p.path, &idents));
+            }
             lines = crate::line_map(&p.source, &e.marks);
             uses_result |= e.uses_result();
             uses_monitor |= e.uses_monitor();

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' hide Page;
+import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:synapsis/synapsis.dart';
 

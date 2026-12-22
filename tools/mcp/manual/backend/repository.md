@@ -6,7 +6,8 @@ budget: 2500
 ---
 # repository
 
-In `data/repositories/`. `NameRepository` works on `Name`; it brings `find(id)` (`Err(NotFound)` when absent),
+In `data/repositories/`. `NameRepository` works on `Name`, an entity the project declares (or
+`@repository(Entity)`; none of that name: N0230); it brings `find(id)` (`Err(NotFound)` when absent),
 `findAll()`, `save(entity)`, `remove(id)`. Each method's lines build ONE query; the last line runs it.
 
 ```nuclear

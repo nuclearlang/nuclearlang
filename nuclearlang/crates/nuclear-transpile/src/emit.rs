@@ -251,8 +251,11 @@ struct FnCtx {
     keep_tail: bool,
     /// Its return type is written and is not `void`: an assignment as its last line returns what it assigned.
     typed_return: bool,
-    /// Its return type, when it is an exact number: a literal returned is written as one (`0` → `0n`).
-    big_ret: Option<Type>,
+    /// Its return type, when it is an exact number (a literal returned is written as one: `0` → `0n`) or a `double`
+    /// (an `int` returned is converted).
+    num_ret: Option<Type>,
+    /// Its return type, when it is a function: a lambda returned takes its parameters' types from it.
+    fn_ret: Option<Type>,
 }
 
 /// One arm of a match on a Result: `Ok(user) ->`, `Err(e) ->` or `_ ->`.
@@ -470,6 +473,9 @@ pub struct Emitter<'a> {
     /// The fields of the declaration a kind writes the callee next to (`CharactersStateBuilder` of `CharactersState`):
     /// a lambda given for a field's name takes the field's type as its parameter's (`full = (items) => ...`).
     callee_field_lambdas: HashMap<String, Type>,
+    /// The parameters of the next call that take a `double`, when the callee is a constructor or a function of the
+    /// type definitions: by name, and by place.
+    callee_doubles: (HashSet<String>, Vec<bool>),
     /// The exact type of the field whose decorators are read (`@min(0.5) price: bigdouble`): a number literal given as
     /// a decorator's argument takes it.
     decor_exact: Option<NumKind>,
@@ -588,6 +594,10 @@ pub struct Emitter<'a> {
     lazy: Lazy,
     /// Types for the untyped parameters of the next lambda (the element type of a library receiver).
     lambda_hints: Vec<Type>,
+    /// The declaration (a function with a body, a lambda) whose parameters `params` writes next.
+    body_of_params: Option<Span>,
+    /// What the next lambda must give, when the parameter it is given for says it (`f: (x: T) => double`).
+    lambda_ret: Option<Type>,
     /// How deep the next literal holds `any` (`any_level`), and the level of the literal being written.
     any_literal: u8,
     any_here: u8,
@@ -774,6 +784,7 @@ impl<'a> Emitter<'a> {
             exact_values: None,
             ctor_exact_fields: HashMap::new(),
             callee_field_lambdas: HashMap::new(),
+            callee_doubles: (HashSet::new(), Vec::new()),
             decor_exact: None,
             loop_names: Vec::new(),
             default_inits: Vec::new(),
@@ -834,6 +845,8 @@ impl<'a> Emitter<'a> {
             helpers: BTreeMap::new(),
             lazy: Lazy::default(),
             lambda_hints: Vec::new(),
+            body_of_params: None,
+            lambda_ret: None,
             any_literal: 0,
             any_here: 0,
             item_hints: Vec::new(),
@@ -1100,6 +1113,14 @@ impl<'a> Emitter<'a> {
             DocComment::parse(&raw)
         };
         let deprecated = if self.d.options.doc_in_text { DocComment::parse(&raw).deprecated } else { doc.deprecated.clone() };
+        // a target whose doc comments read `<...>` as markup (Dart): a type with angle brackets is written as code
+        let mut doc = doc;
+        if self.d.options.doc_code_angles {
+            let texts = doc.summary.iter_mut().chain(doc.throws.iter_mut()).chain(doc.see.iter_mut()).chain(doc.returns.iter_mut());
+            for t in texts.chain(doc.params.iter_mut().map(|p| &mut p.1)).chain(doc.other.iter_mut().map(|p| &mut p.1)) {
+                *t = angles_as_code(t);
+            }
+        }
         self.doc_summary = Some(doc.summary.join(" ").trim().to_string()).filter(|s| !s.is_empty());
         self.doc_params = DocComment::parse(&raw).params.into_iter().map(|(n, t)| (n, t.replace('\n', " "))).collect();
         self.next_comment = end;
@@ -1166,6 +1187,13 @@ impl<'a> Emitter<'a> {
     }
 
     /// A constructor's parameter: a field, so renamed only when it is a word of the target (it is the API).
+    /// After `file`: whether the file reads `name` only as a local of its own or as a member (`b.machine`), never as
+    /// the declaration of that name another file has.
+    pub(crate) fn only_local(&self, name: &str) -> bool {
+        let local = self.local_names.contains(name) || self.local_names.contains(&self.escape_value(name));
+        (local && !self.free_names.contains(name)) || self.member_only.contains(name)
+    }
+
     fn declare_ctor_param(&mut self, name: &str) -> String {
         let out = self.escape(name);
         self.declare_as(name, out)
@@ -1961,8 +1989,11 @@ impl<'a> Emitter<'a> {
             // a name that is its module as a whole: the module itself (`"math" = ["math"]`: Python's `import math`)
             // or its default export (`import dayjs from 'dayjs'`). Every other name is imported by name, also one
             // called like its module (`from tqdm import tqdm`)
-            let (whole, plain): (Vec<String>, Vec<String>) =
-                names.into_iter().partition(|n| self.d.default_imports.get(n).is_some_and(|m| *m == module));
+            // (also the prefix `[imports]` gives the module: `math` of `dart:math`, written `math.max`)
+            let (whole, plain): (Vec<String>, Vec<String>) = names.into_iter().partition(|n| {
+                self.d.default_imports.get(n).is_some_and(|m| *m == module)
+                    || matches!(self.d.imports.get(n).map(|e| &e.value), Some(ImportShortcut::Module(m)) if *m == module)
+            });
             if use_names && !plain.is_empty() {
                 add_named(&mut named, &module, &plain);
             }
@@ -1973,15 +2004,25 @@ impl<'a> Emitter<'a> {
                 if !hide.is_empty() {
                     clauses.insert("hide".to_string(), Value::str(hide.join(", ")));
                 }
-                let ctx = Ctx::new()
-                    .set("module", &module)
-                    .set("default_name", whole.first().cloned().unwrap_or_else(|| default_name(&module)))
-                    .value("clauses", Value::Map(clauses.clone()));
-                let line = self.tpl("import_default", ctx, Span::default());
-                if clauses.is_empty() {
-                    self.lazy.lines.push((line.clone(), None, vec![whole.first().cloned().unwrap_or_else(|| default_name(&module))]));
+                // where names are not listed, the names of the module and the module as a whole are two imports
+                let both = !use_names && !plain.is_empty() && !whole.is_empty();
+                for as_whole in [false, true] {
+                    if as_whole == whole.is_empty() && !both {
+                        continue;
+                    }
+                    // (a name read through the module never meets one of the project: nothing to hide)
+                    let clauses = if as_whole { BTreeMap::new() } else { clauses.clone() };
+                    let ctx = Ctx::new()
+                        .set("module", &module)
+                        .set("default_name", whole.first().cloned().unwrap_or_else(|| default_name(&module)))
+                        .flag("whole", as_whole)
+                        .value("clauses", Value::Map(clauses.clone()));
+                    let line = self.tpl("import_default", ctx, Span::default());
+                    if clauses.is_empty() {
+                        self.lazy.lines.push((line.clone(), None, vec![whole.first().cloned().unwrap_or_else(|| default_name(&module))]));
+                    }
+                    auto_lines.push(line);
                 }
-                auto_lines.push(line);
             }
         }
         let mut out = Vec::new();
@@ -2992,6 +3033,10 @@ impl<'a> Emitter<'a> {
         self.frames.push(Frame::default());
         let saved_globals = std::mem::take(&mut self.global_names);
         let saved_inits = std::mem::take(&mut self.default_inits);
+        // (a kind's method keeps its names: its framework may read them)
+        let plain = d.decorators.is_empty()
+            && !self.module.as_ref().is_some_and(|m| matches!(self.decl_info(&m.name).map(|i| &i.kind), Some(DeclKind::Kind(_))));
+        self.body_of_params = plain.then_some(d.span);
         let rendered_params = self.params(&params, false, d.span);
         self.doc_params.clear(); // the method's own: never a lambda's of its body
         let inits = std::mem::replace(&mut self.default_inits, saved_inits);
@@ -3056,6 +3101,13 @@ impl<'a> Emitter<'a> {
     fn callee_params(&self, callee: &Expr) -> Option<Vec<Param>> {
         match &callee.kind {
             ExprKind::Name(n) => {
+                // a variable that holds a function (`withTax = taxer(1.21)`): the parameters of its type
+                if self.lookup_local(n).is_some() {
+                    return match self.static_type(callee)?.kind {
+                        TypeKind::Func { params, .. } => Some(params),
+                        _ => None,
+                    };
+                }
                 let out = self.decl_names.get(n).cloned().unwrap_or_else(|| n.clone());
                 self.decls.get(&out).map(|i| i.params.clone())
             }
@@ -3105,8 +3157,22 @@ impl<'a> Emitter<'a> {
         let mut positional = Vec::new();
         let mut optional = Vec::new();
         let mut named = Vec::new();
+        // a parameter its function never reads, where the target marks one (`[options] unused_param_prefix`): the
+        // name is written once in the whole declaration (never: a parameter the compiler adds, which its body reads)
+        let body = self.body_of_params.take().filter(|_| !self.d.options.unused_param_prefix.is_empty());
         for p in params {
-            let name = if ctor { p.name.name.clone() } else { self.declare_param(&p.name.name) };
+            let unused = !ctor
+                && !p.named
+                && p.name.name != "_"
+                && body.is_some_and(|b| self.source.get(b.start..b.end).is_some_and(|src| count_word(src, &p.name.name) == 1));
+            let name = match (ctor, unused) {
+                (true, _) => p.name.name.clone(),
+                (false, true) => {
+                    let out = format!("{}{}", self.d.options.unused_param_prefix, p.name.name);
+                    self.declare_as(&p.name.name, out)
+                }
+                (false, false) => self.declare_param(&p.name.name),
+            };
             if !ctor
                 && let Some(t) = &p.ty
                 && let Some(f) = self.frames.last_mut()
@@ -3361,6 +3427,11 @@ impl<'a> Emitter<'a> {
             for n in names {
                 self.provided.insert(n, tpl.clone());
             }
+        }
+        if let Some((kname, k)) = &kind
+            && let Some(w) = &k.works_on
+        {
+            self.check_works_on(d, kname, w);
         }
         // decorators that provide objects to the declaration: @provider([CounterManager])
         for dec in &d.decorators {
@@ -4248,6 +4319,46 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    /// N0230: the declaration a kind works on (`[kinds.<k>] works_on`: a repository's entity) is one of the project.
+    /// Only in a project: a single file cannot see the declarations of the files beside it.
+    fn check_works_on(&mut self, d: &Decl, kname: &str, w: &nuclear_dialect::model::WorksOn) {
+        if self.project.is_none() {
+            return;
+        }
+        let dec = d.decorators.iter().find(|x| x.name == w.decorator);
+        let args = || dec.and_then(|x| x.args.as_ref()).into_iter().flatten();
+        if !w.unless.is_empty() && args().any(|a| a.name.as_ref().is_some_and(|n| n.name == w.unless)) {
+            return;
+        }
+        let named = args().find(|a| a.name.is_none()).map(|a| (self.src_text_any(a.value.span), a.value.span));
+        let (subject, span) =
+            named.unwrap_or_else(|| (d.name.name.strip_suffix(w.suffix.as_str()).unwrap_or(&d.name.name).to_string(), d.name.span));
+        let is_one = self.decl_info(&subject).is_some_and(|i| matches!(&i.kind, DeclKind::Kind(k) if w.kinds.contains(k)));
+        if is_one {
+            return;
+        }
+        let what = w.kinds.join(" or ");
+        let known: Vec<&str> = self
+            .decl_names
+            .iter()
+            .filter(|(_, out)| self.decls.get(*out).is_some_and(|i| matches!(&i.kind, DeclKind::Kind(k) if w.kinds.contains(k))))
+            .map(|(src, _)| src.as_str())
+            .collect();
+        let hint = closest(&subject, known.iter().copied()).map(|c| format!(" (did you mean '{c}'?)")).unwrap_or_default();
+        self.error(
+            codes::KIND_WORKS_ON,
+            span,
+            format!(
+                "'{kname} {}' works on '{subject}', which is no {what} of this project{hint}: name it <{}>{} or write @{}(<{}>)",
+                d.name.name,
+                pascal_word(&what),
+                w.suffix,
+                w.decorator,
+                pascal_word(&what)
+            ),
+        );
+    }
+
     fn decl_info(&self, name: &str) -> Option<&DeclInfo> {
         let out = self.decl_names.get(name).cloned().unwrap_or_else(|| name.to_string());
         self.decls.get(&out)
@@ -4935,10 +5046,18 @@ impl<'a> Emitter<'a> {
             self.keep_next = true;
         }
         if matches!(tail, Tail::Return)
-            && let Some(t) = self.fn_ctx.last().and_then(|c| c.big_ret.clone())
+            && let Some(t) = self.fn_ctx.last().and_then(|c| c.num_ret.clone())
         {
             self.check_big_value(&t, e);
             return self.expr_as(e, Some(&t));
+        }
+        // `taxer(factor: bigdouble) (net: bigdouble) => bigdouble` returns `(net) => net * factor`: `net` has its type
+        if matches!(tail, Tail::Return)
+            && matches!(e.kind, ExprKind::Lambda(_))
+            && let Some(Type { kind: TypeKind::Func { params, ret }, .. }) = self.fn_ctx.last().and_then(|c| c.fn_ret.clone())
+        {
+            self.lambda_hints = params.iter().filter_map(|p| p.ty.clone()).collect();
+            self.lambda_ret = Some(*ret);
         }
         self.expr(e).0
     }
@@ -4961,7 +5080,8 @@ impl<'a> Emitter<'a> {
         FnCtx {
             keep_tail: ret.is_none() || res.is_some(),
             typed_return: ret.is_some_and(|t| !is_void(t)),
-            big_ret: ret.filter(|t| num_kind_of(&strip_nullable((*t).clone())).is_some_and(|k| k.is_big())).cloned(),
+            fn_ret: ret.filter(|t| matches!(t.kind, TypeKind::Func { .. })).cloned(),
+            num_ret: ret.filter(|t| num_kind_of(&strip_nullable((*t).clone())).is_some_and(|k| k.is_big()) || wants_double(t)).cloned(),
             result: match res {
                 Some(i) => Some(i.err),
                 None if result_callback => Some(None),
@@ -5249,18 +5369,45 @@ impl<'a> Emitter<'a> {
         {
             return self.big_literal(e, n, big).0;
         }
+        // a list where a list of `double` goes: each item of a literal is written as one; a list of `int` is given as
+        // a new list of its values (`int_list_to_double`)
+        if let Some(TypeKind::List(item)) = want.map(|t| strip_nullable(t.clone()).kind)
+            && wants_double(&item)
+        {
+            if let ExprKind::List(items) = &e.kind
+                && items.iter().all(|i| !matches!(i.kind, ExprKind::Spread(_) | ExprKind::ListIf { .. }))
+                && items.iter().any(|i| self.is_int(i))
+            {
+                let rendered: Vec<String> = items.iter().map(|i| self.expr_as(i, Some(&item))).collect();
+                let items = self.join_items(&rendered, 2);
+                let text = self.tpl("list", Ctx::new().set("items", items.clone()), e.span);
+                return close_on_own_line(text, &items);
+            }
+            // (where an int is a double, only a list something else holds needs the copy: a new one has no other reader)
+            let held = matches!(e.kind, ExprKind::Name(_) | ExprKind::Member { .. } | ExprKind::Index { .. });
+            if !matches!(e.kind, ExprKind::List(_))
+                && self.has("int_list_to_double")
+                && (held || self.has("int_to_double"))
+                && self.static_type(e).is_some_and(|t| matches!(&t.kind, TypeKind::List(i) if is_named(i, "int")))
+            {
+                let v = self.expr(e);
+                let v = self.wrap(v, P_POSTFIX);
+                return self.tpl("int_list_to_double", Ctx::new().set("expr", v), e.span);
+            }
+        }
         // a literal given for `any`: the literals inside it hold `any` too (Dart would type them by what they hold)
         self.any_literal = want.map_or(0, any_level);
-        let text = self.expr(e).0;
+        let (text, prec) = self.expr(e);
         self.any_literal = 0;
+        let wants = want.is_some_and(wants_double);
+        // an `int` where a `double` goes is converted, where the target tells them apart (`int_to_double`)
+        if wants && self.has("int_to_double") && number_literal(e).is_none() && self.is_int(e) {
+            let v = self.wrap((text.clone(), prec), P_POSTFIX);
+            return self.tpl("int_to_double", Ctx::new().set("expr", v).set("value", text), e.span);
+        }
         if !self.d.options.decimal_literals {
             return text;
         }
-        let is_double = |t: &Type| matches!(&t.kind, TypeKind::Named { name, args } if name == "double" && args.is_empty());
-        let wants = want.is_some_and(|t| match &t.kind {
-            TypeKind::Nullable(inner) => is_double(inner),
-            _ => is_double(t),
-        });
         let int_literal = match &e.kind {
             ExprKind::Number(n) => n.kind == NumberKind::Int,
             ExprKind::Unary { op: UnaryOp::Neg, expr } => {
@@ -5271,6 +5418,11 @@ impl<'a> Emitter<'a> {
         // only a decimal number: `0xff` and `0b1` stay as they are
         let plain = text.trim_start_matches('-').chars().all(|c| c.is_ascii_digit() || c == '_');
         if wants && int_literal && plain { format!("{text}.0") } else { text }
+    }
+
+    /// Whether a value is known to be an `int` (never one that may be missing).
+    fn is_int(&self, e: &Expr) -> bool {
+        self.static_type(e).is_some_and(|t| is_named(&t, "int"))
     }
 
     /// The type each type parameter takes in a call, read from the arguments given for the parameters that name it
@@ -6158,6 +6310,10 @@ impl<'a> Emitter<'a> {
                 f.vars.remove(&v);
                 f.types.remove(&v);
             }
+            // the value itself is what is read (`level?.value` where an item is its value)
+            if body == v {
+                return (object, P_POSTFIX);
+            }
             if is_chain_of(&body, &v) {
                 let name = &body[v.len() + 1..];
                 return (self.tpl("optional_member", Ctx::new().set("object", object).set("name", name), e.span), P_POSTFIX);
@@ -6315,6 +6471,9 @@ impl<'a> Emitter<'a> {
                 if !*optional && !callee && let Some(text) = self.library_access(object, name, None, &[], e.span) {
                     let prec = written_prec(&text);
                     return (text, prec);
+                }
+                if let Some(text) = self.enum_member(object, name, e.span) {
+                    return (text, P_POSTFIX);
                 }
                 self.check_project_member(object, name);
                 self.check_module_member(object, name, callee);
@@ -6853,6 +7012,52 @@ impl<'a> Emitter<'a> {
             return self.tpl("show_any", Ctx::new().set("expr", text.0), e.span);
         }
         text.0
+    }
+
+    /// The enum an item's value is of (`level` typed `Level`), whether its items have values, and whether it may be
+    /// missing.
+    fn enum_of(&self, e: &Expr) -> Option<(String, bool, bool)> {
+        let t = self.static_type(e)?;
+        let nullable = matches!(t.kind, TypeKind::Nullable(_));
+        let TypeKind::Named { name, args } = &strip_nullable(t).kind else { return None };
+        if !args.is_empty() {
+            return None;
+        }
+        Some((name.clone(), self.enum_valued(name)?, nullable))
+    }
+
+    /// The one member of an enum's item: `value` of a key-value enum, `name` of the others (N0116 for any other).
+    fn enum_member_name(valued: bool) -> &'static str {
+        if valued { "value" } else { "name" }
+    }
+
+    /// `level.value` / `role.name`: written by the dialect (`show_enum_value` / `show_enum_name`); absent, the item
+    /// itself is its value. Another member is N0116. (`?.` arrives here as a plain member: `expr` rewrites the chain.)
+    fn enum_member(&mut self, object: &Expr, name: &Ident, span: Span) -> Option<String> {
+        if let ExprKind::Name(n) = &object.kind
+            && self.lookup_local(n).is_none()
+            && !self.is_member(n)
+            && self.enum_valued(n).is_some()
+        {
+            return None; // `Level.high`: an item, not a member of one
+        }
+        let (en, valued, _) = self.enum_of(object)?;
+        let member = Self::enum_member_name(valued);
+        if name.name != member {
+            let what = if valued { "a key-value enum" } else { "an enum" };
+            let item = en[..1].to_lowercase() + &en[1..];
+            let msg = format!("'{en}' is {what}: an item has only '{member}' (`{item}.{member}`)");
+            self.diags.push(Diagnostic::error(codes::UNKNOWN_MEMBER, name.span, msg).with_fix(name.span, member.to_string()));
+            return None;
+        }
+        let o = self.expr(object);
+        let o = self.wrap(o, P_POSTFIX);
+        let key = if valued { "show_enum_value" } else { "show_enum_name" };
+        if !self.has(key) {
+            return Some(o);
+        }
+        let ty = self.ty(&named_type(&en, Vec::new(), span));
+        Some(self.tpl(key, Ctx::new().set("expr", o).set("type", ty), span))
     }
 
     /// Whether a type name is an enum of the file or the project, and whether its items have values.
@@ -7492,9 +7697,23 @@ impl<'a> Emitter<'a> {
                     && self.lookup_local(obj).is_none()
                     && self.enum_valued(obj).is_some()
                 {
-                    return Some(named_type(obj, Vec::new(), sp));
+                    // (a member that is no item is the target's own: its type is not known)
+                    let info = self.decl_info(obj).or_else(|| self.project.and_then(|p| p.decls.get(obj)).map(|x| &x.info))?;
+                    return info.members.contains(&name.name).then(|| named_type(obj, Vec::new(), sp));
                 }
                 let t = self.static_type(object)?;
+                // `level.value` / `role.name`: the text of an enum's item
+                if let TypeKind::Named { name: tn, args } = &strip_nullable(t.clone()).kind
+                    && args.is_empty()
+                    && let Some(valued) = self.enum_valued(tn)
+                {
+                    if name.name != Self::enum_member_name(valued) {
+                        return None;
+                    }
+                    let text = named_type("string", Vec::new(), sp);
+                    let nullable = matches!(t.kind, TypeKind::Nullable(_));
+                    return Some(if nullable { Type { kind: TypeKind::Nullable(Box::new(text)), span: sp } } else { text });
+                }
                 // `r.value` / `r.error` of a Result<E, T>
                 if let TypeKind::Named { name: tn, args } = &strip_nullable(t.clone()).kind
                     && tn == "Result"
@@ -7517,6 +7736,16 @@ impl<'a> Emitter<'a> {
                 let Recv::Base(base) = receiver_base(&t) else { return None };
                 let m = library::member(base, &self.src_name(name)).filter(|m| m.property)?;
                 self.lib_ret(m.returns, Some(&t), sp)
+            }
+            // a call of a value that holds a function (`withTax(100)`, `halver()(4)`): what its type gives
+            ExprKind::Call { callee, .. }
+                if matches!(&callee.kind, ExprKind::Name(c) if self.lookup_local(c).is_some())
+                    || matches!(callee.kind, ExprKind::Call { .. }) =>
+            {
+                match self.static_type(callee)?.kind {
+                    TypeKind::Func { ret, .. } => Some(*ret),
+                    _ => None,
+                }
             }
             ExprKind::Call { callee, args, type_args } => match &callee.kind {
                 ExprKind::Name(c) if self.lookup_local(c).is_none() => {
@@ -8676,6 +8905,9 @@ impl<'a> Emitter<'a> {
         {
             self.callee_field_lambdas = info.field_types.clone();
         }
+        if params.is_none() && self.has("int_to_double") {
+            self.callee_doubles = self.def_doubles(callee);
+        }
         let mut a = self.args(args, params.as_deref(), span, c.len());
         if !type_names.is_empty() {
             // Python: inject<Repo>() → inject(Repo)
@@ -8695,6 +8927,32 @@ impl<'a> Emitter<'a> {
             _ => self.tpl(key, ctx, span),
         };
         close_on_own_line(text, &a)
+    }
+
+    /// The parameters that take a `double` of a callee of the type definitions: `SizedBox(...)`, `EdgeInsets.all(...)`
+    /// (a constructor) or a function.
+    fn def_doubles(&self, callee: &Expr) -> (HashSet<String>, Vec<bool>) {
+        let (class, ctor) = match &callee.kind {
+            ExprKind::Name(n) => (n, ""),
+            ExprKind::Member { object, name, .. } => match &object.kind {
+                ExprKind::Name(n) => (n, name.name.as_str()),
+                _ => return Default::default(),
+            },
+            _ => return Default::default(),
+        };
+        if self.lookup_local(class).is_some() || self.is_member(class) || self.decl_info(class).is_some() {
+            return Default::default();
+        }
+        let Some((_, d)) = self.d.typedefs.get(class) else { return Default::default() };
+        let params = match d.constructors.iter().find(|c| c.name == ctor) {
+            Some(c) => &c.params,
+            None if ctor.is_empty() && d.kind == "function" => &d.params,
+            None => return Default::default(),
+        };
+        let double = |p: &&nuclear_dialect::defs::Param| matches!(p.ty.as_str(), "double" | "double?");
+        let named = params.iter().filter(|p| p.named).filter(double).map(|p| p.name.clone()).collect();
+        let placed = params.iter().filter(|p| !p.named).map(|p| double(&p)).collect();
+        (named, placed)
     }
 
     /// The declaration whose kind writes the class `name` next to it (`CharactersStateBuilder` → `CharactersState`).
@@ -8759,6 +9017,8 @@ impl<'a> Emitter<'a> {
         let props = std::mem::take(&mut self.callee_takes_props);
         let exact_fields = std::mem::take(&mut self.ctor_exact_fields);
         let field_lambdas = std::mem::take(&mut self.callee_field_lambdas);
+        let doubles = std::mem::take(&mut self.callee_doubles);
+        let double = named_type("double", Vec::new(), span);
         let ordered: Option<Vec<Arg>> = match (has_named, params) {
             (true, Some(ps)) => reorder(args, ps, self.d.options.named_args_native, props),
             _ => None,
@@ -8790,9 +9050,10 @@ impl<'a> Emitter<'a> {
             self.slot_list = slot;
             // a lambda given for a parameter of a function type takes its parameters' types from it
             if matches!(a.value.kind, ExprKind::Lambda(_))
-                && let Some(Type { kind: TypeKind::Func { params: wanted, .. }, .. }) = param.and_then(|p| p.ty.as_ref())
+                && let Some(Type { kind: TypeKind::Func { params: wanted, ret }, .. }) = param.and_then(|p| p.ty.as_ref())
             {
                 self.lambda_hints = wanted.iter().filter_map(|w| w.ty.as_ref().map(|t| subst_type(t, &bound))).collect();
+                self.lambda_ret = Some(subst_type(ret, &bound));
             } else if param.is_none()
                 && matches!(a.value.kind, ExprKind::Lambda(_))
                 && let Some(t) = a.name.as_ref().and_then(|n| field_lambdas.get(&n.name))
@@ -8805,12 +9066,18 @@ impl<'a> Emitter<'a> {
             {
                 self.item_hints = wanted.iter().filter_map(|w| w.ty.as_ref().map(|t| subst_type(t, &bound))).collect();
             }
-            let want = param.and_then(|p| p.ty.as_ref()).or(field);
+            let def_double = param.is_none()
+                && match &a.name {
+                    Some(n) => doubles.0.contains(&n.name),
+                    None => doubles.1.get(args[..i].iter().filter(|x| x.name.is_none()).count()).copied().unwrap_or(false),
+                };
+            let want = param.and_then(|p| p.ty.as_ref()).or(field).or(def_double.then_some(&double));
             if let Some(t) = want {
                 self.check_big_value(t, &a.value);
             }
             let v = self.expr_as(&a.value, want);
             self.lambda_hints.clear();
+            self.lambda_ret = None;
             self.item_hints.clear();
             self.slot_list = false;
             match &a.name {
@@ -8845,7 +9112,12 @@ impl<'a> Emitter<'a> {
         let saved_proven = std::mem::take(&mut self.proven_locals);
         let is_async = analysis::lambda_awaits(l);
         let result_callback = std::mem::take(&mut self.next_lambda_result);
-        let ctx = self.fn_ctx_for(l.ret.as_ref(), result_callback);
+        let mut ctx = self.fn_ctx_for(l.ret.as_ref(), result_callback);
+        // `sumBy(items, (i) => i.count)`: what the parameter asks for, when the lambda does not write its type
+        let wanted_ret = self.lambda_ret.take();
+        if l.ret.is_none() {
+            ctx.num_ret = wanted_ret.filter(wants_double);
+        }
         self.fn_ctx.push(ctx);
         let saved_pending = std::mem::take(&mut self.pending);
         let saved_blocked = std::mem::take(&mut self.hoist_blocked);
@@ -8861,6 +9133,7 @@ impl<'a> Emitter<'a> {
         } else {
             Vec::new()
         };
+        self.body_of_params = Some(l.span);
         let mut params = self.params(if typed.is_empty() { &l.params } else { &typed }, false, l.span);
         // an untyped parameter of a library callback has the receiver's element type (`xs.map((x) => x.upper())`)
         for (i, p) in l.params.iter().enumerate() {
@@ -9823,6 +10096,77 @@ enum Recv {
     Other,
     /// `any`, `dynamic`: not known.
     Unknown,
+}
+
+/// `a page of Result<Error, User[]>` → ``a page of `Result<Error, User[]>` ``: outside a code span, a `<` followed by
+/// a letter up to its `>` is written as code, with the name before it and a `[]` or `?` after it.
+fn angles_as_code(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut in_code = false;
+    let mut i = 0;
+    let mut last = 0; // start of what is not written yet
+    while i < chars.len() {
+        if chars[i] == '`' {
+            in_code = !in_code;
+        } else if chars[i] == '<' && !in_code && chars.get(i + 1).is_some_and(|c| c.is_alphabetic()) {
+            let mut depth = 0;
+            let close = (i..chars.len()).take_while(|&j| chars[j] != '`').find(|&j| {
+                depth += match chars[j] {
+                    '<' => 1,
+                    '>' => -1,
+                    _ => 0,
+                };
+                depth == 0
+            });
+            if let Some(mut end) = close {
+                let mut start = i;
+                while start > last && (chars[start - 1].is_alphanumeric() || matches!(chars[start - 1], '_' | '.')) {
+                    start -= 1;
+                }
+                while chars.get(end + 1).is_some_and(|c| matches!(c, '[' | ']' | '?')) {
+                    end += 1;
+                }
+                out.extend(&chars[last..start]);
+                out.push('`');
+                out.extend(&chars[start..=end]);
+                out.push('`');
+                i = end + 1;
+                last = i;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out.extend(&chars[last..]);
+    out
+}
+
+/// `entity` → `Entity`: a kind's word as the name of a declaration in a message.
+fn pascal_word(word: &str) -> String {
+    let mut c = word.chars();
+    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
+}
+
+/// How many times `word` is written in `src` as a whole word.
+fn count_word(src: &str, word: &str) -> usize {
+    let is_word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+    src.match_indices(word)
+        .filter(|(i, _)| !src[..*i].chars().next_back().is_some_and(is_word) && !src[i + word.len()..].chars().next().is_some_and(is_word))
+        .count()
+}
+
+/// `double` or `double?`.
+fn wants_double(t: &Type) -> bool {
+    match &t.kind {
+        TypeKind::Nullable(inner) => is_named(inner, "double"),
+        _ => is_named(t, "double"),
+    }
+}
+
+/// A basic type by its name (`int`), with no arguments.
+fn is_named(t: &Type, name: &str) -> bool {
+    matches!(&t.kind, TypeKind::Named { name: n, args } if n == name && args.is_empty())
 }
 
 fn named_type(name: &str, args: Vec<Type>, span: Span) -> Type {

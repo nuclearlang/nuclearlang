@@ -123,6 +123,9 @@ description = "repository NameRepository + methods whose lines build a query (wh
 inherits = ["Repository", "Query"]
 imports = ["Repository", "HttpRepository", "Awaitable"]
 awaitable_methods = true
+# its entity: `@repository(Entity)`, else its name without `Repository` (N0230 when the project declares no such
+# entity); a repository of another API (`@repository(path = "...")`) has none
+works_on = { decorator = "repository", suffix = "Repository", kinds = ["entity"], unless = "path" }
 template = { file = "templates/repository.tpl" }
 [kinds.repository.syntax]
 method = { file = "templates/repository_method.tpl" }

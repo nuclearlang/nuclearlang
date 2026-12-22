@@ -536,10 +536,31 @@ printMetrics(found: <string, any>) void
   if c != null
     d: <string, any> = c!["delivered"]!
     print("Cycle time (delivered): median ${d["median"] == null ? "—" : "${(num(d["median"]) / 60000).round()} min"} of ${d["count"]}")
+  bd: <string, any>? = found["burndown"]
+  if bd != null
+    print("Burndown: ${bd!["scope"]} specs started, ${bd!["delivered"]} delivered, ${(bd!["scope"] as int) - (bd!["delivered"] as int)} left")
+  fl: <string, any>? = found["flow"]
+  if fl != null
+    periods = (fl!["periods"] ?? []) as <string, any>[]
+    if not periods.isEmpty
+      last = periods[periods.length - 1]
+      counts: <string, int> = last["counts"]!
+      print("Flow (${last["period"]}): ${((fl!["columns"] ?? []) as string[]).map((c) => "${c} ${counts[c] ?? 0}").join(" · ")}")
   w: <string, any>? = found["waiting"]
   if w != null
     for o in (w!["open"] ?? []) as <string, any>[]
       print("Waiting for you: ${o["project"]} · ${o["run"]} · ${o["gate"]}${o["ms"] == null ? "" : " for ${(num(o["ms"]) / 60000).round()} min"}")
+  q: <string, any>? = found["quality"]
+  if q != null
+    for row in ((q!["stations"] ?? []) as <string, any>[]).filter((r) => (r["steps"] as int) > 0)
+      first = row["firstTryRate"] == null ? "—" : "${(num(row["firstTryRate"]) * 100).round()}%"
+      print("Quality ${row["station"]}: ${row["steps"]} steps, ${row["passed"]} passed, ${row["failed"]} failed, ${row["retried"]} done again, first try ${first}")
+  ind: <string, any>? = found["indicators"]
+  if ind != null
+    each = ind!["costPerDeliveredUsd"] == null ? "—" : usd(ind!["costPerDeliveredUsd"])
+    perLine = ind!["tokensPerUsefulLine"] == null ? "—" : "${num(ind!["tokensPerUsefulLine"]).round()}"
+    share = ind!["localTokenShare"] == null ? "—" : "${(num(ind!["localTokenShare"]) * 100).round()}%"
+    print("Indicators: ${ind!["delivered"]} delivered · ${each} per delivered spec · ${perLine} tokens per useful line (${ind!["usefulLines"]} lines) · local ${share} of the tokens")
   p: <string, any>? = found["people"]
   if p != null
     for m in (p!["members"] ?? []) as <string, any>[]

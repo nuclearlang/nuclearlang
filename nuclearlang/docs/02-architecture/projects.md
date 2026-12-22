@@ -47,7 +47,8 @@ files or the `config.nuc` checks. Rules: `docs/07-reference/projects.md`. Code:
 ## Architecture rules (the linter; ADR-synapsis-0003)
 
 `[architecture]` of a dialect: N0301 (callers, names), N0302 (component privacy), checked by tokens inside each
-declaration. Keys: `scope`, `public`, `exempt`, `callers`, `names`. All are errors today.
+declaration after the file is emitted: a name the file reads only as a local or a member is its own
+(`Emitter::only_local`). Keys: `scope`, `public`, `exempt`, `callers`, `names`. All are errors today.
 
 ## `config.nuc` (ADR-mobile-0001)
 

@@ -1,0 +1,17 @@
+// An int where a double goes: a return, a field, an argument, what a lambda gives.
+Item(name: string, cost: int, weight: double)
+
+asDouble(n: int) double = n
+
+apply(f: (x: int) => double) double = f(2)
+
+scale(x: double, by: double = 2) double = x * by
+
+main() void
+  items = [Item("a", 2, 1.5), Item("b", 3, 2)]
+  n = 4
+  ratio: double = n
+  print(asDouble(2), apply((x) => x), apply((x) => x * 2), ratio, scale(n), scale(n, by = n))
+  print(sumBy(items, (i) => i.cost), sumBy(items, (i) => i.weight), meanBy(items, (i) => i.cost), maxBy(items, (i) => i.cost)?.name ?? "-")
+  weights: double[] = [1, n, 2.5]
+  print(weights.sum(), items.map((i) => i.cost).sum(), mean(items.map((i) => i.cost)))

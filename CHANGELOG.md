@@ -4,6 +4,83 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **`version.sh` writes and checks the two generated files that carry the version** (the copy of Nuclear Chat's
+  contract in its UI, the lock of the definitions' project): a build after a release left the tree changed.
+
+- **The MCP server's long lists answer a summary first**: `metrics()` with no view gives every report in a few lines
+  (57k characters of JSON before; a `view` gives that report whole), `skills_list` each skill with the start of its
+  description (21k → 7k; `skills_show(id)` for one), `team_temperaments` each one's name and description (18k → 3k;
+  `team_temperaments(id)` for its voice and look), `models_list` each provider's model ids (9k → 1k;
+  `models_list(provider)` for the detail).
+- **A local or a field named like a declaration private to another component is no longer N0302** (`cut =
+  line.indexOf(":")` in a file, `cut()` in another component's service).
+
+- **`nuclear-builder` in a terminal**: `metrics --view burndown|flow|quality|indicators` says its numbers (it
+  printed nothing without `--json`); `nuclear-builder --version`; an unknown command is one line that names
+  `nuclear-builder help`, not the whole help.
+
+- **`nuclear make` in a backend and a web app**: the name of a repository is what it is about, as in a mobile app
+  (`make repository billing Invoice` writes `InvoiceRepository`, and in a backend its entity `Invoice` when the
+  project declares none; it wrote `repository Invoice`, the entity's own name); a kind of a plugin the project has
+  not enabled says the line to add to `config.nuc`; `graph` (backend, with its state), `aggregate` and `config`
+  (web) have their skeleton.
+
+- **A repository whose entity the project does not declare is an error of the check** (N0230):
+  `repository Invoicerepository` passed `nuclear check` and failed later in TypeScript (TS2344). The message names
+  the entity it looked for and the two ways to say it (`<Entity>Repository`, `@repository(<Entity>)`).
+
+- **TypeScript: what `awaitAll` gives for a list written in place is a list** (`~awaitAll([a(), b()])` was a tuple
+  for the checker: `both.isEmpty` after it was TS2367).
+
+- **Mobile: `nuclear test` of an app with no test passes** (`✓ no tests in test/`), as a web app does; it failed
+  with Flutter's "No tests were found". **A release build no longer warns about the Cupertino icons**: every app
+  carries `cupertino_icons`, the font of the icons Flutter's own Cupertino widgets draw (an app made before gets it
+  at its next build).
+
+- **Dart: a type with angle brackets in a comment before a declaration is written as code** (`` `Result<E, T>` ``):
+  `flutter analyze` reported the doc comment (`unintended_html_in_doc_comment`).
+
+- **TypeScript: a parameter nothing reads is written `_name`** (`ignore(a: number, _b: number)`,
+  `(_x, i) => i`): it was TS6133 under `noUnusedParameters`. A kind's method and a named parameter keep their names.
+
+- **The editor finds and renames a declaration in every file of the project.** *Find references* and *rename* (F2)
+  of a class, a kind or a function answered the open file only, so renaming a use case left its facade with the old
+  name. Completion after a repository or an entity offers what its kind gives (`find`, `findAll`, `save`,
+  `remove`), and signature help answers inside a call of a method of another file (`repo.getPage(`).
+
+- **A class of the app is hidden only from the imports that export its name.** The type definitions record every
+  library that exports a symbol (`also` of `index.json`): a project's `Page` (a name of `widgets.dart`) was still
+  hidden from an import of `foundation.dart`, a warning of `flutter analyze` (`undefined_hidden_name`).
+
+- **Dart: a member named like a function of the library no longer hides it.** A class with a field `log`, `max` or
+  `min` that called `Math.log(x)` or `Math.max(a, b)` in a method did not compile (inside the class the name is the
+  field). `Math` and `**` are written through a prefix (`math.max(a, b)`, `import 'dart:math' as math;`).
+
+- **Two habits of TypeScript are N0022 now** (they passed the check and failed in the target): a type written
+  `string | null` (the fix writes `string?`; a union is `(A | B)?`) and a type alias (`Shape = Circle | Square`: a
+  union is written where the type goes).
+- **A lambda a function returns takes its types from the function's own**: in
+  `taxer(factor: bigdouble) (net: bigdouble) => bigdouble`, `(net) => net * factor` asked to write `net`'s type
+  again (N0119). A variable that holds a function is called with its parameters' types (`withTax(100)`), and what it
+  gives has its type.
+
+- **An `int` given where a `double` goes is a `double` there, in every dialect.** `half(n: int) double = n`,
+  `ratio: double = count`, an argument, a list (`weights: double[] = [1, n]`) and what a lambda gives
+  (`sumBy(items, (i) => i.count)`: the helpers of numbers take `double`) passed the check, did not compile in Dart
+  and printed `2` instead of `2.0` in Python. The value is converted where the type asked for is known, also in a
+  constructor of the type definitions (`SizedBox(width = n)`); an `int[]` given for a `double[]` is a new list.
+
+- **An enum's item has one member, the same in every dialect**: `value` in a key-value enum (`level.value` is
+  `High`), `name` in the others (`role.name` is `admin`). `level.value` was `undefined` in TypeScript and passed the
+  check. Any other member of an item is N0116, with its fix.
+
+- **A class of the app named like one of Flutter's no longer warns in every file.** A project's `Summary` or
+  `Category` (names of `foundation.dart`) was hidden from the imports of `material.dart` and `widgets.dart`, which do
+  not export them: `flutter analyze` answered `undefined_hidden_name` in each file and `nuclear analyze` failed. A
+  name is hidden only from the libraries that can export it. The integration test `nuclear make integration` writes
+  had a comment `flutter analyze` reported too.
+- **A mobile app with no component yet passes `nuclear analyze`**: its generated `synapsis.g.dart` had a warning of
+  `flutter analyze` (the injector, an unused variable).
 - **A command ended from outside ends what it started.** `kill <pid>` of `nuclear run` (a process manager, an
   agent's script that started it in the background) ended only the command: the server stayed and held its port, so
   the next `nuclear run` found it busy; a `nuclear device` left its `flutter run` and its window. On SIGTERM or SIGHUP

@@ -70,8 +70,12 @@ transpiler feature is built there, never copied into the server.
   project knows).
 - A workspace's marker (`.workspace/workspace.nuc`, `server::is_workspace_marker`) is a manifest: it is checked as
   `nuclear workspace` reads it (`read_calls` of `workspace` and `app`, N0303), never as code (no N0106 for `app`).
-- Other files' names: completion, hover ("Declared in …"), go to definition, signature help; their members
-  (`Object::Project`) and the named parameters of `Class(`.
+- Other files' names: completion, hover ("Declared in …"), go to definition, signature help (also of a method:
+  `repo.getPage(`); their members (`Object::Project`) with the ones their bases and their kind's `inherits` give
+  (`features::inherited_items`, named as the `.nuc` writes them), and the named parameters of `Class(`.
+- References and rename of a top-level declaration (`features::shared_decl`, `shared_uses`) read every file that
+  sees its file (`Project::seeing`): an open document as it is in the editor, the others as on disk. In another
+  file a use is a word equal to the name that is no binding of that file, no key and no member.
 
 ## The helpers of the language
 

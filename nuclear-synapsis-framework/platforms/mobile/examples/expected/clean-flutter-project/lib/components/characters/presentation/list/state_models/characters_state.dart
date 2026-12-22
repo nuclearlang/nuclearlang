@@ -1,6 +1,6 @@
 import 'package:clean_flutter_project/components/characters/domain/models/character.dart';
 import 'package:clean_flutter_project/components/characters/domain/models/character_error.dart';
-import 'package:flutter/foundation.dart' hide Page;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' hide Page;
 import 'package:flutter_bloc/flutter_bloc.dart';
 

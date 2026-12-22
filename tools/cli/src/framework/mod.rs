@@ -377,6 +377,11 @@ pub fn main(mut args: Vec<String>) -> ExitCode {
             if args.iter().any(|a| a.ends_with(".dart")) {
                 return flutter(&app, &[&["test", "--no-pub"][..], &args].concat());
             }
+            // an app with no test passes, as on every platform (`flutter test` answers "No tests were found" and 1)
+            if !has_tests(&app.join(target)) {
+                println!("✓ no tests in {target}/");
+                return Ok(());
+            }
             // an integration test starts the app: on a desktop device Flutter cannot start a second file of the same
             // run ("the log reader stopped unexpectedly"), so each file is its own run
             let files = if target == "integration_test" { test_files(&app.join(target)) } else { Vec::new() };
@@ -544,6 +549,14 @@ fn test_files(dir: &Path) -> Vec<String> {
     files
 }
 
+/// Whether a folder of the generated app holds a test file (`*_test.dart`), at any depth.
+fn has_tests(dir: &Path) -> bool {
+    std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
+        let path = e.path();
+        if path.is_dir() { has_tests(&path) } else { path.to_string_lossy().ends_with("_test.dart") }
+    })
+}
+
 fn passthrough(rest: &[String]) -> Vec<&str> {
     match rest.iter().position(|a| a == "--") {
         Some(i) => rest[i + 1..].iter().map(String::as_str).collect(),
@@ -609,6 +622,9 @@ fn any_manifest(root: &Path) -> Result<Manifest, String> {
 
 /// The packages the generated app needs (`dev:` for tests), added when the app's pubspec lacks them.
 const PACKAGES: &[&str] = &[
+    // the font of the icons Flutter's own Cupertino widgets draw (`flutter create --empty` leaves it out, and a
+    // release build then says the font is missing)
+    "cupertino_icons",
     "flutter_bloc",
     "fpdart",
     "go_router",
@@ -2156,9 +2172,20 @@ fn make_from_layout(root: &Path, m: &Manifest, rest: Vec<String>) -> Result<(), 
     // a skeleton may go where another kind does (`[skeletons] screen = { place = "stateless", ... }`)
     let placed = d.skeleton_places.get(&kind).unwrap_or(&kind);
     let (Some(skeleton), Some(place)) = (d.skeletons.get(&kind), d.layout.get(placed)) else { return Err(usage()) };
-    let name = scaffold::pascal(&generated_name(name, Some(&d))?);
+    let mut name = scaffold::pascal(&generated_name(name, Some(&d))?);
     let component = generated_name(component, Some(&d))?;
-    let base = ["Manager", "Screen", "Guard", "Component"].iter().find_map(|s| name.strip_suffix(s).filter(|b| !b.is_empty())).unwrap_or(&name).to_string();
+    // the name is what the kind is about (`make repository billing Invoice` → InvoiceRepository), on every platform
+    let extra = d.skeleton_extras.get(&kind);
+    let suffix = extra.map_or("", |e| e.suffix.as_str());
+    if !name.ends_with(suffix) {
+        name.push_str(suffix);
+    }
+    let base = [suffix, "Manager", "Screen", "Guard", "Component"]
+        .iter()
+        .filter(|s| !s.is_empty())
+        .find_map(|s| name.strip_suffix(s).filter(|b| !b.is_empty()))
+        .unwrap_or(&name)
+        .to_string();
     // a screen's folder is its own name, unless given
     let screen = if (kind == "screen" || kind == "statemanager") && !explicit_screen { scaffold::snake(&base) } else { screen };
     let fill = |skeleton: &str, name: &str| {
@@ -2175,16 +2202,33 @@ fn make_from_layout(root: &Path, m: &Manifest, rest: Vec<String>) -> Result<(), 
     };
     let at = |place: &str, name: &str| place.replace("{component}", &component).replace("{screen}", &screen).replace("{file}", &scaffold::snake(name));
     let mut files = vec![(PathBuf::from(at(place, &name)), fill(skeleton, &name))];
-    // a state manager points at its state model: written too when the project has none of that name
-    if kind == "statemanager"
-        && let (Some(model), Some(model_place)) = (d.skeletons.get("statemodel"), d.layout.get("statemodel"))
+    // what the kind cannot be without (a state manager's state model, a repository's entity, a graph's state):
+    // written too when the project declares none of that name
+    if let Some((with, with_name)) = extra.and_then(|e| e.with.as_ref())
+        && let (Some(skeleton), Some(place)) = (d.skeletons.get(with), d.layout.get(with))
     {
-        let state = format!("{base}State");
-        files.push((PathBuf::from(at(model_place, &state)), fill(model, &state)));
+        let other = with_name.replace("{{Base}}", &base);
+        if !project_declares(root, &root.join(project::output_dir(m, &d)), &other) {
+            files.push((PathBuf::from(at(place, &other)), fill(skeleton, &other)));
+        }
     }
     let report = scaffold::write(root, &files).map_err(|e| e.to_string())?;
     eprintln!("{}", written(&report));
+    // a kind of a plugin the project has not enabled: the project is red until its line is in the manifest
+    let on = project::enabled_plugins(root, &d);
+    if let Some(p) = d.project.plugins.iter().find(|p| p.kinds.contains(&kind) && !on.contains(&p.name)) {
+        let file = d.project.manifest.as_ref().map_or(packages::CONFIG, |m| m.file.as_str());
+        eprintln!("  {} the kind '{kind}' belongs to the plugin '{}': enable it in {file} with plugins({} = true)", landing::dim("→"), p.name, p.name);
+    }
     Ok(())
+}
+
+/// Whether a file of the project declares `name` at its top.
+fn project_declares(root: &Path, out: &Path, name: &str) -> bool {
+    project::sources(root, out).iter().filter_map(|p| std::fs::read_to_string(root.join(p)).ok()).any(|text| {
+        let file = nuclear_syntax::parse(&text).file;
+        file.items.iter().any(|i| matches!(i, nuclear_syntax::ast::Item::Decl(d) if d.name.name == name))
+    })
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -2944,6 +2988,12 @@ mod tests {
                 let name = format!("Demo{}", scaffold::pascal(kind));
                 make_from_layout(&root, &m, vec![kind.clone(), "shelf".into(), name, "--screen".into(), "list".into()]).unwrap();
             }
+            // the name of a repository is what it is about, on every platform; in a backend its entity comes with it
+            make_from_layout(&root, &m, vec!["repository".into(), "shelf".into(), "Invoice".into()]).unwrap();
+            let repository = d.layout["repository"].replace("{component}", "shelf").replace("{file}", "invoice_repository");
+            assert!(std::fs::read_to_string(root.join(repository)).unwrap().contains("repository InvoiceRepository"), "{dialect}");
+            let entity = |component: &str| root.join(format!("components/{component}/data/entities/invoice.nuc"));
+            assert_eq!(entity("shelf").is_file(), platform == "backend", "{dialect}");
             let out = project::build(&root, &m, &d);
             let errors: Vec<String> = out
                 .files
@@ -2952,6 +3002,9 @@ mod tests {
                 .collect();
             assert!(errors.is_empty(), "{dialect}: {errors:?}");
             assert!(root.join("components/shelf/domain/usecases/demo_usecase.nuc").is_file(), "{dialect}");
+            // an entity the project already declares is not written twice
+            make_from_layout(&root, &m, vec!["repository".into(), "other".into(), "Invoice".into()]).unwrap();
+            assert!(!entity("other").exists(), "{dialect}");
             let _ = std::fs::remove_dir_all(&root);
         }
     }

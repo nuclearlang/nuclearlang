@@ -432,6 +432,11 @@ pub mod codes {
         title: "a method named like a member the kind's runtime owns",
         explanation: "The class the kind extends keeps that member for itself ([kinds.<k>] sealed): a method of that name would replace it silently (a state manager's `close`, which stops its listeners when the screen leaves). Give the method another name.",
     };
+    pub const KIND_WORKS_ON: Code = Code {
+        id: "N0230",
+        title: "the declaration this one works on does not exist",
+        explanation: "A declaration of this kind works on another of the project ([kinds.<k>] works_on): a repository on its entity, named by the repository (`UserRepository` works on `User`) or by its decorator (`@repository(User)`). The project declares none of that name and kind, so the generated class would name a type that does not exist. Only in a project.",
+    };
     pub const ARCH_CALLER: Code = Code {
         id: "N0301",
         title: "architecture: this declaration cannot use that one",
@@ -540,6 +545,7 @@ pub mod codes {
         KIND_METHOD_BODY,
         NOT_AWAITED,
         KIND_SEALED_MEMBER,
+        KIND_WORKS_ON,
         SHADOWS_INSTALLED,
         INSTALL_MODIFIED,
         DECORATOR_ARGS,

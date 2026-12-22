@@ -84,7 +84,8 @@ guessing a folder.
 What `nuclear make` and `nuclear gen` write for a platform is not in its contract: it is the code generator's
 `<platform>/generators.toml` (`tools/code_generator/platforms/` in the tree, `generators/` in an install, found by
 `Loader::generators_file` and merged into the dialect with the contract), with `[skeletons]` (kind → the smallest
-file of the kind that compiles), `[gen]` and `[[generators.<what>]]`.
+file of the kind that compiles; as a table also `place`, `suffix`, `with` and `with_name`: the place of another
+kind, the end its name always has, the kind written with it when the project declares none of that name), `[gen]` and `[[generators.<what>]]`.
 
 `[[generators.<what>]]` (ADR-codegen-0001) is what `nuclear gen <what>` writes: `component` (a component's facade),
 `resource` (models, repository, a use case per action, the facade's aliases, the platform's entry: a controller, or a
@@ -424,7 +425,7 @@ class {{name}} extends StatelessWidget {
 | `named_params` | Calls to the constructor pass the arguments by name; in a dialect whose named arguments are one object (`named_args = "object"`) they stay that object instead of being reordered by position |
 | `syntax` | `[syntax]` templates that change only inside this kind: `[kinds.controller.syntax] ctor_param = "private readonly {{name}}: {{type}}"`; `construct` is how a call to a declaration of this kind is written (`"{{callee}}({{args}})"` when the kind is a function, not a class) |
 | `type_imports` | The declarations of this kind refer to each other only in types (two related entities): their imports of each other go in the dialect's `[syntax] type_imports` block (Python: `if TYPE_CHECKING:`), never a circular import |
-| `async_methods`, `awaitable_methods`, `methods`, `returns`, `state_value`, `file_header`, `alias_via`, `declares`, `method_members`, `provide`, `results`, `void_methods` | For frameworks: asynchronous methods, methods that give a value to wait for though they await nothing (a repository's query: `~` on them is not N0224), allowed methods (N0215), required return type (N0216), the value a `@state` method gives for its state (N0216), text once per file, where an alias's instance comes from, extra classes the template writes, members the method template writes beside each method (`purge{{name\|pascal}}`, so N0116 knows them), how program declarations are read, `Result` without propagation and methods without a return ([projects.md](projects.md) §5) |
+| `async_methods`, `awaitable_methods`, `methods`, `returns`, `state_value`, `file_header`, `alias_via`, `declares`, `method_members`, `provide`, `results`, `void_methods`, `works_on` | For frameworks: asynchronous methods, methods that give a value to wait for though they await nothing (a repository's query: `~` on them is not N0224), allowed methods (N0215), required return type (N0216), the value a `@state` method gives for its state (N0216), text once per file, where an alias's instance comes from, extra classes the template writes, members the method template writes beside each method (`purge{{name\|pascal}}`, so N0116 knows them), how program declarations are read, `Result` without propagation and methods without a return, the declaration each one works on (N0230) ([projects.md](projects.md) §5) |
 
 A kind also serves to **generate repetitive code**. `data` (dart dialect) walks the fields and generates the
 constructor, `copyWith` and `toJson`:

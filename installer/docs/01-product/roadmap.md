@@ -24,11 +24,6 @@ The pending work of the installers, the release and the set-up of the AI service
   The set-up is Nuclear's and comes in the archive; only Nuclear Builder's pipeline still runs on node
   (its roadmap).
 
-- **`version.sh` leaves two generated files behind.** The copy of Nuclear Chat's contract in `nuclear-chat/ui`
-  (`contracts/nuclear_chat/`: the backend's version is in the header of its 40 files) and the lock of the
-  definitions' project (`nuclearlang/tools/defs/flutter_project/pubspec.lock`: the runtimes' version) are rewritten
-  by the next build, which leaves the tree changed after a release. Until `version.sh` does it: build
-  `nuclear-chat/nuclear_chat`, then `nuclear contracts update` in `nuclear-chat/ui`, in the commit of the version.
 - **The extension in the stores.** The job `marketplaces` of `release.yml` publishes the `.vsix`
   ([the runbook](../06-runbooks/release.md)); both stores have 0.86.0. The Open VSX namespace `nuclearlang` is verified
   (EclipseFdn/open-vsx.org#16010, 2026-11-20); the job publishes with Trusted Publishing as soon as `OVSX_PAT` is gone.

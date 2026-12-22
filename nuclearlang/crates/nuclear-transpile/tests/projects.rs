@@ -283,6 +283,38 @@ fn relation_decorators_have_rules() {
     }
 }
 
+/// N0230: a repository works on an entity the project declares (its name without `Repository`, or the argument of
+/// `@repository`); one of another API (`@repository(path = ...)`) works on none. In both backend dialects.
+#[test]
+fn a_repository_works_on_an_entity_of_the_project() {
+    let example = tree("examples/examples-backend/tasks_api");
+    for dialect in ["nestjs", "fastapi"] {
+        let tmp = std::env::temp_dir().join(format!("nuclear-works-on-{dialect}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        copy_tree(&example, &tmp);
+        let (d, _) = loader(None).load(dialect);
+        let d = d.unwrap();
+        let errors = |root: &std::path::Path| -> Vec<String> {
+            let out = project::build(root, &Manifest::read(root).unwrap(), &d);
+            out.files
+                .iter()
+                .flat_map(|f| f.diagnostics.iter().filter(|x| x.code.id == "N0230").map(|x| x.message.clone()))
+                .collect()
+        };
+        assert!(errors(&tmp).is_empty(), "{dialect}: {:#?}", errors(&tmp));
+        let folder = tmp.join("components/tasks/data/repositories");
+        std::fs::write(folder.join("archive.nuc"), "@repository(Task)\nrepository Archive\n").unwrap();
+        assert!(errors(&tmp).is_empty(), "{dialect}: {:#?}", errors(&tmp));
+        std::fs::write(folder.join("invoicerepository.nuc"), "repository Invoicerepository\n").unwrap();
+        std::fs::write(folder.join("archive.nuc"), "@repository(Tsk)\nrepository Archive\n").unwrap();
+        let found = errors(&tmp);
+        assert_eq!(found.len(), 2, "{dialect}: {found:#?}");
+        assert!(found.iter().any(|m| m.contains("works on 'Invoicerepository', which is no entity")), "{dialect}: {found:#?}");
+        assert!(found.iter().any(|m| m.contains("works on 'Tsk'") && m.contains("did you mean 'Task'?")), "{dialect}: {found:#?}");
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+}
+
 /// ADR-lang-0015 on the backend: an exact field is an exact column (`@column(precision, scale)` only on a `bigdouble`, a
 /// key is never one), its validation bounds take its type, and the OpenAPI document gives it as a text with a pattern.
 #[test]
@@ -567,6 +599,49 @@ fn a_form_default_and_a_test_helper() {
 }
 
 /// Copies a project's sources (not its `build/`).
+/// Generated code has no warning of its target: an app with no component yet registers nothing, and
+/// `flutter analyze` called its injector an unused variable.
+#[test]
+fn an_app_with_no_component_has_no_unused_injector() {
+    let root = std::env::temp_dir().join(format!("nuclear-project-test-{}-empty-app", std::process::id())).join("mobile");
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("config")).unwrap();
+    std::fs::write(root.join("config.nuc"), "synapsis(platform = \"mobile\", dialect = \"flutter\")\n\napp(name = \"mobile\")\n").unwrap();
+    std::fs::write(root.join("main.nuc"), "main() void\n  ~startSynapsis()\n").unwrap();
+    std::fs::write(root.join("config/project_config.nuc"), "appConfig ProjectConfig\n  connections: Connection[] = []\n").unwrap();
+    let dialects: Vec<_> = ["flutter"].iter().map(|n| loader(None).load(n).0.unwrap()).collect();
+    let (_, manifest) = Manifest::find(&root.join("main.nuc"), &dialects).unwrap();
+    let out = project::build(&root, &manifest.unwrap(), &dialects[0]);
+    let (_, registry) = out.generated.iter().find(|(path, _)| path == "lib/synapsis.g.dart").unwrap();
+    assert!(registry.contains("  // ignore: unused_local_variable\n  final di = Synapsis.di;\n}"), "{registry}");
+}
+
+/// A project's class named like a class of the target is hidden from the imports that bring that class, and only
+/// from them: `Summary` is foundation.dart's, and `hide Summary` on material.dart was a warning of `flutter analyze`
+/// in every file of the app.
+#[test]
+fn a_project_class_is_hidden_only_from_the_libraries_that_export_its_name() {
+    let root = std::env::temp_dir().join(format!("nuclear-project-test-{}-hide", std::process::id())).join("mobile");
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("components/home/domain/models")).unwrap();
+    std::fs::write(root.join("config.nuc"), "synapsis(platform = \"mobile\", dialect = \"flutter\")\n\napp(name = \"mobile\")\n").unwrap();
+    std::fs::write(
+        root.join("main.nuc"),
+        "main() void\n  ~startSynapsis()\n  runApp(App())\n\nstateless App\n  build(context: BuildContext) Widget\n    Text(\"hi\")\n\nnote(text: string) Summary = Summary(text)\n\nfirst() Page = Page(1)\n\nbits() BitField<int>? = null\n",
+    )
+    .unwrap();
+    // `Summary` is a name of foundation.dart alone; `Page` one of widgets.dart
+    std::fs::write(root.join("components/home/domain/models/summary.nuc"), "Summary\n  text: string\n").unwrap();
+    std::fs::write(root.join("components/home/domain/models/page.nuc"), "Page\n  number: int\n").unwrap();
+    let dialects: Vec<_> = ["flutter"].iter().map(|n| loader(None).load(n).0.unwrap()).collect();
+    let (_, manifest) = Manifest::find(&root.join("main.nuc"), &dialects).unwrap();
+    let out = project::build(&root, &manifest.unwrap(), &dialects[0]);
+    let main = out.files.iter().find(|f| f.out_path == "lib/main.dart").unwrap();
+    assert!(main.code.contains("import 'package:flutter/widgets.dart' hide Page;"), "{}", main.code);
+    // the definitions say every library that exports a name: `Page` is not foundation.dart's
+    assert!(main.code.contains("import 'package:flutter/foundation.dart' hide Summary;"), "{}", main.code);
+}
+
 fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
     std::fs::create_dir_all(to).unwrap();
     for entry in std::fs::read_dir(from).unwrap().flatten() {
@@ -674,6 +749,26 @@ fn other_components_only_see_the_appcomponent() {
     );
     let codes = build_codes(&root, &dialects);
     assert_eq!(codes, [("components/sales/sale.nuc".to_string(), "N0302")], "{codes:?}");
+}
+
+/// A local or a field named like a declaration private to another component is the file's own: no N0302.
+#[test]
+fn a_local_named_like_a_private_declaration_is_not_a_use_of_it() {
+    let (root, dialects) = tmp_project(
+        "private-local",
+        ARCH,
+        &[
+            ("components/users/domain/services/texts.nuc", "cut(text: string) string = text.trim()\n"),
+            ("components/users/users_component.nuc", "appcomponent UsersComponent\n"),
+            (
+                "components/sales/sale.nuc",
+                "Line(cut: int)\n\nfirst(line: string) int\n  cut = line.indexOf(\":\")\n  cut\n\nof(l: Line) int = l.cut\n",
+            ),
+            ("components/sales/steal.nuc", "steal() string = cut(\" a \")\n"),
+        ],
+    );
+    let codes = build_codes(&root, &dialects);
+    assert_eq!(codes, [("components/sales/steal.nuc".to_string(), "N0302")], "{codes:?}");
 }
 
 #[test]
