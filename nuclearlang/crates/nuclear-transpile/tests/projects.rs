@@ -751,6 +751,26 @@ fn other_components_only_see_the_appcomponent() {
     assert_eq!(codes, [("components/sales/sale.nuc".to_string(), "N0302")], "{codes:?}");
 }
 
+/// A local or a field named like a declaration private to another component is the file's own: no N0302.
+#[test]
+fn a_local_named_like_a_private_declaration_is_not_a_use_of_it() {
+    let (root, dialects) = tmp_project(
+        "private-local",
+        ARCH,
+        &[
+            ("components/users/domain/services/texts.nuc", "cut(text: string) string = text.trim()\n"),
+            ("components/users/users_component.nuc", "appcomponent UsersComponent\n"),
+            (
+                "components/sales/sale.nuc",
+                "Line(cut: int)\n\nfirst(line: string) int\n  cut = line.indexOf(\":\")\n  cut\n\nof(l: Line) int = l.cut\n",
+            ),
+            ("components/sales/steal.nuc", "steal() string = cut(\" a \")\n"),
+        ],
+    );
+    let codes = build_codes(&root, &dialects);
+    assert_eq!(codes, [("components/sales/steal.nuc".to_string(), "N0302")], "{codes:?}");
+}
+
 #[test]
 fn kinds_can_limit_methods_and_return_types() {
     let (root, dialects) = tmp_project(
