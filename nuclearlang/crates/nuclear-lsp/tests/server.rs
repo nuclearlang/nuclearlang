@@ -336,7 +336,7 @@ fn every_prefix_of_every_example_is_safe() {
             features::hover(&doc, Some(&flutter), &p);
             features::signature_help(&doc, Some(&flutter), &p);
             features::definition(&doc, None, true, &p);
-            features::references(&doc, &p);
+            features::references(&doc, &std::collections::HashMap::new(), &p);
             // without catch_unwind: a panic here fails the test
             metrics::compute(src, &doc.lines, &doc.ast, &metrics::Config::default());
         }
@@ -618,6 +618,51 @@ fn a_project_file_sees_the_other_files() {
     // a decorator the dialect reads
     let md = s.at("textDocument/hover", "@requires", 0, 1)["contents"]["value"].as_str().unwrap().to_string();
     assert!(md.contains("internet = true") && md.contains("Arguments: `internet`, `session`."), "{md}");
+}
+
+#[test]
+fn references_and_rename_reach_every_file_of_the_project() {
+    // from a use in another file: the declaration's file and every file that writes the name
+    let rel = "components/characters/domain/usecases/get_page_usecase.nuc";
+    let text = example(&format!("{PROJECT}/{rel}"));
+    let mut s = project_file(rel, &text);
+    let refs = s.at("textDocument/references", "CharacterRepository", 0, 1);
+    let uris: std::collections::BTreeSet<&str> = refs.as_array().unwrap().iter().map(|l| l["uri"].as_str().unwrap()).collect();
+    assert!(uris.len() > 2, "{uris:?}");
+    assert!(uris.iter().any(|u| u.ends_with("/data/character_repository.nuc")), "{uris:?}");
+    assert!(uris.contains(s.uri.as_str()), "{uris:?}");
+
+    // from the declaration: the same places, and a rename edits them all
+    let decl = "components/characters/data/character_repository.nuc";
+    let mut d = project_file(decl, &example(&format!("{PROJECT}/{decl}")));
+    let same = d.at("textDocument/references", "CharacterRepository", 0, 1);
+    assert_eq!(same, refs);
+    let position = d.pos("CharacterRepository", 0, 1);
+    let uri = d.uri.clone();
+    let edit = d.request("textDocument/rename", json!({ "textDocument": { "uri": uri }, "position": position, "newName": "PeopleRepository" }));
+    let changes = edit["changes"].as_object().unwrap();
+    assert_eq!(changes.values().map(|e| e.as_array().unwrap().len()).sum::<usize>(), refs.as_array().unwrap().len());
+    assert!(changes.keys().any(|u| u.ends_with("/usecases/get_page_usecase.nuc")), "{:?}", changes.keys());
+}
+
+#[test]
+fn completion_offers_the_members_a_kind_gives() {
+    // a repository of a backend: what it writes and what the runtime's class has, named as the `.nuc` writes them
+    let root = in_tree("examples/examples-backend/tasks_api").canonicalize().unwrap();
+    let uri = nuclear_lsp::project::path_to_uri(&root.join("components/tasks/domain/usecases/unsaved.nuc"));
+    let mut s = Session::open_uri(&uri, "x(tasks: TaskRepository) void\n  tasks.\n", "fastapi");
+    let items = labels(&s.at("textDocument/completion", "tasks.\n", 0, 6));
+    for want in ["find", "findAll", "save", "remove"] {
+        assert!(items.contains(&want.to_string()), "{want}: {items:?}");
+    }
+}
+
+#[test]
+fn signature_help_of_a_method_of_another_file() {
+    let mut s = project_file("components/characters/unsaved.nuc", "x(repo: CharacterRepository) void\n  repo.getPage()\n");
+    let help = s.at("textDocument/signatureHelp", "getPage(", 0, 8);
+    let label = help["signatures"][0]["label"].as_str().unwrap_or_default().to_string();
+    assert!(label.starts_with("getPage("), "{help}");
 }
 
 #[test]

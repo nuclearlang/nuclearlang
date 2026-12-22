@@ -4,6 +4,11 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **The editor finds and renames a declaration in every file of the project.** *Find references* and *rename* (F2)
+  of a class, a kind or a function answered the open file only, so renaming a use case left its facade with the old
+  name. Completion after a repository or an entity offers what its kind gives (`find`, `findAll`, `save`,
+  `remove`), and signature help answers inside a call of a method of another file (`repo.getPage(`).
+
 - **A class of the app is hidden only from the imports that export its name.** The type definitions record every
   library that exports a symbol (`also` of `index.json`): a project's `Page` (a name of `widgets.dart`) was still
   hidden from an import of `foundation.dart`, a warning of `flutter analyze` (`undefined_hidden_name`).
