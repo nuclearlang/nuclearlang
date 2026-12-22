@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Dart: a member named like a function of the library no longer hides it.** A class with a field `log`, `max` or
+  `min` that called `Math.log(x)` or `Math.max(a, b)` in a method did not compile (inside the class the name is the
+  field). `Math` and `**` are written through a prefix (`math.max(a, b)`, `import 'dart:math' as math;`).
+
 - **Two habits of TypeScript are N0022 now** (they passed the check and failed in the target): a type written
   `string | null` (the fix writes `string?`; a union is `(A | B)?`) and a type alias (`Shape = Circle | Square`: a
   union is written where the type goes).

@@ -56,7 +56,7 @@ data Point
 | List or map as a parameter default | the parameter is nullable and the function begins with `xs ??= [];` (a default must be const, and a const list cannot change); a constructor's parameter: `const []` |
 | `a == b` of two lists, maps or sets | `_equals(a, b)` (what they hold; `==` compares the objects) |
 | A member of the library after `?.` (`a?.upper()`, `a?.trim().length`, `xs?.first`; `xs?.max()`) | the chain itself when the member is `value.member` here (`a?.toUpperCase()`, `a?.trim().length`, `xs?.first`); otherwise a function of the value, null with it: `_opt(xs, (_v2) => _max(_v2))` |
-| A member of a class named like a function of `dart:math` (`log`, `max`, `min`) | the member; `dart:math` is imported only when other code of the file uses the function |
+| `Math` and `**` | `dart:math` through its prefix (`math.max(a, b)`, `math.pow(a, b)`, `import 'dart:math' as math;`): a member or a local named `log`, `max` or `min` never hides the function; a local named `math` is `math_` |
 | `m["a"] += 1` on a map | `m.update('a', (v) => v + 1);` (a map's read is nullable) |
 | Constructor parameters | declared fields + `User(this.name)` |
 | Text | single quotes; `'${name}'` is written `'$name'` when the name is not followed by letters |
@@ -1216,7 +1216,7 @@ ask whether both are local or both in UTC); `Regex` is
 is a `NuclearError` (an `Exception` with a `message`, written once per file) and `e.message` is `e.toString()`,
 which also works for any other thrown object. `xs.map(f)` and `xs.filter(f)` end with `.toList()`; `find` is
 `where(f).firstOrNull`; `reverse` in place, `min`, `max`, `sortBy`, `groupBy`, `cbrt`, `hypot` and `Bytes.fromHex`
-are helpers written once per file. `dart:math` and `dart:convert` are imported when their names are written.
+are helpers written once per file. `dart:math` (as `math`) and `dart:convert` are imported when their names are written.
 `string.length` counts UTF-16 code units; `chars()` gives the characters.
 
 `not xs.isEmpty` is written as `xs.isNotEmpty`, and `sorted` takes a comparator (negative when `a` goes first):

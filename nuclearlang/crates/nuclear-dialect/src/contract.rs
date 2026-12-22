@@ -24,8 +24,8 @@ pub const SYNTAX: &[TemplateSpec] = &[
     t("import_alias", &["module", "alias", "clauses"], "`use lib/lib as x`, `use * as x from lib`"),
     t(
         "import_default",
-        &["module", "default_name", "names", "clauses"],
-        "`use express`; also auto-imports when import_names is not defined (whole-library imports)",
+        &["module", "default_name", "names", "clauses", "whole"],
+        "`use express`; also auto-imports when import_names is not defined (whole-library imports); `whole`: the module itself is the name written (`default_name`: Python's `import math`, Dart's `import 'dart:math' as math`)",
     ),
     t("import_file", &["path", "clauses"], "`use \"./setup\"` (a project file)"),
     t(

@@ -1971,8 +1971,11 @@ impl<'a> Emitter<'a> {
             // a name that is its module as a whole: the module itself (`"math" = ["math"]`: Python's `import math`)
             // or its default export (`import dayjs from 'dayjs'`). Every other name is imported by name, also one
             // called like its module (`from tqdm import tqdm`)
-            let (whole, plain): (Vec<String>, Vec<String>) =
-                names.into_iter().partition(|n| self.d.default_imports.get(n).is_some_and(|m| *m == module));
+            // (also the prefix `[imports]` gives the module: `math` of `dart:math`, written `math.max`)
+            let (whole, plain): (Vec<String>, Vec<String>) = names.into_iter().partition(|n| {
+                self.d.default_imports.get(n).is_some_and(|m| *m == module)
+                    || matches!(self.d.imports.get(n).map(|e| &e.value), Some(ImportShortcut::Module(m)) if *m == module)
+            });
             if use_names && !plain.is_empty() {
                 add_named(&mut named, &module, &plain);
             }
@@ -1983,15 +1986,25 @@ impl<'a> Emitter<'a> {
                 if !hide.is_empty() {
                     clauses.insert("hide".to_string(), Value::str(hide.join(", ")));
                 }
-                let ctx = Ctx::new()
-                    .set("module", &module)
-                    .set("default_name", whole.first().cloned().unwrap_or_else(|| default_name(&module)))
-                    .value("clauses", Value::Map(clauses.clone()));
-                let line = self.tpl("import_default", ctx, Span::default());
-                if clauses.is_empty() {
-                    self.lazy.lines.push((line.clone(), None, vec![whole.first().cloned().unwrap_or_else(|| default_name(&module))]));
+                // where names are not listed, the names of the module and the module as a whole are two imports
+                let both = !use_names && !plain.is_empty() && !whole.is_empty();
+                for as_whole in [false, true] {
+                    if as_whole == whole.is_empty() && !both {
+                        continue;
+                    }
+                    // (a name read through the module never meets one of the project: nothing to hide)
+                    let clauses = if as_whole { BTreeMap::new() } else { clauses.clone() };
+                    let ctx = Ctx::new()
+                        .set("module", &module)
+                        .set("default_name", whole.first().cloned().unwrap_or_else(|| default_name(&module)))
+                        .flag("whole", as_whole)
+                        .value("clauses", Value::Map(clauses.clone()));
+                    let line = self.tpl("import_default", ctx, Span::default());
+                    if clauses.is_empty() {
+                        self.lazy.lines.push((line.clone(), None, vec![whole.first().cloned().unwrap_or_else(|| default_name(&module))]));
+                    }
+                    auto_lines.push(line);
                 }
-                auto_lines.push(line);
             }
         }
         let mut out = Vec::new();
