@@ -23,7 +23,8 @@ cargo test -p nuclear-interpreter            # the unit tests and the parity sui
 cargo clippy -p nuclear-interpreter --all-targets
 cargo run -q -p nuclear-interpreter -- <file.nuc> [args]   # run a program: its `main`, or its top-level lines
 cargo run -q -p nuclear-interpreter -- test <folder>        # the tests of a project of Synapsis (`run`: serve it)
-nuclear-interpreter/db-check.sh               # PostgreSQL, MySQL and MariaDB with TLS: the tests of store_api, each sslmode, the pool (needs Docker and openssl)
+cargo run -q -p nuclear-interpreter -- migrate status --project <folder>   # its migrations (make, up, down, status)
+nuclear-interpreter/db-check.sh               # PostgreSQL, MySQL and MariaDB with TLS: the tests of store_api, each sslmode, the migrations, the pool (needs Docker and openssl)
 nuclear-interpreter/wasm-check.sh             # the same program folders with the WebAssembly build (needs node)
 PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture   # each program of the suites: ok or FAIL
 ```
@@ -36,13 +37,15 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 - `src/lib.rs`: the embedded library written in Nuclear (`LIBRARY`).
 - `src/library/`: the standard library, one file per area of `library.md`.
 - `src/synapsis/`: the framework: the kinds and their instances (`mod.rs`), models (`model.rs`), entities and
-  repositories (`entity.rs`), the databases (`db.rs`: SQLite, PostgreSQL, MySQL), the routes and the test client (`web.rs`).
+  repositories (`entity.rs`), the databases (`db.rs`: SQLite, PostgreSQL, MySQL), the tables as data and their SQL (`schema.rs`), `nuc migrate`
+  (`migrate.rs`), the routes and the test client (`web.rs`).
 - `library/`: what the interpreter has written in Nuclear (`http.nuc`; `backend.nuc`: the errors, the conditions of
-  a query, the connections and the guards of a backend).
+  a query, the connections and the guards of a backend; `migrations.nuc`: the steps of a migration).
 - `src/main.rs`: the command `nuc`.
 - `tests/cli.rs`: how a run of `nuc` ends.
 - `tests/backend.rs`: the backend examples of Synapsis run their own tests, and one is served over a socket;
   `tests/backend-pending.txt` names the tests that do not pass yet.
+- `tests/migrate.rs`: a project's entities change and `nuc migrate` keeps the rows (`NUC_MIGRATE_DATABASE`: on a server).
 - `tests/parity.rs`: the language's program folders and the helpers' tests, run here against their expected output; `tests/pending.txt`
   names the programs that do not pass yet.
 - `docs/`: this project's documents (the table below).
@@ -77,6 +80,7 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 | [docs/03-adr/README.md](docs/03-adr/README.md) | You need why everything is built in, why Rust's rules are the design, where the interpreter goes (it is to replace the dialects) |
 | [docs/07-reference/http.md](docs/07-reference/http.md) | You use or change `Http.serve`, `Request`, `Response`, `Server` |
 | [docs/07-reference/backend.md](docs/07-reference/backend.md) | You run a backend project (`nuc run`, `nuc test`), or need what is built in and how its database is kept |
+| [docs/07-reference/migrations.md](docs/07-reference/migrations.md) | You use or change `nuc migrate`, or read a migration's file |
 | [docs/04-specs/001-the-interpreter/](docs/04-specs/001-the-interpreter/tasks.md) | You continue the work: the phases and their state |
 | [docs/07-reference/features.md](docs/07-reference/features.md) | You need the list of what the interpreter must run |
 

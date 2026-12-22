@@ -3,7 +3,9 @@
 
 pub mod db;
 mod entity;
+pub mod migrate;
 mod model;
+pub mod schema;
 pub mod web;
 
 use crate::interp::{Flow, Interp};
@@ -28,6 +30,10 @@ pub struct App {
     pub env: RwLock<HashMap<String, String>>,
     /// Tests run: the database is in memory, with the tables of every entity.
     pub testing: AtomicBool,
+    /// `nuc migrate` runs: the tables are the migrations' to make.
+    pub migrating: AtomicBool,
+    /// The steps a migration did, kept for who runs it.
+    pub steps: Mutex<Vec<schema::Step>>,
 }
 
 impl App {
@@ -211,7 +217,8 @@ pub(crate) fn database(it: &Interp) -> R<Arc<db::Db>> {
     if testing && flavor != db::Flavor::Sqlite {
         entity::drop_tables(it, &db)?;
     }
-    if testing || connection.get("createTables").is_some_and(|c| c.truthy()) {
+    let migrating = it.app.migrating.load(Ordering::Relaxed);
+    if !migrating && (testing || connection.get("createTables").is_some_and(|c| c.truthy())) {
         entity::create_tables(it, &db)?;
     }
     *slot = Some(db.clone());
@@ -300,7 +307,7 @@ fn send(it: &Interp, topic: &str, value: Value) -> R<()> {
 // ---------- what a project calls without declaring it ----------
 
 pub fn is_global(name: &str) -> bool {
-    matches!(name, "inject" | "expect" | "env" | "publish" | "appClient")
+    matches!(name, "inject" | "expect" | "env" | "publish" | "appClient" | "migrationStep")
 }
 
 pub fn global(it: &Interp, name: &str, types: &'static [Type], args: Args) -> R {
@@ -322,6 +329,7 @@ pub fn global(it: &Interp, name: &str, types: &'static [Type], args: Args) -> R 
                 (None, None) => Value::str(""),
             })
         }
+        "migrationStep" => migrate::step(it, args),
         "publish" => match (args.pos.first(), args.pos.get(1)) {
             (Some(topic), Some(value)) => publish(it, &topic.display(), value),
             _ => Err(it.error("publish(topic, value) takes a topic and a value")),

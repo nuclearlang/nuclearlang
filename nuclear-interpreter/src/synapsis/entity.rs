@@ -1,7 +1,7 @@
 //! Entities and repositories: the tables of an app, the rows as objects, the queries a repository builds.
 
 use super::db::{Db, Flavor, Refusal, Sql};
-use super::{class_of, database, decorator, decorator_arg, error_of, put, snake};
+use super::{class_of, database, decorator, decorator_arg, error_of, put, schema, snake};
 use crate::interp::{Flow, Interp};
 use crate::program::Class;
 use crate::value::*;
@@ -305,14 +305,13 @@ fn from_sql(col: &Col, v: &Sql) -> Value {
     }
 }
 
-/// A default written in the entity, as SQL writes it.
-fn literal(it: &Interp, col: &Col, flavor: Flavor) -> Option<String> {
+/// A default written in the entity, as Nuclear writes it.
+fn literal(it: &Interp, col: &Col) -> Option<String> {
     Some(match it.eval_const(col.default?).ok()? {
-        Value::Bool(b) if flavor == Flavor::Postgres => b.to_string(),
-        Value::Bool(b) => (b as i64).to_string(),
+        Value::Bool(b) => b.to_string(),
         Value::Int(i) => i.to_string(),
         Value::Double(d) => d.to_string(),
-        Value::Str(s) => format!("'{}'", s.replace('\'', "''")),
+        Value::Str(s) => format!("\"{s}\""),
         _ => return None,
     })
 }
@@ -330,30 +329,6 @@ fn join_of(it: &Interp, meta: &Meta, rel: &Rel) -> R<(String, String, String)> {
         }
     };
     Ok((table, format!("{}_id", snake(meta.class.name)), format!("{}_id", snake(target.class.name))))
-}
-
-/// The type of a column on each database (the backend's reference, §2.1).
-fn sql_type(kind: Kind, flavor: Flavor) -> String {
-    use Flavor::*;
-    match (kind, flavor) {
-        (Kind::Int, _) => "INTEGER".to_string(),
-        // a VARCHAR while it holds that many characters of any alphabet, then the text type that does
-        (Kind::Text(n), Postgres) if n > 10_485_760 => "TEXT".to_string(),
-        (Kind::Text(n), MySql) if n > 4_194_303 => "LONGTEXT".to_string(),
-        (Kind::Text(n), MySql) if n > 16_383 => "MEDIUMTEXT".to_string(),
-        (Kind::Text(n), _) => format!("VARCHAR({n})"),
-        (Kind::Bool, _) => "BOOLEAN".to_string(),
-        (Kind::Double, Sqlite) => "FLOAT".to_string(),
-        (Kind::Double, Postgres) => "DOUBLE PRECISION".to_string(),
-        (Kind::Double, MySql) => "DOUBLE".to_string(),
-        (Kind::Date, Postgres) => "TIMESTAMP WITH TIME ZONE".to_string(),
-        (Kind::Date, _) => "DATETIME(6)".to_string(),
-        (Kind::Exact { whole: true, .. }, Sqlite) => "EXACT TEXT".to_string(),
-        (Kind::Exact { whole: true, .. }, _) => "BIGINT".to_string(),
-        (Kind::Exact { precision, scale, .. }, Sqlite) => format!("EXACT TEXT({precision},{scale})"),
-        (Kind::Exact { precision, scale, .. }, Postgres) => format!("NUMERIC({precision}, {scale})"),
-        (Kind::Exact { precision, scale, .. }, MySql) => format!("DECIMAL({precision}, {scale})"),
-    }
 }
 
 /// The entities in an order a database can create them: one after those it points to.
@@ -375,92 +350,104 @@ fn entities(it: &Interp) -> R<Vec<Arc<Meta>>> {
     Ok(ordered)
 }
 
+fn column_of(it: &Interp, meta: &Meta, c: &Col) -> schema::Column {
+    let (ty, length, precision, scale) = match c.kind {
+        Kind::Int => ("int", 0, 0, 0),
+        Kind::Text(n) => ("string", n, 0, 0),
+        Kind::Bool => ("boolean", 0, 0, 0),
+        Kind::Double => ("double", 0, 0, 0),
+        Kind::Date => ("DateTime", 0, 0, 0),
+        Kind::Exact { whole: true, .. } => ("bigint", 0, 0, 0),
+        Kind::Exact { precision, scale, .. } => ("bigdouble", 0, precision, scale),
+    };
+    let primary = c.name == meta.key;
+    schema::Column {
+        name: c.name.to_string(),
+        ty: ty.to_string(),
+        length,
+        precision,
+        scale,
+        nullable: c.nullable,
+        unique: c.unique,
+        default: if c.clock == Clock::None && !primary { literal(it, c) } else { None },
+        primary,
+        generated: primary && meta.generated,
+        clock: c.clock != Clock::None,
+        constraint: String::new(),
+    }
+}
+
+/// The tables the entities ask for: each entity's, then the join tables, in an order a database can create them.
+pub fn schema(it: &Interp) -> R<schema::Schema> {
+    let (mut tables, mut joins) = (Vec::new(), Vec::new());
+    for meta in entities(it)? {
+        let mut table = schema::Table {
+            name: meta.table.clone(),
+            columns: meta.cols.iter().map(|c| column_of(it, &meta, c)).collect(),
+            keys: Vec::new(),
+        };
+        for rel in &meta.rels {
+            let target = meta_of(it, rel.target)?;
+            if let Some(column) = rel.column {
+                match rel.on_delete.as_deref() {
+                    None | Some("cascade" | "set null" | "restrict") => {}
+                    Some(other) => return Err(it.error(format!("onDelete = \"{other}\" is not a rule"))),
+                }
+                table.keys.push(schema::Key {
+                    column: column.to_string(),
+                    table: target.table.clone(),
+                    target: target.key.to_string(),
+                    on_delete: rel.on_delete.clone(),
+                    name: String::new(),
+                });
+            }
+            if rel.way == Way::ManyToMany && rel.owner {
+                let (name, mine, theirs) = join_of(it, &meta, rel)?;
+                let side = |column: &str, m: &Meta| {
+                    let key =
+                        schema::Column { name: column.to_string(), generated: false, ..column_of(it, m, m.key_col()) };
+                    let points = schema::Key {
+                        column: column.to_string(),
+                        table: m.table.clone(),
+                        target: m.key.to_string(),
+                        on_delete: Some("cascade".to_string()),
+                        name: String::new(),
+                    };
+                    (key, points)
+                };
+                let ((a, to_a), (b, to_b)) = (side(&mine, &meta), side(&theirs, &target));
+                joins.push(schema::Table { name, columns: vec![a, b], keys: vec![to_a, to_b] });
+            }
+        }
+        tables.push(table);
+    }
+    tables.extend(joins);
+    Ok(schema::Schema { tables })
+}
+
 /// Removes the table of every entity: a test starts with none.
 pub fn drop_tables(it: &Interp, db: &Db) -> R<()> {
-    let mut statements = Vec::new();
     let cascade = if db.flavor == Flavor::Postgres { " CASCADE" } else { "" };
-    for meta in entities(it)?.iter().rev() {
-        for rel in meta.rels.iter().filter(|r| r.way == Way::ManyToMany && r.owner) {
-            statements.insert(0, format!("DROP TABLE IF EXISTS \"{}\"{cascade}", join_of(it, meta, rel)?.0));
-        }
-        statements.push(format!("DROP TABLE IF EXISTS \"{}\"{cascade}", meta.table));
-    }
+    let mut statements: Vec<String> =
+        schema(it)?.tables.iter().rev().map(|t| format!("DROP TABLE IF EXISTS \"{}\"{cascade}", t.name)).collect();
     if db.flavor == Flavor::MySql {
         statements.insert(0, "SET FOREIGN_KEY_CHECKS = 0".to_string());
         statements.push("SET FOREIGN_KEY_CHECKS = 1".to_string());
     }
-    statements.iter().try_for_each(|s| db.run(s, &[]).map(|_| ()).map_err(|e| refused(it, e)))
+    // on one connection: the setting of MySQL is its session's
+    db.begin().map_err(|e| refused(it, e))?;
+    let dropped = statements.iter().try_for_each(|s| db.run(s, &[]).map(|_| ()));
+    let ended = db.end(dropped.is_ok());
+    dropped.and(ended).map_err(|e| refused(it, e))
 }
 
-/// Creates the table of every entity that has none (`createTables`: development and tests).
+/// Creates the table of every entity that has none (`createTables`: development and tests), as a migration
+/// would make it.
 pub fn create_tables(it: &Interp, db: &Db) -> R<()> {
-    let flavor = db.flavor;
-    let mut joins = Vec::new();
-    for meta in entities(it)? {
-        let mut lines = Vec::new();
-        for c in &meta.cols {
-            let mut line = format!("\"{}\" {}", c.name, sql_type(c.kind, flavor));
-            if c.name == meta.key {
-                line = match (meta.generated && c.kind == Kind::Int, flavor) {
-                    (true, Flavor::Sqlite) => format!("{line} PRIMARY KEY AUTOINCREMENT"),
-                    (true, Flavor::Postgres) => format!("\"{}\" SERIAL PRIMARY KEY", c.name),
-                    (true, Flavor::MySql) => format!("{line} PRIMARY KEY AUTO_INCREMENT"),
-                    (false, _) => format!("{line} PRIMARY KEY"),
-                };
-            } else {
-                if !c.nullable {
-                    line.push_str(" NOT NULL");
-                }
-                if c.unique {
-                    line.push_str(" UNIQUE");
-                }
-                if c.clock != Clock::None {
-                    line.push_str(if flavor == Flavor::MySql {
-                        " DEFAULT CURRENT_TIMESTAMP(6)"
-                    } else {
-                        " DEFAULT CURRENT_TIMESTAMP"
-                    });
-                } else if let Some(default) = literal(it, c, flavor) {
-                    line.push_str(&format!(" DEFAULT {default}"));
-                }
-            }
-            lines.push(line);
-        }
-        for rel in &meta.rels {
-            let target = meta_of(it, rel.target)?;
-            if let Some(column) = rel.column {
-                let mut line = format!("FOREIGN KEY(\"{column}\") REFERENCES \"{}\"(\"{}\")", target.table, target.key);
-                match rel.on_delete.as_deref() {
-                    Some(rule @ ("cascade" | "set null" | "restrict")) => {
-                        line.push_str(&format!(" ON DELETE {}", rule.to_uppercase()))
-                    }
-                    Some(other) => return Err(it.error(format!("onDelete = \"{other}\" is not a rule"))),
-                    None => {}
-                }
-                lines.push(line);
-            }
-            if rel.way == Way::ManyToMany && rel.owner {
-                let (table, mine, theirs) = join_of(it, &meta, rel)?;
-                // MySQL reads a key written beside its column and does not keep it: each is a line of its own
-                let side =
-                    |column: &str, m: &Meta| format!("\"{column}\" {} NOT NULL", sql_type(m.key_col().kind, flavor));
-                let points = |column: &str, m: &Meta| {
-                    format!("FOREIGN KEY(\"{column}\") REFERENCES \"{}\"(\"{}\") ON DELETE CASCADE", m.table, m.key)
-                };
-                joins.push(format!(
-                    "CREATE TABLE IF NOT EXISTS \"{table}\" ({}, {}, PRIMARY KEY(\"{mine}\", \"{theirs}\"), {}, {})",
-                    side(&mine, &meta),
-                    side(&theirs, &target),
-                    points(&mine, &meta),
-                    points(&theirs, &target)
-                ));
-            }
-        }
-        let create = format!("CREATE TABLE IF NOT EXISTS \"{}\" ({})", meta.table, lines.join(", "));
-        db.run(&create, &[]).map_err(|e| refused(it, e))?;
+    for table in &schema(it)?.tables {
+        db.run(&schema::create(table, &table.name, db.flavor, true), &[]).map_err(|e| refused(it, e))?;
     }
-    // a join table points to two tables: after every entity's
-    joins.iter().try_for_each(|join| db.run(join, &[]).map(|_| ()).map_err(|e| refused(it, e)))
+    Ok(())
 }
 
 // ---------- reading ----------

@@ -27,7 +27,8 @@ known inside and around them.
 - **The backend platform** ([backend.md](../07-reference/backend.md)). Left of phase 5:
   - A certificate of the app for the server to check (`sslcert`, `sslkey`) and a pool's limits other than its
     size (the longest wait for a connection) are not there.
-  - Migrations (`nuclear migrate`): only `createTables` makes tables.
+  - Migrations: no test runs `--to`, `--transaction none`, a changed precision of an exact column, or two
+    migrations made at the same time by two people.
   - The app's WebSocket (`WebSocketServer`, `app.socket` of a test), HTTP repositories (`@repository(path)`),
     `GET /openapi.json`, `@key` in an answer, the Redis cache, Kafka, telemetry, a second connection
     (`connectionName`), a guard written in the project.
