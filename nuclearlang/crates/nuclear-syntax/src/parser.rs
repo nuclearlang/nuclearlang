@@ -426,7 +426,19 @@ impl<'s> Parser<'s> {
         if self.file_decl_ahead() {
             return self.decl(Ctx::File, Vec::new()).map(Item::Decl);
         }
-        self.stmt().map(Item::Stmt)
+        let stmt = self.stmt()?;
+        // `Shape = Circle | Square`: a type alias of another language (here it would be an assignment)
+        if let Stmt::Assign(a) = &stmt
+            && a.ty.is_none()
+            && a.op == AssignOp::Set
+            && matches!(&a.target.kind, ExprKind::Name(n) if is_pascal(n))
+            && matches!(a.value.kind, ExprKind::Binary { op: BinaryOp::BitOr, .. })
+            && union_of_names(&a.value)
+        {
+            let msg = "Nuclear has no type alias: write the union where the type goes (`shape: Circle | Square`)";
+            self.diags.push(Diagnostic::error(codes::FOREIGN_HABIT, a.span, msg));
+        }
+        Some(Item::Stmt(stmt))
     }
 
     /// At the top level, does this line start a declaration (and not a statement)?
@@ -2024,6 +2036,21 @@ impl<'s> Parser<'s> {
             list.push(self.postfix_type()?);
         }
         let span = Span::new(list[0].span.start, list.last().unwrap().span.end);
+        // `string | null`: TypeScript's way to say a value may be missing
+        let null = |t: &Type| matches!(&t.kind, TypeKind::Named { name, args } if name == "null" && args.is_empty());
+        if list.iter().any(null) {
+            let rest: Vec<&str> = list.iter().filter(|t| !null(t)).map(|t| &self.src[t.span.start..t.span.end]).collect();
+            let fixed = match rest.as_slice() {
+                [] => None,
+                [one] => Some(format!("{one}?")),
+                many => Some(format!("({})?", many.join(" | "))),
+            };
+            let d = Diagnostic::error(codes::FOREIGN_HABIT, span, "a type that may be missing ends with `?` (`string?`, `(A | B)?`), never `| null`");
+            self.diags.push(match fixed {
+                Some(f) => d.with_fix(span, f),
+                None => d,
+            });
+        }
         Some(Type { span, kind: TypeKind::Union(list) })
     }
 
@@ -2134,5 +2161,14 @@ fn method_on_number(e: &Expr) -> Option<usize> {
             ExprKind::Number(_) if chained => return Some(cur.span.end),
             _ => return None,
         }
+    }
+}
+
+/// `A | B | C` where every operand is a PascalCase name: types, never values.
+fn union_of_names(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Name(n) => is_pascal(n),
+        ExprKind::Binary { op: BinaryOp::BitOr, left, right } => union_of_names(left) && union_of_names(right),
+        _ => false,
     }
 }

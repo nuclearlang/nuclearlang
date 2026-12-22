@@ -4,6 +4,14 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Two habits of TypeScript are N0022 now** (they passed the check and failed in the target): a type written
+  `string | null` (the fix writes `string?`; a union is `(A | B)?`) and a type alias (`Shape = Circle | Square`: a
+  union is written where the type goes).
+- **A lambda a function returns takes its types from the function's own**: in
+  `taxer(factor: bigdouble) (net: bigdouble) => bigdouble`, `(net) => net * factor` asked to write `net`'s type
+  again (N0119). A variable that holds a function is called with its parameters' types (`withTax(100)`), and what it
+  gives has its type.
+
 - **An `int` given where a `double` goes is a `double` there, in every dialect.** `half(n: int) double = n`,
   `ratio: double = count`, an argument, a list (`weights: double[] = [1, n]`) and what a lambda gives
   (`sumBy(items, (i) => i.count)`: the helpers of numbers take `double`) passed the check, did not compile in Dart
