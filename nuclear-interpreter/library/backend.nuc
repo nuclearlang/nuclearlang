@@ -1,0 +1,107 @@
+// What a backend of Synapsis has without declaring it: its errors, a page, the conditions of a query, the
+// connections and the guards of its configuration. The kinds themselves are the interpreter's.
+
+// What was asked for is not there (404).
+NotFound(message: string = "not found"): Error
+  status: int = 404
+
+// What was sent is not valid (400); `errors` holds one reason per field.
+Invalid(message: string = "invalid"): Error
+  status: int = 400
+  errors: any[] = []
+
+// Who asks is not known (401).
+Unauthorized(message: string = "unauthorized"): Error
+  status: int = 401
+
+// Who asks may not do it (403).
+Forbidden(message: string = "forbidden"): Error
+  status: int = 403
+
+// It clashes with what is there (409).
+Conflict(message: string = "conflict"): Error
+  status: int = 409
+
+// One page of rows: `page` from 1, `total` rows in `pages` pages.
+Page<T>(items: T[], page: int, size: int, total: int, pages: int)
+
+// One query of a repository, built line by line.
+Query(repository: any)
+  filters: any[] = []
+  orders: any[] = []
+  loads: string[] = []
+  max: int? = null
+  skip: int? = null
+
+// A condition of `where` that is not an equality.
+Condition(op: string, value: any = null, other: any = null)
+
+gt(value: any) Condition = Condition("gt", value)
+
+gte(value: any) Condition = Condition("gte", value)
+
+lt(value: any) Condition = Condition("lt", value)
+
+lte(value: any) Condition = Condition("lte", value)
+
+ne(value: any) Condition = Condition("ne", value)
+
+like(pattern: string) Condition = Condition("like", pattern)
+
+ilike(pattern: string) Condition = Condition("ilike", pattern)
+
+contains(text: string) Condition = Condition("contains", text)
+
+icontains(text: string) Condition = Condition("icontains", text)
+
+oneOf(values: any[]) Condition = Condition("oneOf", values)
+
+isNull() Condition = Condition("isNull")
+
+between(low: any, high: any) Condition = Condition("between", low, high)
+
+// A connection of the app's configuration.
+Connection(name: string = "default")
+
+SQLite(file: string = ":memory:", createTables: boolean = false, name: string = "default"): Connection
+
+Postgres(url: string = "", createTables: boolean = false, name: string = "default"): Connection
+
+MySQL(url: string = "", createTables: boolean = false, name: string = "default"): Connection
+
+MariaDB(url: string = "", createTables: boolean = false, name: string = "default"): Connection
+
+Redis(url: string = "", name: string = "default"): Connection
+
+Kafka(servers: string = "", group: string = "", name: string = "default"): Connection
+
+Ollama(model: string = "", baseUrl: string = "http://localhost:11434", name: string = "default"): Connection
+
+OpenAI(model: string = "", apiKey: string = "", name: string = "default"): Connection
+
+Embeddings(model: string = "", name: string = "default"): Connection
+
+Http(baseUrl: string = "", headers: <string, string> = {}, timeout: int = 30, name: string = "default"): Connection
+
+Chroma(collection: string = "", embeddings: string = "default", url: string = "http://localhost:8000", name: string = "default"): Connection
+
+WebSocketServer(path: string = "ws", name: string = "default"): Connection
+
+// What a request must pass before it reaches a route.
+Guard()
+
+// No request from a web page: one with the header Origin is refused.
+NoOrigin(): Guard
+
+// The token a request brings in a header.
+Token(value: string = "", header: string = "Authorization"): Guard
+
+// What a database refuses for integrity, or the app before the database sees it (409).
+IntegrityViolation(message: string = "conflict"): Error
+  status: int = 409
+
+// The app as its clients call it, in a test.
+AppClient()
+
+// What the app answered to a request of a test.
+HttpAnswer(status: int, body: any)

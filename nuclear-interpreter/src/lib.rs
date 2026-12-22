@@ -4,6 +4,7 @@
 pub mod interp;
 pub mod library;
 pub mod program;
+pub mod synapsis;
 pub mod value;
 
 pub use interp::{Flow, Interp};
@@ -13,7 +14,7 @@ pub use value::Value;
 /// What every program has without declaring it, written in Nuclear and interpreted as a library: the base error,
 /// the helpers and `EventEmitter` (library.md §13 and §14). A program's own declaration of the same name wins.
 pub const LIBRARY: &[(&str, &str)] = &[
-    ("error.nuc", "Error(message: string = \"\")\n"),
+    ("error.nuc", "Error(message: string = \"\", status: int = 500)\n"),
     ("array.nuc", include_str!("../../nuclear-synapsis-framework/lodash/src/array.nuc")),
     ("collection.nuc", include_str!("../../nuclear-synapsis-framework/lodash/src/collection.nuc")),
     ("math.nuc", include_str!("../../nuclear-synapsis-framework/lodash/src/math.nuc")),
@@ -22,6 +23,7 @@ pub const LIBRARY: &[(&str, &str)] = &[
     ("function.nuc", include_str!("../../nuclear-synapsis-framework/lodash/src/function.nuc")),
     ("events.nuc", include_str!("../../nuclearlang/library/events.nuc")),
     ("http.nuc", include_str!("../library/http.nuc")),
+    ("backend.nuc", include_str!("../library/backend.nuc")),
 ];
 
 /// Parses a source for the whole run: the program is borrowed for `'static` by every thread that runs it.

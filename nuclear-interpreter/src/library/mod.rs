@@ -6,7 +6,7 @@ pub mod exact;
 #[cfg(not(target_family = "wasm"))]
 pub mod http;
 mod io;
-mod json;
+pub mod json;
 mod list;
 mod map;
 mod number;
@@ -231,4 +231,25 @@ pub fn text_more(_it: &Interp, s: &Arc<str>, name: &str, _args: &Args) -> R {
         "toBytes" => Ok(bytes::of(s.as_bytes().to_vec())),
         _ => exact::from_text(s, name).ok_or(crate::interp::Flow::Break),
     }
+}
+
+/// A text of an address as it was before it was encoded: `%41` is `A`, `+` a blank (a query's rule).
+pub fn decode(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex =
+            |at: usize| std::str::from_utf8(bytes.get(at..at + 2)?).ok().and_then(|h| u8::from_str_radix(h, 16).ok());
+        match (bytes[i], hex(i + 1)) {
+            (b'%', Some(byte)) => {
+                out.push(byte);
+                i += 2;
+            }
+            (b'+', _) => out.push(b' '),
+            (b, _) => out.push(b),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
