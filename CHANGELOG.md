@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **An enum's item has one member, the same in every dialect**: `value` in a key-value enum (`level.value` is
+  `High`), `name` in the others (`role.name` is `admin`). `level.value` was `undefined` in TypeScript and passed the
+  check. Any other member of an item is N0116, with its fix.
+
 - **A class of the app named like one of Flutter's no longer warns in every file.** A project's `Summary` or
   `Category` (names of `foundation.dart`) was hidden from the imports of `material.dart` and `widgets.dart`, which do
   not export them: `flutter analyze` answered `undefined_hidden_name` in each file and `nuclear analyze` failed. A

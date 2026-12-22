@@ -6158,6 +6158,10 @@ impl<'a> Emitter<'a> {
                 f.vars.remove(&v);
                 f.types.remove(&v);
             }
+            // the value itself is what is read (`level?.value` where an item is its value)
+            if body == v {
+                return (object, P_POSTFIX);
+            }
             if is_chain_of(&body, &v) {
                 let name = &body[v.len() + 1..];
                 return (self.tpl("optional_member", Ctx::new().set("object", object).set("name", name), e.span), P_POSTFIX);
@@ -6315,6 +6319,9 @@ impl<'a> Emitter<'a> {
                 if !*optional && !callee && let Some(text) = self.library_access(object, name, None, &[], e.span) {
                     let prec = written_prec(&text);
                     return (text, prec);
+                }
+                if let Some(text) = self.enum_member(object, name, e.span) {
+                    return (text, P_POSTFIX);
                 }
                 self.check_project_member(object, name);
                 self.check_module_member(object, name, callee);
@@ -6853,6 +6860,52 @@ impl<'a> Emitter<'a> {
             return self.tpl("show_any", Ctx::new().set("expr", text.0), e.span);
         }
         text.0
+    }
+
+    /// The enum an item's value is of (`level` typed `Level`), whether its items have values, and whether it may be
+    /// missing.
+    fn enum_of(&self, e: &Expr) -> Option<(String, bool, bool)> {
+        let t = self.static_type(e)?;
+        let nullable = matches!(t.kind, TypeKind::Nullable(_));
+        let TypeKind::Named { name, args } = &strip_nullable(t).kind else { return None };
+        if !args.is_empty() {
+            return None;
+        }
+        Some((name.clone(), self.enum_valued(name)?, nullable))
+    }
+
+    /// The one member of an enum's item: `value` of a key-value enum, `name` of the others (N0116 for any other).
+    fn enum_member_name(valued: bool) -> &'static str {
+        if valued { "value" } else { "name" }
+    }
+
+    /// `level.value` / `role.name`: written by the dialect (`show_enum_value` / `show_enum_name`); absent, the item
+    /// itself is its value. Another member is N0116. (`?.` arrives here as a plain member: `expr` rewrites the chain.)
+    fn enum_member(&mut self, object: &Expr, name: &Ident, span: Span) -> Option<String> {
+        if let ExprKind::Name(n) = &object.kind
+            && self.lookup_local(n).is_none()
+            && !self.is_member(n)
+            && self.enum_valued(n).is_some()
+        {
+            return None; // `Level.high`: an item, not a member of one
+        }
+        let (en, valued, _) = self.enum_of(object)?;
+        let member = Self::enum_member_name(valued);
+        if name.name != member {
+            let what = if valued { "a key-value enum" } else { "an enum" };
+            let item = en[..1].to_lowercase() + &en[1..];
+            let msg = format!("'{en}' is {what}: an item has only '{member}' (`{item}.{member}`)");
+            self.diags.push(Diagnostic::error(codes::UNKNOWN_MEMBER, name.span, msg).with_fix(name.span, member.to_string()));
+            return None;
+        }
+        let o = self.expr(object);
+        let o = self.wrap(o, P_POSTFIX);
+        let key = if valued { "show_enum_value" } else { "show_enum_name" };
+        if !self.has(key) {
+            return Some(o);
+        }
+        let ty = self.ty(&named_type(&en, Vec::new(), span));
+        Some(self.tpl(key, Ctx::new().set("expr", o).set("type", ty), span))
     }
 
     /// Whether a type name is an enum of the file or the project, and whether its items have values.
@@ -7492,9 +7545,23 @@ impl<'a> Emitter<'a> {
                     && self.lookup_local(obj).is_none()
                     && self.enum_valued(obj).is_some()
                 {
-                    return Some(named_type(obj, Vec::new(), sp));
+                    // (a member that is no item is the target's own: its type is not known)
+                    let info = self.decl_info(obj).or_else(|| self.project.and_then(|p| p.decls.get(obj)).map(|x| &x.info))?;
+                    return info.members.contains(&name.name).then(|| named_type(obj, Vec::new(), sp));
                 }
                 let t = self.static_type(object)?;
+                // `level.value` / `role.name`: the text of an enum's item
+                if let TypeKind::Named { name: tn, args } = &strip_nullable(t.clone()).kind
+                    && args.is_empty()
+                    && let Some(valued) = self.enum_valued(tn)
+                {
+                    if name.name != Self::enum_member_name(valued) {
+                        return None;
+                    }
+                    let text = named_type("string", Vec::new(), sp);
+                    let nullable = matches!(t.kind, TypeKind::Nullable(_));
+                    return Some(if nullable { Type { kind: TypeKind::Nullable(Box::new(text)), span: sp } } else { text });
+                }
                 // `r.value` / `r.error` of a Result<E, T>
                 if let TypeKind::Named { name: tn, args } = &strip_nullable(t.clone()).kind
                     && tn == "Result"

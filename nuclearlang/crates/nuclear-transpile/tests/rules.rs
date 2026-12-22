@@ -1823,3 +1823,17 @@ fn a_dependency_named_like_a_method_is_n0102() {
         assert!(codes(src, d).contains(&"N0102"), "{d}");
     }
 }
+
+#[test]
+fn an_enum_item_has_one_member() {
+    let src = "Level\n  low(\"Low\")\n  high(\"High\")\n\nRole\n  user\n  admin\n\nlabel(level: Level, role: Role) string = \"${level.value} ${role.name}\"\n";
+    // a key-value item of TypeScript is its value; the others are read from the enum
+    assert!(ts(src).contains("`${level} ${Role[role]}`"), "{}", ts(src));
+    assert!(build(src, "dart").contains("'${level.value} ${role.name}'"));
+    assert!(build(src, "python").contains("f\"{level.value} {role.name}\""));
+    for d in ["typescript", "dart", "python"] {
+        assert!(codes(src, d).is_empty());
+        assert!(codes(&src.replace("level.value", "level.name"), d).contains(&"N0116"));
+        assert!(codes(&src.replace("role.name", "role.value"), d).contains(&"N0116"));
+    }
+}

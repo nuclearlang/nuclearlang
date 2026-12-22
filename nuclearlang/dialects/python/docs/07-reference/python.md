@@ -194,6 +194,40 @@ class Status(Enum):
     banned = "banned"
 ```
 
+An item's member: `value` in a key-value enum, `name` in the others.
+
+```nuclear
+Role
+  user
+  admin
+
+Level
+  low("Low")
+  high("High")
+
+label(level: Level, role: Role) string = "${level.value} ${role.name}"
+```
+
+```python
+from __future__ import annotations
+
+from enum import Enum, auto
+
+
+class Role(Enum):
+    user = auto()
+    admin = auto()
+
+
+class Level(Enum):
+    low = "Low"
+    high = "High"
+
+
+def label(level: Level, role: Role) -> str:
+    return f"{level.value} {role.name}"
+```
+
 ### 3.6 Generics
 
 PEP 695: `Box<T>` → `class Box[T]`, bounds with `:`.

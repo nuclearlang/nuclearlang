@@ -765,6 +765,14 @@ Level
   medium
 ```
 
+An item has one member, a `string`: `value` in a key-value enum, `name` in the others. Any other member is an
+error (N0116); `?.` gives `null` when the item is missing.
+
+```nuclear
+level = Level.high
+print(level.value, Role.admin.name)   // High admin
+```
+
 IMPORTANT, PARSER RULE!
 
  - If the enum has any other syntax besides the examples enum 1 and enum 2, the parser throws an error.
