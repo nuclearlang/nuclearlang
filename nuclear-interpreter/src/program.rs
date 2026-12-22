@@ -29,6 +29,8 @@ pub struct Class {
     pub bases: Vec<&'static str>,
     /// The fields declared `double`, here or in a base: an `int` written there becomes a `double`.
     pub doubles: Vec<&'static str>,
+    /// The fields whose name in JSON is another (`@key("air_date")`), here or in a base: the field, its key.
+    pub keys: Vec<(&'static str, &'static str)>,
     pub items: OnceLock<Vec<Value>>,
 }
 
@@ -98,10 +100,12 @@ impl Program {
         for name in names {
             let mut seen = vec![name];
             let mut doubles = Vec::new();
+            let mut keys = Vec::new();
             let mut i = 0;
             while i < seen.len() {
                 if let Some(c) = p.classes.get(seen[i]) {
                     doubles.extend(c.doubles.iter().copied());
+                    keys.extend(c.keys.iter().copied());
                     for t in c.decl.bases.iter().chain(&c.decl.implements) {
                         if let Some(n) = type_name(t)
                             && !seen.contains(&n)
@@ -115,6 +119,7 @@ impl Program {
             let c = p.classes.get_mut(name).unwrap();
             c.ancestors = seen;
             c.doubles = doubles;
+            c.keys = keys;
         }
         p
     }
@@ -152,6 +157,7 @@ fn class_of(d: &'static Decl, folder: &'static str) -> Class {
         ancestors: Vec::new(),
         bases: d.bases.iter().filter_map(type_name).collect(),
         doubles: Vec::new(),
+        keys: Vec::new(),
         items: OnceLock::new(),
     };
     let mut bodies = d.params.is_some();
@@ -183,8 +189,22 @@ fn class_of(d: &'static Decl, folder: &'static str) -> Class {
         }
     }
     let typed = c.params.iter().map(|p| (&p.name, &p.ty)).chain(c.fields.iter().map(|f| (&f.name, &f.ty)));
+    let named = c.params.iter().map(|p| (&p.name, &p.decorators)).chain(c.fields.iter().map(|f| (&f.name, &f.decorators)));
+    c.keys = named.filter_map(|(name, decorators)| Some((name.name.as_str(), json_key(decorators)?))).collect();
     c.doubles = typed.filter(|(_, t)| t.as_ref().is_some_and(is_double)).map(|(n, _)| n.name.as_str()).collect();
     c
+}
+
+/// The name `@key("...")` gives a field in JSON.
+fn json_key(decorators: &'static [Decorator]) -> Option<&'static str> {
+    let args = decorators.iter().find(|d| d.name == "key")?.args.as_ref()?;
+    match &args.first()?.value.kind {
+        ExprKind::Str(pieces) => match pieces.as_slice() {
+            [StrPiece::Text(text)] => Some(text.as_str()),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// Whether a function's own body (not its lambdas) uses `~` and `yield`.
