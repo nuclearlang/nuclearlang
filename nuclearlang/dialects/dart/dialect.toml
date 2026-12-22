@@ -16,6 +16,7 @@ implicit_self = true              # in Dart members are used without this.
 named_args = "native"             # f(x = 1) → f(x: 1)
 declare_ctor_fields = true        # User(name: string) → String name; User(this.name);
 const_collection_defaults = true  # history: Message[] = [] → [this.history = const []]
+doc_code_angles = true            # /// a page of `Result<E, T>`: a doc comment reads <...> as markup
 optional_params_nullable = true   # name?: string → String? name
 binary_literals = false           # Dart has no 0b1010: written as 0xa
 narrow_fields = false             # a field is not promoted by `if (id != null)`: a read there is written id!

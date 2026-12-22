@@ -1887,3 +1887,10 @@ fn a_parameter_nothing_reads_is_marked_where_the_target_wants_it() {
     assert!(build(src, "dart").contains("int ignore(int a, int b)"));
     assert!(build(src, "python").contains("def ignore(a: int, b: int)"));
 }
+
+#[test]
+fn a_type_with_angle_brackets_in_a_doc_comment_is_code_in_dart() {
+    let src = "// a page of Result<Error, User[]>, a `Set<int>` kept; a < b stays\nload() int = 1\n";
+    has(&build(src, "dart"), "/// a page of `Result<Error, User[]>`, a `Set<int>` kept; a < b stays");
+    has(&ts(src), "/** a page of Result<Error, User[]>, a `Set<int>` kept; a < b stays */");
+}

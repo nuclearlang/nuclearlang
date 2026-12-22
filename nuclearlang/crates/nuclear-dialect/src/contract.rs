@@ -511,6 +511,7 @@ pub const OPTIONS: &[OptionSpec] = &[
     o("int_member_parens", "bool", "false", "a member of an integer literal needs parentheses: (5).toString()"),
     o("narrow_fields", "bool", "true", "the target takes a field as not null after a null check; false: such a read is written with non_null (id!)"),
     o("decimal_literals", "bool", "false", "integers and decimals are different values: an integer literal given for a `double` is written as a decimal (3 → 3.0)"),
+    o("doc_code_angles", "bool", "false", "a doc comment reads `<...>` as markup: a type with angle brackets in its text is written as code (Dart: `Result<E, T>` between backticks)"),
     o("unused_param_prefix", "string", "\"\"", "written before the name of a parameter its function or lambda never reads (TypeScript: `_`); a kind's method and a named parameter keep their names"),
     o("doc_in_text", "bool", "false", "a doc comment is written inside a text of the target (a docstring): its backslashes and triple quotes are escaped"),
     o("string_quote", "string", "\"'\"", "quote for strings without interpolation"),

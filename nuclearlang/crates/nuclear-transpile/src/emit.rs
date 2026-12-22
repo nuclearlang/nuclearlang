@@ -1113,6 +1113,14 @@ impl<'a> Emitter<'a> {
             DocComment::parse(&raw)
         };
         let deprecated = if self.d.options.doc_in_text { DocComment::parse(&raw).deprecated } else { doc.deprecated.clone() };
+        // a target whose doc comments read `<...>` as markup (Dart): a type with angle brackets is written as code
+        let mut doc = doc;
+        if self.d.options.doc_code_angles {
+            let texts = doc.summary.iter_mut().chain(doc.throws.iter_mut()).chain(doc.see.iter_mut()).chain(doc.returns.iter_mut());
+            for t in texts.chain(doc.params.iter_mut().map(|p| &mut p.1)).chain(doc.other.iter_mut().map(|p| &mut p.1)) {
+                *t = angles_as_code(t);
+            }
+        }
         self.doc_summary = Some(doc.summary.join(" ").trim().to_string()).filter(|s| !s.is_empty());
         self.doc_params = DocComment::parse(&raw).params.into_iter().map(|(n, t)| (n, t.replace('\n', " "))).collect();
         self.next_comment = end;
@@ -10036,6 +10044,50 @@ enum Recv {
     Other,
     /// `any`, `dynamic`: not known.
     Unknown,
+}
+
+/// `a page of Result<Error, User[]>` → ``a page of `Result<Error, User[]>` ``: outside a code span, a `<` followed by
+/// a letter up to its `>` is written as code, with the name before it and a `[]` or `?` after it.
+fn angles_as_code(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::new();
+    let mut in_code = false;
+    let mut i = 0;
+    let mut last = 0; // start of what is not written yet
+    while i < chars.len() {
+        if chars[i] == '`' {
+            in_code = !in_code;
+        } else if chars[i] == '<' && !in_code && chars.get(i + 1).is_some_and(|c| c.is_alphabetic()) {
+            let mut depth = 0;
+            let close = (i..chars.len()).take_while(|&j| chars[j] != '`').find(|&j| {
+                depth += match chars[j] {
+                    '<' => 1,
+                    '>' => -1,
+                    _ => 0,
+                };
+                depth == 0
+            });
+            if let Some(mut end) = close {
+                let mut start = i;
+                while start > last && (chars[start - 1].is_alphanumeric() || matches!(chars[start - 1], '_' | '.')) {
+                    start -= 1;
+                }
+                while chars.get(end + 1).is_some_and(|c| matches!(c, '[' | ']' | '?')) {
+                    end += 1;
+                }
+                out.extend(&chars[last..start]);
+                out.push('`');
+                out.extend(&chars[start..=end]);
+                out.push('`');
+                i = end + 1;
+                last = i;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out.extend(&chars[last..]);
+    out
 }
 
 /// How many times `word` is written in `src` as a whole word.
