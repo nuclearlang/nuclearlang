@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded in part by ADR-website-0005 (the motion)
 date: 2026-11-16
 deciders: Julian Molina
 ---

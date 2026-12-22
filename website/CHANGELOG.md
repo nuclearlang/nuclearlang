@@ -4,6 +4,11 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The home page shows how the pieces fit (the canvas) right under the lead, before the playground.
+- Faster: the motion is CSS (`motion` removed, the bundle 157 → 128 kB gzipped).
+- Found by search engines and AI models: every page and screen has a plain copy under `/static/` (description, Open
+  Graph, JSON-LD), the sitemap lists only addresses that answer 200, `robots.txt` names the AI crawlers, and
+  `llms.txt` says what Nuclear is for and links the plain home, tools and platforms.
 - The demonstration's Devices draws the todos app as Material 3 does: a coloured bar with the progress, a form that
   adds a todo, filters with their counts and a coloured list; the app scales with the phone or the tablet.
 - The agents' section says Nuclear is made for agents and MCP servers, on LangChain, LangGraph and FastMCP (MCP with

@@ -8,7 +8,7 @@ stateless StartScreen(name: string)
       current = "/platforms",
       content = PlatformsStateBuilder(
         loading = () => p(className = "muted center", children = Label(of = "loading")),
-        full = (items) => Reveal(key = name, child = Onboarding(key = name, platforms = items, name = name)),
+        full = (items) => Onboarding(key = name, platforms = items, name = name),
         error = (e) => p(className = "error center", children = e.message),
       ),
     )

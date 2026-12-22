@@ -7,7 +7,7 @@ stateful ArchitectureBlock(plan: Architecture)
   build() Element
     node = plan.nodes.find((n) => n.id == picked) ?? plan.nodes[0]
     section(
-      className = "block reveal",
+      className = "block block-first rise",
       children = [
         BlockHead(title = plan.title, text = plan.text),
         div(

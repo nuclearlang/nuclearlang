@@ -460,7 +460,6 @@
 "Code, requests, devices, logs, environments and your AI clients, one key away. This is the interface of the extension: click around." = "Código, peticiones, dispositivos, logs, entornos y tus clientes de IA, a una tecla. Esta es la interfaz de la extensión: pruébala."
 "Any library of the target" = "Cualquier librería del destino"
 "npm, PyPI or pub.dev: nuclear add installs the package, writes it in the project and generates its type definitions, so your Nuclear calls it checked, like its own. These are real uses, read from this repository when the site was built." = "npm, PyPI o pub.dev: nuclear add instala el paquete, lo escribe en el proyecto y genera sus definiciones de tipos, así tu Nuclear lo llama comprobado, como si fuera suyo. Son usos reales, leídos de este repositorio cuando se construyó el sitio."
-"This site fades its blocks in with motion." = "Este sitio hace aparecer sus bloques con motion."
 "Every copy button of this site." = "Cada botón de copiar de este sitio."
 "Nuclear Builder asks Ollama which model it holds." = "Nuclear Builder pregunta a Ollama qué modelo tiene cargado."
 "Everything around the language" = "Todo lo que rodea al lenguaje"

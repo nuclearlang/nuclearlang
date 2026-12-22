@@ -9,8 +9,8 @@ the onboardings' commands. ADR key: `website`.
 ## Stack
 
 - The app: Nuclear (`.nuc`), `config.nuc` = `synapsis(platform = "web", dialect = "react")`; built into
-  `build/app` (React, Vite, vitest). The animations: the npm package `motion`; the copy buttons:
-  `copy-to-clipboard`; both added with `nuclear add` (their type definitions in `defs/`).
+  `build/app` (React, Vite, vitest). The animations: CSS (`public/styles.css`); the copy buttons:
+  `copy-to-clipboard`, added with `nuclear add` (its type definitions in `defs/`).
 - The content: `tools/content.mjs` (Node.js) with `markdown-it`, `shiki`, `smol-toml`, `simple-icons` (the logos)
   `devicon` (the logos simple-icons leaves out) and `lucide-static` (the icons) (`tools/package.json`); `tools/marks.mjs` draws the marks of the tree's own tools.
 - The texts, menus, links and addresses: `site.toml`; the extension's demonstration: `studio.toml`; the Spanish of
@@ -42,7 +42,7 @@ nuclear run                      # vite dev, http://localhost:5173
 |---|---|
 | `config.nuc`, `main.nuc`, `config/` | the project, the app (the router), the `Http(baseUrl = "/")` connection and the session that keeps the language |
 | `components/docs/` | the one component: `data/` (the repositories of the content, the tools and the platforms), `domain/` (models, use cases, the search score, the languages), `presentation/` (`home/`, `studio/` with the demonstration, `tools/`, `platforms/` with the onboarding, `doc/`, `layout/` with the views the pages share) |
-| `defs/` | the type definitions of `motion` and `copy-to-clipboard` (written by `nuclear add`) |
+| `defs/` | the type definitions of `copy-to-clipboard` (written by `nuclear add`) |
 | `test/docs_test.nuc` | the search, a page, the home page, the playground, the demonstration, the language, a tool, a platform, an onboarding (the repositories are mocks) |
 | `public/` | `styles.css`, `favicon.svg`; the rest is written by `tools/content.mjs` (ignored by git) |
 | `site.toml` | every text, menu, link and address of the site; the tools, the platforms (their C4 levels) and the onboardings' steps |
@@ -81,8 +81,8 @@ nuclear run                      # vite dev, http://localhost:5173
 | [docs/00-context/vision.md](docs/00-context/vision.md) | you need what the site is for and what it does not do |
 | [docs/02-architecture/overview.md](docs/02-architecture/overview.md) | you change the app: its screens, routes, shared views, motion, state and tests |
 | [docs/02-architecture/content.md](docs/02-architecture/content.md) | you change how pages, menus, the home page, the tools, the platforms, the onboardings, the plain pages or `llms.txt` are made |
-| [docs/03-adr/README.md](docs/03-adr/README.md) | you need why the site sells the idea, why two languages and a demonstration, why the onboardings run at build time, why `motion` |
-| [docs/01-product/roadmap.md](docs/01-product/roadmap.md) | you look for what is pending (publishing, routes, plain copies of the screens) |
+| [docs/03-adr/README.md](docs/03-adr/README.md) | you need why the site sells the idea, why two languages and a demonstration, why the onboardings run at build time, why the motion is CSS and every screen has a plain copy |
+| [docs/01-product/roadmap.md](docs/01-product/roadmap.md) | you look for what is pending (publishing, a rendered page per route) |
 | [README.md](README.md) | the short introduction |
 
 <!-- nuclearlang -->

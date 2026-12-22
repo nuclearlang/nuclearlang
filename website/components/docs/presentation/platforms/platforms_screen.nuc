@@ -6,7 +6,7 @@ stateless PlatformsScreen
       current = "/platforms",
       content = PlatformsStateBuilder(
         loading = () => p(className = "muted center", children = Label(of = "loading")),
-        full = (items) => Reveal(child = PlatformsIndex(platforms = items)),
+        full = (items) => PlatformsIndex(platforms = items),
         error = (e) => p(className = "error center", children = e.message),
       ),
     )

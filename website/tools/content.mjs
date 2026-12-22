@@ -12,7 +12,7 @@
 //   public/logos/<name>.svg     the logos of the integrations (simple-icons), coloured for each theme
 //   public/icons/<name>.svg     the icons the site uses (lucide), in the theme's accent
 //   public/brand/<mark>.svg     the marks of NuclearLang's own tools and the orbit of the workspaces (tools/marks.mjs)
-//   public/static/<path>.html   the same page as plain HTML, for search engines and agents that read without JS
+//   public/static/<path>.html   every page and screen as plain HTML (meta, Open Graph, JSON-LD), for crawlers without JS
 //   public/llms.txt, public/llms-full.txt, public/sitemap.xml, public/robots.txt
 //
 // The .md files of the repositories are the only source of the pages; site.toml holds the rest (texts, menus, links,
@@ -167,6 +167,36 @@ const finish = value => {
 const words = html => html.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')
   .toLowerCase().split(/[^\p{L}\p{N}_]+/u).filter(w => w.length > 2)
 
+// --- the plain pages ---
+// Every page and screen again as plain HTML under /static/, for search engines and AI crawlers that run no JavaScript:
+// its title, a description, Open Graph, JSON-LD and its text, with its links to other plain pages. They are their own
+// canonical: the app's addresses answer 404 on GitHub Pages until the web platform writes a page per route (roadmap).
+const plainDocs = []
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const textOf = html => String(html ?? '').replace(/<button[\s\S]*?<\/button>/g, '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+const plainUrl = path => `${site}/static${path === '/' ? '/index' : path}.html`
+const summaryOf = html => { const t = textOf((html.match(/<p>([\s\S]*?)<\/p>/) ?? [, ''])[1]).replace(/\s+/g, ' ').trim(); return t.length > 160 ? `${t.slice(0, 157).replace(/\s\S*$/, '')}…` : t }
+const plainStyle = 'body{max-width:860px;margin:0 auto;padding:24px;font:16px/1.6 system-ui,sans-serif;color:#1d1b20}pre{overflow:auto;padding:12px;background:#f4f4f2;border-radius:6px}nav a{margin-right:14px}'
+const plain = (path, title, description, body, data) => {
+  const file = join(out, 'static', `${path === '/' ? 'index' : path.slice(1)}.html`)
+  mkdirSync(dirname(file), { recursive: true })
+  const ld = JSON.stringify({ '@context': 'https://schema.org', ...data, url: plainUrl(path), description }).replace(/</g, '\\u003c')
+  const full = path === '/' ? title : `${title} · ${config.site.title}`
+  writeFileSync(file, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<title>${esc(full)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${plainUrl(path)}">` +
+    `<meta property="og:type" content="${path === '/' ? 'website' : 'article'}"><meta property="og:site_name" content="${esc(config.site.title)}">` +
+    `<meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${plainUrl(path)}">` +
+    `<meta name="twitter:card" content="summary"><link rel="alternate" type="text/plain" title="llms.txt" href="${site}/llms.txt">` +
+    `<script type="application/ld+json">${ld}</script><style>${plainStyle}</style></head><body>` +
+    `<nav><a href="/static/index.html">${esc(config.site.title)}</a><a href="/static/tools.html">Tools</a><a href="/static/platforms.html">Platforms</a><a href="/llms.txt">llms.txt</a><a href="${path}">Open in the site</a></nav>` +
+    `<main>${body.replace(/<button[\s\S]*?<\/button>/g, '').replace(/href="(\/[^"#]*)(#[^"]*)?"/g, (m, to, hash = '') => plainRoutes.has(to) ? `href="/static${to === '/' ? '/index' : to}.html${hash}"` : m)}</main></body></html>\n`)
+}
+const plainRoutes = new Set()
+const section = (title, text, more = '') => `<section><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${more}</section>`
+const code = html => `<pre><code>${esc(textOf(html))}</code></pre>`
+const list = items => `<ul>${items.join('')}</ul>`
+const article = { '@type': 'TechArticle', isPartOf: { '@type': 'WebSite', name: config.site.title, url: site } }
+
 // --- write ---
 for (const dir of ['content', 'static']) rmSync(join(out, dir), { recursive: true, force: true })
 mkdirSync(join(out, 'content'), { recursive: true })
@@ -181,12 +211,7 @@ for (const path of pages) {
   writeFileSync(join(out, 'content', `${keyOf(path)}.json`),
     JSON.stringify({ path: route(path), title, html, headings: current.headings, source }))
   index.push({ path: route(path), title, headings: current.headings.map(h => h.text), words: [...new Set(words(html))].join(' ') })
-  // the plain page, for search engines and agents that read without JavaScript
-  const file = join(out, 'static', `${route(path).slice(1)}.html`)
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title} · NuclearLang</title>` +
-    `<link rel="canonical" href="${site}${route(path)}"></head><body><p><a href="${route(path)}">Open in the NuclearLang site</a></p>` +
-    `<main>${html}</main></body></html>\n`)
+  plainDocs.push({ path: route(path), title, html })
 }
 writeFileSync(join(out, 'content', 'search.json'), JSON.stringify(index))
 
@@ -607,23 +632,66 @@ writeTexts('studio', {
 })
 for (const l of translations) localize[l].close()
 
+// the plain pages: the documents, the home page, the tools and the platforms
+const homeData = JSON.parse(readFileSync(join(out, 'content', 'home.json'), 'utf8'))
+for (const d of plainDocs) plainRoutes.add(d.path)
+for (const r of ['/', '/tools', '/platforms', ...tools.map(t => `/tools/${t.key}`), ...platforms.flatMap(p => [`/platforms/${p.key}`, `/start/${p.key}`])]) plainRoutes.add(r)
+for (const d of plainDocs) plain(d.path, d.title, summaryOf(d.html), d.html, { ...article, headline: d.title })
+const pageLinks = pages => list(pages.map(x => `<li><a href="${x.path}">${esc(x.title)}</a></li>`))
+plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
+  `<h1>${esc(config.site.lead)}</h1><p>${esc(config.site.tagline)}</p>`,
+  section(homeData.install.title, homeData.install.text, homeData.install.systems.map(x => `<h3>${esc(x.name)}</h3>${code(x.html)}`).join('')),
+  section(homeData.architecture.title, homeData.architecture.text),
+  section(homeData.ai.title, homeData.ai.text, homeData.ai.items.map(i => `<h3>${esc(i.name)}</h3><p>${esc(i.text)}</p>${code(i.code)}`).join('')),
+  section(homeData.playground.title, '', homeData.playground.samples.map(x => `<h3>${esc(x.title)}</h3>${code(x.nuclear)}`).join('')),
+  section(homeData.extension.title, homeData.extension.text),
+  section(homeData.libraries.title, homeData.libraries.text),
+  section(homeData.tools.title, homeData.tools.text, list(tools.map(t => `<li><a href="/tools/${t.key}">${esc(t.name)}</a>: ${esc(t.tagline)}</li>`))),
+  section(homeData.open.title, homeData.open.text, list(homeData.open.points.map(x => `<li><strong>${esc(x.title)}</strong>: ${esc(x.text)}</li>`))),
+  section('Platforms', '', list(platforms.map(p => `<li><a href="/platforms/${p.key}">${esc(p.name)}</a> (${esc(p.dialects)}): ${esc(p.tagline)}. <a href="/start/${p.key}">Start</a></li>`))),
+].join(''), {
+  '@type': 'SoftwareApplication', name: config.site.title, applicationCategory: 'DeveloperApplication', operatingSystem: 'Linux, macOS, Windows',
+  license: 'https://www.apache.org/licenses/LICENSE-2.0', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, sameAs: [org],
+})
+plain('/tools', homeData.tools.title, homeData.tools.text, `<h1>${esc(homeData.tools.title)}</h1><p>${esc(homeData.tools.text)}</p>` +
+  list(tools.map(t => `<li><a href="/tools/${t.key}">${esc(t.name)}</a>: ${esc(t.tagline)}</li>`)), { ...article, headline: homeData.tools.title })
+for (const t of tools) plain(`/tools/${t.key}`, t.name, `${t.tagline} ${t.pitch}`.slice(0, 300), `<h1>${esc(t.name)}</h1><p><strong>${esc(t.tagline)}</strong></p><p>${esc(t.pitch)}</p>` +
+  list(t.highlights.map(x => `<li><strong>${esc(x.title)}</strong>: ${esc(x.text)}</li>`)) + code(t.demo) + pageLinks(t.pages), { ...article, headline: t.name })
+plain('/platforms', 'Platforms', config.platform.summary ?? '', `<h1>Platforms</h1>` +
+  list(platforms.map(p => `<li><a href="/platforms/${p.key}">${esc(p.name)}</a> (${esc(p.dialects)}): ${esc(p.tagline)}</li>`)), { ...article, headline: 'Platforms' })
+for (const p of platforms) {
+  plain(`/platforms/${p.key}`, p.name, `${p.tagline} ${p.pitch}`.slice(0, 300), `<h1>${esc(p.name)}</h1><p>${esc(p.dialects)}</p><p><strong>${esc(p.tagline)}</strong></p><p>${esc(p.pitch)}</p>` +
+    p.levels.map(l => `<h2>${esc(l.level)}: ${esc(l.title)}</h2><p>${esc(l.text)}</p>`).join('') + `<h2>The code</h2>${code(p.code.html)}<p>${esc(p.stats ? finish(p).summary : '')}</p>` + pageLinks(p.pages) +
+    `<p><a href="/start/${p.key}">Start</a></p>`, { ...article, headline: p.name })
+  plain(`/start/${p.key}`, `Start: ${p.name}`, p.steps.map(x => x.title).join(', '), `<h1>Start: ${esc(p.name)}</h1>` +
+    p.steps.map(x => `<h2>${esc(x.title)}</h2><p>${esc(x.text)}</p><pre><code>$ ${esc(x.command)}</code></pre>`).join('') +
+    `<h2>With your agent</h2>` + list(p.prompts.map(x => `<li>${esc(x)}</li>`)), { ...article, '@type': 'HowTo', name: `Start: ${p.name}`, step: p.steps.map(x => ({ '@type': 'HowToStep', name: x.title, text: `${x.text} $ ${x.command}` })) })
+}
+
 // llms.txt (llmstxt.org): what an AI agent reads first; llms-full.txt carries the short sheets and the reference
 const briefs = pages.filter(p => p.includes('/07-reference/brief/'))
   .sort((a, b) => (a.endsWith('nuclear-base.md') ? -1 : b.endsWith('nuclear-base.md') ? 1 : a.localeCompare(b)))
-const link = p => `- [${titleOf(p)}](${site}/static/${route(p).slice(1)}.html)`
+const link = p => `- [${titleOf(p)}](${plainUrl(route(p))})`
 writeFileSync(join(out, 'llms.txt'), [
   `# ${config.site.title}`, '',
   `> ${config.site.tagline} Its syntax is not TypeScript, Dart nor Python: read the sheet of the dialect before`,
   '> writing. With the CLI: `nuclear spec --brief --dialect <d>`.',
+  '', homeData.ai.text, '',
+  `The whole site, without JavaScript: [home](${plainUrl('/')}), [tools](${plainUrl('/tools')}), [platforms](${plainUrl('/platforms')}).`,
   '', '## Sheets (read first)', '', ...briefs.map(link), '',
+  '## Platforms', '', ...platforms.flatMap(p => [`- [${p.name}: ${p.tagline}](${plainUrl(`/platforms/${p.key}`)})`, `- [Start: ${p.name}](${plainUrl(`/start/${p.key}`)})`]), '',
+  '## Tools', '', ...tools.map(t => `- [${t.name}: ${t.tagline}](${plainUrl(`/tools/${t.key}`)})`), '',
   // the side menu's sections, the same order as the site
   ...sections.flatMap(sec => [`## ${sec.title}`, '', ...sec.items.map(i => `- [${i.title}](${site}/static/${i.path.slice(1)}.html)`), '']),
 ].join('\n'))
 writeFileSync(join(out, 'llms-full.txt'), [...briefs, 'nuclearlang/docs/08-guides/reference.md'].map(p => `<!-- ${p} -->\n${read(p).trim()}\n`).join('\n'))
 writeFileSync(join(out, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  ['/', '/tools', ...config.tools.map(t => `/tools/${t.key}`), ...config.platforms.flatMap(p => [`/platforms/${p.key}`, `/start/${p.key}`]), ...pages.map(route)].map(r => `  <url><loc>${site}${r}</loc></url>`).join('\n') + '\n</urlset>\n')
+  // the addresses that answer 200 on GitHub Pages: the app's root and the plain pages
+  [`${site}/`, ...[...plainRoutes].map(plainUrl)].map(u => `  <url><loc>${u}</loc></url>`).join('\n') + '\n</urlset>\n')
 // the installers (curl … | sh, irm … | iex) are the tree's own, served at the site's root
 for (const f of ['install.sh', 'install.ps1']) copyFileSync(join(tree, 'installer/release', f), join(out, f))
-writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`)
+// every crawler, the AI ones named: the site is meant to be read and cited by models
+const crawlers = ['*', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Meta-ExternalAgent', 'Amazonbot', 'DuckAssistBot', 'MistralAI-User']
+writeFileSync(join(out, 'robots.txt'), crawlers.map(c => `User-agent: ${c}\nAllow: /\n`).join('\n') + `\nSitemap: ${site}/sitemap.xml\n`)
 
 console.log(`content: ${pages.length} pages from ${roots.length} repositories (${roots.map(repoOf).join(', ')}) → public/`)

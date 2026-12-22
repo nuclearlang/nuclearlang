@@ -6,7 +6,7 @@ stateless ToolsScreen
       current = "/tools",
       content = ToolsStateBuilder(
         loading = () => p(className = "muted center", children = Label(of = "loading")),
-        full = (items) => Reveal(child = ToolsIndex(tools = items)),
+        full = (items) => ToolsIndex(tools = items),
         error = (e) => p(className = "error center", children = e.message),
       ),
     )

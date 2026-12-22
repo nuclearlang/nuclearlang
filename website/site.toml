@@ -431,7 +431,6 @@ title = "Any library of the target"
 text = "npm, PyPI or pub.dev: nuclear add installs the package, writes it in the project and generates its type definitions, so your Nuclear calls it checked, like its own. These are real uses, read from this repository when the site was built."
 registries = ["npm", "pypi", "pubdev"]
 items = [
-  { name = "motion", logo = "npm", file = "website/components/docs/presentation/layout/reveal.nuc", from = "stateful Reveal", text = "This site fades its blocks in with motion." },
   { name = "copy-to-clipboard", logo = "npm", file = "website/components/docs/presentation/layout/copyable.nuc", from = "copyFrom(", text = "Every copy button of this site." },
   { name = "httpx", logo = "pypi", file = "extensions/tools/nuclear-builder/adapter_local.nuc", from = "ollamaBusy(", text = "Nuclear Builder asks Ollama which model it holds." },
 ]
