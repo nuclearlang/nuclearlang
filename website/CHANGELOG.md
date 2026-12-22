@@ -4,6 +4,8 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- Gemini CLI is among the agents: the lead's logos, the canvas, the agents' section, the MCP server's page and the
+  demonstration's MCP clients (the set-up writes it in `~/.gemini/settings.json`).
 - The home page shows how the pieces fit (the canvas) right under the lead, before the playground.
 - Faster: the motion is CSS (`motion` removed, the bundle 157 → 128 kB gzipped).
 - Found by search engines and AI models: every page and screen has a plain copy under `/static/` (description, Open

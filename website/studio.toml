@@ -278,6 +278,11 @@ logo = "cursor"
 text = "~/.cursor/mcp.json"
 
 [[clients]]
+name = "Gemini CLI"
+logo = "gemini"
+text = "~/.gemini/settings.json"
+
+[[clients]]
 name = "OpenCode"
 logo = "opencode"
 text = "opencode.json"
