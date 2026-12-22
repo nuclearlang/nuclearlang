@@ -57,15 +57,61 @@ pub struct Target {
     pub tls: Tls,
     /// The file of the authority's certificates (`sslrootcert`); without one, the public authorities.
     pub root: Option<String>,
+    /// The app's own certificate and its key, for a server that asks for one (`sslcert`, `sslkey`).
+    pub identity: Option<(String, String)>,
     /// The most connections of the pool (`pool`).
     pub pool: usize,
+    /// The longest a call waits for a connection of the pool, in seconds (`pool_timeout`).
+    pub wait: u64,
+}
+
+/// An exact number's text with exactly `scale` decimals, rounded half away from zero. None: it is not a number,
+/// or it has more digits before the point than the column takes.
+pub fn fit(text: &str, precision: i64, scale: i64) -> Option<String> {
+    let (negative, body) = match text.strip_prefix('-') {
+        Some(body) => (true, body),
+        None => (false, text),
+    };
+    let (int, decimals) = body.split_once('.').unwrap_or((body, ""));
+    if int.is_empty() || !int.bytes().chain(decimals.bytes()).all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let scale = scale.max(0) as usize;
+    let mut digits: Vec<u8> = int.bytes().chain(decimals.bytes().chain(std::iter::repeat(b'0')).take(scale)).collect();
+    if decimals.as_bytes().get(scale).is_some_and(|next| *next >= b'5') {
+        let mut at = digits.len();
+        loop {
+            if at == 0 {
+                digits.insert(0, b'1');
+                break;
+            }
+            at -= 1;
+            if digits[at] == b'9' {
+                digits[at] = b'0';
+            } else {
+                digits[at] += 1;
+                break;
+            }
+        }
+    }
+    let text = String::from_utf8(digits).ok()?;
+    let (int, decimals) = text.split_at(text.len() - scale);
+    let int = int.trim_start_matches('0');
+    if int.len() as i64 > precision - scale as i64 {
+        return None;
+    }
+    let int = if int.is_empty() { "0" } else { int };
+    let sign = if negative && text.bytes().any(|b| b != b'0') { "-" } else { "" };
+    Some(if scale == 0 { format!("{sign}{int}") } else { format!("{sign}{int}.{decimals}") })
 }
 
 impl Target {
-    /// Reads `sslmode`, `sslrootcert` and `pool` from the parameters of an address and takes them out of it.
+    /// Reads `sslmode`, `sslrootcert`, `sslcert`, `sslkey`, `pool` and `pool_timeout` from the parameters of an address and takes them out of it.
     pub fn parse(address: &str) -> Result<Target, String> {
         let (base, query) = address.split_once('?').unwrap_or((address, ""));
-        let mut target = Target { address: base.to_string(), tls: Tls::Prefer, root: None, pool: 10 };
+        let mut target =
+            Target { address: base.to_string(), tls: Tls::Prefer, root: None, identity: None, pool: 10, wait: 30 };
+        let (mut cert, mut key) = (None, None);
         let mut kept = Vec::new();
         for pair in query.split('&').filter(|p| !p.is_empty()) {
             let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
@@ -85,6 +131,12 @@ impl Target {
                     }
                 }
                 "sslrootcert" => target.root = Some(crate::library::decode(value)),
+                "sslcert" => cert = Some(crate::library::decode(value)),
+                "sslkey" => key = Some(crate::library::decode(value)),
+                "pool_timeout" => match value.parse() {
+                    Ok(seconds) if seconds > 0 => target.wait = seconds,
+                    _ => return Err(format!("pool_timeout={value} is not a number of seconds")),
+                },
                 "pool" => match value.parse() {
                     Ok(most) if most > 0 => target.pool = most,
                     _ => return Err(format!("pool={value} is not a number of connections")),
@@ -92,6 +144,11 @@ impl Target {
                 _ => kept.push(pair),
             }
         }
+        target.identity = match (cert, key) {
+            (Some(cert), Some(key)) => Some((cert, key)),
+            (None, None) => None,
+            _ => return Err("sslcert and sslkey go together: the certificate and its key".to_string()),
+        };
         if !kept.is_empty() {
             target.address = format!("{base}?{}", kept.join("&"));
         }
@@ -153,7 +210,14 @@ impl Db {
     pub fn open(flavor: Flavor, address: &str) -> Result<Db, String> {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
         let mut target = match flavor {
-            Flavor::Sqlite => Target { address: address.to_string(), tls: Tls::Disable, root: None, pool: 1 },
+            Flavor::Sqlite => Target {
+                address: address.to_string(),
+                tls: Tls::Disable,
+                root: None,
+                identity: None,
+                pool: 1,
+                wait: 30,
+            },
             _ => Target::parse(address)?,
         };
         if flavor == Flavor::Sqlite {
@@ -187,7 +251,15 @@ impl Db {
                     Refusal::Other(e)
                 });
             }
-            pool = self.free.wait(pool).unwrap();
+            let (waited, timed) =
+                self.free.wait_timeout(pool, std::time::Duration::from_secs(self.target.wait)).unwrap();
+            pool = waited;
+            if timed.timed_out() && pool.idle.is_empty() && pool.open >= self.target.pool {
+                let (most, wait) = (self.target.pool, self.target.wait);
+                return Err(Refusal::Other(format!(
+                    "none of the {most} connections of the pool was free in {wait} seconds"
+                )));
+            }
         }
     }
 
@@ -254,6 +326,17 @@ fn connect(flavor: Flavor, target: &Target) -> Result<Conn, String> {
                 }
             })
             .map_err(|e| e.to_string())?;
+            // a migration that changes an exact column's decimals rounds what the column holds
+            let flags = rusqlite::functions::FunctionFlags::SQLITE_UTF8
+                | rusqlite::functions::FunctionFlags::SQLITE_DETERMINISTIC;
+            conn.create_scalar_function("exact_fit", 3, flags, |ctx| {
+                let Some(text) = ctx.get::<Option<String>>(0)? else { return Ok(None) };
+                match fit(&text, ctx.get(1)?, ctx.get(2)?) {
+                    Some(fitted) => Ok(Some(fitted)),
+                    None => Err(rusqlite::Error::UserFunctionError(format!("the column cannot hold {text}").into())),
+                }
+            })
+            .map_err(|e| e.to_string())?;
             Ok(Conn::Sqlite(conn))
         }
         // the address is never in a message: it holds a password
@@ -289,6 +372,13 @@ fn connect(flavor: Flavor, target: &Target) -> Result<Conn, String> {
                         ssl.with_root_cert_path(Some(std::path::PathBuf::from(root)))
                     }
                     _ => ssl,
+                };
+                let ssl = match &target.identity {
+                    Some((cert, key)) => ssl.with_client_identity(Some(mysql::ClientIdentity::new(
+                        std::path::PathBuf::from(cert),
+                        std::path::PathBuf::from(key),
+                    ))),
+                    None => ssl,
                 };
                 let ssl = match target.tls {
                     Tls::VerifyFull => ssl,
@@ -451,7 +541,13 @@ mod tls {
             Tls::VerifyCa => Arc::new(Lenient { inner: Some(known()?), provider: provider.clone() }),
             _ => Arc::new(Lenient { inner: None, provider: provider.clone() }),
         };
-        Ok(builder.dangerous().with_custom_certificate_verifier(verifier).with_no_client_auth())
+        let builder = builder.dangerous().with_custom_certificate_verifier(verifier);
+        let Some((cert, key)) = &target.identity else { return Ok(builder.with_no_client_auth()) };
+        let chain = CertificateDer::pem_file_iter(cert)
+            .and_then(|certs| certs.collect::<Result<Vec<_>, _>>())
+            .map_err(|e| format!("sslcert {cert}: {e}"))?;
+        let key = rustls::pki_types::PrivateKeyDer::from_pem_file(key).map_err(|e| format!("sslkey {key}: {e}"))?;
+        builder.with_client_auth_cert(chain, key).map_err(|e| format!("sslcert {cert}: {e}"))
     }
 }
 
@@ -576,7 +672,8 @@ fn mysql(conn: &mut mysql::Conn, sql: &str, params: &[Sql]) -> Result<Done, Refu
     let refused = |e: mysql::Error| match &e {
         mysql::Error::MySqlError(server) if INTEGRITY.contains(&server.code) => Refusal::Integrity,
         // a deadlock, a lock waited for too long
-        mysql::Error::MySqlError(server) if matches!(server.code, 1213 | 1205) => Refusal::Busy,
+        // a deadlock, a lock waited for too long, and MariaDB's row another transaction changed since it was read
+        mysql::Error::MySqlError(server) if matches!(server.code, 1213 | 1205 | 1020) => Refusal::Busy,
         _ => Refusal::Other(e.to_string()),
     };
     let read = |v: Value| match v {
@@ -710,5 +807,21 @@ mod tests {
         assert_eq!((full.tls, full.root.as_deref(), full.pool), (Tls::VerifyFull, Some("/etc/ca.pem"), 3));
         assert!(Target::parse("postgres://host/db?sslmode=maybe").is_err());
         assert!(Target::parse("postgres://host/db?pool=0").is_err());
+        assert!(Target::parse("postgres://host/db?sslcert=a.pem").is_err());
+        let own = Target::parse("postgres://host/db?sslcert=a.pem&sslkey=a.key&pool_timeout=5").unwrap();
+        assert_eq!((own.identity, own.wait), (Some(("a.pem".to_string(), "a.key".to_string())), 5));
+    }
+
+    #[test]
+    fn an_exact_number_is_rounded_half_away_from_zero_to_the_column() {
+        assert_eq!(fit("1.005", 10, 2).as_deref(), Some("1.01"));
+        assert_eq!(fit("-1.005", 10, 2).as_deref(), Some("-1.01"));
+        assert_eq!(fit("1.004", 10, 2).as_deref(), Some("1.00"));
+        assert_eq!(fit("99.995", 5, 2).as_deref(), Some("100.00"));
+        assert_eq!(fit("999.995", 5, 2), None);
+        assert_eq!(fit("7", 5, 2).as_deref(), Some("7.00"));
+        assert_eq!(fit("-0.004", 5, 2).as_deref(), Some("0.00"));
+        assert_eq!(fit("12.5", 5, 0).as_deref(), Some("13"));
+        assert_eq!(fit("abc", 5, 2), None);
     }
 }

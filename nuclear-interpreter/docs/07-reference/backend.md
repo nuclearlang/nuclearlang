@@ -68,11 +68,13 @@ What is not there yet is in [the roadmap](../01-product/roadmap.md).
 - **`NUC_TEST_DATABASE`** (an address of a server) makes `nuc test` run on that server and not in memory: every
   table of the project's entities is removed and created before each test. `db-check.sh` uses it.
 - **A pool of connections serves the app**: at most 10 to a server (`?pool=4` in the address changes it), opened
-  when they are needed; a request waits for one when all are in use. A transaction keeps its connection from its
+  when they are needed; a request waits for one when all are in use, at most 30 seconds (`?pool_timeout=5`), and
+  then it is an error. A transaction keeps its connection from its
   start to its end. A connection idle for 30 seconds is asked whether it still answers before it is used. SQLite
   has one connection: a file has one writer at a time.
 - **A transaction a server refuses only because another ran at the same time** (a serialization failure, a
-  deadlock) runs again from its start, up to three times.
+  deadlock, a row another changed since it was read) runs again from its start after a short wait, up to three
+  times.
 
 ## An encrypted connection
 
@@ -94,6 +96,9 @@ does not break), P-256 or P-384. The password is sent as the server asks: SCRAM-
 A known authority is one of the public ones compiled into `nuc`, or the certificates of the file
 `sslrootcert=/path/ca.pem` (a server with an authority of its own). Only `verify-full` proves who the server is:
 it is the one for a database reached over a network that is not the app's own.
+
+A server that asks the app for a certificate of its own gets the one of `sslcert=/path/app.pem` with its key,
+`sslkey=/path/app.key` (PEM files; the two go together).
 
 ```nuclear
 Postgres(url = env("DATABASE_URL"))   // postgres://app:secret@db.example.com/store?sslmode=verify-full

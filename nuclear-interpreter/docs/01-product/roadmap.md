@@ -25,10 +25,6 @@ known inside and around them.
   that `nuclear check` reports (a name nothing defines, a target's name on a base type) appears here only when
   its line runs, with the interpreter's own message. The check of the compiler is to run first, from its crate.
 - **The backend platform** ([backend.md](../07-reference/backend.md)). Left of phase 5:
-  - A certificate of the app for the server to check (`sslcert`, `sslkey`) and a pool's limits other than its
-    size (the longest wait for a connection) are not there.
-  - Migrations: no test runs `--to`, `--transaction none`, a changed precision of an exact column, or two
-    migrations made at the same time by two people.
   - The app's WebSocket (`WebSocketServer`, `app.socket` of a test), HTTP repositories (`@repository(path)`),
     `GET /openapi.json`, `@key` in an answer, the Redis cache, Kafka, telemetry, a second connection
     (`connectionName`), a guard written in the project.
@@ -42,8 +38,7 @@ known inside and around them.
 - `DateTime` in a zone with a change of hour at the date tested: the programs avoid it.
 - The backend: `@oneToOne`, a key that is a generated `string`, `@updated`, `between`, `oneOf`, `like` and a
   second level of `relations` on `@manyToOne` are written and no example uses them. The checks of the platform that
-  compare the targets (`database-check`, `app-check`) have not run against the interpreter. The second try of a
-  transaction a server refused because another ran at the same time is written and no check makes two collide.
+  compare the targets (`database-check`, `app-check`) have not run against the interpreter.
   `sslmode=verify-full` with the public authorities (a server on the internet) has only been seen to refuse.
 - A cascade (`..member`), a static field of a base class, `super.method()` through two levels: written, and no
   program of the suites uses them.

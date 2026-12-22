@@ -62,4 +62,6 @@ down() void
   the names its constraints had.
 - SQLite changes a table by making it again: the new table, the rows copied, the old one dropped. It adds a column
   that is not unique, and renames, in place.
+- An exact column whose precision or scale changes keeps its values rounded to the new scale, half away from zero,
+  on every database; a value with more digits than the column takes stops the migration.
 - `createTables` makes the tables with the same statements a migration does.
