@@ -1,6 +1,6 @@
 // HTTP Connections: the tree of every project's endpoints and of the tools of the MCP servers, and a request in its
 // tab: the address in the environment, the request's parts and, once sent, the answer.
-stateful HttpPanel(groups: StudioGroup[], http: StudioHttp, icon: string, send: string)
+stateful HttpPanel(groups: StudioGroup[], http: StudioHttp, icon: string, send: string, mcp: StudioMcp)
   picked: string = ""
   sent: boolean = false
 
@@ -29,7 +29,7 @@ stateful HttpPanel(groups: StudioGroup[], http: StudioHttp, icon: string, send: 
           ),
         ],
       ),
-      div(
+      call.verb == "MCP" ? McpInspector(key = call.path, mcp = mcp, label = "${owner.length > 1 ? owner[1] : group.project} · ${group.project} · MCP", address = call.address, icon = icon) : div(
         className = "editor http",
         children = [
           EditorTab(label = owner.length > 2 ? "${owner[1]} · ${group.project}" : group.project, icon = icon),

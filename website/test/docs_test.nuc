@@ -54,7 +54,7 @@ studio() StudioContent
       studioTool("settings", "Settings"),
     ],
     apps = [StudioApp(name = "api", platform = "backend", dialect = "fastapi", icon = "<svg></svg>", logo = "/logos/fastapi.svg", serve = "http://localhost:8000", files = [StudioFile(path = "update_todo.nuc", name = "update_todo.nuc", folder = "usecases", html = "<pre>completd</pre>", fixed = "<pre>completed</pre>", problems = [diagnostic()], suggestions = [])])],
-    groups = [StudioGroup(title = "Backend", project = "api", calls = [StudioCall(verb = "GET", path = "/todos", owner = "api › todos", address = "{{baseUrl}}/todos", body = "", status = "200 OK", time = "12 ms", response = "<pre>the answer</pre>")])],
+    groups = [StudioGroup(title = "Backend", project = "api", calls = [StudioCall(verb = "GET", path = "/todos", owner = "api › todos", address = "{{baseUrl}}/todos", body = "", status = "200 OK", time = "12 ms", response = "<pre>the answer</pre>"), StudioCall(verb = "MCP", path = "/mcp", owner = "api › calculator › mcp", address = "{{baseUrl}}/mcp", body = "", status = "", time = "", response = "")])],
     devices = [StudioDevice(name = "Pixel 7", width = 412, height = 915)],
     todos = ["Read the guide"],
     log = [
@@ -74,6 +74,7 @@ studio() StudioContent
     planned = [StudioPlanned(key = "designer", name = "UI designer", word = "UI", shortcut = "Ctrl+Alt+D", icon = "<svg></svg>", about = "Screens drawn.")],
     menus = ["File", "Edit"],
     http = StudioHttp(env = "local", base = "http://127.0.0.1:8000"),
+    mcp = StudioMcp(server = "CalculatorServer", version = "1.0.0", protocol = "2025-06-18", capabilities = "tools", tools = [StudioMcpTool(name = "add_numbers", description = "Adds two numbers.", fields = [StudioField(name = "first", type = "integer", value = "2")], result = "42", structured = "<pre>{}</pre>", log = "", time = "3 ms")]),
     chrome = StudioChrome(logo = "/logos/vscode.svg", nuclear = "<svg></svg>", activity = ["<svg></svg>"], account = "<svg></svg>", manage = "<svg></svg>", actions = ["<svg></svg>"], language = "<svg></svg>", send = "<svg></svg>"),
   )
 
@@ -150,7 +151,7 @@ DocsTest
           footer = "Footer text",
           top = [Link(title = "Guide", path = "/nuclearlang/guide/README")],
           sections = [NavSection(title = "Reference", items = [Link(title = "Base", path = "/nuclearlang/reference/nuclear-base")])],
-          ui = { "run": "Run", "runFix": "Run nuclear fix", "send": "Send", "quickFix": "Quick fix", "docsInEnglish": "The documentation is in English." },
+          ui = { "run": "Run", "runFix": "Run nuclear fix", "send": "Send", "quickFix": "Quick fix", "mcp.connect": "Connect", "mcp.list": "List", "mcp.run": "Run tool", "docsInEnglish": "The documentation is in English." },
         ),
       ),
     )
@@ -211,6 +212,16 @@ DocsTest
     ~screen.findByText("Talks with its tools.")
     fireEvent.click(~screen.findByText("Server of tools"))
     ~screen.findByText("Serves AI clients.")
+
+  @widget("the MCP inspector connects, lists the tools and runs one")
+  inspectsMcp()
+    renderScreen(HomeScreen())
+    fireEvent.click(~screen.findByTitle("HTTP Connections"))
+    fireEvent.click(~screen.findByText("/mcp"))
+    fireEvent.click(~screen.findByText("Connect"))
+    fireEvent.click(~screen.findByText("List"))
+    fireEvent.click(~screen.findByText("Run tool"))
+    ~screen.findByText("42")
 
   @widget("a tool of the extension is shown beside its own panel")
   showsToolBesideItsPanel()

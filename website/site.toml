@@ -29,6 +29,8 @@ androidstudio = "androidstudio"
 zed = { simple = "zedindustries", name = "Zed" }
 ollama = "ollama"
 langchain = "langchain"
+langgraph = { simple = "langgraph", name = "LangGraph" }
+fastmcp = { lucide = "zap", name = "FastMCP" }
 claudecode = "claudecode"
 opencode = "opencode"
 codex = { lucide = "square-terminal", name = "Codex" }
@@ -168,6 +170,27 @@ variable = "Variable"
 missing = "missing"
 readyToRun = "Every required variable has a value."
 willNotStart = "The app will not start here. Missing:"
+"mcp.connect" = "Connect"
+"mcp.disconnect" = "Disconnect"
+"mcp.closed" = "disconnected"
+"mcp.open" = "connected"
+"mcp.server" = "server"
+"mcp.protocol" = "protocol"
+"mcp.capabilities" = "capabilities"
+"mcp.tools" = "Tools"
+"mcp.resources" = "Resources"
+"mcp.prompts" = "Prompts"
+"mcp.ping" = "Ping"
+"mcp.roots" = "Roots"
+"mcp.history" = "History"
+"mcp.notifications" = "Notifications"
+"mcp.list" = "List"
+"mcp.noItems" = "Nothing listed yet: press List."
+"mcp.pick" = "Pick one from the list."
+"mcp.run" = "Run tool"
+"mcp.result" = "Result"
+"mcp.structured" = "structured content"
+"mcp.pressConnect" = "Run the backend, then Connect: the inspector speaks to its MCP server over Streamable HTTP."
 "agents.turnOn" = "Turn it on in config.nuc"
 "agents.make" = "Make its file"
 "agents.write" = "Write only what it does, as in"
@@ -384,14 +407,14 @@ editors = [
 # AI in a backend: a kind per tab, its plugin, its `nuclear make` and the declaration of `file` that starts with `from`
 # (its comments and decorators too), read from the tree when the site is built. `icon`: a lucide icon
 [home.agents]
-title = "Agents and MCP servers, in a few lines"
-text = "A backend's AI is a handful of kinds, the same in every dialect: tools a model may call, an agent that talks, a graph of steps, and an MCP server that Claude Code, Cursor or Codex call. Turn one on with a plugin, make its file with nuclear make and write only what it does: the model, the schemas and the protocol come from the framework, on LangChain and LangGraph. The code is from this repository's examples, read when the site was built."
-works = ["ollama", "langchain", "claudecode", "cursor", "codex"]
+title = "Made for agents and MCP servers"
+text = "Nuclear is optimized for building AI: tools a model may call, an agent that talks and a graph of steps are kinds of its framework, built on LangChain and LangGraph, and an MCP server for Claude Code, Cursor or Codex is a kind built on FastMCP. Turn one on with a plugin, make its file with nuclear make and write only what it does: the model, the schemas and the protocol come from the framework. The code is from this repository's examples, read when the site was built."
+works = ["langchain", "langgraph", "fastmcp", "ollama", "claudecode", "cursor", "codex"]
 items = [
   { name = "Tools", icon = "wrench", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/task_tools.nuc", from = "tools TaskTools", setup = "plugins(ollama = true)", command = "nuclear make tools assistant TaskTools", text = "What a model may do. A method with a comment is a tool: the comment is what the model reads to decide, the parameters are its schema. It goes through the component, so the model follows the same rules as any client." },
   { name = "Agent", icon = "bot", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/assistant_agent.nuc", from = "agent AssistantAgent", setup = "plugins(ollama = true)", command = "nuclear make agent assistant AssistantAgent", text = "A model with its tools, a prompt and a memory per conversation. A controller answers with ~agent.ask(message, thread), and each thread keeps its own history." },
   { name = "Graph", icon = "workflow", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/planner.nuc", from = "graph Planner", setup = "plugins(ollama = true)", command = "nuclear make graph assistant Planner", text = "Steps you decide, over a state. Each method is a node that returns only what changes; @start and @next give the order, and the model works only the step that needs language." },
-  { name = "MCP server", icon = "plug", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-fastapi/mcp_tools/components/calculator/mcp/calculator_server.nuc", from = "mcp CalculatorServer", setup = "plugins(mcp = true)", command = "nuclear make mcp calculator CalculatorServer", text = "Tools, resources and prompts for any AI client. The comment of a method is what the client reads; the backend serves it beside its API, and HTTP Connections opens it in an MCP inspector." },
+  { name = "MCP server", icon = "plug", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-fastapi/mcp_tools/components/calculator/mcp/calculator_server.nuc", from = "mcp CalculatorServer", setup = "plugins(mcp = true)", command = "nuclear make mcp calculator CalculatorServer", text = "Tools, resources and prompts for any AI client, on FastMCP (with the fastapi dialect). The comment of a method is what the client reads; the backend serves it beside its API, and HTTP Connections opens it in its MCP inspector." },
 ]
 
 # a library of the target, as projects of this tree use it: `nuclear add <name>`, and the declaration of `file` that

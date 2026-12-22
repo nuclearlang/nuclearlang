@@ -22,6 +22,7 @@ StudioContent
   menus: string[]
   http: StudioHttp
   chrome: StudioChrome
+  mcp: StudioMcp
 
 // A tool of the strip: its icon (the extension's own SVG), its word on the strip, its key and what it does.
 StudioTool
@@ -43,6 +44,29 @@ StudioPlanned
   shortcut: string
   icon: string
   about: string
+
+// An MCP server in the inspector of HTTP Connections: what connecting answers, and its tools.
+StudioMcp
+  server: string
+  version: string
+  protocol: string
+  capabilities: string
+  tools: StudioMcpTool[]
+
+// A tool of an MCP server: the form of its input schema, and what running it answers (the structured content as HTML).
+StudioMcpTool
+  name: string
+  description: string
+  fields: StudioField[]
+  result: string
+  structured: string
+  log: string
+  time: string
+
+StudioField
+  name: string
+  type: string
+  value: string
 
 // The environment HTTP Connections sends in, and the address it gives {{baseUrl}}.
 StudioHttp

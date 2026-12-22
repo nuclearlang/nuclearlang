@@ -127,7 +127,7 @@ stateless StudioPanel(content: StudioContent, tool: string, app: StudioApp)
     icon = content.chrome.nuclear
     name = (content.tools.find((t) => t.key == tool) ?? content.tools[0]).name
     match tool
-      "http-connections" -> HttpPanel(groups = content.groups, http = content.http, icon = icon, send = content.chrome.send)
+      "http-connections" -> HttpPanel(groups = content.groups, http = content.http, icon = icon, send = content.chrome.send, mcp = content.mcp)
       "devices" -> DevicesPanel(devices = content.devices, todos = content.todos, icon = icon, runs = (content.apps.find((a) => a.platform == "mobile") ?? content.apps[0]).name)
       "monitor" -> MonitorPanel(log = content.log, spots = content.spots, icon = icon, name = name, project = content.apps[0].name)
       "environments" -> EnvironmentsPanel(environments = content.environments, variables = content.variables, icon = icon, name = name, project = content.apps[0])

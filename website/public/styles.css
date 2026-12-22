@@ -846,3 +846,33 @@ button.vsc-action:hover, .vsc-action.on { background: var(--surface-2); color: v
   .agents-how { border-right: 0; border-bottom: 1px solid var(--border); }
 }
 .agents-how .library-file { display: block; line-height: 1.5; }
+.v-MCP { color: #ff6ac1; }
+/* the MCP inspector of HTTP Connections */
+.mcp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mcp-state { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.mcp-state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.mcp-state.on { color: #4dffb4; }
+.mcp-state.on::before { background: #4dffb4; box-shadow: 0 0 6px #4dffb4; }
+.mcp-target { flex: 1; min-width: 140px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 3px; background: var(--surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-info { margin: 10px 0 0; font-size: 12.5px; }
+.mcp-tabs { overflow: hidden; white-space: nowrap; }
+.mcp-tabs span { padding: 7px 12px; border-bottom: 2px solid transparent; color: var(--muted); }
+.mcp-tabs .on { border-color: #ff6ac1; color: #ff6ac1; }
+.mcp-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
+.mcp-list { display: grid; align-content: start; gap: 6px; }
+.mcp-list .tool-button { justify-self: start; }
+.studio .mcp-item { display: grid; gap: 2px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px; background: none; text-align: left; cursor: pointer; }
+.mcp-item strong { font: 600 12.5px var(--mono); }
+.mcp-item small { color: var(--muted); font-size: 12px; }
+.studio .mcp-item.on { border-color: #ff6ac1; background: rgb(255 106 193 / 8%); }
+.mcp-detail { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.mcp-detail > p { margin: 0; }
+.mcp-detail > .tool-button { justify-self: start; }
+.mcp-field { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 12.5px; }
+.mcp-field small { color: var(--faint); }
+.mcp-input { padding: 3px 10px; border: 1px solid var(--border); border-radius: 3px; background: var(--surface); }
+.mcp-result .side-head.caps { padding: 8px 0 4px; }
+.mcp-text { margin: 0; padding: 8px 10px; border-left: 2px solid #4dffb4; background: var(--bg-deep); }
+.mcp-log { margin: 6px 0 0; color: #7cc7ff; font-size: 12px; }
+.mcp-result .shiki { margin: 0; padding: 8px 10px; }
+@media (max-width: 860px) { .mcp-body { grid-template-columns: minmax(0, 1fr); } }

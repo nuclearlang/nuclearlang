@@ -91,7 +91,8 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 `TOOL_ICONS` in `extensions/vscode/src/workspace.ts` its icon is read from; `word`, `shortcut`, `more`: a `/tools/<key>`,
 or the build fails; `about`: what the extension's side bar says of a tool with a page of its own, which must be the
 extension's own text, or the build fails), `planned` (the tools the strip shows that are not built yet), `menus` and
-`http` (VS Code's menus; the environment and the address of `{{baseUrl}}`), `apps` (an onboarding and the files it
+`http` (VS Code's menus; the environment and the address of `{{baseUrl}}`), `mcp` (the MCP inspector's server and
+  its tools, each with its form and what running it answers), `apps` (an onboarding and the files it
 shows) and the example data of each tool. The build adds `chrome`: VS Code's logo, the extension's icon and the icons of
 the activity bar and the editor's actions (lucide).
 
