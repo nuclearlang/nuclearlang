@@ -603,7 +603,7 @@ Output (`lib/shared/models/page.dart`):
 part 'page.g.dart';
 
 /// A page of an API list: always info + results; only the model of each result changes
-/// (Page<Character>, Page<Episode>...). It lives in shared/: every component uses it.
+/// (`Page<Character>`, `Page<Episode>`...). It lives in shared/: every component uses it.
 @JsonSerializable(explicitToJson: true)
 class PageInfo {
   const PageInfo({required this.count, required this.pages, this.next, this.prev});
