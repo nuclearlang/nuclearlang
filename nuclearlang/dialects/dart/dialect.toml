@@ -35,7 +35,7 @@ super_call_last = ["dispose", "deactivate", "close", "unmount", "detach"]   # te
 [syntax]
 # --- imports ---
 import_alias = "import '{{module}}'{{#clauses.deferred}} deferred{{/clauses.deferred}} as {{alias}}{{#clauses.show}} show {{clauses.show}}{{/clauses.show}}{{#clauses.hide}} hide {{clauses.hide}}{{/clauses.hide}};"
-import_default = "import '{{module}}'{{#names}} show {{names}}{{/names}}{{#clauses.show}} show {{clauses.show}}{{/clauses.show}}{{#clauses.hide}} hide {{clauses.hide}}{{/clauses.hide}};"
+import_default = "import '{{module}}'{{#whole}} as {{default_name}}{{/whole}}{{#names}} show {{names}}{{/names}}{{#clauses.show}} show {{clauses.show}}{{/clauses.show}}{{#clauses.hide}} hide {{clauses.hide}}{{/clauses.hide}};"
 import_file = "import '{{path}}';"
 module_path = "package:{{path}}.dart"
 file_path = "{{path}}.dart"
@@ -311,7 +311,7 @@ rem = "%"
 coalesce = "??"
 int_div = "~/"
 # pow of dart:math returns num: .toInt() / .toDouble() when the operands' types say which
-pow = "pow({{left_arg}}, {{right_arg}}){{#int}}.toInt(){{/int}}{{#double}}.toDouble(){{/double}}"
+pow = "math.pow({{left_arg}}, {{right_arg}}){{#int}}.toInt(){{/int}}{{#double}}.toDouble(){{/double}}"
 bit_and = "&"
 bit_or = "|"
 bit_xor = "^"
@@ -340,7 +340,7 @@ awaitAll = { template = "Future.wait({{arg0}})" }
 # dart:core functions: they exist without importing them
 globals = ["print", "identical", "identityHashCode"]
 # names written by the Result templates: imported from fpdart when the code uses them
-written = ["Decimal", "Either", "Right", "Left", "pow", "sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "exp", "log", "ln10", "ln2", "min", "max", "pi", "Random", "jsonEncode", "jsonDecode", "utf8", "base64", "Uint8List", "stdin", "stdout", "stderr", "exit", "File", "FileMode", "Directory", "FileSystemEntity", "FileSystemEntityType", "Platform"]
+written = ["Decimal", "Either", "Right", "Left", "math", "jsonEncode", "jsonDecode", "utf8", "base64", "Uint8List", "stdin", "stdout", "stderr", "exit", "File", "FileMode", "Directory", "FileSystemEntity", "FileSystemEntityType", "Platform"]
 
 [modifiers]
 abstract = "abstract "
@@ -384,6 +384,8 @@ template = { file = "templates/data.tpl" }
 [auto_imports]
 "package:fpdart/fpdart.dart" = ["Either", "Right", "Left"]
 "package:decimal/decimal.dart" = ["Decimal"]
+# dart:math is written through its prefix (`math.max`): a member or a local named `max` or `log` never hides it
+"dart:math" = ["math"]
 
 # projects (nuclearlang/docs/07-reference/projects.md): the .nuc files go to lib/, as in a Dart package
 [project]

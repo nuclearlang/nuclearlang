@@ -1,0 +1,12 @@
+// A member named like a function of the library (`log`, `max`) never hides it inside its class.
+Journal
+  log: string[] = []
+  max: int = 3
+
+  note(x: double) void
+    log.add("${Math.log(x)} ${Math.max(1, 2)}")
+
+main() void
+  j = Journal()
+  j.note(1.0)
+  print(j.log.length)

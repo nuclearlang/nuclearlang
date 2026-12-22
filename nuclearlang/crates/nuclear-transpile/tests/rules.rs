@@ -1490,7 +1490,12 @@ fn a_member_named_like_a_function_of_the_definitions_imports_nothing_in_dart() {
     assert!(!code.contains("dart:math"), "{code}");
     // the function itself, written by other code of the file, is still imported
     let code = build(&format!("{class}main() void\n  print(Journal().log.length, Math.log(Math.e))\n"), "dart");
-    has(&code, "import 'dart:math';");
+    has(&code, "import 'dart:math' as math;");
+    // inside the class too: the library's function is written through its prefix, the member is the member
+    let code = build("Journal\n  log: string[] = []\n  max: int = 3\n\n  note(x: double) void\n    log.add(\"${Math.log(x)} ${Math.max(1, max)}\")\n", "dart");
+    has(&code, "log.add('${math.log(x)} ${math.max(1, max)}');");
+    // a local named like the prefix is renamed
+    has(&build("area(r: double) double\n  math = Math.pi\n  math * r * r\n", "dart"), "final math_ = math.pi;");
 }
 
 #[test]
