@@ -187,16 +187,24 @@ pub(crate) fn database(it: &Interp) -> R<Arc<db::Db>> {
     });
     let Some((kind, connection)) = found else { return Err(it.error("the app has no database connection")) };
     let testing = it.app.testing.load(Ordering::Relaxed);
-    if kind != "SQLite" && !testing {
-        return Err(it.error(format!("a {kind} connection is not built into the interpreter yet")));
-    }
-    let file =
-        if testing { ":memory:".to_string() } else { connection.get("file").map(|f| f.display()).unwrap_or_default() };
+    let field = |name: &str| connection.get(name).map(|f| f.display()).unwrap_or_default();
+    // a test's database is in memory; NUC_TEST_DATABASE names a server to run the same tests on, emptied first
+    let (flavor, address) = match (testing, std::env::var("NUC_TEST_DATABASE")) {
+        (true, Ok(server)) if server.starts_with("postgres") => (db::Flavor::Postgres, server),
+        (true, Ok(server)) => (db::Flavor::MySql, server),
+        (true, Err(_)) => (db::Flavor::Sqlite, ":memory:".to_string()),
+        (false, _) if kind == "SQLite" => (db::Flavor::Sqlite, field("file")),
+        (false, _) if kind == "Postgres" => (db::Flavor::Postgres, field("url")),
+        (false, _) => (db::Flavor::MySql, field("url")),
+    };
     let mut slot = it.app.db.write().unwrap();
     if let Some(db) = &*slot {
         return Ok(db.clone());
     }
-    let db = Arc::new(db::Db::open(&file).map_err(|e| it.error(e))?);
+    let db = Arc::new(db::Db::open(flavor, &address).map_err(|e| it.error(e))?);
+    if testing && flavor != db::Flavor::Sqlite {
+        entity::drop_tables(it, &db)?;
+    }
     if testing || connection.get("createTables").is_some_and(|c| c.truthy()) {
         entity::create_tables(it, &db)?;
     }

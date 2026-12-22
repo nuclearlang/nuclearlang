@@ -1,6 +1,6 @@
 //! Entities and repositories: the tables of an app, the rows as objects, the queries a repository builds.
 
-use super::db::{Db, Refusal, Sql};
+use super::db::{Db, Flavor, Refusal, Sql};
 use super::{class_of, database, decorator, decorator_arg, error_of, put, snake};
 use crate::interp::{Flow, Interp};
 use crate::program::Class;
@@ -96,8 +96,10 @@ impl Meta {
     }
 
     /// The columns of a `SELECT`, each after `prefix`.
-    fn columns(&self, prefix: &str) -> String {
-        self.cols.iter().map(|c| format!("{prefix}\"{}\"", c.name)).collect::<Vec<_>>().join(", ")
+    fn columns(&self, prefix: &str, flavor: Flavor) -> String {
+        // PostgreSQL gives each column as its text: one way to read every type
+        let cast = if flavor == Flavor::Postgres { "::text" } else { "" };
+        self.cols.iter().map(|c| format!("{prefix}\"{}\"{cast}", c.name)).collect::<Vec<_>>().join(", ")
     }
 
     fn object(&self, row: &[Sql]) -> Arc<Object> {
@@ -280,9 +282,15 @@ fn from_sql(col: &Col, v: &Sql) -> Value {
             read.unwrap_or(Value::Null)
         }
         (Kind::Bool, Sql::Int(i)) => Value::Bool(*i != 0),
+        (Kind::Bool, Sql::Text(t)) => Value::Bool(matches!(t.as_str(), "true" | "t" | "1")),
+        (Kind::Int, Sql::Text(t)) => t.parse().map_or(Value::Null, Value::Int),
+        (Kind::Double, Sql::Text(t)) => t.parse().map_or(Value::Null, Value::Double),
         (Kind::Double, Sql::Int(i)) => Value::Double(*i as f64),
         // the instant, read back as UTC (a row written by SQL has the database's clock, in whole seconds)
-        (Kind::Date, Sql::Text(t)) => match chrono::NaiveDateTime::parse_from_str(t, "%Y-%m-%d %H:%M:%S%.f") {
+        (Kind::Date, Sql::Text(t)) => match chrono::NaiveDateTime::parse_from_str(
+            t.trim_end_matches("+00:00").trim_end_matches("+00"),
+            "%Y-%m-%d %H:%M:%S%.f",
+        ) {
             Ok(instant) => Value::Date { millis: instant.and_utc().timestamp_millis(), utc: true },
             Err(_) => Value::Null,
         },
@@ -293,8 +301,9 @@ fn from_sql(col: &Col, v: &Sql) -> Value {
 }
 
 /// A default written in the entity, as SQL writes it.
-fn literal(it: &Interp, col: &Col) -> Option<String> {
+fn literal(it: &Interp, col: &Col, flavor: Flavor) -> Option<String> {
     Some(match it.eval_const(col.default?).ok()? {
+        Value::Bool(b) if flavor == Flavor::Postgres => b.to_string(),
         Value::Bool(b) => (b as i64).to_string(),
         Value::Int(i) => i.to_string(),
         Value::Double(d) => d.to_string(),
@@ -318,32 +327,81 @@ fn join_of(it: &Interp, meta: &Meta, rel: &Rel) -> R<(String, String, String)> {
     Ok((table, format!("{}_id", snake(meta.class.name)), format!("{}_id", snake(target.class.name))))
 }
 
-fn sql_type(kind: Kind) -> String {
-    match kind {
-        Kind::Int => "INTEGER".to_string(),
-        Kind::Text(n) => format!("VARCHAR({n})"),
-        Kind::Bool => "BOOLEAN".to_string(),
-        Kind::Double => "FLOAT".to_string(),
-        Kind::Date => "DATETIME(6)".to_string(),
-        Kind::Exact { whole: true, .. } => "EXACT TEXT".to_string(),
-        Kind::Exact { precision, scale, .. } => format!("EXACT TEXT({precision},{scale})"),
+/// The type of a column on each database (the backend's reference, §2.1).
+fn sql_type(kind: Kind, flavor: Flavor) -> String {
+    use Flavor::*;
+    match (kind, flavor) {
+        (Kind::Int, _) => "INTEGER".to_string(),
+        // a VARCHAR while it holds that many characters of any alphabet, then the text type that does
+        (Kind::Text(n), Postgres) if n > 10_485_760 => "TEXT".to_string(),
+        (Kind::Text(n), MySql) if n > 4_194_303 => "LONGTEXT".to_string(),
+        (Kind::Text(n), MySql) if n > 16_383 => "MEDIUMTEXT".to_string(),
+        (Kind::Text(n), _) => format!("VARCHAR({n})"),
+        (Kind::Bool, _) => "BOOLEAN".to_string(),
+        (Kind::Double, Sqlite) => "FLOAT".to_string(),
+        (Kind::Double, Postgres) => "DOUBLE PRECISION".to_string(),
+        (Kind::Double, MySql) => "DOUBLE".to_string(),
+        (Kind::Date, Postgres) => "TIMESTAMP WITH TIME ZONE".to_string(),
+        (Kind::Date, _) => "DATETIME(6)".to_string(),
+        (Kind::Exact { whole: true, .. }, Sqlite) => "EXACT TEXT".to_string(),
+        (Kind::Exact { whole: true, .. }, _) => "BIGINT".to_string(),
+        (Kind::Exact { precision, scale, .. }, Sqlite) => format!("EXACT TEXT({precision},{scale})"),
+        (Kind::Exact { precision, scale, .. }, Postgres) => format!("NUMERIC({precision}, {scale})"),
+        (Kind::Exact { precision, scale, .. }, MySql) => format!("DECIMAL({precision}, {scale})"),
     }
+}
+
+/// The entities in an order a database can create them: one after those it points to.
+fn entities(it: &Interp) -> R<Vec<Arc<Meta>>> {
+    let mut classes: Vec<&'static Class> = it.program.classes.values().filter(|c| c.word == "entity").collect();
+    classes.sort_by_key(|c| c.name);
+    let mut left = classes.into_iter().map(|c| meta_of(it, c)).collect::<R<Vec<Arc<Meta>>>>()?;
+    let mut ordered: Vec<Arc<Meta>> = Vec::new();
+    while !left.is_empty() {
+        let ready = |m: &Arc<Meta>| {
+            let placed =
+                |r: &Rel| r.target.name == m.class.name || ordered.iter().any(|o| o.class.name == r.target.name);
+            m.rels.iter().filter(|r| r.column.is_some()).all(placed)
+        };
+        // two entities that point to each other: the order written
+        let next = left.iter().position(ready).unwrap_or(0);
+        ordered.push(left.remove(next));
+    }
+    Ok(ordered)
+}
+
+/// Removes the table of every entity: a test starts with none.
+pub fn drop_tables(it: &Interp, db: &Db) -> R<()> {
+    let mut statements = Vec::new();
+    let cascade = if db.flavor == Flavor::Postgres { " CASCADE" } else { "" };
+    for meta in entities(it)?.iter().rev() {
+        for rel in meta.rels.iter().filter(|r| r.way == Way::ManyToMany && r.owner) {
+            statements.insert(0, format!("DROP TABLE IF EXISTS \"{}\"{cascade}", join_of(it, meta, rel)?.0));
+        }
+        statements.push(format!("DROP TABLE IF EXISTS \"{}\"{cascade}", meta.table));
+    }
+    if db.flavor == Flavor::MySql {
+        statements.insert(0, "SET FOREIGN_KEY_CHECKS = 0".to_string());
+        statements.push("SET FOREIGN_KEY_CHECKS = 1".to_string());
+    }
+    statements.iter().try_for_each(|s| db.run(s, &[]).map(|_| ()).map_err(|e| refused(it, e)))
 }
 
 /// Creates the table of every entity that has none (`createTables`: development and tests).
 pub fn create_tables(it: &Interp, db: &Db) -> R<()> {
-    let mut entities: Vec<&'static Class> = it.program.classes.values().filter(|c| c.word == "entity").collect();
-    entities.sort_by_key(|c| c.name);
-    for class in entities {
-        let meta = meta_of(it, class)?;
+    let flavor = db.flavor;
+    let mut joins = Vec::new();
+    for meta in entities(it)? {
         let mut lines = Vec::new();
         for c in &meta.cols {
-            let mut line = format!("\"{}\" {}", c.name, sql_type(c.kind));
+            let mut line = format!("\"{}\" {}", c.name, sql_type(c.kind, flavor));
             if c.name == meta.key {
-                line.push_str(" PRIMARY KEY");
-                if meta.generated && c.kind == Kind::Int {
-                    line.push_str(" AUTOINCREMENT");
-                }
+                line = match (meta.generated && c.kind == Kind::Int, flavor) {
+                    (true, Flavor::Sqlite) => format!("{line} PRIMARY KEY AUTOINCREMENT"),
+                    (true, Flavor::Postgres) => format!("\"{}\" SERIAL PRIMARY KEY", c.name),
+                    (true, Flavor::MySql) => format!("{line} PRIMARY KEY AUTO_INCREMENT"),
+                    (false, _) => format!("{line} PRIMARY KEY"),
+                };
             } else {
                 if !c.nullable {
                     line.push_str(" NOT NULL");
@@ -352,14 +410,17 @@ pub fn create_tables(it: &Interp, db: &Db) -> R<()> {
                     line.push_str(" UNIQUE");
                 }
                 if c.clock != Clock::None {
-                    line.push_str(" DEFAULT CURRENT_TIMESTAMP");
-                } else if let Some(default) = literal(it, c) {
+                    line.push_str(if flavor == Flavor::MySql {
+                        " DEFAULT CURRENT_TIMESTAMP(6)"
+                    } else {
+                        " DEFAULT CURRENT_TIMESTAMP"
+                    });
+                } else if let Some(default) = literal(it, c, flavor) {
                     line.push_str(&format!(" DEFAULT {default}"));
                 }
             }
             lines.push(line);
         }
-        let mut joins = Vec::new();
         for rel in &meta.rels {
             let target = meta_of(it, rel.target)?;
             if let Some(column) = rel.column {
@@ -375,27 +436,26 @@ pub fn create_tables(it: &Interp, db: &Db) -> R<()> {
             }
             if rel.way == Way::ManyToMany && rel.owner {
                 let (table, mine, theirs) = join_of(it, &meta, rel)?;
-                let side = |column: &str, m: &Meta| {
-                    format!(
-                        "\"{column}\" {} NOT NULL REFERENCES \"{}\"(\"{}\") ON DELETE CASCADE",
-                        sql_type(m.key_col().kind),
-                        m.table,
-                        m.key
-                    )
+                // MySQL reads a key written beside its column and does not keep it: each is a line of its own
+                let side =
+                    |column: &str, m: &Meta| format!("\"{column}\" {} NOT NULL", sql_type(m.key_col().kind, flavor));
+                let points = |column: &str, m: &Meta| {
+                    format!("FOREIGN KEY(\"{column}\") REFERENCES \"{}\"(\"{}\") ON DELETE CASCADE", m.table, m.key)
                 };
                 joins.push(format!(
-                    "CREATE TABLE IF NOT EXISTS \"{table}\" ({}, {}, PRIMARY KEY(\"{mine}\", \"{theirs}\"))",
+                    "CREATE TABLE IF NOT EXISTS \"{table}\" ({}, {}, PRIMARY KEY(\"{mine}\", \"{theirs}\"), {}, {})",
                     side(&mine, &meta),
-                    side(&theirs, &target)
+                    side(&theirs, &target),
+                    points(&mine, &meta),
+                    points(&theirs, &target)
                 ));
             }
         }
         let create = format!("CREATE TABLE IF NOT EXISTS \"{}\" ({})", meta.table, lines.join(", "));
-        for statement in std::iter::once(create).chain(joins) {
-            db.run(&statement, &[]).map_err(|e| refused(it, e))?;
-        }
+        db.run(&create, &[]).map_err(|e| refused(it, e))?;
     }
-    Ok(())
+    // a join table points to two tables: after every entity's
+    joins.iter().try_for_each(|join| db.run(join, &[]).map(|_| ()).map_err(|e| refused(it, e)))
 }
 
 // ---------- reading ----------
@@ -405,7 +465,7 @@ fn marks(n: usize) -> String {
 }
 
 fn fetch(it: &Interp, db: &Db, meta: &Meta, tail: &str, params: &[Sql]) -> R<Vec<Arc<Object>>> {
-    let sql = format!("SELECT {} FROM \"{}\"{tail}", meta.columns(""), meta.table);
+    let sql = format!("SELECT {} FROM \"{}\"{tail}", meta.columns("", db.flavor), meta.table);
     let rows = db.rows(&sql, params).map_err(|e| refused(it, e))?;
     Ok(rows.iter().map(|r| meta.object(r)).collect())
 }
@@ -451,7 +511,7 @@ fn load(it: &Interp, db: &Db, meta: &Meta, rows: &[Arc<Object>], path: &str) -> 
         let params: Vec<Sql> = keys.iter().map(|k| to_sql(meta.key_col(), k)).collect();
         let sql = format!(
             "SELECT j.\"{mine}\", {} FROM \"{}\" t JOIN \"{table}\" j ON j.\"{theirs}\" = t.\"{}\" WHERE j.\"{mine}\" IN ({}) ORDER BY t.\"{}\"",
-            target.columns("t."),
+            target.columns("t.", db.flavor),
             target.table,
             target.key,
             marks(keys.len()),
@@ -537,18 +597,28 @@ fn column<'a>(it: &Interp, meta: &'a Meta, field: &str) -> R<&'a Col> {
 }
 
 /// A column where it is compared or sorted: an exact one by its value.
-fn ordered(col: &Col) -> String {
-    match col.kind {
-        Kind::Exact { .. } => format!("\"{}\" COLLATE EXACT", col.name),
+fn ordered(col: &Col, flavor: Flavor) -> String {
+    match (col.kind, flavor) {
+        // SQLite keeps it as a text: the interpreter's collation compares its value
+        (Kind::Exact { .. }, Flavor::Sqlite) => format!("\"{}\" COLLATE EXACT", col.name),
         _ => format!("\"{}\"", col.name),
     }
 }
 
-fn filter(it: &Interp, meta: &Meta, filters: &[(String, Value)]) -> R<(String, Vec<Sql>)> {
+/// The place of a value compared with a column.
+fn mark(col: &Col, flavor: Flavor) -> &'static str {
+    match (col.kind, flavor) {
+        // MySQL would compare a text and a decimal as two rounded numbers
+        (Kind::Exact { whole: false, .. }, Flavor::MySql) => "CAST(? AS DECIMAL(65, 30))",
+        _ => "?",
+    }
+}
+
+fn filter(it: &Interp, meta: &Meta, filters: &[(String, Value)], flavor: Flavor) -> R<(String, Vec<Sql>)> {
     let (mut parts, mut params) = (Vec::new(), Vec::new());
     for (field, value) in filters {
         let col = column(it, meta, field)?;
-        let name = ordered(col);
+        let (name, q) = (ordered(col, flavor), mark(col, flavor));
         let (op, value, other) = match value {
             Value::Object(o) if o.class.name == "Condition" => (
                 o.get("op").map(|v| v.display()).unwrap_or_default(),
@@ -575,7 +645,7 @@ fn filter(it: &Interp, meta: &Meta, filters: &[(String, Value)]) -> R<(String, V
                     "lt" => "<",
                     _ => "<=",
                 };
-                format!("{name} {sign} ?")
+                format!("{name} {sign} {q}")
             }
             "like" => {
                 params.push(to_sql(col, &value));
@@ -596,12 +666,12 @@ fn filter(it: &Interp, meta: &Meta, filters: &[(String, Value)]) -> R<(String, V
             "oneOf" => {
                 let values = it.items(&value)?;
                 params.extend(values.iter().map(|v| to_sql(col, v)));
-                format!("{name} IN ({})", marks(values.len()))
+                format!("{name} IN ({})", vec![q; values.len()].join(", "))
             }
             "between" => {
                 params.push(to_sql(col, &value));
                 params.push(to_sql(col, &other));
-                format!("{name} BETWEEN ? AND ?")
+                format!("{name} BETWEEN {q} AND {q}")
             }
             other => return Err(it.error(format!("{other} is not a condition of where"))),
         };
@@ -662,11 +732,12 @@ fn run(it: &Interp, query: &Object, repository: &'static Class, name: &str, args
     let meta = meta_of(it, entity_of(it, repository)?)?;
     let db = database(it)?;
     let mut asked = asked(it, query)?;
-    let (condition, params) = filter(it, &meta, &asked.filters)?;
+    let (condition, params) = filter(it, &meta, &asked.filters, db.flavor)?;
     let count = |db: &Db| -> R<i64> {
         let sql = format!("SELECT count(*) FROM \"{}\"{condition}", meta.table);
         match db.rows(&sql, &params).map_err(|e| refused(it, e))?.first().and_then(|r| r.first()) {
             Some(Sql::Int(n)) => Ok(*n),
+            Some(Sql::Text(n)) => Ok(n.parse().unwrap_or(0)),
             _ => Ok(0),
         }
     };
@@ -674,13 +745,23 @@ fn run(it: &Interp, query: &Object, repository: &'static Class, name: &str, args
         let mut tail = condition.clone();
         let mut orders = Vec::new();
         for (field, desc) in &asked.orders {
-            orders.push(format!("{}{}", ordered(column(it, &meta, field)?), if *desc { " DESC" } else { "" }));
+            orders.push(format!(
+                "{}{}",
+                ordered(column(it, &meta, field)?, db.flavor),
+                if *desc { " DESC" } else { "" }
+            ));
         }
         if !orders.is_empty() {
             tail.push_str(&format!(" ORDER BY {}", orders.join(", ")));
         }
         if asked.max.is_some() || asked.skip.is_some() {
-            tail.push_str(&format!(" LIMIT {} OFFSET {}", asked.max.unwrap_or(-1), asked.skip.unwrap_or(0)));
+            let skip = asked.skip.unwrap_or(0);
+            tail.push_str(&match (asked.max, db.flavor) {
+                (Some(max), _) => format!(" LIMIT {max} OFFSET {skip}"),
+                (None, Flavor::Sqlite) => format!(" LIMIT -1 OFFSET {skip}"),
+                (None, Flavor::Postgres) => format!(" OFFSET {skip}"),
+                (None, Flavor::MySql) => format!(" LIMIT 18446744073709551615 OFFSET {skip}"),
+            });
         }
         let rows = fetch(it, db, &meta, &tail, &params)?;
         for path in &asked.loads {
@@ -815,7 +896,12 @@ fn save(it: &Interp, db: &Db, meta: &Meta, entity: &Arc<Object>, lists: bool) ->
         }
     } else {
         if key.is_null() && meta.generated && matches!(key_col.kind, Kind::Text(_)) {
-            let random = db.rows("SELECT lower(hex(randomblob(16)))", &[]).map_err(|e| refused(it, e))?;
+            let random = match db.flavor {
+                Flavor::Sqlite => "SELECT lower(hex(randomblob(16)))",
+                Flavor::Postgres => "SELECT replace(gen_random_uuid()::text, '-', '')",
+                Flavor::MySql => "SELECT replace(uuid(), '-', '')",
+            };
+            let random = db.rows(random, &[]).map_err(|e| refused(it, e))?;
             if let Some(Sql::Text(h)) = random.first().and_then(|r| r.first()) {
                 key = Value::str(format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..]));
             }
@@ -832,12 +918,13 @@ fn save(it: &Interp, db: &Db, meta: &Meta, entity: &Arc<Object>, lists: bool) ->
             params.push(to_sql(c, &value));
         }
         let sql = match names.is_empty() {
+            true if db.flavor == Flavor::MySql => format!("INSERT INTO \"{}\" () VALUES ()", meta.table),
             true => format!("INSERT INTO \"{}\" DEFAULT VALUES", meta.table),
             false => format!("INSERT INTO \"{}\" ({}) VALUES ({})", meta.table, names.join(", "), marks(names.len())),
         };
-        let given = db.insert(&sql, &params).map_err(|e| refused(it, e))?;
+        let given = db.insert(&sql, &params, meta.key).map_err(|e| refused(it, e))?;
         if key.is_null() {
-            key = Value::Int(given);
+            key = from_sql(key_col, &given);
         }
     }
     if !lists {
