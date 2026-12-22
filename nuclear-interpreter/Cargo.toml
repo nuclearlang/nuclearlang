@@ -37,7 +37,10 @@ hyper-util = { version = "0.1", features = ["tokio"] }
 http-body-util = "0.1"
 tokio-tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
 ureq = "3"
+nuclear-transpile.workspace = true
+serde_json.workspace = true
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 
 [dev-dependencies]
+nuclear-dialect.workspace = true
 tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
