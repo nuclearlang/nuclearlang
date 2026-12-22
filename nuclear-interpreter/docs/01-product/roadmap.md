@@ -28,8 +28,6 @@ known inside and around them.
 - **The backend platform** ([backend.md](../07-reference/backend.md)). Left of phase 5:
   - Kafka and telemetry. The cache has one connection to its Redis: the calls of an app wait for each other there.
     `NUC_REDIS` is not set by `cargo test`: the cache is checked only by `db-check.sh`.
-  - The contract and the OpenAPI document (`/.nuclear/contract.json`, `/.nuclear/openapi.json`, `/openapi.json`):
-    see "To decide with the user".
   - `tools`, `agent`, `graph`, `state` and `mcp` are phases 6 and 7.
   - A call nobody awaits inside `@transactional` runs on another thread and waits for the transaction to end.
 - **`use` of a file** loads it; a module of a library (`use path{ a }` of a type definition) is not run.
@@ -47,10 +45,7 @@ known inside and around them.
 
 ## To decide with the user
 
-- **Who makes the contract and the OpenAPI document for the interpreter.** The compiler's crate makes them from a
-  project and its dialect (`nuclear-transpile`, `contract.rs`); the interpreter has no dialect. Either that function
-  takes the platform alone (a change of the compiler's crate, with its suites), or the interpreter serves the files
-  the build left in `.nuclear/`, which may be old. The first is the right one; it is the language project's to change.
+- Nothing open.
 
 ## Pending
 

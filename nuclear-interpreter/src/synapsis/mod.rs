@@ -2,6 +2,7 @@
 //! the app's database, its events and its transactions.
 
 pub mod cache;
+pub mod contract;
 pub mod db;
 mod entity;
 pub mod migrate;
@@ -37,6 +38,10 @@ pub struct App {
     pub migrating: AtomicBool,
     /// The steps a migration did, kept for who runs it.
     pub steps: Mutex<Vec<schema::Step>>,
+    /// The folder of the project that runs.
+    pub root: RwLock<std::path::PathBuf>,
+    /// The project's contract and its OpenAPI document, made at the first request for one.
+    pub documents: std::sync::OnceLock<(String, String)>,
     /// The app's connections to Redis, by their name.
     #[cfg(not(target_family = "wasm"))]
     pub caches: Mutex<HashMap<String, cache::Redis>>,

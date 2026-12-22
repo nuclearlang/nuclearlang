@@ -48,6 +48,12 @@ The extensions talk to the server only through LSP and these requests.
 | `<output>/<sources>/nuclear/monitor.<ext>` (`Manifest.monitor`, `--monitor`; `monitor_web.<ext>` from `monitor_runtime_web`) | `project::build`, from the dialect's `monitor_runtime` | the generated files that measure; it writes `<project>/.nuclear/monitor/report.json`, or posts it to the collector of `Manifest.monitor_url` from a browser (`nuclear monitor`, the editors, the MCP server) |
 
 The formats are normative: `docs/07-reference/projects.md` §1.1 (the card and the map) and §1.2 (the contract).
+
+A project that runs with no dialect (the interpreter, `nuc`) has the same contract from `contract::of_platform`
+(`crates/nuclear-transpile/src/contract/platform.rs`): the platform's name, its kinds and where a folder's kind
+comes from take the dialect's place, and `"dialect"` is `null`. It is a version of its own: `contract::contract`,
+the transpiler's, is not changed by it, and a test compares the two on every backend example
+(`the_contract_without_a_dialect_is_the_transpilers`).
 The commands that write them (`nuclear build`, `nuclear contracts list|update`) are documented in `../tools/cli/`.
 A mobile build writes its line map to `build/app/.dart_tool/nuclear_lines.json` (the `nuclear` command).
 

@@ -1614,3 +1614,32 @@ fn environment_variables_reach_the_contract_and_the_client() {
         let _ = std::fs::remove_dir_all(&root);
     }
 }
+
+/// The contract read without a dialect says what the transpiler's says of a project, but for the dialect's name.
+#[test]
+fn the_contract_without_a_dialect_is_the_transpilers() {
+    use nuclear_transpile::contract::{Platform, contract, of_platform};
+    // the folder that holds the groups of backend examples (`examples-backend`, `onboarding`...)
+    let examples = tree("examples/examples-backend/store_api").parent().and_then(Path::parent).unwrap().to_path_buf();
+    let mut compared = 0;
+    for group in std::fs::read_dir(&examples).unwrap().flatten() {
+        for project in std::fs::read_dir(group.path()).into_iter().flatten().flatten() {
+            let root = project.path();
+            let Ok(manifest) = Manifest::read(&root) else { continue };
+            let (Some(dialect), _) = loader(None).load(&manifest.dialect) else { continue };
+            if dialect.platform.as_deref() != Some("backend") {
+                continue;
+            }
+            let kinds: Vec<&str> = dialect.kinds.keys().map(String::as_str).collect();
+            let folder_kind = |path: &str| project::default_kind(&dialect, path);
+            let out = project::output_dir(&manifest, &dialect);
+            let platform = Platform { name: "backend", kinds: &kinds, folder_kind: &folder_kind, skip: &[&out, "config.nuc"] };
+            let own = of_platform(&root, &manifest.name, &manifest.version, &platform);
+            let mut theirs = contract(&root, &manifest, &dialect);
+            theirs["dialect"] = serde_json::Value::Null;
+            assert_eq!(own, theirs, "{}", root.display());
+            compared += 1;
+        }
+    }
+    assert!(compared >= 4, "only {compared} backend examples were compared");
+}

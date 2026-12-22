@@ -98,6 +98,7 @@ fn run(
     library: &[&'static File],
 ) -> Result<bool, String> {
     let it = Interp::new(program);
+    *it.app.root.write().unwrap() = root.to_path_buf();
     let shown = |error: nuclear_interpreter::value::Value| error.display();
     match task {
         Task::Program => it.run().map(|_| true).map_err(shown),
