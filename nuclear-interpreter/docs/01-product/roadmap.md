@@ -25,10 +25,10 @@ known inside and around them.
   that `nuclear check` reports (a name nothing defines, a target's name on a base type) appears here only when
   its line runs, with the interpreter's own message. The check of the compiler is to run first, from its crate.
 - **The backend platform** ([backend.md](../07-reference/backend.md)). Left of phase 5:
-  - `maxBodySize` of the `appConfig` is not read: a body and a frame of the socket are at most 1 MB.
-  - HTTP repositories (`@repository(path)`),
-    `GET /openapi.json`, `@key` in an answer, the Redis cache, Kafka, telemetry, a second connection
-    (`connectionName`), a guard written in the project.
+  - HTTP repositories (`@repository(path)` over an `Http` connection: they need the client of `Http`), the Redis
+    cache (`cacheGet`, `cacheSet`), Kafka, telemetry.
+  - The contract and the OpenAPI document (`/.nuclear/contract.json`, `/.nuclear/openapi.json`, `/openapi.json`):
+    see "To decide with the user".
   - `tools`, `agent`, `graph`, `state` and `mcp` are phases 6 and 7.
   - A call nobody awaits inside `@transactional` runs on another thread and waits for the transaction to end.
 - **`use` of a file** loads it; a module of a library (`use path{ a }` of a type definition) is not run.
@@ -46,7 +46,10 @@ known inside and around them.
 
 ## To decide with the user
 
-- Nothing open.
+- **Who makes the contract and the OpenAPI document for the interpreter.** The compiler's crate makes them from a
+  project and its dialect (`nuclear-transpile`, `contract.rs`); the interpreter has no dialect. Either that function
+  takes the platform alone (a change of the compiler's crate, with its suites), or the interpreter serves the files
+  the build left in `.nuclear/`, which may be old. The first is the right one; it is the language project's to change.
 
 ## Pending
 

@@ -31,9 +31,9 @@ nuc test [folder]                                    # runs the `tests` of `test
 
 | Kind or word | State |
 |---|---|
-| `appConfig` (`connections`, `guards`), `env`, `testEnv` | built in |
+| `appConfig` (`connections`, `guards`, `origins`, `maxBodySize`, `maxPageSize`), `env`, `testEnv` | built in |
 | `entity`, relations, `repository` (every query word of the reference) | built in, on SQLite, PostgreSQL, MySQL and MariaDB |
-| a model and its rules, a body and a parameter read as their types | built in |
+| a model and its rules, a body and a parameter read as their types, `@key` read and written | built in |
 | `usecase`, `@transactional`, `appcomponent`, `service`, `aggregate` | built in |
 | `controller`, the guards `NoOrigin` and `Token`, the one body of an error | built in |
 | `listener`, `publish` (in the process) | built in |

@@ -183,6 +183,14 @@ pub(crate) fn config(it: &Interp) -> R<Option<Arc<Object>>> {
     }
 }
 
+/// A number of the `appConfig` that changes one of the platform's limits (`maxBodySize`, `maxPageSize`).
+pub(crate) fn limit(it: &Interp, name: &str, default: i64) -> i64 {
+    match config(it).ok().flatten().and_then(|c| c.get(name)) {
+        Some(Value::Int(most)) if most > 0 => most,
+        _ => default,
+    }
+}
+
 /// The app's database, opened at its first use.
 pub(crate) fn database(it: &Interp) -> R<Arc<db::Db>> {
     if let Some(db) = &*it.app.db.read().unwrap() {

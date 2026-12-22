@@ -778,7 +778,10 @@ fn run(it: &Interp, query: &Object, repository: &'static Class, name: &str, args
                 Some(Value::Int(n)) => *n,
                 _ => default,
             };
-            let (page, size) = (number(0, "page", 1).max(1), number(1, "size", 20).clamp(1, MAX_PAGE));
+            let (page, size) = (
+                number(0, "page", 1).max(1),
+                number(1, "size", 20).clamp(1, super::limit(it, "maxPageSize", MAX_PAGE)),
+            );
             let total = count(&db)?;
             (asked.max, asked.skip) = (Some(size), Some((page - 1) * size));
             let items = objects(many(&db, &asked)?);

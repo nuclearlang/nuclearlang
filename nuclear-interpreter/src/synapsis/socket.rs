@@ -84,7 +84,7 @@ pub fn publish(it: &Interp, topic: &str, data: &Value) {
 /// One frame of a client: the answer to its request, nothing for a topic followed or left, or the close of a
 /// frame that is not one of the socket's.
 pub fn frame(it: &Interp, client: &Client, text: &str) -> Option<Out> {
-    if text.len() > web::MAX_BODY {
+    if text.len() as i64 > super::limit(it, "maxBodySize", web::MAX_BODY) {
         return Some(Out::Close(1009));
     }
     let read = if web::depth(text) <= web::MAX_DEPTH { json::decode(it, text).ok() } else { None };
@@ -316,17 +316,20 @@ pub mod served {
         });
         // the guards are the project's code: on a thread of its own, not on the reactor
         let it2 = it.clone();
-        let opened = tokio::task::spawn_blocking(move || open(&it2, &at, headers, push)).await;
-        let client = match opened {
-            Ok(Ok(Ok(client))) => client,
-            Ok(Ok(Err(refused))) => return json(refused),
+        let opened = tokio::task::spawn_blocking(move || {
+            (open(&it2, &at, headers, push), super::super::limit(&it2, "maxBodySize", web::MAX_BODY) as usize)
+        })
+        .await;
+        let (client, largest) = match opened {
+            Ok((Ok(Ok(client)), largest)) => (client, largest),
+            Ok((Ok(Err(refused)), _)) => return json(refused),
             _ => return json(web::refuse(500, "error", None)),
         };
         let upgraded = hyper::upgrade::on(&mut request);
         tokio::spawn(async move {
             if let Ok(io) = upgraded.await {
                 // a frame somewhat too large is read whole and closed with 1009; a much larger one is cut
-                let most = Some(4 * web::MAX_BODY);
+                let most = Some(4 * largest);
                 let config = WebSocketConfig::default().max_message_size(most).max_frame_size(most);
                 let socket = WebSocketStream::from_raw_socket(TokioIo::new(io), Role::Server, Some(config)).await;
                 let (mut sink, mut stream) = socket.split();

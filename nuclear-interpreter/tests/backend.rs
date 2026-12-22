@@ -215,3 +215,154 @@ fn the_socket_of_a_served_app_answers_and_pushes() {
         std::panic::resume_unwind(panic);
     }
 }
+
+const NOTES: &str = r#"@entity("notes")
+Note()
+  @primary(generated = true)
+  id: int
+  text: string
+
+model NewNote
+  text: string
+
+// its field has another name in JSON, read and written
+model Echo
+  @key("note_text")
+  text: string
+
+repository NoteRepository
+  page(page: int, size: int) Page<Note>
+    orderBy("id")
+    paginate(page, size)
+
+@controller("notes")
+controller NotesController(notes: NoteRepository)
+  @post
+  create(input: NewNote) Result<Error, Note>
+    Ok(~notes.save(Note(text = input.text)))
+
+  @get
+  list(page: int = 1, size: int = 20) Result<Error, Page<Note>>
+    Ok(~notes.page(page, size))
+
+  @post("echo")
+  echo(input: Echo) Result<Error, Echo>
+    Ok(Echo(text = input.text.upper()))
+"#;
+
+/// The limits of the `appConfig` (the largest body, the largest page) and the web origins that may call the app.
+#[test]
+fn an_app_keeps_its_limits_and_answers_its_web_origins() {
+    let project = std::env::temp_dir().join(format!("nuc-limits-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&project);
+    std::fs::create_dir_all(project.join("config")).unwrap();
+    let config = format!(
+        "appConfig ProjectConfig\n  connections: Connection[] = [SQLite(file = \"{}\", createTables = true)]\n  origins: string[] = [\"http://app.example\"]\n  maxBodySize: int = 64\n  maxPageSize: int = 2\n",
+        project.join("app.sqlite").display()
+    );
+    std::fs::write(project.join("config.nuc"), "synapsis(platform = \"backend\")\napp(name = \"notes\")\n").unwrap();
+    std::fs::write(project.join("config/project_config.nuc"), config).unwrap();
+    std::fs::write(project.join("notes.nuc"), NOTES).unwrap();
+    let serve = |development: bool| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_nuc"));
+        command.args(["run", "--port", "0"]).arg(&project).stdout(Stdio::piped()).stderr(Stdio::null());
+        command.env_remove("NUCLEAR_ENV").env_remove("NUCLEAR_DEV_ORIGINS");
+        if development {
+            command
+                .env("NUCLEAR_ENV", "development")
+                .env("NUCLEAR_DEV_ORIGINS", "http://other.example,http://dev.example");
+        }
+        let mut app = command.spawn().unwrap();
+        let mut line = String::new();
+        BufReader::new(app.stdout.take().unwrap()).read_line(&mut line).unwrap();
+        (app, line.trim().rsplit(':').next().unwrap().to_string())
+    };
+    // the whole answer, its headers in lower case
+    let whole = |port: &str, request: String| {
+        let mut stream = TcpStream::connect(format!("127.0.0.1:{port}")).unwrap();
+        stream.write_all(request.as_bytes()).unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        let (head, body) = answer.split_once("\r\n\r\n").unwrap_or((&answer, ""));
+        (head.to_lowercase(), body.to_string())
+    };
+    let post = |text: &str| {
+        let body = format!(r#"{{"text":"{text}"}}"#);
+        format!(
+            "POST /notes HTTP/1.1\r\nhost: x\r\nconnection: close\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+            body.len()
+        )
+    };
+    let get = |origin: &str| {
+        format!("GET /notes?size=50 HTTP/1.1\r\nhost: x\r\nconnection: close\r\norigin: {origin}\r\n\r\n")
+    };
+    let preflight = |origin: &str| {
+        format!(
+            "OPTIONS /notes HTTP/1.1\r\nhost: x\r\nconnection: close\r\norigin: {origin}\r\naccess-control-request-method: POST\r\naccess-control-request-headers: content-type\r\n\r\n"
+        )
+    };
+
+    let (mut app, port) = serve(false);
+    let checks = || {
+        for text in ["a", "b", "c"] {
+            assert!(whole(&port, post(text)).0.starts_with("http/1.1 201"));
+        }
+        let (head, body) = whole(&port, post(&"x".repeat(80)));
+        assert!(
+            head.starts_with("http/1.1 413") && body == r#"{"status":413,"message":"content too large"}"#,
+            "{head} {body}"
+        );
+        let echo = r#"{"note_text":"hi"}"#;
+        let request = format!(
+            "POST /notes/echo HTTP/1.1\r\nhost: x\r\nconnection: close\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{echo}",
+            echo.len()
+        );
+        assert_eq!(whole(&port, request).1, r#"{"note_text":"HI"}"#);
+        // a larger size is answered with the largest page, and the page says so
+        let (head, body) = whole(&port, get("http://app.example"));
+        assert!(body.contains(r#""size":2,"total":3,"pages":2"#), "{body}");
+        assert!(
+            head.contains("access-control-allow-origin: http://app.example") && head.contains("vary: origin"),
+            "{head}"
+        );
+        let (head, _) = whole(&port, get("http://other.example"));
+        assert!(head.starts_with("http/1.1 200") && !head.contains("access-control-allow-origin"), "{head}");
+        let (head, _) = whole(&port, preflight("http://app.example"));
+        assert!(head.starts_with("http/1.1 200"), "{head}");
+        for header in [
+            "access-control-allow-origin: http://app.example",
+            "access-control-allow-methods: get, head, post, put, patch, delete, options",
+            "access-control-allow-headers: content-type",
+            "access-control-max-age: 1800",
+        ] {
+            assert!(head.contains(header), "{head} has no {header}");
+        }
+        let (head, body) = whole(&port, preflight("http://other.example"));
+        assert!(
+            head.starts_with("http/1.1 403") && body == r#"{"status":403,"message":"origin not allowed"}"#,
+            "{head} {body}"
+        );
+        assert!(whole(&port, preflight("http://localhost:5173")).0.starts_with("http/1.1 403"));
+    };
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(checks));
+    app.kill().unwrap();
+    let _ = app.wait();
+    // in development: the addresses the registry gives, and any port of this machine's own
+    let (mut app, port) = serve(true);
+    let development = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        for origin in ["http://dev.example", "http://localhost:5173", "http://127.0.0.1", "http://app.example"] {
+            assert!(whole(&port, preflight(origin)).0.starts_with("http/1.1 200"), "{origin}");
+        }
+        for origin in ["http://localhost.evil.example", "http://elsewhere.example"] {
+            assert!(whole(&port, preflight(origin)).0.starts_with("http/1.1 403"), "{origin}");
+        }
+    }));
+    app.kill().unwrap();
+    let _ = app.wait();
+    let _ = std::fs::remove_dir_all(&project);
+    for outcome in [outcome, development] {
+        if let Err(panic) = outcome {
+            std::panic::resume_unwind(panic);
+        }
+    }
+}
