@@ -37,6 +37,7 @@ nuc test [folder]                                    # runs the `tests` of `test
 | a model and its rules, a body and a parameter read as their types, `@key` read and written | built in |
 | `usecase`, `@transactional`, `appcomponent`, `service`, `aggregate` | built in |
 | `controller`, the guards `NoOrigin` and `Token`, the one body of an error | built in |
+| the contract and the OpenAPI document (`/.nuclear/contract.json`, `/.nuclear/openapi.json`, `/openapi.json`), made from the sources when the app is asked | built in |
 | `listener`, `publish` (in the process) | built in |
 | `Redis(url)`: `cacheGet`, `cacheSet` (`redis://`, or `rediss://` over TLS with `sslmode` and `sslrootcert` as a database's) | built in |
 | `WebSocketServer(path)`: the controllers over one socket, `subscribe`, the events pushed | built in |

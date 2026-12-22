@@ -234,8 +234,20 @@ pub(crate) fn app_refusal(it: &Interp, headers: &[(String, String)]) -> R<Option
 }
 
 fn answer(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String, String)], body: &[u8]) -> R<Answer> {
+    #[cfg(not(target_family = "wasm"))]
+    let guarded = config(it)?.and_then(|c| c.get("guards")).is_some_and(|g| it.items(&g).is_ok_and(|g| !g.is_empty()));
     if let Some((status, message)) = app_refusal(it, headers)? {
         return Ok(refuse(status, &message, None));
+    }
+    // the project's contract and its OpenAPI document, behind the app's guards; a guarded app has no /openapi.json
+    #[cfg(not(target_family = "wasm"))]
+    if let ("GET" | "HEAD", "/.nuclear/contract.json" | "/.nuclear/openapi.json" | "/openapi.json") = (method, path)
+        && !(guarded && path == "/openapi.json")
+    {
+        let (contract, openapi) =
+            it.app.documents.get_or_init(|| super::contract::documents(&it.app.root.read().unwrap()));
+        let body = if path.ends_with("contract.json") { contract } else { openapi };
+        return Ok(Answer { status: 200, body: (method == "GET").then(|| body.clone()), headers: Vec::new() });
     }
     // a path is matched as it is written; an encoded `/` or `\` matches no route
     let given: Vec<String> = path.split('/').skip(1).map(|s| crate::library::decode(&s.replace('+', "%2B"))).collect();

@@ -456,3 +456,79 @@ fn an_http_repository_calls_another_app() {
     assert!(run.status.success() && said(&run).contains("1 passed, 0 failed"), "{}", said(&run));
     assert!(said(&alone).contains("FAIL  Remote: an HTTP repository calls another app"), "{}", said(&alone));
 }
+
+/// The contract and the OpenAPI document the interpreter makes with no dialect are the ones the build of the
+/// project's dialect writes, and a served app answers them.
+#[test]
+fn the_contract_and_the_openapi_document_are_the_builds() {
+    use nuclear_transpile::contract::{contract, openapi};
+    use nuclear_transpile::project::Manifest;
+    let loader = nuclear_dialect::Loader::of(Vec::new(), &[nuclear_dialect::Home::tree()]);
+    let projects = [
+        "onboarding/todos_api",
+        "examples-fastapi/rick_api",
+        "examples-backend/store_api",
+        "examples-backend/tasks_api",
+    ];
+    for project in projects {
+        let root = example(project);
+        let manifest = Manifest::read(&root).unwrap();
+        let dialect = loader.load(&manifest.dialect).0.unwrap();
+        let mut built = contract(&root, &manifest, &dialect);
+        built["dialect"] = serde_json::Value::Null;
+        let own = nuclear_interpreter::synapsis::contract::of(&root);
+        assert_eq!(own, built, "{project}");
+        assert_eq!(openapi(&own), openapi(&built), "{project}");
+    }
+
+    // store_api has no guard: its three documents are served; tasks_api has guards: they ask for its token, and
+    // it has no /openapi.json
+    let serve = |project: &str| {
+        let database =
+            std::env::temp_dir().join(format!("nuc-contract-{}-{}.sqlite", std::process::id(), project.len()));
+        let _ = std::fs::remove_file(&database);
+        let mut app = Command::new(env!("CARGO_BIN_EXE_nuc"))
+            .args(["run", "--port", "0"])
+            .arg(example(project))
+            .env("DATABASE", &database)
+            .env("TASKS_TOKEN", "secret")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut line = String::new();
+        BufReader::new(app.stdout.take().unwrap()).read_line(&mut line).unwrap();
+        (app, line.trim().rsplit(':').next().unwrap().to_string(), database)
+    };
+    let get = |path: &str, token: &str| {
+        format!("GET {path} HTTP/1.1\r\nhost: x\r\nconnection: close\r\nx-tasks-token: {token}\r\n\r\n")
+    };
+    let (mut open, port, database) = serve("examples-backend/store_api");
+    let answers = [
+        ask(&port, &get("/.nuclear/contract.json", "")),
+        ask(&port, &get("/.nuclear/openapi.json", "")),
+        ask(&port, &get("/openapi.json", "")),
+    ];
+    open.kill().unwrap();
+    let _ = open.wait();
+    let _ = std::fs::remove_file(&database);
+    let (mut guarded, port, database) = serve("examples-backend/tasks_api");
+    let refused = [
+        ask(&port, &get("/.nuclear/contract.json", "wrong")),
+        ask(&port, &get("/.nuclear/contract.json", "secret")),
+        ask(&port, &get("/openapi.json", "secret")),
+    ];
+    guarded.kill().unwrap();
+    let _ = guarded.wait();
+    let _ = std::fs::remove_file(&database);
+
+    let own = nuclear_interpreter::synapsis::contract::of(&example("examples-backend/store_api"));
+    let read = |body: &str| serde_json::from_str::<serde_json::Value>(body).unwrap();
+    assert!(answers.iter().all(|(status, _)| status.contains("200")), "{answers:?}");
+    assert_eq!(read(&answers[0].1), own);
+    assert_eq!(read(&answers[1].1), openapi(&own));
+    assert_eq!(answers[2].1, answers[1].1);
+    assert!(read(&answers[1].1)["paths"]["/customers/{id}"]["get"].is_object());
+    let statuses: Vec<&str> = refused.iter().map(|(status, _)| status.split(' ').nth(1).unwrap_or("")).collect();
+    assert_eq!(statuses, ["401", "200", "404"]);
+}
