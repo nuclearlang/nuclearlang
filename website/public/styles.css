@@ -829,3 +829,20 @@ button.vsc-action:hover, .vsc-action.on { background: var(--surface-2); color: v
 .studio.shot .editor { flex: 1; }
 .vsc-tabs { overflow: hidden; } .vsc-tab { min-width: 0; }
 .studio-status { overflow: hidden; white-space: nowrap; } @media (max-width: 640px) { .studio-status span:nth-child(2) { display: none; } }
+/* agents and MCP servers: how a kind is turned on and made, beside its code */
+.agents .logos { margin: -14px 0 30px; }
+.agents-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); min-height: 440px; }
+.agents-how { padding: 22px 24px; border-right: 1px solid var(--border); background: rgb(255 255 255 / 1.5%); }
+.agents-text { margin: 0 0 22px; color: var(--fg); font-size: 15px; line-height: 1.6; }
+.agents-how ol { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.agents-how li { counter-increment: step; }
+.agents-step { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.agents-step::before { content: counter(step); display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--primary); border-radius: 50%; color: var(--primary); font: 700 11.5px var(--mono); }
+.agents-how .shiki { margin: 0; padding: 9px 12px; font-size: 13px; }
+.agents-how .copy { display: none; }
+.agents-code .shiki { max-height: 520px; height: 100%; margin: 0; border: 0; border-radius: 0; background: none !important; }
+@media (max-width: 860px) {
+  .agents-body { grid-template-columns: minmax(0, 1fr); }
+  .agents-how { border-right: 0; border-bottom: 1px solid var(--border); }
+}
+.agents-how .library-file { display: block; line-height: 1.5; }

@@ -93,7 +93,7 @@ home() Home
     playground = Playlist(title = "Playground", note = "Press Run.", samples = [Sample(title = "Models", file = "models.nuc", nuclear = "<pre>nuclear</pre>", outputs = [Output(dialect = "typescript", html = "<pre>ts</pre>", logo = "/logos/typescript.svg")], command = "nuclear build models.nuc", output = "Admin Ada")]),
     architecture = Architecture(title = "How it fits together", text = "Pick a node.", ratio = "1180 / 460", columns = [CanvasColumn(title = "You get", left = 80.0, width = 16.0)], nodes = [canvasNode("nuc", "Your .nuc files", "Only the logic."), canvasNode("react", "React app", "Built with Vite.")], wires = [CanvasWire(fromId = "nuc", toId = "react", svg = "<svg></svg>")]),
     extension = Extension(title = "Your whole studio", text = "Click around.", editorsTitle = "One extension for", editors = [EditorLink(name = "Zed", src = "/logos/zed.svg", path = "/tools/zed")]),
-    philosophy = Philosophy(title = "Write the idea", text = "Text.", ideas = ideas(), numbers = measures()),
+    ai = Agents(title = "Agents and MCP servers", text = "Text.", works = [], items = [AgentKind(name = "Agent", text = "Talks with its tools.", file = "assistant_agent.nuc", icon = "/icons/bot.svg", setup = "<pre>plugins(ollama = true)</pre>", command = "<pre>nuclear make agent</pre>", code = "<pre>agent AssistantAgent</pre>"), AgentKind(name = "Server of tools", text = "Serves AI clients.", file = "calculator_server.nuc", icon = "/icons/plug.svg", setup = "<pre>plugins(mcp = true)</pre>", command = "<pre>nuclear make mcp</pre>", code = "<pre>mcp CalculatorServer</pre>")]),
     libraries = Libraries(title = "Any library of the target", text = "nuclear add.", registries = [logo()], items = [LibraryUse(name = "motion", text = "Fades the blocks in.", file = "website/reveal.nuc", registry = logo(), command = "<pre>nuclear add motion</pre>", code = "<pre>animate</pre>"), LibraryUse(name = "httpx", text = "Asks Ollama.", file = "builder/adapter_local.nuc", registry = logo(), command = "<pre>nuclear add httpx</pre>", code = "<pre>client.get</pre>")]),
     showcase = [Showcased(key = "monitor", panel = "monitor", name = "Monitor", tagline = "What your app is doing.", pitch = "Each request.", highlights = [ToolHighlights(title = "Straight to the line", text = "An error opens the .nuc.")], icon = "/icons/activity.svg", shortcut = "Ctrl+Alt+F")],
     tools = ToolList(title = "Everything around the language", text = "Each one has its page.", items = [tool()]),
@@ -184,12 +184,13 @@ DocsTest
     ~screen.findByText("Base")
     ~screen.findByText("Guide")
 
-  @widget("the home page shows its blocks, in order: the lead, the playground, the extension, the libraries, a tool, the canvas, the tools")
+  @widget("the home page shows its blocks, in order: the lead, the playground, the agents, the extension, the libraries, a tool, the canvas, the tools")
   showsHome()
     renderScreen(HomeScreen())
     ~screen.findByText("Write only the logic.")
     ~screen.findByText("Open source")
     ~screen.findByText("typescript")
+    ~screen.findByText("Agents and MCP servers")
     ~screen.findByText("Your whole studio")
     ~screen.findByText("Any library of the target")
     ~screen.findByText("What your app is doing.")
@@ -203,6 +204,13 @@ DocsTest
     ~screen.findByText("Fades the blocks in.")
     fireEvent.click(~screen.findByText("httpx"))
     ~screen.findByText("Asks Ollama.")
+
+  @widget("the home page shows an agent and, picked, an MCP server")
+  picksAgentKind()
+    renderScreen(HomeScreen())
+    ~screen.findByText("Talks with its tools.")
+    fireEvent.click(~screen.findByText("Server of tools"))
+    ~screen.findByText("Serves AI clients.")
 
   @widget("a tool of the extension is shown beside its own panel")
   showsToolBesideItsPanel()

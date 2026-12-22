@@ -511,9 +511,10 @@ const canvasOf = a => {
 const declaration = (file, from) => {
   const lines = readFileSync(join(tree, file), 'utf8').split('\n')
   const at = lines.findIndex(l => l.startsWith(from))
-  if (at < 0) fail(`[home.libraries] ${file}: no line starts with "${from}"`)
+  if (at < 0) fail(`[home] ${file}: no line starts with "${from}"`)
   let start = at
-  while (start > 0 && lines[start - 1].startsWith('//')) start--
+  // its comments and its decorators come with it
+  while (start > 0 && /^(\/\/|@)/.test(lines[start - 1])) start--
   let end = at + 1
   while (end < lines.length && (lines[end] === '' || /^\s/.test(lines[end]))) end++
   return lines.slice(start, end).join('\n').trim()
@@ -548,7 +549,10 @@ writeTexts('home', {
   architecture: canvasOf(h.architecture),
   extension: { title: h.extension.title, text: h.extension.text, editorsTitle: h.extension.editorsTitle,
     editors: h.extension.editors.map(e => ({ ...logo('home.extension', e.logo), path: `/tools/${e.tool}` })) },
-  philosophy: { ...h.philosophy, ideas: ideas(h.philosophy.ideas) },
+  ai: { title: h.agents.title, text: h.agents.text, works: h.agents.works.map(w => logo('home.agents', w)),
+    // the file from its example's folder: the example names it, the rest of the path does not help
+    items: h.agents.items.map(i => ({ name: i.name, text: i.text, file: i.file.replace(/^.*\/examples\/[^/]+\//, ''), icon: icon(`[home.agents] ${i.name}`, i.icon),
+      setup: highlight(i.setup, 'nuclear'), command: highlight(i.command, 'shellscript'), code: highlight(declaration(i.file, i.from), 'nuclear') })) },
   libraries: { title: h.libraries.title, text: h.libraries.text, registries: h.libraries.registries.map(r => logo('home.libraries', r)),
     items: h.libraries.items.map(i => ({ name: i.name, text: i.text, file: i.file, registry: logo('home.libraries', i.logo),
       command: highlight(`nuclear add ${i.name}`, 'shellscript'), code: highlight(declaration(i.file, i.from), 'nuclear') })) },
