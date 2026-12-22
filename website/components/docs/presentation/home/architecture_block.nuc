@@ -1,35 +1,72 @@
-// How Nuclear and Synapsis fit, from left to right: what you write, what builds it, the three platforms and what comes
-// out. Picking a piece says what it is.
+// How Nuclear and Synapsis fit, as a canvas of nodes read from left to right (who writes, what is written, the
+// compiler, the platforms, what comes out). A dot runs along every wire; picking a node lights its wires and says what
+// it is, with its page.
 stateful ArchitectureBlock(plan: Architecture)
   picked: string = ""
 
   build() Element
-    nodes: ArchitectureNode[] = plan.columns.map((c) => c.nodes).flatten()
-    node = nodes.find((n) => n.id == picked) ?? nodes[0]
+    node = plan.nodes.find((n) => n.id == picked) ?? plan.nodes[0]
     section(
       className = "block reveal",
       children = [
         BlockHead(title = plan.title, text = plan.text),
         div(
-          className = "plan",
-          children = plan.columns.map((c) =>
+          className = "canvas-frame",
+          children = [
             div(
-              key = c.title,
-              className = "plan-column",
-              children = [
-                small(children = c.title),
-                ...c.nodes.map((n) =>
-                  button(key = n.id, type = "button", className = n.id == node.id ? "plan-node active" : "plan-node", onClick = () => pick(n.id), children = [strong(children = n.name), if n.logos.length > 0 span(className = "plan-logos", children = n.logos.map((l) => img(key = l.name, src = l.src, alt = l.name, title = l.name, width = 18, height = 18)))])
-                ),
-              ],
-            )
-          ),
+              className = "canvas-scroll",
+              children = div(
+                className = "canvas",
+                style = { "aspectRatio": plan.ratio },
+                children = [
+                  ...plan.columns.map((c) => small(key = c.title, className = "canvas-column", style = { "left": "${c.left}%", "width": "${c.width}%" }, children = c.title)),
+                  ...plan.wires.map((w) => div(key = "${w.fromId}-${w.toId}", className = w.fromId == node.id or w.toId == node.id ? "wire on" : "wire", dangerouslySetInnerHTML = { "__html": w.svg })),
+                  ...plan.nodes.map((n) =>
+                    button(
+                      key = n.id,
+                      type = "button",
+                      className = n.id == node.id ? "canvas-node on" : "canvas-node",
+                      style = { "left": "${n.left}%", "top": "${n.top}%", "width": "${n.width}%", "height": "${n.height}%" },
+                      onClick = () => pick(n.id),
+                      children = [NodeTile(node = n), strong(className = "node-name", children = n.name)],
+                    )
+                  ),
+                ],
+              ),
+            ),
+            NodeDetail(node = node),
+          ],
         ),
-        p(className = "plan-text", role = "status", children = [strong(children = node.name), span(children = " · ${node.text}")]),
       ],
     )
 
   pick(id: string) void
     setState(() =>
       picked = id
+    )
+
+// The square of a node: its icon, or its first logo.
+stateless NodeTile(node: CanvasNode)
+  build() Element
+    src = node.icon != "" ? node.icon : node.logos.isEmpty ? "" : node.logos[0].src
+    span(className = "node-tile", children = [if src != "" img(src = src, alt = "", width = 22, height = 22)])
+
+// What the picked node is, as n8n's panel of a node: its name, its column, what it does, its logos and its page.
+stateless NodeDetail(node: CanvasNode)
+  build() Element
+    div(
+      className = "node-detail",
+      role = "status",
+      children = [
+        NodeTile(node = node),
+        div(
+          className = "node-about",
+          children = [
+            div(children = [strong(children = node.name), small(children = node.caption)]),
+            p(children = node.text),
+            if node.logos.length > 1 Logos(items = node.logos),
+          ],
+        ),
+        if node.path != "" a(className = "more", href = node.path, children = [Label(of = "readMore"), " →"]),
+      ],
     )

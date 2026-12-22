@@ -1,0 +1,15 @@
+// Everything around the language: the tools everyone has, each with its page.
+stateless ToolsBlock(tools: ToolList)
+  build() Element
+    section(
+      className = "block reveal",
+      children = [
+        BlockHead(title = tools.title, text = tools.text),
+        div(
+          className = "cards tools glow-cards",
+          children = tools.items.map((t) =>
+            a(key = t.key, className = "card tool", href = "/tools/${t.key}", children = [Icon(src = t.icon), h3(children = t.name), p(className = "tagline", children = t.tagline)])
+          ),
+        ),
+      ],
+    )

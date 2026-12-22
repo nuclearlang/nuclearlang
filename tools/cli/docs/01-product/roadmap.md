@@ -22,6 +22,11 @@ The pending work of `nuclear`. A done item is deleted. What `gen` and `make` wri
   scratch, no examples to copy), also for Python (fastapi); then tune the brief. F1–F6 and their measurement are in
   ADR-cli-0002.
 
+- **`nuclear add` in a web project** runs `npm install <package>` in `build/app`, and npm resolves every dependency of
+  its `package.json` again: `synapsis-web`, which `nuclear install` puts there from the installation, is looked for in
+  the npm registry, where it is not (404), so no npm package can be added to a web project (seen in `website/` with
+  `@xyflow/react`). It must install the package the way `nuclear install` installs the runtime.
+
 ## Untested
 
 - The agent files (ADR-cli-0002) in Codex, OpenCode and Cursor (only Claude Code ran): that each finds the skill in

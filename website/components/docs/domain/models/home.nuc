@@ -2,6 +2,7 @@
 // compiler and the real commands when the site was built.
 Home
   title: string
+  eyebrow: string
   lead: string
   tagline: string
   actions: Action[]
@@ -12,9 +13,9 @@ Home
   architecture: Architecture
   extension: Extension
   philosophy: Philosophy
-  check: CheckDemo
-  feature: Feature
-  platforms: PlatformList
+  libraries: Libraries
+  showcase: Showcased[]
+  tools: ToolList
   open: OpenSource
 
 Action
@@ -56,21 +57,40 @@ Output
   html: string
   logo: string
 
-// How Nuclear and Synapsis fit: columns read from left to right, each with its pieces.
+// How Nuclear and Synapsis fit, as a canvas read from left to right: its columns, its nodes and the wires between
+// them. Positions are percentages of the canvas, which keeps the proportions `ratio` ("1180 / 520"); a wire is its SVG,
+// drawn when the site was built.
 Architecture
   title: string
   text: string
-  columns: ArchitectureColumn[]
+  ratio: string
+  columns: CanvasColumn[]
+  nodes: CanvasNode[]
+  wires: CanvasWire[]
 
-ArchitectureColumn
+CanvasColumn
   title: string
-  nodes: ArchitectureNode[]
+  left: double
+  width: double
 
-ArchitectureNode
+// A piece: what it is (`caption`: its column), its icon or its logos, and the page that explains it ("" for none).
+CanvasNode
   id: string
   name: string
+  caption: string
   text: string
+  icon: string
   logos: Logo[]
+  path: string
+  left: double
+  top: double
+  width: double
+  height: double
+
+CanvasWire
+  fromId: string
+  toId: string
+  svg: string
 
 Extension
   title: string
@@ -100,22 +120,7 @@ Measure
   value: string
   label: string
 
-// An agent's mistake, what `nuclear check --json` answers and what `nuclear fix` makes of it; `cycle`: how an agent
-// works through the MCP server.
-CheckDemo
-  title: string
-  text: string
-  wrong: string
-  diagnostics: Diagnostic[]
-  json: string
-  fixed: string
-  cycle: CycleStep[]
-
-CycleStep
-  title: string
-  text: string
-  tool: string
-
+// The problem the compiler reports on a file of the extension's demonstration.
 Diagnostic
   code: string
   line: int
@@ -123,26 +128,37 @@ Diagnostic
   message: string
   fix: string
 
-// The onboarding of one platform replayed, and one of its files built for each dialect.
-Feature
+// A library of a target as a project of this tree uses it: `nuclear add <name>` and a declaration that calls it.
+Libraries
   title: string
   text: string
-  platform: string
-  steps: PlatformSteps[]
-  numbers: Measure[]
-  codeTitle: string
-  code: PlatformCode
+  registries: Logo[]
+  items: LibraryUse[]
 
-PlatformList
-  title: string
-  text: string
-  items: PlatformCard[]
-
-PlatformCard
-  key: string
+LibraryUse
   name: string
-  logos: Logo[]
+  text: string
+  file: string
+  registry: Logo
+  command: string
+  code: string
+
+// A tool of the extension, shown beside its panel of the demonstration (`panel`, a tool of studio.toml).
+Showcased
+  key: string
+  panel: string
+  name: string
   tagline: string
+  pitch: string
+  highlights: ToolHighlights[]
+  icon: string
+  shortcut: string
+
+// The tools everyone has (not the experimental ones), each with its page.
+ToolList
+  title: string
+  text: string
+  items: Tool[]
 
 OpenSource
   title: string

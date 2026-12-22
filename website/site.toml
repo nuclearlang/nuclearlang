@@ -6,7 +6,7 @@
 [site]
 title = "NuclearLang"
 lead = "Write only the logic. Ship it anywhere."
-tagline = "Nuclear is a small language that AI agents write without guessing and people read at a glance. One codebase becomes TypeScript, Dart or Python: a mobile app, an API or a web app."
+tagline = "The easiest language to read and to write: no braces, no imports, zero boilerplate. Its framework comes included, and one extension holds your whole studio. One codebase becomes TypeScript, Dart or Python: a mobile app, an API or a web app."
 # where the site is published, the organization of its repositories and their branch
 url = "https://nuclearlang.github.io"
 org = "https://github.com/nuclearlang"
@@ -37,6 +37,9 @@ intellij = { devicon = "intellij/intellij-original", name = "IntelliJ IDEA" }
 linux = "linux"
 apple = { simple = "apple", name = "macOS" }
 windows = { devicon = "windows11/windows11-original", name = "Windows" }
+npm = { simple = "npm", name = "npm" }
+pypi = { simple = "pypi", name = "PyPI" }
+pubdev = { simple = "dart", name = "pub.dev" }
 
 [source]
 # the NuclearLang tree this project is a folder of; NUCLEAR_TREE overrides it
@@ -111,11 +114,6 @@ run = "Run"
 nextCommand = "Run the next command"
 allCommands = "Run them all"
 startAgain = "Start again"
-agentWrote = "What the agent wrote"
-afterFix = "After nuclear fix"
-runFix = "Run nuclear fix"
-showMistake = "Show the mistake again"
-followOnboarding = "Follow the onboarding"
 howItWorks = "How it works"
 start = "Start"
 read = "Read"
@@ -146,6 +144,7 @@ askForApp = "Ask for an app"
 askForAppText = "A few starting points. Say what you want; the agent reads AGENTS.md, plans it with the MCP server, runs the generators and checks every file."
 mcpServer = "The MCP server"
 readMore = "Read more"
+features = "Features"
 "kind.person" = "person"
 "kind.system" = "system"
 "kind.external" = "external"
@@ -199,8 +198,9 @@ primary = true
 title = "Read the guide"
 path = "/nuclearlang/docs/08-guides/README"
 
-# the chips under the hero (a logo of [logos] each)
+# the line over the title, and the chips under the playground (a logo of [logos] each)
 [home.hero]
+eyebrow = "Free and open source · Apache-2.0"
 targetsTitle = "Builds to"
 targets = ["typescript", "dart", "python", "flutter", "fastapi", "nestjs", "react"]
 agentsTitle = "Works with your agent"
@@ -307,45 +307,52 @@ platform = "web"
 title = "Mobile app"
 platform = "mobile"
 
-# how the pieces fit, left to right; `logos` of [logos]
+# how the pieces fit, drawn as a canvas of nodes read from left to right: a column each, a node each piece. `icon`: a
+# lucide icon, brand:<mark> or a file of public/; `logos` of [logos]; `to`: the nodes it feeds; `path`: its page
 [home.architecture]
 title = "How it fits together"
-text = "You write Nuclear. A dialect decides the language that comes out. Synapsis is the framework your app is made with. Pick a piece."
+text = "You, or your agent, write Nuclear. Synapsis, the framework that comes with it, gives each platform its words: screens, state and a local database on a phone; controllers, entities, migrations and agents on a server; the same screens in a browser. The compiler checks every rule of the architecture, and a dialect, which is data, decides the language that comes out. Pick a node."
 
 [[home.architecture.columns]]
-title = "You write"
+title = "Who writes"
 nodes = [
-  { id = "nuc", name = "Your .nuc files", text = "Only the logic: models, use cases, screens and routes. No imports, wiring or JSON mapping." },
+  { id = "agent", name = "You or your agent", icon = "bot", logos = ["claudecode", "cursor", "codex"], to = ["nuc"], path = "/tools/mcp", text = "In the editor, or through the MCP server: an agent plans the request, reads only the rules each step needs and lets the generators write the standard code." },
 ]
 
 [[home.architecture.columns]]
 title = "Nuclear"
 nodes = [
-  { id = "nuclear", name = "nuclear", text = "The compiler. It checks every name and every architecture rule, and answers each error with its fix." },
-  { id = "dialect", name = "Dialect", text = "Data, not code: templates that say how each target is written. Change it and your .nuc stays the same." },
+  { id = "nuc", name = "Your .nuc files", icon = "file-code-2", to = ["nuclear"], text = "Only the logic: models, use cases, screens and routes. No imports, wiring or JSON mapping." },
+  { id = "dialect", name = "Dialect", icon = "file-cog", to = ["nuclear"], text = "Data, not code: templates that say how each target is written. Change it and your .nuc stays the same." },
+]
+
+[[home.architecture.columns]]
+title = "Compiler"
+nodes = [
+  { id = "nuclear", name = "nuclear", icon = "/favicon.svg", to = ["mobile", "backend", "web"], path = "/tools/cli", text = "The compiler. It checks every name and every architecture rule, and answers each error with its fix." },
 ]
 
 [[home.architecture.columns]]
 title = "Synapsis"
 nodes = [
-  { id = "mobile", name = "Mobile", text = "Screens, state, forms, a local database and AI, for Android, iOS and desktop." },
-  { id = "backend", name = "Backend", text = "Controllers, entities, migrations, events and agents. It publishes a contract the apps generate their models from." },
-  { id = "web", name = "Web", text = "The words of the mobile platform, in a browser. This site is made with it." },
+  { id = "mobile", name = "Mobile", icon = "smartphone", to = ["flutter"], path = "/platforms/mobile", text = "Screens, state, forms, a local database and AI, for Android, iOS and desktop." },
+  { id = "backend", name = "Backend", icon = "server", to = ["python", "nest"], path = "/platforms/backend", text = "Controllers, entities, migrations, events and agents. It publishes a contract the apps generate their models from." },
+  { id = "web", name = "Web", icon = "globe", to = ["react"], path = "/platforms/web", text = "The words of the mobile platform, in a browser. This site is made with it." },
 ]
 
 [[home.architecture.columns]]
 title = "You get"
 nodes = [
-  { id = "flutter", name = "Flutter", logos = ["flutter"], text = "A complete Flutter app in Dart, ready for flutter analyze." },
-  { id = "python", name = "FastAPI", logos = ["fastapi"], text = "A Python service, typed for pyright --strict." },
-  { id = "nest", name = "NestJS", logos = ["nestjs"], text = "The same service in TypeScript, from the same .nuc." },
-  { id = "react", name = "React", logos = ["react"], text = "A React app with its router, built with Vite." },
+  { id = "flutter", name = "Flutter", logos = ["flutter"], path = "/start/mobile", text = "A complete Flutter app in Dart, ready for flutter analyze." },
+  { id = "python", name = "FastAPI", logos = ["fastapi"], path = "/start/backend", text = "A Python service, typed for pyright --strict." },
+  { id = "nest", name = "NestJS", logos = ["nestjs"], path = "/start/backend", text = "The same service in TypeScript, from the same .nuc." },
+  { id = "react", name = "React", logos = ["react"], path = "/start/web", text = "A React app with its router, built with Vite." },
 ]
 
 # the extension: its demonstration is studio.toml
 [home.extension]
 title = "Your whole studio, inside the editor"
-text = "Code, requests, devices, logs, environments and your team of agents, one key away. This is the interface of the extension: click around."
+text = "Code, requests, devices, logs, environments and your AI clients, one key away. This is the interface of the extension: click around."
 editorsTitle = "One extension for"
 editors = [
   { logo = "vscode", tool = "vscode" },
@@ -370,41 +377,34 @@ numbers = [
   { value = "0", label = "lines of target code to maintain: build/ is never edited" },
 ]
 
-# an agent's mistake, what the compiler answers, and the fix it applies (`nuclear check`, `nuclear fix`)
-[home.check]
-title = "Your agent stops guessing"
-text = "Through the MCP server an agent plans, reads only the rules it needs, and lets the generators write the standard code. When it slips, the compiler answers with the position and the exact fix."
-dialect = "typescript"
-code = '''
-Cart()
-  items: double[] = []
-
-  total() double
-    let sum = 0.0
-    for price in items
-      if price > 0 && price < 1000
-        sum = sum + price
-    sum
-'''
-cycle = [
-  { title = "Plan", tool = "start_build", text = "The steps of the request and the exact calls of each one." },
-  { title = "Read", tool = "rules", text = "The rules of the kinds that step writes, and nothing else." },
-  { title = "Generate", tool = "nuclear gen", text = "Standard code from a tool; the model writes what is new." },
-  { title = "Check", tool = "check · test", text = "Done means no errors and green tests." },
+# a library of the target, as projects of this tree use it: `nuclear add <name>`, and the declaration of `file` that
+# starts with `from` (its comments too), read from the tree when the site is built
+[home.libraries]
+title = "Any library of the target"
+text = "npm, PyPI or pub.dev: nuclear add installs the package, writes it in the project and generates its type definitions, so your Nuclear calls it checked, like its own. These are real uses, read from this repository when the site was built."
+registries = ["npm", "pypi", "pubdev"]
+items = [
+  { name = "motion", logo = "npm", file = "website/components/docs/presentation/layout/reveal.nuc", from = "stateful Reveal", text = "This site fades its blocks in with motion." },
+  { name = "copy-to-clipboard", logo = "npm", file = "website/components/docs/presentation/layout/copyable.nuc", from = "copyFrom(", text = "Every copy button of this site." },
+  { name = "httpx", logo = "pypi", file = "extensions/tools/nuclear-builder/adapter_local.nuc", from = "ollamaBusy(", text = "Nuclear Builder asks Ollama which model it holds." },
 ]
 
-# the onboarding of one platform, replayed (its real commands and output), and its file built for each dialect
-[home.feature]
-title = "One command writes the feature"
-text = "These commands made an API with its database, routes and tests. They ran again when this site was built, and this is what they answered."
-platform = "backend"
-codeTitle = "The same file, for FastAPI and for NestJS"
-nuclear = "lines of Nuclear in the whole API"
-target = "lines the dialect writes from them"
+# the tools of the extension, a section each with its panel beside it: `tool` of [[tools]] (its texts), `panel` the
+# tool of studio.toml shown (the tool's own `studio` when not given). Experimental tools are not shown.
+[home.showcase]
+items = [
+  { tool = "vscode" },
+  { tool = "http-connections" },
+  { tool = "devices" },
+  { tool = "monitor" },
+  { tool = "environments" },
+  { tool = "mcp", panel = "settings" },
+]
 
-[home.platforms]
-title = "A phone, a server, a browser"
-text = "Synapsis uses the same architecture and the same words on the three. Learn one and you can read the others."
+# every tool that is not experimental, each with its page
+[home.tools]
+title = "Everything around the language"
+text = "A command, generators, an MCP server for any AI client and the editors' extension: what builds, edits, runs and helps an AI agent write a Nuclear project. Each one has its page."
 
 [home.open]
 title = "Yours, and complete"
@@ -630,9 +630,9 @@ studio = "workspace"
 name = "VS Code"
 group = "Editors"
 tagline = "The whole studio: the language, the workspace and every tool."
-pitch = "The NuclearLang extension for VS Code: the compiler's diagnostics with their fixes as you type, completion from the type definitions, the Nuclear workspace, run and debug in .nuc for every platform, and the tools: HTTP Connections, the devices, Monitor, Environments, Nuclear Builder and Nuclear Atlas."
+pitch = "The NuclearLang extension for VS Code: the compiler's diagnostics with their fixes as you type, completion from the type definitions, the Nuclear workspace, run and debug in .nuc for every platform, and the tools: HTTP Connections, the devices, Monitor and Environments."
 highlights = [
-  { title = "Every tool", text = "HTTP Connections (Ctrl+Alt+H), devices (Ctrl+Alt+V), Monitor (Ctrl+Alt+F), Environments (Ctrl+Alt+Y), Builder (Ctrl+Alt+P), Atlas (Ctrl+Alt+A)." },
+  { title = "Every tool", text = "HTTP Connections (Ctrl+Alt+H), devices (Ctrl+Alt+V), Monitor (Ctrl+Alt+F), Environments (Ctrl+Alt+Y), Settings and integrations (Ctrl+Alt+S)." },
   { title = "Debug the .nuc", text = "Breakpoints and steps on the Nuclear line, hot reload on the device beside it." },
   { title = "Chernobyl themes", text = "Vivid, radioactive colours, the same on this site." },
 ]

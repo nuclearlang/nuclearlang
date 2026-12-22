@@ -13,9 +13,11 @@ stateful Studio(content: StudioContent, open: string)
   app: int = 0
 
   build() Element
-    current = content.tools.find((t) => t.key == (tool == "" ? open : tool)) ?? content.tools[0]
-    at = content.tools.findIndex((t) => t.key == current.key)
-    after = content.tools[(at + 1) % content.tools.length]
+    // an experimental tool is hidden in the extension until it is turned on: here too, unless its own page opens it
+    tools = content.tools.filter((t) => not t.experimental or t.key == open)
+    current = tools.find((t) => t.key == (tool == "" ? open : tool)) ?? tools[0]
+    at = tools.findIndex((t) => t.key == current.key)
+    after = tools[(at + 1) % tools.length]
     div(
       className = "studio-block",
       children = [
@@ -33,7 +35,7 @@ stateful Studio(content: StudioContent, open: string)
                       button(key = a.name, type = "button", className = current.key == "workspace" and i == app ? "strip-app on" : "strip-app", onClick = () => openApp(i), children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": a.icon }), img(src = a.logo, alt = "", width = 14, height = 14), small(children = a.name)])
                     ),
                     span(key = "gap", className = "strip-gap"),
-                    ...content.tools.filter((t) => t.key != "workspace").map((t) =>
+                    ...tools.filter((t) => t.key != "workspace").map((t) =>
                       button(key = t.key, type = "button", title = t.name, className = t.key == current.key ? "strip-tool t-${t.key} on" : "strip-tool t-${t.key}", onClick = () => openTool(t.key), children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": t.icon }), small(children = t.word), span(className = "hidden", children = t.name)])
                     ),
                   ],

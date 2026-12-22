@@ -1,0 +1,27 @@
+// The tools of the extension, a section each: what it is and does on one side, its panel of the demonstration on the
+// other, the sides taking turns.
+stateless ShowcaseBlock(items: Showcased[])
+  build() Element
+    div(
+      className = "showcase",
+      children = items.map((t, i) =>
+        section(
+          key = t.key,
+          className = i % 2 == 1 ? "feature-row flip reveal" : "feature-row reveal",
+          children = [
+            div(
+              className = "feature-copy",
+              children = [
+                div(className = "feature-name", children = [Icon(src = t.icon, className = "feature-icon"), strong(children = t.name), span(className = "kbd", children = t.shortcut)]),
+                h2(children = t.tagline),
+                p(className = "feature-pitch", children = t.pitch),
+                small(className = "feature-label", children = Label(of = "features")),
+                ul(className = "feature-list", children = t.highlights.map((x) => li(key = x.title, children = [strong(children = x.title), span(children = x.text)]))),
+                a(className = "more", href = "/tools/${t.key}", children = [Label(of = "readMore"), " →"]),
+              ],
+            ),
+            ToolShot(tool = t.panel),
+          ],
+        )
+      ),
+    )

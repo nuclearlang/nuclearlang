@@ -1,7 +1,8 @@
-// The home page, from the idea to the detail: the lead, the install line and the playground; how the pieces fit; the
-// extension, in a working copy of its interface; why Nuclear; how an agent works with it; a feature made by one
-// command; the platforms; and where to start. Every text comes from site.toml (home.json), every output from the real
-// compiler and the real commands when the site was built; the extension's demonstration says it shows example data.
+// The home page, the most important first: the lead with the install line and the playground (the syntax, built to
+// each language); why Nuclear; the extension, in a working copy of its interface; any library of a target; each tool
+// of the extension beside its panel; how the pieces fit, as a canvas; the tools around the language; and where to
+// start. Every text comes from site.toml (home.json), every output from the real compiler and the real commands when
+// the site was built; the extension's demonstration says it shows example data.
 @screen(route = "/", providers = [HomeManager, StudioManager, SiteManager, SearchManager])
 stateless HomeScreen
   build() Element
@@ -18,14 +19,13 @@ stateless HomeBody(home: Home)
   build() Element
     fragment(
       Hero(home = home),
-      Playground(playlist = home.playground),
       div(className = "hero-logos reveal", children = [home.targets, home.agents].map((r) => div(key = r.title, className = "targets", children = [small(children = r.title), Logos(items = r.logos)]))),
-      ArchitectureBlock(plan = home.architecture),
-      ExtensionBlock(extension = home.extension),
       PhilosophyBlock(philosophy = home.philosophy),
-      CheckBlock(demo = home.check),
-      FeatureBlock(feature = home.feature),
-      PlatformsBlock(platforms = home.platforms),
+      ExtensionBlock(extension = home.extension),
+      LibrariesBlock(libraries = home.libraries),
+      ShowcaseBlock(items = home.showcase),
+      ArchitectureBlock(plan = home.architecture),
+      ToolsBlock(tools = home.tools),
       OpenBlock(open = home.open),
     )
 
@@ -34,6 +34,7 @@ stateless Hero(home: Home)
     section(
       className = "hero",
       children = [
+        span(className = "hero-eyebrow rise", children = home.eyebrow),
         h1(className = "rise", children = home.lead),
         p(className = "tagline rise", children = home.tagline),
         div(className = "rise", children = InstallLine(install = home.install)),
@@ -41,6 +42,7 @@ stateless Hero(home: Home)
           className = "actions rise",
           children = home.actions.map((x) => a(key = x.path, className = x.primary ? "button primary" : "button", href = x.path, children = x.title)),
         ),
+        div(className = "hero-visual", children = Playground(playlist = home.playground)),
       ],
     )
 

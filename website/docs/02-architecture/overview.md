@@ -32,7 +32,7 @@ components/docs/
   presentation/layout/           Layout (with the side menu), Frame (without), TopBar, Footer, SearchBox, and the
                                  views the pages share: Reveal, CodeTabs, Terminal, Diagram, Logos, Icon, Copyable, Label;
                                  SiteManager, SearchManager
-public/styles.css, favicon.svg   the look: the Chernobyl palette of the editors (dark) and a light theme
+public/styles.css, favicon.svg   the look: the Chernobyl palette of the editors, always dark
 test/docs_test.nuc               the search, a page, the home page, a tool, a platform, an onboarding (repositories mocked)
 ```
 
@@ -46,15 +46,19 @@ and then filled. The Home model is written by hand: the generator has no resourc
 Every screen fits a phone (390 px) and a tablet (768, 1024) without a horizontal scroll: under 1024 px the panels
 stack and the grids drop to two columns, under 640 px to one, and the rows of tabs scroll sideways.
 
-- **The home page** is a column of blocks, each its own view: `Hero` with `InstallLine` (a tab per system),
-  `Playground` (a sample, its Nuclear beside a target, and *Run*, which shows what it printed when the site was built),
-  `ArchitectureBlock` (pick a piece, read what it is), `ExtensionBlock` (the demonstration and the editors),
-  `PhilosophyBlock` (the ideas and the measured numbers), `CheckBlock` (an agent's cycle, its mistake and the fix),
-  `FeatureBlock` (the onboarding replayed in a `Terminal`, and its file per dialect), `PlatformsBlock`, `OpenBlock`.
+- **The home page** sells the most important first, a block each its own view: `Hero` (a line over the title, the
+  tagline, `InstallLine` with a tab per system, and under them the `Playground`: a sample, its Nuclear beside a target,
+  and *Run*, which shows what it printed when the site was built), the logos it builds to and works with,
+  `PhilosophyBlock` (the ideas and the measured numbers), `ExtensionBlock` (the demonstration and the editors),
+  `LibrariesBlock` (a tab per package: `nuclear add`, and a declaration of the tree that calls it), `ShowcaseBlock` (a
+  tool of the extension a section, its texts beside its panel in a `ToolShot`, the sides taking turns),
+  `ArchitectureBlock` (a canvas of nodes and wires, as n8n draws a workflow: a dot runs along every wire, picking a node
+  lights its wires and says what it is), `ToolsBlock` (the tools everyone has) and `OpenBlock`. No block repeats the
+  code the playground shows.
 - **The extension's demonstration** (`StudioDemo(open = "<tool>")`) is the editor's window: the strip (the apps, then
   the tools), the open tool's panel and the status bar, which always says it shows example data. The home page opens it
-  on the workspace; a tool's page, on that tool (`studio` in `site.toml`). It keeps the editor's dark theme in both
-  themes. Its keys are shown, never captured: a browser uses some of them. On a phone the strip lies on top. A new tool
+  on the workspace; a tool's page, on that tool (`studio` in `site.toml`). An experimental tool is not in its strip
+  (the extension hides it too), unless its own page opens it. It keeps the editor's own palette. Its keys are shown, never captured: a browser uses some of them. On a phone the strip lies on top. A new tool
   is an entry of `studio.toml`, its data and a panel in `StudioPanel`.
 - **The languages**: `Languages` gives the file to read (`home`, `home.es`). `LanguageSwitch` keeps the choice and its
   link loads the page again. A text of the interface is `Label(of = "<key>")`, a key of `[ui]`: no text is written in a

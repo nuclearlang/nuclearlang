@@ -29,6 +29,9 @@ ideas() Idea[]
 measures() Measure[]
   [Measure(value = "99", label = "lines of Nuclear")]
 
+canvasNode(id: string, name: string, text: string) CanvasNode
+  CanvasNode(id = id, name = name, caption = "You get", text = text, icon = "", logos = [logo()], path = "", left = 0.0, top = 0.0, width = 16.0, height = 14.0)
+
 action() Action
   Action(title = "Build your first app", path = "/start/backend", primary = true)
 
@@ -76,6 +79,7 @@ stats() PlatformStats
 home() Home
   Home(
     title = "NuclearLang",
+    eyebrow = "Open source",
     lead = "Write only the logic.",
     tagline = "A language.",
     actions = [action()],
@@ -83,12 +87,12 @@ home() Home
     agents = LogoRow(title = "Works with your agent", logos = [Logo(name = "Claude Code", src = "/logos/claudecode.svg")]),
     install = Install(title = "Install", text = "Into your folders.", systems = [InstallSystem(name = "Linux", logos = [logo()], html = "<div class='copyable'><button class='copy'>Copy</button><pre>curl install.sh</pre></div>"), InstallSystem(name = "Windows", logos = [logo()], html = "<pre>irm install.ps1</pre>")]),
     playground = Playlist(title = "Playground", note = "Press Run.", samples = [Sample(title = "Models", file = "models.nuc", nuclear = "<pre>nuclear</pre>", outputs = [Output(dialect = "typescript", html = "<pre>ts</pre>", logo = "/logos/typescript.svg")], command = "nuclear build models.nuc", output = "Admin Ada")]),
-    architecture = Architecture(title = "How it fits together", text = "Pick a piece.", columns = [ArchitectureColumn(title = "You write", nodes = [ArchitectureNode(id = "nuc", name = "Your .nuc files", text = "Only the logic.", logos = [])]), ArchitectureColumn(title = "You get", nodes = [ArchitectureNode(id = "react", name = "React app", text = "Built with Vite.", logos = [logo()])])]),
+    architecture = Architecture(title = "How it fits together", text = "Pick a node.", ratio = "1180 / 460", columns = [CanvasColumn(title = "You get", left = 80.0, width = 16.0)], nodes = [canvasNode("nuc", "Your .nuc files", "Only the logic."), canvasNode("react", "React app", "Built with Vite.")], wires = [CanvasWire(fromId = "nuc", toId = "react", svg = "<svg></svg>")]),
     extension = Extension(title = "Your whole studio", text = "Click around.", editorsTitle = "One extension for", editors = [EditorLink(name = "Zed", src = "/logos/zed.svg", path = "/tools/zed")]),
     philosophy = Philosophy(title = "Write the idea", text = "Text.", ideas = ideas(), numbers = measures()),
-    check = CheckDemo(title = "Your agent stops guessing", text = "Text.", wrong = "<pre>let x</pre>", diagnostics = [Diagnostic(code = "N0022", line = 1, col = 1, message = "declare by assigning", fix = "let  → ")], json = "<pre>[]</pre>", fixed = "<pre>x</pre>", cycle = [CycleStep(title = "Plan", text = "The steps.", tool = "start_build")]),
-    feature = Feature(title = "One command writes the feature", text = "Text.", platform = "backend", steps = [step("nuclear new todos_api -p backend", "created config.nuc")], numbers = measures(), codeTitle = "The same file", code = code()),
-    platforms = PlatformList(title = "Three platforms", text = "Text.", items = [PlatformCard(key = "web", name = "Web", logos = [logo()], tagline = "In a browser.")]),
+    libraries = Libraries(title = "Any library of the target", text = "nuclear add.", registries = [logo()], items = [LibraryUse(name = "motion", text = "Fades the blocks in.", file = "website/reveal.nuc", registry = logo(), command = "<pre>nuclear add motion</pre>", code = "<pre>animate</pre>"), LibraryUse(name = "httpx", text = "Asks Ollama.", file = "builder/adapter_local.nuc", registry = logo(), command = "<pre>nuclear add httpx</pre>", code = "<pre>client.get</pre>")]),
+    showcase = [Showcased(key = "monitor", panel = "monitor", name = "Monitor", tagline = "What your app is doing.", pitch = "Each request.", highlights = [ToolHighlights(title = "Straight to the line", text = "An error opens the .nuc.")], icon = "/icons/activity.svg", shortcut = "Ctrl+Alt+F")],
+    tools = ToolList(title = "Everything around the language", text = "Each one has its page.", items = [tool()]),
     open = OpenSource(title = "Yours", text = "Text.", points = ideas(), actions = [action()]),
   )
 
@@ -176,16 +180,37 @@ DocsTest
     ~screen.findByText("Base")
     ~screen.findByText("Guide")
 
-  @widget("the home page shows its blocks, in order: the lead, the playground, the extension, the replayed commands")
+  @widget("the home page shows its blocks, in order: the lead, the playground, the extension, the libraries, a tool, the canvas, the tools")
   showsHome()
     renderScreen(HomeScreen())
     ~screen.findByText("Write only the logic.")
+    ~screen.findByText("Open source")
     ~screen.findByText("typescript")
-    ~screen.findByText("How it fits together")
     ~screen.findByText("Your whole studio")
-    ~screen.findByText("Run nuclear fix")
-    ~screen.findByText("nuclear new todos_api -p backend")
+    ~screen.findByText("Any library of the target")
+    ~screen.findByText("What your app is doing.")
+    ~screen.findByText("How it fits together")
+    ~screen.findByText("Everything around the language")
     ~screen.findByText("Zed")
+
+  @widget("a library's tab shows what it does in this tree")
+  picksLibrary()
+    renderScreen(HomeScreen())
+    ~screen.findByText("Fades the blocks in.")
+    fireEvent.click(~screen.findByText("httpx"))
+    ~screen.findByText("Asks Ollama.")
+
+  @widget("a tool of the extension is shown beside its own panel")
+  showsToolBesideItsPanel()
+    renderScreen(HomeScreen())
+    ~screen.findByText("Straight to the line")
+    ~screen.findByText("database is locked")
+
+  @widget("an experimental tool is not in the demonstration")
+  hidesExperimental()
+    renderScreen(HomeScreen())
+    ~screen.findByTitle("HTTP Connections")
+    expect(screen.queryByTitle("Nuclear Builder")).toBeNull()
 
   @widget("Run shows what the sample printed")
   runsSample()
@@ -203,7 +228,7 @@ DocsTest
   @widget("every tool of the extension's demonstration opens")
   opensEveryTool()
     renderScreen(HomeScreen())
-    for t in studio().tools.skip(1)
+    for t in studio().tools.skip(1).filter((t) => not t.experimental)
       fireEvent.click(~screen.findByTitle(t.name))
       ~screen.findByText("About ${t.name}.")
 

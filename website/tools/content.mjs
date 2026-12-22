@@ -251,26 +251,6 @@ const samples = new Map(config.home.playground.samples.filter(s => s.code).map(s
   }]
 }))
 
-// an agent's mistake: what `nuclear check --json` answers and what `nuclear fix` makes of it
-const mistake = join(scratch, 'mistake.nuc')
-const wrong = config.home.check.code.trim() + '\n'
-writeFileSync(mistake, wrong)
-const found = JSON.parse(runIn(scratch, `nuclear check ${mistake} --dialect ${config.home.check.dialect} --json`).output)
-if (!found.length) {
-  console.error('the mistake of [home.check] gives no error')
-  process.exit(1)
-}
-must(scratch, `nuclear fix ${mistake} --dialect ${config.home.check.dialect}`)
-const check = {
-  title: config.home.check.title,
-  text: config.home.check.text,
-  cycle: config.home.check.cycle,
-  wrong: highlight(wrong.trim(), 'nuclear'),
-  diagnostics: found.map(d => ({ code: d.code, line: d.line, col: d.col, message: d.message, fix: d.fix ? `${d.fix.replace} → ${d.fix.with}` : '' })),
-  json: highlight(JSON.stringify(found.map(({ file, 'explanation-context': _, ...d }) => d), null, 2), 'json'),
-  fixed: highlight(readFileSync(mistake, 'utf8').trim(), 'nuclear'),
-}
-
 // the files of a folder (relative paths), without what a build or a package manager writes
 const GENERATED_SKIP = new Set(['node_modules', '.venv', '.dart_tool', '.nuclear', '.git', '.claude', '.cursor', 'android', 'ios', 'macos', 'linux', 'windows', 'web'])
 const files = (base, dir = '') => existsSync(join(base, dir))
@@ -494,7 +474,57 @@ const platforms = config.platforms.map(p => {
 writeTexts('platforms', platforms)
 
 const h = config.home
-const lead = platforms.find(p => p.key === h.feature.platform)
+// the canvas of the architecture: a column each, its nodes stacked in the middle of it, and a wire (a curve from the
+// right side of a node to the left side of the next, with a dot running along it) for each `to`. Positions are
+// percentages of a canvas that keeps its proportions, so the wires (SVG of the same size) stay on the nodes.
+const CANVAS = { width: 1180, pad: 28, head: 34, node: { w: 166, h: 58 }, gap: 92 }
+const canvasOf = a => {
+  const { width: W, pad, head, gap } = CANVAS
+  const { w, h: nh } = CANVAS.node
+  const tallest = Math.max(...a.columns.map(c => c.nodes.length))
+  const H = pad * 2 + head + (tallest - 1) * gap + nh
+  const step = (W - w - 2 * pad) / (a.columns.length - 1)
+  const at = new Map(a.columns.flatMap((c, i) => c.nodes.map((n, j) =>
+    [n.id, { x: pad + i * step, y: pad + head + ((tallest - c.nodes.length) * gap) / 2 + j * gap, column: i, title: c.title }])))
+  const pct = (v, of) => +((v / of) * 100).toFixed(3)
+  const iconOf = n => (!n.icon ? '' : n.icon.startsWith('/') ? n.icon : icon(n.id, n.icon))
+  const wires = a.columns.flatMap(c => c.nodes.flatMap(n => (n.to ?? []).map(t => {
+    const from = at.get(n.id)
+    const to = at.get(t) ?? fail(`[home.architecture] ${n.id} feeds "${t}", which is no node`)
+    const [x1, y1, x2, y2] = [from.x + w, from.y + nh / 2, to.x, to.y + nh / 2]
+    const d = `M${x1} ${y1} C${x1 + (x2 - x1) / 2} ${y1} ${x2 - (x2 - x1) / 2} ${y2} ${x2} ${y2}`
+    return { fromId: n.id, toId: t, svg: `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="wire-line" d="${d}"/>` +
+      `<circle class="wire-dot" r="4"><animateMotion dur="2.4s" begin="${(from.column * 0.6).toFixed(1)}s" repeatCount="indefinite" path="${d}"/></circle></svg>` }
+  })))
+  return {
+    title: a.title, text: a.text, ratio: `${W} / ${H}`,
+    columns: a.columns.map((c, i) => ({ title: c.title, left: pct(pad + i * step, W), width: pct(w, W) })),
+    nodes: a.columns.flatMap(c => c.nodes.map(n => {
+      const p = at.get(n.id)
+      return { id: n.id, name: n.name, caption: c.title, text: n.text, icon: iconOf(n), logos: (n.logos ?? []).map(l => logo(n.id, l)),
+        path: n.path ? address(n.path) : '', left: pct(p.x, W), top: pct(p.y, H), width: pct(w, W), height: pct(nh, H) }
+    })),
+    wires,
+  }
+}
+// a declaration of a file of the tree: the line that starts with `from`, the comments over it and its indented body
+const declaration = (file, from) => {
+  const lines = readFileSync(join(tree, file), 'utf8').split('\n')
+  const at = lines.findIndex(l => l.startsWith(from))
+  if (at < 0) fail(`[home.libraries] ${file}: no line starts with "${from}"`)
+  let start = at
+  while (start > 0 && lines[start - 1].startsWith('//')) start--
+  let end = at + 1
+  while (end < lines.length && (lines[end] === '' || /^\s/.test(lines[end]))) end++
+  return lines.slice(start, end).join('\n').trim()
+}
+// a tool of the extension beside its panel; an experimental one is never shown
+const showcased = x => {
+  const t = tools.find(t => t.key === x.tool) ?? fail(`[home.showcase] no tool "${x.tool}" in [[tools]]`)
+  const panel = studioConfig.tools.find(s => s.key === (x.panel ?? t.studio)) ?? fail(`[home.showcase] ${x.tool}: no panel "${x.panel ?? t.studio}" in studio.toml`)
+  if (t.experimental || panel.experimental) fail(`[home.showcase] ${x.tool} is experimental: the home page shows only what everyone has`)
+  return { key: t.key, panel: panel.key, name: t.name, tagline: t.tagline, pitch: t.pitch, highlights: t.highlights, icon: t.icon, shortcut: panel.shortcut }
+}
 const ideas = list => list.map(i => ({ ...i, icon: icon(i.title, i.icon) }))
 const actions = list => list.map(a => ({ title: a.title, path: address(a.path), primary: !!a.primary }))
 // a sample of a platform is the file its onboarding shows, checked and built in its project
@@ -505,6 +535,7 @@ const platformSample = s => {
 }
 writeTexts('home', {
   title: config.site.title,
+  eyebrow: h.hero.eyebrow,
   lead: config.site.lead,
   tagline: config.site.tagline,
   actions: actions(h.actions),
@@ -514,17 +545,16 @@ writeTexts('home', {
     systems: h.install.systems.map(x => ({ name: x.name, logos: x.logos.map(l => logo('home.install', l)), html: highlight(fillSite(x.command), 'shellscript') })) },
   playground: { title: h.playground.title, note: h.playground.note,
     samples: h.playground.samples.map(s => (s.code ? samples.get(s.file) : platformSample(s))).map(s => ({ ...s, outputs: s.outputs.map(withLogo) })) },
-  architecture: { title: h.architecture.title, text: h.architecture.text,
-    columns: h.architecture.columns.map(c => ({ title: c.title, nodes: c.nodes.map(n => ({ ...n, logos: (n.logos ?? []).map(l => logo(n.id, l)) })) })) },
+  architecture: canvasOf(h.architecture),
   extension: { title: h.extension.title, text: h.extension.text, editorsTitle: h.extension.editorsTitle,
     editors: h.extension.editors.map(e => ({ ...logo('home.extension', e.logo), path: `/tools/${e.tool}` })) },
   philosophy: { ...h.philosophy, ideas: ideas(h.philosophy.ideas) },
-  check,
-  feature: { title: h.feature.title, text: h.feature.text, platform: lead.key, codeTitle: h.feature.codeTitle, code: lead.code,
-    steps: lead.steps.filter(s => s.output),
-    numbers: [{ value: `${lead.stats.nucLines}`, label: h.feature.nuclear }, { value: `${lead.stats.outLines}`, label: h.feature.target }] },
-  platforms: { title: h.platforms.title, text: h.platforms.text,
-    items: platforms.map(p => ({ key: p.key, name: p.name, logos: p.logos, tagline: p.tagline })) },
+  libraries: { title: h.libraries.title, text: h.libraries.text, registries: h.libraries.registries.map(r => logo('home.libraries', r)),
+    items: h.libraries.items.map(i => ({ name: i.name, text: i.text, file: i.file, registry: logo('home.libraries', i.logo),
+      command: highlight(`nuclear add ${i.name}`, 'shellscript'), code: highlight(declaration(i.file, i.from), 'nuclear') })) },
+  showcase: h.showcase.items.map(showcased),
+  // the editors are one card (the extension), and the editors' row of the extension's block names each
+  tools: { title: h.tools.title, text: h.tools.text, items: tools.filter(t => !t.experimental && t.group !== 'Editors') },
   open: { title: h.open.title, text: h.open.text, points: ideas(h.open.points), actions: actions(h.open.actions) },
 })
 

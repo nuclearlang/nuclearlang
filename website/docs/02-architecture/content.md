@@ -57,9 +57,13 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 - `[ui]`: the texts of the buttons and labels; a `Label(of = "<key>")` with no key here fails the build.
 - The home page: `[[home.actions]]`, `[home.hero]`, `[home.install]` (`systems`: a tab each with its `logos` and its
   `command`, `{{site}}` replaced by the url), `[home.playground]` (a sample with its `file` and `code`, whose `main()`
-  is run; or with a `platform`, whose onboarding's file it shows), `[home.architecture]` (`columns` of `nodes`),
-  `[home.extension]`, `[home.philosophy]`, `[home.check]` (the `cycle`; a mistake and its `dialect`), `[home.feature]`
-  (the platform whose onboarding it shows), `[home.platforms]`, `[home.open]`.
+  is run; or with a `platform`, whose onboarding's file it shows), `[home.architecture]` (`columns` of `nodes`, each with
+  its `icon`, `logos`, `to` (the nodes it feeds) and `path`: the build places them on a canvas and draws the wires as
+  SVG; a `to` that names no node fails it), `[home.extension]`, `[home.philosophy]`, `[home.libraries]` (`items`: a
+  package, its registry's logo, and the declaration of a `file` of the tree whose line starts with `from`, read when the
+  site is built: a line that is not there fails it), `[home.showcase]` (`items`: a `tool` of `[[tools]]` and the
+  `panel` of `studio.toml` beside it; an experimental one fails the build), `[home.tools]` (the tools that are not
+  experimental, the editors as the one card of the extension), `[home.open]`.
 - `[logos]`: name → a `simple-icons` slug, or `{ simple, name }` to rename one, `{ devicon = "<folder>/<file>", name }`
   for a brand simple-icons leaves out (VS Code, IntelliJ IDEA, Windows: copied as they are), `{ lucide, name }` for a
   product with no free logo (Codex). A logo goes next to a name (chips, tabs, cards), never inside a text.
