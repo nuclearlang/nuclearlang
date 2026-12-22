@@ -6,6 +6,7 @@ use shutil
 use getpass
 use subprocess
 use pathlib{ Path }
+use importlib.metadata{ version, PackageNotFoundError }
 
 // `nuclear-builder`: the set-up of the AI services, the software factory's teams, vault and line, in a terminal and
 // for the editors, which run it as a process and draw what it prints (line.nuc has the line's commands).
@@ -157,6 +158,7 @@ USAGE = """
   nuclear-builder read <path> [--json]         a file of the project as text (a PDF by pdftotext, a .pptx, markdown)
   nuclear-builder mcp [--root <dir>] | mcp tools   the Builder's MCP server on stdio: every action above as a tool
                                   (docs/02-architecture/actions.md) · its instructions and tools as JSON
+  nuclear-builder --version       the version installed
 """
 
 event(value: <string, any>) void
@@ -599,14 +601,27 @@ vault(args: string[]) int
     return 1
   0
 
+// An unknown command: one line, never the whole help (15k characters to an agent that mistyped a word).
 usageError(command: string) int
-  print("nuclear-builder: no command `${command}`\n${USAGE}", file = sys.stderr)
+  print("nuclear-builder: no command `${command}`; `nuclear-builder help` lists the commands", file = sys.stderr)
   2
+
+// The version installed (the package's); `unknown` when it runs from its build folder, not installed.
+builderVersion() string
+  try
+    return version("nuclear-builder")
+  catch e
+    if not isinstance(e, PackageNotFoundError)
+      throw e
+  "unknown"
 
 main(argv: string[]? = null) void
   args: string[] = argv ?? sys.argv.slice(1)
   if args.isEmpty or args[0] == "help" or args[0] == "--help" or args[0] == "-h"
     print("nuclear-builder — the Nuclear Builder without the editor\n${USAGE}")
+    return
+  if args[0] == "--version" or args[0] == "-V"
+    print("nuclear-builder ${builderVersion()}")
     return
   try
     rest = args.skip(1)

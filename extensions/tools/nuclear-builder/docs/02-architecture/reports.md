@@ -63,7 +63,8 @@ editors' storage, never sent anywhere.
 
 `metrics [--project <name|dir>] [--team <id>] [--member <id>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--by day|week]
 [--view <view>] --json`; the MCP tool `metrics(view, project, team, member, since, until, by)` (`since`/`until`:
-`from` is a reserved word of Nuclear). It answers `{filter, lines, runs, <view>…}`, every view when none is asked:
+`from` is a reserved word of Nuclear). It answers `{filter, lines, runs, <view>…}`, every view when none is asked; without
+`--json`, `printMetrics` says each view in a line or a few (a view with nothing to say prints none):
 
 | View | What it computes |
 |---|---|
