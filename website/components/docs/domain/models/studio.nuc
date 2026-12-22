@@ -18,6 +18,10 @@ StudioContent
   talks: StudioTalk[]
   clients: StudioClient[]
   toolchains: StudioClient[]
+  planned: StudioPlanned[]
+  menus: string[]
+  http: StudioHttp
+  chrome: StudioChrome
 
 // A tool of the strip: its icon (the extension's own SVG), its word on the strip, its key and what it does.
 StudioTool
@@ -29,6 +33,32 @@ StudioTool
   text: string
   more: string
   experimental: boolean
+  about: string
+
+// A tool the extension's strip shows that is not built yet: faint, with what it will do.
+StudioPlanned
+  key: string
+  name: string
+  word: string
+  shortcut: string
+  icon: string
+  about: string
+
+// The environment HTTP Connections sends in, and the address it gives {{baseUrl}}.
+StudioHttp
+  env: string
+  base: string
+
+// VS Code around the extension: its logo, the activity bar's icons, the actions of a Nuclear file (SVG).
+StudioChrome
+  logo: string
+  nuclear: string
+  activity: string[]
+  account: string
+  manage: string
+  actions: string[]
+  language: string
+  send: string
 
 StudioApp
   name: string

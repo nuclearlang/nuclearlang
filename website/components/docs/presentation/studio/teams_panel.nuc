@@ -1,5 +1,5 @@
 // Your software company: the members of a team, each with its role and who works it.
-stateful TeamsPanel(members: StudioMember[])
+stateful TeamsPanel(members: StudioMember[], icon: string, name: string)
   picked: int = 0
 
   build() Element
@@ -7,6 +7,7 @@ stateful TeamsPanel(members: StudioMember[])
     div(
       className = "editor pad",
       children = [
+        EditorTab(label = name, icon = icon),
         div(
           className = "members",
           children = members.map((m, i) =>

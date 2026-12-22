@@ -1,22 +1,52 @@
-// Settings and integrations: the MCP server added to each AI client, and the toolchains.
-stateful SettingsPanel(clients: StudioClient[], toolchains: StudioClient[])
+// Settings and integrations, as its page in the editor: its sections at the left; the MCP server added to each AI
+// client, and the toolchains.
+stateful SettingsPanel(clients: StudioClient[], toolchains: StudioClient[], icon: string, name: string)
   added: string[] = []
+  section: string = "mcpServer"
 
   build() Element
     div(
-      className = "editor pad",
+      className = "editor pad settings-page",
       children = [
-        div(className = "side-head", children = "MCP · nuclear-mcp"),
-        ul(
-          className = "settings",
-          children = clients.map((c) => li(key = c.name, children = [img(src = c.logo, alt = "", width = 18, height = 18), span(children = c.name), small(children = c.text), button(type = "button", className = c.name in added ? "tool-button main" : "tool-button", onClick = () => toggle(c.name), children = Label(of = c.name in added ? "added" : "add"))])),
+        EditorTab(label = name, icon = icon),
+        div(
+          className = "settings-layout",
+          children = [
+            nav(className = "settings-nav", children = ["mcpServer", "toolchains"].map((k) => button(key = k, type = "button", className = k == section ? "on" : "", onClick = () => show(k), children = Label(of = k)))),
+            div(
+              children = [
+                div(className = "settings-title", children = [h3(children = name), span(className = "pill", children = Label(of = "experimental"))]),
+                section == "mcpServer"
+                  ? div(
+                    key = "mcp",
+                    children = [
+                      div(className = "side-head caps", children = "MCP · nuclear-mcp"),
+                      ul(
+                        className = "settings",
+                        children = clients.map((c) => li(key = c.name, children = [img(src = c.logo, alt = "", width = 18, height = 18), span(children = c.name), small(children = c.text), button(type = "button", className = c.name in added ? "tool-button main" : "tool-button", onClick = () => toggle(c.name), children = Label(of = c.name in added ? "added" : "add"))])),
+                      ),
+                    ],
+                  )
+                  : div(
+                    key = "toolchains",
+                    children = [
+                      div(className = "side-head caps", children = Label(of = "toolchains")),
+                      ul(className = "settings", children = toolchains.map((t) => li(key = t.name, children = [img(src = t.logo, alt = "", width = 18, height = 18), span(children = t.name), small(children = t.text)]))),
+                    ],
+                  ),
+              ],
+            ),
+          ],
         ),
-        div(className = "side-head", children = Label(of = "toolchains")),
-        ul(className = "settings", children = toolchains.map((t) => li(key = t.name, children = [img(src = t.logo, alt = "", width = 18, height = 18), span(children = t.name), small(children = t.text)]))),
       ],
     )
 
   toggle(name: string) void
     setState(() =>
       added = name in added ? added.filter((n) => n != name) : [...added, name]
+    )
+
+  show(key: string) void
+    setState(() =>
+      section = key
     )

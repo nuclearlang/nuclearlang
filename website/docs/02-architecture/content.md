@@ -87,7 +87,11 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 
 `studio.toml` holds the demonstration of the extension: `tools` (the strip, in its order: `key`, the entry of
 `TOOL_ICONS` in `extensions/vscode/src/workspace.ts` its icon is read from; `word`, `shortcut`, `more`: a `/tools/<key>`,
-or the build fails), `apps` (an onboarding and the files it shows) and the example data of each tool.
+or the build fails; `about`: what the extension's side bar says of a tool with a page of its own, which must be the
+extension's own text, or the build fails), `planned` (the tools the strip shows that are not built yet), `menus` and
+`http` (VS Code's menus; the environment and the address of `{{baseUrl}}`), `apps` (an onboarding and the files it
+shows) and the example data of each tool. The build adds `chrome`: VS Code's logo, the extension's icon and the icons of
+the activity bar and the editor's actions (lucide).
 
 `site.es.toml` is the Spanish of both files, `"English text" = "texto en español"` (`tools/localize.mjs`, tested by
 `node --test tools/`). The keys whose values are texts are its `TEXT`; a name (`NAME`) is translated only when it has a

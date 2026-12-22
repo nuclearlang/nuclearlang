@@ -8,6 +8,9 @@ All notable changes to the website are written here; versions follow [Semantic V
   install line), the extension to try, any library of a target from real uses of the tree, each tool of the extension
   beside its panel, how the pieces fit as a canvas of nodes and animated wires, and the tools around the language. The
   blocks that repeated the playground's code are gone, and the experimental tools are not shown.
+- The extension's demonstration is VS Code as it shows the extension: the activity bar, the Nuclear side bar with the
+  strip the extension draws, each tool's page in its editor tab (HTTP Connections' request and answer, Monitor's console
+  and measurements, Environments' table, the settings' sections) and the editor's status bar.
 - A new home page: the install line per system, a playground with six samples and their real output, a diagram of how
   Nuclear and Synapsis fit, and the extension's interface to try, tool by tool.
 - The site in Spanish, with a switch in the top bar; the documentation stays in English.

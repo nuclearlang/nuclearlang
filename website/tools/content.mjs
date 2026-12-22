@@ -568,10 +568,29 @@ const stripIcon = (table, name, size) => {
 }
 for (const t of studioConfig.tools)
   if (!config.tools.some(x => `/tools/${x.key}` === t.more)) fail(`studio.toml: ${t.key} links to no tool of site.toml (${t.more})`)
+// a tool's words in the side bar are the extension's own: changed there, they change here
+for (const t of [...studioConfig.tools, ...studioConfig.planned])
+  if (t.about && !workspace.includes(t.about.replace(/'/g, "\\'")) && !workspace.includes(t.about)) fail(`studio.toml: the about of ${t.key} is not the extension's (extensions/vscode/src/workspace.ts)`)
+// an icon of the editor around the extension, in the colour of the text around it
+const plainIcon = name => {
+  const file = join(project, 'tools/node_modules/lucide-static/icons', `${name}.svg`)
+  if (!existsSync(file)) fail(`studio: lucide has no icon "${name}"`)
+  return readFileSync(file, 'utf8').replace(/<!--.*?-->\s*/s, '').replace(/ class="[^"]*"/, ' aria-hidden="true"')
+}
+const extensionIcon = readFileSync(join(tree, 'extensions/vscode/icons/nuclear.svg'), 'utf8').replace(/<svg [^>]*>/, '<svg viewBox="0 0 24 24" aria-hidden="true">')
 const asJson = text => (text ? highlight(JSON.stringify(JSON.parse(text), null, 2), 'json') : '')
 writeTexts('studio', {
   ...studioConfig,
-  tools: studioConfig.tools.map(t => ({ experimental: false, ...t, icon: t.key === 'workspace' ? '' : stripIcon('TOOL_ICONS', t.key, 24) })),
+  tools: studioConfig.tools.map(t => ({ experimental: false, about: '', ...t, icon: t.key === 'workspace' ? '' : stripIcon('TOOL_ICONS', t.key, 24) })),
+  planned: studioConfig.planned.map(t => ({ ...t, icon: stripIcon('TOOL_ICONS', t.key, 24) })),
+  // VS Code around it: the activity bar (the Nuclear container last, open), the editor's actions of a Nuclear file
+  chrome: {
+    logo: logo('studio', 'vscode').src, nuclear: extensionIcon,
+    activity: ['files', 'search', 'git-branch', 'bug-play', 'blocks'].map(plainIcon),
+    account: plainIcon('circle-user-round'), manage: plainIcon('settings'),
+    actions: ['play', 'bug', 'hammer', 'flask-conical', 'check-check'].map(plainIcon),
+    language: plainIcon('globe'), send: plainIcon('send'),
+  },
   apps: demoApps.map(a => ({ ...a, logo: logo(a.name, a.logo).src, icon: stripIcon('GLYPHS', a.platform, 16) })),
   groups: studioConfig.groups.map(g => ({ ...g, calls: g.calls.map(c => ({ ...c, body: asJson(c.body), response: asJson(c.response) })) })),
   log: studioConfig.log.map(l => ({ verb: '', path: '', status: '', message: '', where: '', ...l })),

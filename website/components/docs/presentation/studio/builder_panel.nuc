@@ -1,5 +1,5 @@
 // Nuclear Builder: a spec going through its stations, each worked by a member of the team; a gate waits for you.
-stateful BuilderPanel(spec: StudioSpec)
+stateful BuilderPanel(spec: StudioSpec, icon: string, name: string)
   at: int = 1
 
   build() Element
@@ -8,6 +8,7 @@ stateful BuilderPanel(spec: StudioSpec)
     div(
       className = "editor pad",
       children = [
+        EditorTab(label = name, icon = icon),
         strong(children = spec.title),
         p(className = "faint", children = spec.text),
         ol(

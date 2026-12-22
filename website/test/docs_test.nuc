@@ -36,7 +36,7 @@ action() Action
   Action(title = "Build your first app", path = "/start/backend", primary = true)
 
 studioTool(key: string, name: string) StudioTool
-  StudioTool(key = key, name = name, word = key, shortcut = "Ctrl+Alt+N", icon = "<svg></svg>", text = "About ${name}.", more = "/tools/mcp", experimental = key == "builder")
+  StudioTool(key = key, name = name, word = key, shortcut = "Ctrl+Alt+N", icon = "<svg></svg>", text = "About ${name}.", more = "/tools/mcp", experimental = key == "builder", about = key == "monitor" ? "What your app is doing." : "")
 
 studio() StudioContent
   StudioContent(
@@ -71,6 +71,10 @@ studio() StudioContent
     talks = [StudioTalk(question = "Where from?", answer = "From the use case."), StudioTalk(question = "And then?", answer = "To the screen.")],
     clients = [StudioClient(name = "Cursor", logo = "/logos/cursor.svg", text = "mcp.json")],
     toolchains = [StudioClient(name = "Mobile toolchain", logo = "/logos/flutter.svg", text = "Flutter")],
+    planned = [StudioPlanned(key = "designer", name = "UI designer", word = "UI", shortcut = "Ctrl+Alt+D", icon = "<svg></svg>", about = "Screens drawn.")],
+    menus = ["File", "Edit"],
+    http = StudioHttp(env = "local", base = "http://127.0.0.1:8000"),
+    chrome = StudioChrome(logo = "/logos/vscode.svg", nuclear = "<svg></svg>", activity = ["<svg></svg>"], account = "<svg></svg>", manage = "<svg></svg>", actions = ["<svg></svg>"], language = "<svg></svg>", send = "<svg></svg>"),
   )
 
 stats() PlatformStats
