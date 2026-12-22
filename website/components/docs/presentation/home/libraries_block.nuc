@@ -1,0 +1,35 @@
+// Any library of a target, as projects of this tree use it: a package per tab, the command that added it and the
+// declaration of the tree that calls it, read when the site was built.
+stateful LibrariesBlock(libraries: Libraries)
+  selected: int = 0
+
+  build() Element
+    shown = libraries.items[selected]
+    section(
+      className = "block libraries reveal",
+      children = [
+        div(className = "block-head", children = [h2(children = libraries.title), p(className = "block-text", children = libraries.text), Logos(items = libraries.registries)]),
+        div(
+          className = "window",
+          children = [
+            div(
+              className = "window-bar",
+              children = [
+                span(className = "dot red"),
+                span(className = "dot amber"),
+                span(className = "dot green"),
+                Tabs(titles = libraries.items.map((i) => i.name), icons = libraries.items.map((i) => i.registry.src), selected = selected, onPick = (i) => select(i)),
+              ],
+            ),
+            div(className = "library-command", children = Code(key = "${shown.name}-command", html = shown.command)),
+            p(className = "library-text", children = [span(children = shown.text), span(className = "library-file", children = shown.file)]),
+            Code(key = shown.name, className = "library-code", html = shown.code),
+          ],
+        ),
+      ],
+    )
+
+  select(index: int) void
+    setState(() =>
+      selected = index
+    )

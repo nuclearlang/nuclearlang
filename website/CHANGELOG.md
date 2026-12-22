@@ -4,6 +4,10 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The home page again, the most important first and always dark: the syntax at the top (the playground under the
+  install line), the extension to try, any library of a target from real uses of the tree, each tool of the extension
+  beside its panel, how the pieces fit as a canvas of nodes and animated wires, and the tools around the language. The
+  blocks that repeated the playground's code are gone, and the experimental tools are not shown.
 - A new home page: the install line per system, a playground with six samples and their real output, a diagram of how
   Nuclear and Synapsis fit, and the extension's interface to try, tool by tool.
 - The site in Spanish, with a switch in the top bar; the documentation stays in English.

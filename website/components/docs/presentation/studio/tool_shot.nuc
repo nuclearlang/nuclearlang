@@ -1,0 +1,20 @@
+// One tool of the extension's interface alone in its window: the panel of studio.toml's `tool`, to try, with the
+// demonstration's example data (its status bar says so).
+stateless ToolShot(tool: string)
+  build() Element
+    StudioStateBuilder(
+      loading = () => div(className = "studio shot studio-empty"),
+      full = (content) => ShotWindow(content = content, tool = tool),
+      error = (e) => p(className = "error", children = e.message),
+    )
+
+stateless ShotWindow(content: StudioContent, tool: string)
+  build() Element
+    div(
+      className = "studio shot",
+      children = [
+        div(className = "studio-title", children = [span(className = "dot red"), span(className = "dot amber"), span(className = "dot green"), span(className = "studio-name", children = (content.tools.find((t) => t.key == tool) ?? content.tools[0]).name)]),
+        div(className = "studio-body", children = div(className = "studio-tool tool-${tool}", children = StudioPanel(content = content, tool = tool, app = content.apps[0]))),
+        div(className = "studio-status", children = [span(children = "☢ Nuclear"), span(className = "status-end", children = content.note)]),
+      ],
+    )
