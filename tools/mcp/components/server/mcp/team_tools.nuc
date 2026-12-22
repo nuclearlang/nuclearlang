@@ -258,19 +258,21 @@ mcp TeamTools(toolchain: ToolchainAppComponent)
       return refused("'${lang}' is not a language")
     ~builderRun(toolchain, ["team", "roster", "--lang", lang])
 
-  // The temperaments a member can have (how it talks).
+  // The temperaments a member can have (how it talks): each one's id, name and description in lang (en, es); with
+  // id, that one whole (its voice and its look).
   @tool
-  teamTemperaments() string
-    ~builderRun(toolchain, ["team", "temperaments", "--json"])
+  teamTemperaments(id: string = "", lang: string = "en") string
+    temperamentsBrief(~builderRun(toolchain, ["team", "temperaments", "--json"]), id, lang)
 
-  // The library of skills and agents; with team, its skills and its own; with member, every skill it gets and where
-  // each comes from.
+  // The library of skills and agents, each with the start of its description (skills_show gives one whole); with
+  // team, its skills and its own; with member, every skill it gets and where each comes from.
   @tool
   skillsList(team: string = "", member: string = "", lang: string = "en") string
     bad = optionLike([team, member, lang])
     if bad != null
       return refused("'${bad}' starts with -")
-    ~builderRun(toolchain, ["skills", "list", ...(team.isEmpty ? [] as string[] : ["--team", team]), ...(member.isEmpty ? [] as string[] : ["--member", member]), "--lang", lang, "--json"])
+    listed = ~builderRun(toolchain, ["skills", "list", ...(team.isEmpty ? [] as string[] : ["--team", team]), ...(member.isEmpty ? [] as string[] : ["--member", member]), "--lang", lang, "--json"])
+    summaryOf(listed, ["tags", "title"], "skills_show(id) gives a skill whole", 80)
 
   // A skill's SKILL.md as that place sees it (the member's own, the team's own, the library's), where it comes from
   // and whether it can be changed there.
@@ -331,10 +333,12 @@ mcp TeamTools(toolchain: ToolchainAppComponent)
       return refused("'${project}' is not a folder")
     ~builderRun(toolchain, ["agents", "--json", ...(project.isEmpty ? [] as string[] : ["--root", project])])
 
-  // The models of each provider that can work here (provider: only one's).
+  // The models of each provider that can work here: their ids; with provider, that one's models whole (what each
+  // costs, its size, whether it fits this machine).
   @tool
   modelsList(provider: string = "", project: string = "") string
     bad = optionLike([provider, project])
     if bad != null
       return refused("'${bad}' starts with -")
-    ~builderRun(toolchain, ["models", ...(provider.isEmpty ? [] as string[] : ["--provider", provider]), "--json", ...(project.isEmpty ? [] as string[] : ["--root", project])])
+    listed = ~builderRun(toolchain, ["models", ...(provider.isEmpty ? [] as string[] : ["--provider", provider]), "--json", ...(project.isEmpty ? [] as string[] : ["--root", project])])
+    provider.isEmpty ? modelsBrief(listed) : listed
