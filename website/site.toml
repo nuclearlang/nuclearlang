@@ -34,6 +34,7 @@ fastmcp = { lucide = "zap", name = "FastMCP" }
 claudecode = "claudecode"
 opencode = "opencode"
 codex = { lucide = "square-terminal", name = "Codex" }
+gemini = { simple = "googlegemini", name = "Gemini CLI" }
 vscode = { devicon = "vscode/vscode-original", name = "VS Code" }
 intellij = { devicon = "intellij/intellij-original", name = "IntelliJ IDEA" }
 linux = "linux"
@@ -253,7 +254,7 @@ eyebrow = "Free and open source · Apache-2.0"
 targetsTitle = "Builds to"
 targets = ["typescript", "dart", "python", "flutter", "fastapi", "nestjs", "react"]
 agentsTitle = "Works with your agent"
-agents = ["claudecode", "cursor", "codex", "opencode"]
+agents = ["claudecode", "cursor", "codex", "gemini", "opencode"]
 
 # {{site}}: the site's url; a tab per system, its logos, the command
 [home.install]
@@ -365,7 +366,7 @@ text = "You, or your agent, write Nuclear. Synapsis, the framework that comes wi
 [[home.architecture.columns]]
 title = "Who writes"
 nodes = [
-  { id = "agent", name = "You or your agent", icon = "bot", logos = ["claudecode", "cursor", "codex"], to = ["nuc"], path = "/tools/mcp", text = "In the editor, or through the MCP server: an agent plans the request, reads only the rules each step needs and lets the generators write the standard code." },
+  { id = "agent", name = "You or your agent", icon = "bot", logos = ["claudecode", "cursor", "codex", "gemini"], to = ["nuc"], path = "/tools/mcp", text = "In the editor, or through the MCP server: an agent plans the request, reads only the rules each step needs and lets the generators write the standard code." },
 ]
 
 [[home.architecture.columns]]
@@ -415,8 +416,8 @@ editors = [
 # (its comments and decorators too), read from the tree when the site is built. `icon`: a lucide icon
 [home.agents]
 title = "Made for agents and MCP servers"
-text = "Nuclear is optimized for building AI: tools a model may call, an agent that talks and a graph of steps are kinds of its framework, built on LangChain and LangGraph, and an MCP server for Claude Code, Cursor or Codex is a kind built on FastMCP. Turn one on with a plugin, make its file with nuclear make and write only what it does: the model, the schemas and the protocol come from the framework. The code is from this repository's examples, read when the site was built."
-works = ["langchain", "langgraph", "fastmcp", "ollama", "claudecode", "cursor", "codex"]
+text = "Nuclear is optimized for building AI: tools a model may call, an agent that talks and a graph of steps are kinds of its framework, built on LangChain and LangGraph, and an MCP server for Claude Code, Cursor, Codex or Gemini CLI is a kind built on FastMCP. Turn one on with a plugin, make its file with nuclear make and write only what it does: the model, the schemas and the protocol come from the framework. The code is from this repository's examples, read when the site was built."
+works = ["langchain", "langgraph", "fastmcp", "ollama", "claudecode", "cursor", "codex", "gemini"]
 items = [
   { name = "Tools", icon = "wrench", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/task_tools.nuc", from = "tools TaskTools", setup = "plugins(ollama = true)", command = "nuclear make tools assistant TaskTools", text = "What a model may do. A method with a comment is a tool: the comment is what the model reads to decide, the parameters are its schema. It goes through the component, so the model follows the same rules as any client." },
   { name = "Agent", icon = "bot", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/assistant_agent.nuc", from = "agent AssistantAgent", setup = "plugins(ollama = true)", command = "nuclear make agent assistant AssistantAgent", text = "A model with its tools, a prompt and a memory per conversation. A controller answers with ~agent.ask(message, thread), and each thread keeps its own history." },
@@ -512,10 +513,10 @@ pages = ["tools/code_generator/docs/08-guides/README", "nuclear-synapsis-framewo
 [[tools]]
 key = "mcp"
 icon = "brand:mcp"
-logos = ["claude", "cursor"]
+logos = ["claude", "cursor", "gemini"]
 name = "MCP server"
 group = "AI"
-tagline = "NuclearLang inside Claude Code, Codex, Cursor and OpenCode."
+tagline = "NuclearLang inside Claude Code, Codex, Cursor, Gemini CLI and OpenCode."
 pitch = "nuclear-mcp speaks the Model Context Protocol. It is Nuclear's manual and its tools: your agent plans a request with start_build, reads only the rules each step needs, lets the generators write the standard code and checks everything with the compiler and the tests. A few tools are always there; the rest are found when a step needs them."
 highlights = [
   { title = "Plan first", text = "start_build answers the plan, the project's architecture and the exact calls of each step." },
@@ -924,7 +925,7 @@ command = "nuclear-builder setup"
 
 [[agent_onboarding]]
 title = "Connect it through MCP"
-text = "nuclear-mcp gives your agent Nuclear's manual, the plan of each request, the generators, the compiler and the tests as tools. One line in Claude Code or Codex; Cursor and OpenCode take it in their MCP config, which the set-up writes for you."
+text = "nuclear-mcp gives your agent Nuclear's manual, the plan of each request, the generators, the compiler and the tests as tools. One line in Claude Code or Codex; Cursor, Gemini CLI and OpenCode take it in their MCP config, which the set-up writes for you."
 command = """
 claude mcp add --scope user nuclear -- nuclear-mcp
 codex mcp add nuclear -- nuclear-mcp
