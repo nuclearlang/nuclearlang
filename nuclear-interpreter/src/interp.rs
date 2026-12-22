@@ -101,6 +101,8 @@ impl Scope {
 pub struct Yielder {
     ask: Mutex<Receiver<()>>,
     answer: Mutex<Sender<Option<R>>>,
+    /// No threads (WebAssembly): the generator runs to its end and its values wait to be taken.
+    eager: bool,
 }
 
 /// What a piece of code sees: its variables, its object, its function's rules.
@@ -286,7 +288,12 @@ impl Interp {
         })();
         match done {
             Err(Flow::Throw(e)) => Err(e),
-            _ => Ok(()),
+            _ => {
+                // a program that serves ends when its servers stop
+                #[cfg(not(target_family = "wasm"))]
+                library::http::wait_all();
+                Ok(())
+            }
         }
     }
 
@@ -662,7 +669,8 @@ impl Interp {
                 let values = if *all { self.items(&v)? } else { vec![v] };
                 for v in values {
                     // the consumer left: the generator ends here
-                    if y.answer.lock().unwrap().send(Some(Ok(v))).is_err() || y.ask.lock().unwrap().recv().is_err() {
+                    let sent = y.answer.lock().unwrap().send(Some(Ok(v))).is_ok();
+                    if !sent || (!y.eager && y.ask.lock().unwrap().recv().is_err()) {
                         return Err(Flow::Return(Value::Null));
                     }
                 }
@@ -1387,6 +1395,15 @@ impl Interp {
 
 /// Runs a call on its own thread: an asynchronous function that nobody waits for yet.
 pub fn spawn(run: impl FnOnce() -> R + Send + 'static) -> Value {
+    if cfg!(target_family = "wasm") {
+        // no threads: the call runs now, and `~` finds its result
+        let done = match run() {
+            Ok(v) => Ok(v),
+            Err(Flow::Throw(e)) => Err(e),
+            Err(_) => Ok(Value::Null),
+        };
+        return Value::Future(Arc::new(Future { state: Mutex::new(FutureState::Done(done)) }));
+    }
     match std::thread::Builder::new().stack_size(STACK).spawn(run) {
         Ok(handle) => Value::Future(Arc::new(Future { state: Mutex::new(FutureState::Running(handle)) })),
         // the system gives no more threads: the call's result is that it never ran
@@ -1397,7 +1414,14 @@ pub fn spawn(run: impl FnOnce() -> R + Send + 'static) -> Value {
 fn generator(run: impl FnOnce(Arc<Yielder>) -> R + Send + 'static) -> Value {
     let (ask_tx, ask_rx) = channel();
     let (answer_tx, answer_rx) = channel();
-    let yielder = Arc::new(Yielder { ask: Mutex::new(ask_rx), answer: Mutex::new(answer_tx) });
+    let eager = cfg!(target_family = "wasm");
+    let yielder = Arc::new(Yielder { ask: Mutex::new(ask_rx), answer: Mutex::new(answer_tx), eager });
+    if eager {
+        if let Err(Flow::Throw(e)) = run(yielder.clone()) {
+            let _ = yielder.answer.lock().unwrap().send(Some(Err(Flow::Throw(e))));
+        }
+        return Value::Generator(Arc::new(Generator { ask: Mutex::new(ask_tx), answer: Mutex::new(answer_rx) }));
+    }
     let _ = std::thread::Builder::new().stack_size(STACK).spawn(move || {
         // nothing runs until the first value is asked for
         if yielder.ask.lock().unwrap().recv().is_err() {

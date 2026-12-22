@@ -21,3 +21,10 @@ indexmap = "2"
 regex = "1"
 num-bigint = "0.4"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+# the network: only where there is one (not in WebAssembly)
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "macros"] }
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"

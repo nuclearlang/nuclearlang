@@ -14,7 +14,9 @@ Each phase ends with its tests green, `cargo clippy` clean and its documents wri
 - [x] **3. The standard library and files** (features B and C): the fourteen areas of `library.md`; the helpers
   and `EventEmitter` are the Nuclear sources, embedded. `examples/stdlib`, `examples/scripting` and the helpers'
   own tests pass.
-- [ ] **4. The asynchronous runtime and the HTTP server** (feature D): tasks instead of a thread per call, `serve`.
+- [x] **4. The HTTP server and WebAssembly** (feature D): `Http.serve` over `hyper` and `tokio`, each request on
+  a thread (`tests/http.rs`); the interpreter builds for WASI and runs the program folders there
+  (`wasm-check.sh`).
 - [ ] **5. The backend platform** (features E): the project (`nuclear.toml`, `config.nuc`), the kinds read from
   `platform.toml`, the ORM over SQLite, PostgreSQL and MySQL, migrations, events, tests. Checked against the
   backend's examples: the answers a client sees built for each dialect.

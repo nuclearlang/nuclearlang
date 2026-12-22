@@ -52,6 +52,15 @@ for a property, `method(value, name, args)` for a call, `static_call` for an obj
 `Files`). The names are Nuclear's only. The helpers and `EventEmitter` are not Rust: they are their Nuclear
 sources, embedded.
 
+## The network (`src/library/http.rs`)
+
+`Http.serve` binds the port at once (a busy port is an error the program catches), then a task of the `tokio`
+runtime accepts connections and `hyper` reads each request. The handler is the program's code: it runs with
+`spawn_blocking`, on a thread with the stack the program's calls need, never on the reactor. `Request`, `Response`
+and `Server` are classes written in Nuclear (`library/http.nuc`); the Rust side builds a `Request` and reads the
+fields of the `Response`. A program ends when `main` has ended and every server has stopped. The module is not
+built for WebAssembly.
+
 ## Threads
 
 Every value crosses threads. `~f()` runs the call to its end on the calling thread; an asynchronous call nobody

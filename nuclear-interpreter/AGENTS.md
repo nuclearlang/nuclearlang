@@ -22,6 +22,7 @@ Paths in these documents are relative to this folder (`nuclear-interpreter/`). T
 cargo test -p nuclear-interpreter            # the unit tests and the parity suites (tests/parity.rs)
 cargo clippy -p nuclear-interpreter --all-targets
 cargo run -q -p nuclear-interpreter -- <file.nuc> [args]   # run a program: its `main`, or its top-level lines
+nuclear-interpreter/wasm-check.sh             # the same program folders with the WebAssembly build (needs node)
 PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture   # each program of the suites: ok or FAIL
 ```
 
@@ -32,6 +33,7 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 - `src/interp.rs`: the scopes and the evaluator of statements and expressions.
 - `src/lib.rs`: the embedded library written in Nuclear (`LIBRARY`).
 - `src/library/`: the standard library, one file per area of `library.md`.
+- `library/`: what the interpreter's library has written in Nuclear (`http.nuc`).
 - `src/main.rs`: the command `nuc`.
 - `tests/cli.rs`: how a run of `nuc` ends.
 - `tests/parity.rs`: the language's program folders and the helpers' tests, run here against their expected output; `tests/pending.txt`
@@ -53,7 +55,9 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
    is a bug.
 5. **A kind is read from its platform's contract** (`platform.toml`); no second list of kinds or decorators.
 6. **No name of a target language** in the code, the messages or the documents of this project.
-7. `tests/pending.txt` only shrinks: a program that passes is removed from it (the test fails when a listed
+7. **A part of the library that only the interpreter has** is written in Nuclear's rules and documented in
+   `docs/07-reference/` here (ADR-interpreter-0002).
+8. `tests/pending.txt` only shrinks: a program that passes is removed from it (the test fails when a listed
    program passes).
 
 ## Documents
@@ -63,7 +67,8 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 | [docs/00-context/vision.md](docs/00-context/vision.md) | You need what the interpreter is for and what it does not do |
 | [docs/01-product/roadmap.md](docs/01-product/roadmap.md) | You look for what is half done, pending or to decide |
 | [docs/02-architecture/overview.md](docs/02-architecture/overview.md) | You change the evaluator: values, ownership, the environment, control flow, where a library member lives |
-| [docs/03-adr/README.md](docs/03-adr/README.md) | You need why everything is built in and why Rust's rules are the design |
+| [docs/03-adr/README.md](docs/03-adr/README.md) | You need why everything is built in, why Rust's rules are the design, where the interpreter goes (it is to replace the dialects) |
+| [docs/07-reference/http.md](docs/07-reference/http.md) | You use or change `Http.serve`, `Request`, `Response`, `Server` |
 | [docs/04-specs/001-the-interpreter/](docs/04-specs/001-the-interpreter/tasks.md) | You continue the work: the phases and their state |
 | [docs/07-reference/features.md](docs/07-reference/features.md) | You need the list of what the interpreter must run |
 

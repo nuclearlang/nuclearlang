@@ -76,6 +76,16 @@ fn main() -> ExitCode {
     }
     // the program lives as long as the process: every thread borrows it
     let program: &'static Program = Box::leak(Box::new(Program::load(&library, &files)));
+    if cfg!(target_family = "wasm") {
+        // no threads: the program runs here
+        return match Interp::new(program).run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("Uncaught error: {}", error.display());
+                ExitCode::FAILURE
+            }
+        };
+    }
     // the program runs on a thread with room for its deepest calls
     let run = std::thread::Builder::new()
         .stack_size(nuclear_interpreter::interp::STACK)

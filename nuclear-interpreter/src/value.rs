@@ -143,7 +143,8 @@ pub struct Generator {
 impl Generator {
     /// The next value, `None` at the end.
     pub fn next(&self) -> Option<R> {
-        self.ask.lock().unwrap().send(()).ok()?;
+        // where there are no threads the values are already there, and nobody takes the question
+        let _ = self.ask.lock().unwrap().send(());
         self.answer.lock().unwrap().recv().ok().flatten()
     }
 }
