@@ -33,9 +33,9 @@ The extension starts when you open a `.nuc` file or a folder that has one. The c
   offers a quick fix (`Ctrl+.`).
 - **Completion**, **hover** and **signature help** come from the dialect of the file's project and its type
   definitions.
-- **Go to definition** (F12) works across the files of a project; **find references** and **rename** (F2) reach
-  the open file only (a name used in other files is renamed there by hand: the check says where). The **outline**
-  and **folding** are the file's. On a helper of the language (`chunk`, `uniqBy`), F12 and peek open its file of
+- **Go to definition** (F12), **find references** and **rename** (F2) work across the files of a project for what
+  a file declares at its top (a class, a kind, a function); a member (a method, a field) is found and renamed in
+  its own file. The **outline** and **folding** are the file's. On a helper of the language (`chunk`, `uniqBy`), F12 and peek open its file of
   the library, read-only.
 - **Semantic colors** are on for `.nuc` files. The extension also sets, for `[nuclear]`: tab size 2, spaces,
   indentation guides and format on type.

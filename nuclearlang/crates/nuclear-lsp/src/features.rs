@@ -11,7 +11,7 @@ use nuclear_syntax::DocComment;
 use nuclear_syntax::ast::is_pascal;
 use nuclear_syntax::token::{Keyword, TokenKind};
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 
 /// A declaration the file does not hold: its source, that source's index and its binding there.
@@ -204,6 +204,27 @@ fn member_item(m: &Member, sort: &str) -> Value {
         "tags": tags(m.deprecated),
         "sortText": format!("{sort}{}", m.name),
     })
+}
+
+/// The members a module or kind of the project takes from classes of the type definitions: its written bases and
+/// the ones its kind gives (`repository` → `find`, `findAll`, `save`, `remove`), named as the `.nuc` writes them.
+fn inherited_items(dialect: Option<&Dialect>, ix: &Index, owner: usize, items: &mut Vec<Value>) {
+    let Some(d) = dialect else { return };
+    let Some((td, names)) = type_defs(dialect) else { return };
+    let bind = &ix.bindings[owner];
+    let kinds = bind.words.iter().filter_map(|w| d.kinds.get(w)).flat_map(|k| k.value.inherits.iter());
+    let mut seen: HashSet<String> = bind.members.iter().map(|&m| ix.bindings[m].name.clone()).collect();
+    for base in bind.bases.iter().chain(kinds) {
+        for f in typedefs::instance_members(td, &names, base) {
+            let name = if d.options.snake_case_names { nuclear_transpile::naming::camel(&f.member.name) } else { f.member.name.clone() };
+            if name.starts_with('_') || !seen.insert(name.clone()) {
+                continue;
+            }
+            let mut item = member_item(f.member, "1");
+            item["label"] = json!(name);
+            items.push(item);
+        }
+    }
 }
 
 fn decl_kind(d: &Decl) -> u32 {
@@ -704,11 +725,13 @@ pub fn completion(doc: &Doc, dialect: Option<&Dialect>, p: &Value) -> Value {
                 for &m in &ix.bindings[owner].members {
                     items.push(binding_item(doc, m, "0"));
                 }
+                inherited_items(dialect, ix, owner, &mut items);
             }
             Some(Object::Project(src, other, owner)) => {
                 for &m in &other.bindings[owner].members {
                     items.push(binding_item_in(src, other, m, "0"));
                 }
+                inherited_items(dialect, other, owner, &mut items);
             }
             Some(Object::Static(class)) => {
                 if let Some((_, d)) = type_defs(dialect).and_then(|(td, _)| td.get(&class)) {
@@ -1028,7 +1051,15 @@ fn outer_callable<'a>(doc: &'a Doc, dialect: Option<&Dialect>, paren: usize) -> 
         return None;
     }
     if end.checked_sub(name.len() + 1).is_some_and(|i| doc.text.as_bytes()[i] == b'.') {
-        return None; // a member: `xs.chunk(`
+        // a member: a method of a module or kind of the project (`usecase.exec(`, `Tasks.find(`), never `xs.chunk(`
+        let (obj_start, obj_end) = object_before(&doc.text, end - name.len())?;
+        let (text, ix, owner): Outer = match object_at(doc, dialect, obj_start, obj_end)? {
+            Object::File(owner) => (doc.text.as_str(), &doc.index, owner),
+            Object::Project(src, other, owner) => (src, other, owner),
+            _ => return None,
+        };
+        let member = ix.bindings[owner].members.iter().copied().find(|&m| ix.bindings[m].name == name)?;
+        return ix.bindings[member].kind.is_callable().then_some((text, ix, member));
     }
     outer_decl(doc, dialect, name).map(|(decl, _)| decl).filter(|(_, ix, b)| ix.bindings[*b].kind.is_callable())
 }
@@ -1293,9 +1324,74 @@ pub fn definition(doc: &Doc, dialect: Option<&Dialect>, helpers: bool, p: &Value
     }
 }
 
-pub fn references(doc: &Doc, p: &Value) -> Value {
-    let Some(b) = doc.index.binding_at(offset(doc, p)) else { return Value::Null };
+/// The top-level declaration under the cursor that the other files of the project can use: its name and the path
+/// of its file. On its declaration or a use in its own file, or a use in another file.
+fn shared_decl(doc: &Doc, at: usize) -> Option<(String, String)> {
+    let (_, path) = doc.project.as_ref()?;
+    if let Some(b) = doc.index.binding_at(at) {
+        return doc.index.toplevel.contains(&b).then(|| (doc.index.bindings[b].name.clone(), path.clone()));
+    }
+    let o = doc.index.occurrence_at(at)?;
+    if matches!(o.tok, Tok::Property | Tok::Parameter) || object_before(&doc.text, o.span.start).is_some() {
+        return None;
+    }
+    let word = &doc.text[o.span.start..o.span.end];
+    doc.project_name(word).map(|n| (n.name.clone(), n.path.clone()))
+}
+
+/// Every place a top-level declaration of the project is written, in the files that see it: (URI, range, whether
+/// it is the declaration). An open document is read as it is in the editor, the other files as they are on disk.
+fn shared_uses(doc: &Doc, docs: &HashMap<String, Doc>, name: &str, decl_path: &str) -> Vec<(String, Value, bool)> {
+    let Some((project, _)) = doc.project.as_ref() else { return Vec::new() };
+    let mut out = Vec::new();
+    for (path, uri, source, index) in project.seeing(decl_path) {
+        let open = docs.get(&uri);
+        let (text, index) = open.map_or((source, index), |d| (d.text.as_str(), &d.index));
+        let own = index.toplevel.iter().copied().find(|&b| index.bindings[b].name == name);
+        let decl = own.filter(|_| path == decl_path).map(|b| index.bindings[b].span);
+        let spans: Vec<Span> = match own {
+            Some(b) if path == decl_path => index.references(b).map(|o| o.span).collect(),
+            // a file that declares the name itself reads its own
+            Some(_) => continue,
+            None => index
+                .occs
+                .iter()
+                .filter(|o| !matches!(o.target, Target::Binding(_)) && !matches!(o.tok, Tok::Property | Tok::Parameter))
+                .filter(|o| &text[o.span.start..o.span.end] == name && object_before(text, o.span.start).is_none())
+                .map(|o| o.span)
+                .collect(),
+        };
+        let lines;
+        let lines = match open {
+            Some(d) => &d.lines,
+            None => {
+                lines = crate::text::LineIndex::new(text);
+                &lines
+            }
+        };
+        out.extend(spans.into_iter().map(|sp| (uri.clone(), lines.range(text, sp), decl == Some(sp))));
+    }
+    out.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| position_key(&a.1).cmp(&position_key(&b.1))));
+    out
+}
+
+fn position_key(range: &Value) -> (u64, u64) {
+    (range["start"]["line"].as_u64().unwrap_or(0), range["start"]["character"].as_u64().unwrap_or(0))
+}
+
+/// `docs`: the open documents by URI. A declaration other files use is searched in every file of the project.
+pub fn references(doc: &Doc, docs: &HashMap<String, Doc>, p: &Value) -> Value {
+    let at = offset(doc, p);
     let include_decl = p["context"]["includeDeclaration"].as_bool().unwrap_or(true);
+    if let Some((name, path)) = shared_decl(doc, at) {
+        let locs: Vec<Value> = shared_uses(doc, docs, &name, &path)
+            .into_iter()
+            .filter(|(_, _, is_decl)| include_decl || !is_decl)
+            .map(|(uri, range, _)| json!({ "uri": uri, "range": range }))
+            .collect();
+        return json!(locs);
+    }
+    let Some(b) = doc.index.binding_at(at) else { return Value::Null };
     let decl = doc.index.bindings[b].span;
     let locs: Vec<Value> =
         doc.index.references(b).filter(|o| include_decl || o.span != decl).map(|o| location(doc, o.span)).collect();
@@ -1316,16 +1412,23 @@ pub fn highlights(doc: &Doc, p: &Value) -> Value {
 pub fn prepare_rename(doc: &Doc, p: &Value) -> Value {
     let at = offset(doc, p);
     let Some(o) = doc.index.occurrence_at(at) else { return Value::Null };
-    if !matches!(o.target, Target::Binding(_)) {
+    if !matches!(o.target, Target::Binding(_)) && shared_decl(doc, at).is_none() {
         return Value::Null;
     }
     json!({ "range": doc.lines.range(&doc.text, o.span), "placeholder": &doc.text[o.span.start..o.span.end] })
 }
 
-pub fn rename(doc: &Doc, p: &Value) -> Result<Value, String> {
+/// `docs`: the open documents by URI. A declaration other files use is renamed in every file of the project.
+pub fn rename(doc: &Doc, docs: &HashMap<String, Doc>, p: &Value) -> Result<Value, String> {
     let at = offset(doc, p);
     let new_name = p["newName"].as_str().unwrap_or_default();
-    let Some(b) = doc.index.binding_at(at) else { return Ok(Value::Null) };
+    let shared = shared_decl(doc, at);
+    let local = doc.index.binding_at(at);
+    let old = match (&shared, local) {
+        (Some((name, _)), _) => name.clone(),
+        (None, Some(b)) => doc.index.bindings[b].name.clone(),
+        (None, None) => return Ok(Value::Null),
+    };
     let valid =
         new_name.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') && new_name.chars().all(is_word_char);
     if !valid {
@@ -1334,16 +1437,26 @@ pub fn rename(doc: &Doc, p: &Value) -> Result<Value, String> {
     if Keyword::from_text(new_name).is_some() {
         return Err(format!("`{new_name}` is a reserved word"));
     }
-    let old = &doc.index.bindings[b].name;
-    if is_pascal(old) != is_pascal(new_name) {
+    if is_pascal(&old) != is_pascal(new_name) {
         return Err(
             "PascalCase and camelCase mean different things in Nuclear (module vs. function); keep the same case"
                 .into(),
         );
     }
+    if let Some((name, path)) = shared {
+        if doc.project.as_ref().is_some_and(|(pr, _)| pr.declares(new_name)) {
+            return Err(format!("`{new_name}` is already a declaration of the project"));
+        }
+        let mut changes = serde_json::Map::new();
+        for (uri, range, _) in shared_uses(doc, docs, &name, &path) {
+            let edits = changes.entry(uri).or_insert_with(|| json!([]));
+            edits.as_array_mut().unwrap().push(json!({ "range": range, "newText": new_name }));
+        }
+        return Ok(json!({ "changes": changes }));
+    }
     let edits: Vec<Value> = doc
         .index
-        .references(b)
+        .references(local.unwrap())
         .map(|o| json!({ "range": doc.lines.range(&doc.text, o.span), "newText": new_name }))
         .collect();
     Ok(json!({ "changes": { doc.uri.clone(): edits } }))
