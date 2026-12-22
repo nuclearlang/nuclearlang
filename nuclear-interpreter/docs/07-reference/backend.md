@@ -63,7 +63,8 @@ What is not there yet is in [the roadmap](../01-product/roadmap.md).
   An instant is written and read in UTC on every database.
 - **An exact column is compared and sorted by its value**: by the database where it is a number, and on SQLite with
   a collation of the interpreter (`EXACT`), used in its queries and never written in a table.
-- **`createTables`** creates the table of each entity that has none; it never changes a table that exists.
+- **`createTables`** creates the table of each entity that has none; it never changes a table that exists. A
+  database that keeps its data changes by migrations: [migrations.md](migrations.md).
 - **`NUC_TEST_DATABASE`** (an address of a server) makes `nuc test` run on that server and not in memory: every
   table of the project's entities is removed and created before each test. `db-check.sh` uses it.
 - **A pool of connections serves the app**: at most 10 to a server (`?pool=4` in the address changes it), opened

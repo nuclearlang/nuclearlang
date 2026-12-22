@@ -1,0 +1,37 @@
+// What a migration is written with: the columns and keys of a table, and one function per step. A migration's
+// `up` does its steps and `down` undoes them (`nuc migrate`).
+
+// A column: `type` is Nuclear's (int, string, boolean, double, DateTime, bigint, bigdouble); `default` is the
+// default as Nuclear writes it (`"false"`, `"2"`, `"\"pending\""`); `clock`: the database's clock fills it.
+Column(name: string, type: string, length: int = 255, precision: int = 30, scale: int = 10, nullable: boolean = false, unique: boolean = false, primary: boolean = false, generated: boolean = false, clock: boolean = false, default: string? = null)
+
+// A column that points to the row of another table.
+Key(column: string, table: string, target: string = "id", onDelete: string? = null)
+
+createTable(name: string, columns: Column[], keys: Key[] = []) void
+  migrationStep("createTable", name, columns, keys)
+
+dropTable(name: string) void
+  migrationStep("dropTable", name)
+
+addColumn(table: string, column: Column) void
+  migrationStep("addColumn", table, column)
+
+dropColumn(table: string, name: string) void
+  migrationStep("dropColumn", table, name)
+
+// The column of that name becomes this one.
+changeColumn(table: string, column: Column) void
+  migrationStep("changeColumn", table, column)
+
+renameTable(old: string, new: string) void
+  migrationStep("renameTable", old, new)
+
+renameColumn(table: string, old: string, new: string) void
+  migrationStep("renameColumn", table, old, new)
+
+addKey(table: string, key: Key) void
+  migrationStep("addKey", table, key)
+
+dropKey(table: string, column: string) void
+  migrationStep("dropKey", table, column)

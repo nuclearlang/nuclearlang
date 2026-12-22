@@ -102,6 +102,13 @@ for database in $databases; do
   tests "$database" "sslmode=verify-full at another address" "$elsewhere?sslmode=verify-full&sslrootcert=$ca" refused 'certificate\|NotValidForName'
   tests "$database" "sslmode=verify-ca at another address" "$elsewhere?sslmode=verify-ca&sslrootcert=$ca" pass 'TLSv1\.[23]'
 
+  # the migrations: tables made, changed with renames and reverted, the rows kept (tests/migrate.rs)
+  if out=$(cd "$root" && NUC_MIGRATE_DATABASE="$at?sslmode=verify-full&sslrootcert=$ca" cargo test -q -p nuclear-interpreter --test migrate 2>&1); then
+    report ok "$database" "migrations" "made, applied, renamed, reverted: the rows kept"
+  else
+    report FAIL "$database" "migrations" "tests/migrate.rs"; echo "$out" | grep -v '^$' | head -12 | cut -c1-300 | sed 's/^/      /'
+  fi
+
   # the app served on this database: 40 requests, 16 at a time, a pool of 4 connections
   copy="$work/app-$database"
   cp -r "$project" "$copy" && rm -rf "$copy/build"

@@ -23,7 +23,7 @@ Each phase ends with its tests green, `cargo clippy` clean and its documents wri
   relations, repositories and their queries, exact columns, use cases, `@transactional`, facades, controllers with
   guards and the one error body, listeners and `publish`, tests with `appClient()`. The examples `todos_api`,
   `rick_api` and `store_api` pass their own tests; `tasks_api` passes 7 of 9 (`tests/backend-pending.txt`).
-  A pool of connections and TLS to the servers (`sslmode`), checked by `db-check.sh`. Left: migrations; the app's WebSocket; HTTP repositories; `GET /openapi.json`
+  A pool of connections and TLS to the servers (`sslmode`), checked by `db-check.sh`. Migrations (`nuc migrate`), checked on the four databases (`tests/migrate.rs`). Left: the app's WebSocket; HTTP repositories; `GET /openapi.json`
   ([roadmap](../../01-product/roadmap.md)).
 - [ ] **6. MCP** (feature F), checked with the backend's MCP conformance check.
 - [ ] **7. AI** (features G).
