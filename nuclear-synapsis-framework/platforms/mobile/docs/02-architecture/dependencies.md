@@ -51,7 +51,7 @@ Google AI, Vertex AI, OpenAI, Anthropic) are added to an app by its plugin, not 
 
 The dialect adds these to every generated app; a project never lists them in `config.nuc`
 ([ADR-mobile-0001](../03-adr/0001-project-manifest-packages-and-assets.md)): `synapsis`, `flutter_bloc`, `fpdart`,
-`go_router`, `json_annotation`; to generate code and for tests `build_runner`, `json_serializable`, `mocktail`,
+`go_router`, `json_annotation`, `cupertino_icons` (the font of the icons Flutter's own Cupertino widgets draw); to generate code and for tests `build_runner`, `json_serializable`, `mocktail`,
 `bloc_test`, `integration_test`; `flutter_native_splash` with a `@splash`; `decimal` when the code uses a `bigdouble`. The full list of an app is its
 `build/app/pubspec.yaml`. The list itself is the dialect's
 ([flutter reference §3.1](../../../../../nuclearlang/dialects/dart/docs/07-reference/flutter.md)).

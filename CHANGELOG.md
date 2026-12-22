@@ -4,6 +4,14 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **TypeScript: what `awaitAll` gives for a list written in place is a list** (`~awaitAll([a(), b()])` was a tuple
+  for the checker: `both.isEmpty` after it was TS2367).
+
+- **Mobile: `nuclear test` of an app with no test passes** (`✓ no tests in test/`), as a web app does; it failed
+  with Flutter's "No tests were found". **A release build no longer warns about the Cupertino icons**: every app
+  carries `cupertino_icons`, the font of the icons Flutter's own Cupertino widgets draw (an app made before gets it
+  at its next build).
+
 - **Dart: a type with angle brackets in a comment before a declaration is written as code** (`` `Result<E, T>` ``):
   `flutter analyze` reported the doc comment (`unintended_html_in_doc_comment`).
 
