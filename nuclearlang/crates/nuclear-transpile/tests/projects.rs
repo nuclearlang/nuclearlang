@@ -595,7 +595,7 @@ fn a_project_class_is_hidden_only_from_the_libraries_that_export_its_name() {
     std::fs::write(root.join("config.nuc"), "synapsis(platform = \"mobile\", dialect = \"flutter\")\n\napp(name = \"mobile\")\n").unwrap();
     std::fs::write(
         root.join("main.nuc"),
-        "main() void\n  ~startSynapsis()\n  runApp(App())\n\nstateless App\n  build(context: BuildContext) Widget\n    Text(\"hi\")\n",
+        "main() void\n  ~startSynapsis()\n  runApp(App())\n\nstateless App\n  build(context: BuildContext) Widget\n    Text(\"hi\")\n\nnote(text: string) Summary = Summary(text)\n\nfirst() Page = Page(1)\n\nbits() BitField<int>? = null\n",
     )
     .unwrap();
     // `Summary` is a name of foundation.dart alone; `Page` one of widgets.dart
@@ -606,6 +606,8 @@ fn a_project_class_is_hidden_only_from_the_libraries_that_export_its_name() {
     let out = project::build(&root, &manifest.unwrap(), &dialects[0]);
     let main = out.files.iter().find(|f| f.out_path == "lib/main.dart").unwrap();
     assert!(main.code.contains("import 'package:flutter/widgets.dart' hide Page;"), "{}", main.code);
+    // the definitions say every library that exports a name: `Page` is not foundation.dart's
+    assert!(main.code.contains("import 'package:flutter/foundation.dart' hide Summary;"), "{}", main.code);
 }
 
 fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
