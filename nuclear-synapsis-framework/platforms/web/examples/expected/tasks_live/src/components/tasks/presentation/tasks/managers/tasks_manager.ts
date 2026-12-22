@@ -12,7 +12,7 @@ export class TasksManager extends StateManager<TasksState> {
   constructor(private readonly tasks: TasksComponent) {
     super(TasksState.initial());
     this.load();
-    this.listen(this.tasks.watchCreatedTasks(), (created) => this.load());
+    this.listen(this.tasks.watchCreatedTasks(), (_created) => this.load());
   }
 
   loading(): void {

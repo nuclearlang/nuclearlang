@@ -594,6 +594,8 @@ pub struct Emitter<'a> {
     lazy: Lazy,
     /// Types for the untyped parameters of the next lambda (the element type of a library receiver).
     lambda_hints: Vec<Type>,
+    /// The declaration (a function with a body, a lambda) whose parameters `params` writes next.
+    body_of_params: Option<Span>,
     /// What the next lambda must give, when the parameter it is given for says it (`f: (x: T) => double`).
     lambda_ret: Option<Type>,
     /// How deep the next literal holds `any` (`any_level`), and the level of the literal being written.
@@ -843,6 +845,7 @@ impl<'a> Emitter<'a> {
             helpers: BTreeMap::new(),
             lazy: Lazy::default(),
             lambda_hints: Vec::new(),
+            body_of_params: None,
             lambda_ret: None,
             any_literal: 0,
             any_here: 0,
@@ -3015,6 +3018,10 @@ impl<'a> Emitter<'a> {
         self.frames.push(Frame::default());
         let saved_globals = std::mem::take(&mut self.global_names);
         let saved_inits = std::mem::take(&mut self.default_inits);
+        // (a kind's method keeps its names: its framework may read them)
+        let plain = d.decorators.is_empty()
+            && !self.module.as_ref().is_some_and(|m| matches!(self.decl_info(&m.name).map(|i| &i.kind), Some(DeclKind::Kind(_))));
+        self.body_of_params = plain.then_some(d.span);
         let rendered_params = self.params(&params, false, d.span);
         self.doc_params.clear(); // the method's own: never a lambda's of its body
         let inits = std::mem::replace(&mut self.default_inits, saved_inits);
@@ -3135,8 +3142,22 @@ impl<'a> Emitter<'a> {
         let mut positional = Vec::new();
         let mut optional = Vec::new();
         let mut named = Vec::new();
+        // a parameter its function never reads, where the target marks one (`[options] unused_param_prefix`): the
+        // name is written once in the whole declaration (never: a parameter the compiler adds, which its body reads)
+        let body = self.body_of_params.take().filter(|_| !self.d.options.unused_param_prefix.is_empty());
         for p in params {
-            let name = if ctor { p.name.name.clone() } else { self.declare_param(&p.name.name) };
+            let unused = !ctor
+                && !p.named
+                && p.name.name != "_"
+                && body.is_some_and(|b| self.source.get(b.start..b.end).is_some_and(|src| count_word(src, &p.name.name) == 1));
+            let name = match (ctor, unused) {
+                (true, _) => p.name.name.clone(),
+                (false, true) => {
+                    let out = format!("{}{}", self.d.options.unused_param_prefix, p.name.name);
+                    self.declare_as(&p.name.name, out)
+                }
+                (false, false) => self.declare_param(&p.name.name),
+            };
             if !ctor
                 && let Some(t) = &p.ty
                 && let Some(f) = self.frames.last_mut()
@@ -9052,6 +9073,7 @@ impl<'a> Emitter<'a> {
         } else {
             Vec::new()
         };
+        self.body_of_params = Some(l.span);
         let mut params = self.params(if typed.is_empty() { &l.params } else { &typed }, false, l.span);
         // an untyped parameter of a library callback has the receiver's element type (`xs.map((x) => x.upper())`)
         for (i, p) in l.params.iter().enumerate() {
@@ -10014,6 +10036,14 @@ enum Recv {
     Other,
     /// `any`, `dynamic`: not known.
     Unknown,
+}
+
+/// How many times `word` is written in `src` as a whole word.
+fn count_word(src: &str, word: &str) -> usize {
+    let is_word = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+    src.match_indices(word)
+        .filter(|(i, _)| !src[..*i].chars().next_back().is_some_and(is_word) && !src[i + word.len()..].chars().next().is_some_and(is_word))
+        .count()
 }
 
 /// `double` or `double?`.

@@ -19,6 +19,7 @@
 | Base | TypeScript |
 |---|---|
 | Declaration | `export` before functions, classes, interfaces and enums |
+| A parameter its function or lambda never reads | `_name` (`ignore(a: number, _b: number)`), as `noUnusedParameters` wants it; a kind's method and a named parameter keep their names |
 | Variable that is not reassigned / that is reassigned | `const` / `let` |
 | `a == b` of two lists, maps or sets | `_equals(a, b)` (what they hold; `===` compares the objects) |
 | `print(x)`, `"${x}"` of a decimal or of a value that may be missing | `_double(x)` (`2.0`, not `2`), `(x ?? null)` (`null`, not `undefined`) |
@@ -467,7 +468,7 @@ export function buy(id: string): Result<string, string> {
   const stockResult = checkStock(id).inspectErr((e) => log(e));
   if (stockResult.isErr) return Err(stockResult.error);
   const stock = stockResult.value;
-  const guestResult = findUser('x').orElse((e) => Ok(new User('guest')));
+  const guestResult = findUser('x').orElse((_e) => Ok(new User('guest')));
   if (guestResult.isErr) return Err(guestResult.error);
   const guest = guestResult.value;
   const nameResult = findUser(id).andThen((u) => Ok(u.name));
@@ -711,7 +712,7 @@ Network
 
 ```typescript
 export class Network {
-  retry(attempt: number) {
+  retry(_attempt: number) {
     const log = (message: string) => console.log(message);
     const twice = (n: number) => n * 2;
     return connect();
@@ -1077,7 +1078,7 @@ export class User {
   constructor(public name: string, public email: string) {}
 }
 
-export function createUser(name: string, admin: boolean = false): void {
+export function createUser(name: string, _admin: boolean = false): void {
   console.log(name);
 }
 
@@ -1110,7 +1111,7 @@ export class User {
   constructor(public name: string, public age: number = 0) {}
 }
 
-export const users = Array.from({ length: 10 - 1 }, (_, i) => 1 + i).map((iterator: number) => new User('Julian'));
+export const users = Array.from({ length: 10 - 1 }, (_, i) => 1 + i).map((_iterator: number) => new User('Julian'));
 export const active = usersRepo.get({ active: true });
 export const filtered = active.filter((user: User) => user.age > 18);
 export const doubled = numbers.map((n) => n * 2);

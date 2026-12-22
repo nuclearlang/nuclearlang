@@ -11,6 +11,7 @@ indent = "  "
 [options]
 implicit_self = false        # members are written with this.
 int_member_parens = true     # (5).toString(2): 5. would start a decimal
+unused_param_prefix = "_"    # ignore(a, _b): a parameter nothing reads, as noUnusedParameters wants it
 cascade_statements = true    # paint = Paint() + ..color = x → const paint = new Paint(); paint.color = x;
 named_args = "object"        # f(a, x = 1) to an external function → f(a, { x: 1 })
 string_quote = "'"

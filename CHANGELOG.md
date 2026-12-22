@@ -4,6 +4,9 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **TypeScript: a parameter nothing reads is written `_name`** (`ignore(a: number, _b: number)`,
+  `(_x, i) => i`): it was TS6133 under `noUnusedParameters`. A kind's method and a named parameter keep their names.
+
 - **The editor finds and renames a declaration in every file of the project.** *Find references* and *rename* (F2)
   of a class, a kind or a function answered the open file only, so renaming a use case left its facade with the old
   name. Completion after a repository or an entity offers what its kind gives (`find`, `findAll`, `save`,

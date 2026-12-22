@@ -768,7 +768,7 @@ fn result_ok_and_error_callbacks_observe_or_transform() {
     );
     let code = ts(&src);
     has(&code, "findUser(id).inspectErr((e) => log(e))");
-    has(&code, "findUser(id).orElse((e) => Ok(new User('guest')))");
+    has(&code, "findUser(id).orElse((_e) => Ok(new User('guest')))");
     has(&code, "findUser(id).andThen((u) => Ok(u.name))");
     has(&code, "findUser(id).inspect((u) => log(u.name))");
     // a callback that returns Ok/Err in some branches only
@@ -785,7 +785,7 @@ fn result_callbacks_that_return_a_result_propagate_inside() {
     );
     has(
         &ts(&src),
-        "return findUser(id).andThen((u: User) => {\n    const otherResult = findUser(to);\n    if (otherResult.isErr) return Err(otherResult.error);",
+        "return findUser(id).andThen((_u: User) => {\n    const otherResult = findUser(to);\n    if (otherResult.isErr) return Err(otherResult.error);",
     );
 }
 
@@ -964,7 +964,7 @@ fn result_callbacks_recover_transform_or_observe_by_what_they_return() {
     // a value from .ok(): it transforms the Ok value
     has(&dart, "final cResult = findUser(id).map((u) => u.name);");
     let code = ts(&src);
-    has(&code, "const b = findUser(id).getOrElse((e) => fallbackUser());");
+    has(&code, "const b = findUser(id).getOrElse((_e) => fallbackUser());");
 }
 
 #[test]
@@ -1876,4 +1876,14 @@ fn a_null_union_and_a_type_alias_are_habits() {
     assert!(codes("A(x: int)\nB(y: int)\n\nShape = A | B\n", "typescript").contains(&"N0022"));
     // a union where the type goes, and a bit operation on values, are Nuclear
     assert!(codes("A(x: int)\nB(y: int)\n\nshow(s: (A | B)?) string = \"s\"\n\nmask(a: int) int = a | 4\n", "typescript").is_empty());
+}
+
+#[test]
+fn a_parameter_nothing_reads_is_marked_where_the_target_wants_it() {
+    let src = "ignore(a: int, b: int) int = a\n\nrun(f: (x: int, i: int) => int) int = f(1, 2)\n\nmain() void\n  print(ignore(1, 2), run((x, i) => 7), run((x, i) => x))\n";
+    let t = ts(src);
+    assert!(t.contains("ignore(a: number, _b: number)") && t.contains("run((_x, _i) => 7)") && t.contains("run((x, _i) => x)"), "{t}");
+    // Dart and Python have no such rule: the names stay
+    assert!(build(src, "dart").contains("int ignore(int a, int b)"));
+    assert!(build(src, "python").contains("def ignore(a: int, b: int)"));
 }
