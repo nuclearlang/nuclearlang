@@ -23,6 +23,7 @@ cargo test -p nuclear-interpreter            # the unit tests and the parity sui
 cargo clippy -p nuclear-interpreter --all-targets
 cargo run -q -p nuclear-interpreter -- <file.nuc> [args]   # run a program: its `main`, or its top-level lines
 cargo run -q -p nuclear-interpreter -- test <folder>        # the tests of a project of Synapsis (`run`: serve it)
+nuclear-interpreter/db-check.sh               # the tests of store_api on PostgreSQL, MySQL and MariaDB (needs Docker)
 nuclear-interpreter/wasm-check.sh             # the same program folders with the WebAssembly build (needs node)
 PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture   # each program of the suites: ok or FAIL
 ```
@@ -35,7 +36,7 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 - `src/lib.rs`: the embedded library written in Nuclear (`LIBRARY`).
 - `src/library/`: the standard library, one file per area of `library.md`.
 - `src/synapsis/`: the framework: the kinds and their instances (`mod.rs`), models (`model.rs`), entities and
-  repositories (`entity.rs`), the database (`db.rs`), the routes and the test client (`web.rs`).
+  repositories (`entity.rs`), the databases (`db.rs`: SQLite, PostgreSQL, MySQL), the routes and the test client (`web.rs`).
 - `library/`: what the interpreter has written in Nuclear (`http.nuc`; `backend.nuc`: the errors, the conditions of
   a query, the connections and the guards of a backend).
 - `src/main.rs`: the command `nuc`.
