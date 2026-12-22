@@ -1,0 +1,23 @@
+[package]
+name = "nuclear-interpreter"
+description = "The native interpreter of NuclearLang: one executable that reads .nuc and runs it, with the language, its library and Synapsis built in"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "nuc"
+path = "src/main.rs"
+
+[dependencies]
+nuclear-diag.workspace = true
+nuclear-syntax.workspace = true
+indexmap = "2"
+regex = "1"
+num-bigint = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
