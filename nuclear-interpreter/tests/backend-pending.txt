@@ -1,0 +1,2 @@
+tasks_api: Api: the socket: refused without the token; a request answered; a published event pushed
+tasks_api: Tasks: the tools read and change the tasks

@@ -2,6 +2,7 @@
 
 use crate::library;
 use crate::program::{Class, ClassKind, Program, Uses, is_double, uses_of_body, uses_of_lambda};
+use crate::synapsis;
 use crate::value::*;
 use indexmap::IndexMap;
 use nuclear_syntax::ast::*;
@@ -137,6 +138,8 @@ pub struct Interp {
     uses: Arc<RwLock<HashMap<usize, Uses>>>,
     /// The static fields, by class and name.
     statics: Arc<RwLock<HashMap<(&'static str, &'static str), Value>>>,
+    /// What the framework keeps of a running app: its instances, its database.
+    pub app: Arc<synapsis::App>,
 }
 
 fn int_to_double(v: Value) -> Value {
@@ -227,7 +230,13 @@ fn is_void(ty: &Option<Type>) -> bool {
 
 impl Interp {
     pub fn new(program: &'static Program) -> Interp {
-        let it = Interp { program, globals: Scope::new(None), uses: Arc::default(), statics: Arc::default() };
+        let it = Interp {
+            program,
+            globals: Scope::new(None),
+            uses: Arc::default(),
+            statics: Arc::default(),
+            app: Arc::default(),
+        };
         for class in program.classes.values().filter(|c| c.kind == ClassKind::Enum) {
             let Body::Members(members) = &class.decl.body else { continue };
             let items = members
@@ -274,6 +283,20 @@ impl Interp {
         }
     }
 
+    /// Evaluates an expression that reads no variable of a function: a decorator's argument, a field's default.
+    pub fn eval_const(&self, e: &'static Expr) -> R {
+        self.eval(e, &self.top_env())
+    }
+
+    /// Runs the top level's lines alone: what a project declares before its app starts.
+    pub fn top(&self) -> Result<(), Value> {
+        let env = self.top_env();
+        match self.program.top.iter().try_for_each(|s| self.stmt(s, &env, false).map(|_| ())) {
+            Err(Flow::Throw(e)) => Err(e),
+            _ => Ok(()),
+        }
+    }
+
     /// Runs the top level's lines, then `main` when the program has one.
     pub fn run(&self) -> Result<(), Value> {
         let env = self.top_env();
@@ -300,7 +323,7 @@ impl Interp {
     /// An error of the interpreter itself, as the program's `Error(message)`.
     pub fn error(&self, message: impl AsRef<str>) -> Flow {
         let class = &self.program.classes["Error"];
-        let fields = RwLock::new(vec![("message", Value::str(message))]);
+        let fields = RwLock::new(vec![("message", Value::str(message)), ("status", Value::Int(500))]);
         Flow::Throw(Value::Object(Arc::new(Object { class, fields })))
     }
 
@@ -367,6 +390,11 @@ impl Interp {
         args: Args,
         awaited: bool,
     ) -> R {
+        // a facade's method is another kind's: `create() = CreateTask.exec`
+        if let Some((target, method)) = synapsis::alias(self, class, decl) {
+            let object = synapsis::inject(self, target)?;
+            return self.call_decl(method, Some(object), Some(target), args, awaited);
+        }
         let uses = self.uses(decl as *const Decl as usize, || uses_of_body(&decl.body));
         if uses.yields {
             let it = self.clone();
@@ -380,6 +408,20 @@ impl Interp {
     }
 
     fn run_decl(
+        &self,
+        decl: &'static Decl,
+        this: Option<Arc<Object>>,
+        class: Option<&'static Class>,
+        args: Args,
+        yielder: Option<Arc<Yielder>>,
+    ) -> R {
+        if decl.decorators.iter().any(|d| d.name == "transactional") {
+            return synapsis::transaction(self, || self.run_plain(decl, this, class, args, yielder));
+        }
+        self.run_plain(decl, this, class, args, yielder)
+    }
+
+    fn run_plain(
         &self,
         decl: &'static Decl,
         this: Option<Arc<Object>>,
@@ -401,6 +443,12 @@ impl Interp {
         };
         if let Some(params) = &decl.params {
             self.bind(&params.list, args, &env)?;
+        }
+        // the lines of a repository's method build one query, made for this call
+        if let Some(this) = &env.this
+            && this.class.word == "repository"
+        {
+            env.scope.declare("$query", synapsis::query(self, this)?, false);
         }
         let value = match &decl.body {
             Body::Expr(e) => self.eval_kept(e, &env),
@@ -451,6 +499,7 @@ impl Interp {
         }
         let object = Arc::new(Object { class, fields: RwLock::new(Vec::new()) });
         self.init(&object, class, args)?;
+        synapsis::built(self, &object)?;
         Ok(Value::Object(object))
     }
 
@@ -474,10 +523,11 @@ impl Interp {
                 Some(v) => Some(v),
                 None => match named.iter().position(|(n, _)| *n == name) {
                     Some(i) => Some(named.swap_remove(i).1),
+                    // a base's default never replaces what a subclass gave
+                    None if object.get(name).is_some() => None,
                     None => match &p.default {
                         Some(d) => Some(self.eval(d, &env)?),
-                        None if object.get(name).is_none() => Some(Value::Null),
-                        None => None,
+                        None => Some(Value::Null),
                     },
                 },
             };
@@ -491,6 +541,13 @@ impl Interp {
                 }
             }
         }
+        // a field given by its name: `NewTask(title = "x")`
+        let mut given = Vec::new();
+        for f in &class.fields {
+            if let Some(i) = named.iter().position(|(n, _)| *n == f.name.name) {
+                given.push(named.swap_remove(i));
+            }
+        }
         let mut body: &'static [Stmt] = class.ctor_body.map(|b| b.stmts.as_slice()).unwrap_or(&[]);
         let mut super_args = None;
         if let Some(Stmt::Expr(Expr { kind: ExprKind::Call { callee, args, .. }, .. })) = body.first()
@@ -501,7 +558,9 @@ impl Interp {
         }
         for (i, base) in class.bases.iter().enumerate() {
             if let Some(base) = self.program.classes.get(base) {
-                let args = if i == 0 { super_args.take().unwrap_or_default() } else { Args::default() };
+                // the names left are fields of a base
+                let rest = Args { pos: Vec::new(), named: named.clone() };
+                let args = if i == 0 { super_args.take().unwrap_or(rest) } else { rest };
                 self.init(object, base, args)?;
             }
         }
@@ -510,10 +569,11 @@ impl Interp {
                 continue;
             }
             let name = f.name.name.as_str();
-            let value = match &f.default {
-                Some(d) => self.eval(d, &env)?,
-                None if object.get(name).is_some() => continue,
-                None => Value::Null,
+            let value = match (given.iter().position(|(n, _)| *n == name), &f.default) {
+                (Some(i), _) => given.swap_remove(i).1,
+                (None, Some(d)) => self.eval(d, &env)?,
+                (None, None) if object.get(name).is_some() => continue,
+                (None, None) => Value::Null,
             };
             let value = match &f.ty {
                 Some(ty) => coerce(value, ty),
@@ -1160,6 +1220,10 @@ impl Interp {
                 if let Some(m) = self.bound_or_get(o, name) {
                     return m;
                 }
+                // a relation that was not loaded, a field never given
+                if o.class.fields.iter().any(|f| f.name.name == name) {
+                    return Ok(Value::Null);
+                }
                 if lenient {
                     return Ok(Value::Null);
                 }
@@ -1220,10 +1284,12 @@ impl Interp {
     }
 
     fn call_link(&self, e: &'static Expr, env: &Env, kept: bool, awaited: bool) -> R {
-        let ExprKind::Call { callee, args, .. } = &e.kind else { return self.eval(e, env) };
+        let ExprKind::Call { callee, args, type_args } = &e.kind else { return self.eval(e, env) };
         // whether the call gives a Result of the program: the one that unwraps itself
         let mut propagating = false;
-        let returns_result = |d: &Decl| is_result(&d.ret);
+        let returns_result = |d: &'static Decl, c: &'static Class| {
+            is_result(&synapsis::alias(self, Some(c), d).map_or(d, |(_, method)| method).ret)
+        };
         let value = match &callee.kind {
             ExprKind::Name(name) => {
                 let name = name.as_str();
@@ -1233,22 +1299,29 @@ impl Interp {
                 } else if let Some(this) = &env.this
                     && let Some((decl, class)) = self.program.method(this.class, name)
                 {
-                    propagating = returns_result(decl);
+                    propagating = returns_result(decl, class);
                     self.call_decl(decl, Some(this.clone()), Some(class), args, awaited)?
                 } else if let Some(f) = env.this.as_ref().and_then(|t| t.get(name)) {
                     self.call_value(&f, args, awaited)?
                 } else if let Some(class) = env.class
                     && let Some((decl, class)) = self.program.method(class, name)
                 {
-                    propagating = returns_result(decl);
+                    propagating = returns_result(decl, class);
                     self.call_decl(decl, None, Some(class), args, awaited)?
+                } else if synapsis::is_query_word(name)
+                    && let Some(Value::Object(query)) = env.scope.get("$query")
+                {
+                    propagating = true;
+                    synapsis::method(self, &query, name, args)?
                 } else if let Some(f) = self.globals.get(name).filter(|_| !env.library) {
                     self.call_value(&f, args, awaited)?
                 } else if let Some(decl) = self.program.function(name, env.library) {
-                    propagating = returns_result(decl);
+                    propagating = is_result(&decl.ret);
                     self.call_decl(decl, None, None, args, awaited)?
                 } else if let Some(class) = self.program.classes.get(name) {
                     self.construct(class, args)?
+                } else if synapsis::is_global(name) {
+                    synapsis::global(self, name, type_args, args)?
                 } else if let Some(g) = library::global_name(name) {
                     let v = library::global(self, g, args)?;
                     if awaited { self.wait(v)? } else { v }
@@ -1280,10 +1353,13 @@ impl Interp {
                     Value::Object(o) => {
                         let args = self.args(args, env)?;
                         if let Some((decl, class)) = self.program.method(o.class, name) {
-                            propagating = returns_result(decl);
+                            propagating = returns_result(decl, class);
                             self.call_decl(decl, Some(o.clone()), Some(class), args, awaited)?
                         } else if let Some(f) = o.get(name) {
                             self.call_value(&f, args, awaited)?
+                        } else if synapsis::has_method(o, name) {
+                            propagating = true;
+                            synapsis::method(self, o, name, args)?
                         } else {
                             library::method(self, &target, name, args)?
                         }
@@ -1292,10 +1368,17 @@ impl Interp {
                         let args = self.args(args, env)?;
                         match self.program.method(class, name) {
                             Some((decl, class)) => {
-                                propagating = returns_result(decl);
+                                propagating = returns_result(decl, class);
                                 self.call_decl(decl, None, Some(class), args, awaited)?
                             }
-                            None => return Err(self.error(format!("{} has no method {name}", class.name))),
+                            // a name that is a class and a part of the library: `Http(baseUrl)`, `Http.serve`
+                            None => match library::namespace(class.name) {
+                                Some(ns) => {
+                                    let v = library::static_call(self, ns, name, args)?;
+                                    if awaited { self.wait(v)? } else { v }
+                                }
+                                None => return Err(self.error(format!("{} has no method {name}", class.name))),
+                            },
                         }
                     }
                     Value::Builtin(ns) => {

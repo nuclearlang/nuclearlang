@@ -16,6 +16,8 @@ pub struct Class {
     pub name: &'static str,
     pub decl: &'static Decl,
     pub kind: ClassKind,
+    /// The kind of the framework: the word before the name (`usecase`), or what its folder or `@entity` says.
+    pub word: &'static str,
     /// The constructor's parameters: the header's, or the ones of the `(...)` line.
     pub params: &'static [Param],
     pub ctor_body: Option<&'static Block>,
@@ -65,9 +67,11 @@ pub fn is_double(t: &Type) -> bool {
 
 impl Program {
     /// `library`: the embedded files; a declaration of `files` with the same name replaces theirs.
-    pub fn load(library: &[&'static File], files: &[&'static File]) -> Program {
+    /// Each file of the program comes with the kind its folder gives its declarations (`""`: none).
+    pub fn load(library: &[&'static File], files: &[(&'static File, &'static str)]) -> Program {
         let mut p = Program::default();
-        for (i, file) in library.iter().chain(files).enumerate() {
+        let all = library.iter().map(|f| (*f, "")).chain(files.iter().copied());
+        for (i, (file, folder)) in all.enumerate() {
             for item in &file.items {
                 if i < library.len()
                     && let Item::Decl(d) = item
@@ -78,7 +82,7 @@ impl Program {
                     Item::Use(_) => {}
                     Item::Stmt(s) => p.top.push(s),
                     Item::Decl(d) if d.name.is_pascal() => {
-                        p.classes.insert(d.name.name.as_str(), class_of(d));
+                        p.classes.insert(d.name.name.as_str(), class_of(d, folder));
                     }
                     Item::Decl(d) => {
                         if i < library.len() {
@@ -130,11 +134,17 @@ impl Program {
     }
 }
 
-fn class_of(d: &'static Decl) -> Class {
+fn class_of(d: &'static Decl, folder: &'static str) -> Class {
+    let word = match d.words.iter().find(|w| w.name != "static" && w.name != "abstract") {
+        Some(w) => w.name.as_str(),
+        None if d.decorators.iter().any(|x| x.name == "entity") => "entity",
+        None => folder,
+    };
     let mut c = Class {
         name: d.name.name.as_str(),
         decl: d,
         kind: ClassKind::Module,
+        word,
         params: d.params.as_ref().map(|p| p.list.as_slice()).unwrap_or(&[]),
         ctor_body: None,
         fields: Vec::new(),
