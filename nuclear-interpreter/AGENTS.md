@@ -38,7 +38,8 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 - `src/library/`: the standard library, one file per area of `library.md`.
 - `src/synapsis/`: the framework: the kinds and their instances (`mod.rs`), models (`model.rs`), entities and
   repositories (`entity.rs`), the databases (`db.rs`: SQLite, PostgreSQL, MySQL), the tables as data and their SQL (`schema.rs`), `nuc migrate`
-  (`migrate.rs`), the routes and the test client (`web.rs`), the app's WebSocket (`socket.rs`).
+  (`migrate.rs`), the routes and the test client (`web.rs`), the app's WebSocket (`socket.rs`), the HTTP
+  repositories (`remote.rs`).
 - `library/`: what the interpreter has written in Nuclear (`http.nuc`; `backend.nuc`: the errors, the conditions of
   a query, the connections and the guards of a backend; `migrations.nuc`: the steps of a migration).
 - `src/main.rs`: the command `nuc`.
