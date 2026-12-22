@@ -4,6 +4,9 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **`version.sh` writes and checks the two generated files that carry the version** (the copy of Nuclear Chat's
+  contract in its UI, the lock of the definitions' project): a build after a release left the tree changed.
+
 - **The MCP server's long lists answer a summary first**: `metrics()` with no view gives every report in a few lines
   (57k characters of JSON before; a `view` gives that report whole), `skills_list` each skill with the start of its
   description (21k → 7k; `skills_show(id)` for one), `team_temperaments` each one's name and description (18k → 3k;

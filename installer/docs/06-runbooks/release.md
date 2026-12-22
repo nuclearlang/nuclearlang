@@ -19,7 +19,9 @@ is called done; that check is being built into the delivery gate (`installer/doc
    manifest), raised by Semantic Versioning: a fix
    PATCH, a new feature MINOR, a breaking change MAJOR (MINOR while it is `0.x`) ([coding.md](../../../docs/05-standards/coding.md#git)).
    A release is one snapshot ([ADR-platform-0011](../../../docs/03-adr/0011-one-version-one-release.md)):
-   `installer/release/version.sh <version>` writes it into every project and lock file;
+   `installer/release/version.sh <version>` writes it into every project and lock file, and into what a
+   build generates with the version inside (the copy of Nuclear Chat's contract in its UI, the lock of the
+   definitions' project);
    `installer/release/version.sh --check v<version>` must say *every project is at <version>*. The CI checks it on
    every push and the job `snapshot` of the release before anything is built.
 2. **The delivery gate**: `installer/release/delivery.sh <version>` must pass; no tag before it. It runs, in order and

@@ -40,6 +40,35 @@ tools/mcp/uv.lock
 extensions/zed/Cargo.lock'
 OURS='nuclear-builder nuclear-mcp nuclear-chat-system synapsis-py zed-nuclearlang'
 
+# what a build writes from a project of the platform, with its version inside: written here too, or the next build
+# leaves the tree changed after a release (the copy of Nuclear Chat's contract in its UI: the header of each file and
+# the contract's own version; the lock of the definitions' project: the mobile runtimes it takes by path)
+CONTRACT=nuclear-chat/ui/contracts/nuclear_chat
+DEFS_LOCK=nuclearlang/tools/defs/flutter_project/pubspec.lock
+OUR_DART='synapsis synapsis_genkit'
+
+# the version of each generated file, printed as "<file>: <version>", or rewritten with <new version>
+generated() { # [<new version>]
+  find "$CONTRACT" -name '*.nuc' | sort | while read -r f; do
+    if [ -z "${1:-}" ]; then
+      echo "$f: $(sed -n '1s/^\/\/ Generated from the contract [a-z_]* \([0-9.]*\) .*/\1/p' "$f")"
+    else
+      awk -v v="$1" 'NR == 1 { sub(/^\/\/ Generated from the contract [a-z_]+ [0-9.]+ /, "// Generated from the contract nuclear_chat " v " ") } { print }' "$f" >"$f.version-tmp" && mv "$f.version-tmp" "$f"
+    fi
+  done
+  if [ -z "${1:-}" ]; then
+    echo "$CONTRACT/contract.json: $(sed -n 's/^  "version": "\(.*\)",*/\1/p' "$CONTRACT/contract.json" | head -n 1)"
+  else
+    write json "$CONTRACT/contract.json" "$1"
+  fi
+  awk -v ours=" $OUR_DART " -v new="${1:-}" -v file="$DEFS_LOCK" '
+    /^  [a-z_0-9]+:$/ { n = $1; sub(/:$/, "", n); take = index(ours, " " n " ") > 0 }
+    take && /^    version: "/ { if (new == "") { v = $2; gsub(/"/, "", v); print file "(" n "): " v } else $0 = "    version: \"" new "\""; take = 0 }
+    new != "" { print }
+  ' "$DEFS_LOCK" >"$DEFS_LOCK.version-tmp"
+  if [ -z "${1:-}" ]; then cat "$DEFS_LOCK.version-tmp"; rm -f "$DEFS_LOCK.version-tmp"; else mv "$DEFS_LOCK.version-tmp" "$DEFS_LOCK"; fi
+}
+
 workspace() { sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1; }
 
 read_version() { # <kind> <file>
@@ -96,6 +125,7 @@ case "${1:-}" in
     echo "$LOCKS" | while read -r file; do
       lock "$file" | while read -r name got; do [ "$got" = "$V" ] || echo "$file ($name): $got"; done
     done >>"${TMPDIR:-/tmp}/nuclear-version-check.$$"
+    generated | while read -r file got; do [ "$got" = "$V" ] || echo "$file $got"; done >>"${TMPDIR:-/tmp}/nuclear-version-check.$$"
     if [ -s "${TMPDIR:-/tmp}/nuclear-version-check.$$" ]; then
       echo "not at $V (run installer/release/version.sh $V):"; sed 's/^/  /' "${TMPDIR:-/tmp}/nuclear-version-check.$$"; bad=1
     fi
@@ -114,6 +144,7 @@ case "${1:-}" in
       if [ "$kind" = json ]; then json_lock "$file" "$NEW"; fi
     done
     echo "$LOCKS" | while read -r file; do lock "$file" "$NEW" >"$file.version-tmp" && mv "$file.version-tmp" "$file"; done
+    generated "$NEW"
     command -v cargo >/dev/null && cargo update -w -q --offline
     echo "every project is at $NEW" ;;
 esac
