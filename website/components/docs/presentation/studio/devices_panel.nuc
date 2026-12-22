@@ -1,5 +1,5 @@
 // The devices: the app in the frame of a phone or a tablet, with its size and hot reload.
-stateful DevicesPanel(devices: StudioDevice[], todos: string[])
+stateful DevicesPanel(devices: StudioDevice[], todos: string[], icon: string, runs: string)
   device: int = 0
   reloads: int = 0
   done: int[] = [1]
@@ -10,13 +10,15 @@ stateful DevicesPanel(devices: StudioDevice[], todos: string[])
       div(
         className = "side",
         children = [
-          div(className = "side-head", children = Label(of = "devices")),
+          div(className = "side-head caps", children = [Label(of = "devices"), " · ", Label(of = "runs"), " ${runs}"]),
+          span(className = "side-new", children = ["+ ", Label(of = "newDevice")]),
           ...devices.map((d, i) => SideRow(key = d.name, active = i == device, onPick = () => choose(i), children = [span(children = d.name), small(children = "${d.width} × ${d.height}")])),
         ],
       ),
       div(
         className = "editor stage",
         children = [
+          EditorTab(label = current.name, icon = icon),
           div(className = "device-bar", children = [span(children = "${current.name} · ${current.width} × ${current.height}"), button(type = "button", className = "tool-button", onClick = () => reload(), children = ["⚡ ", Label(of = "hotReload")])]),
           div(
             key = "${current.name}${reloads}",

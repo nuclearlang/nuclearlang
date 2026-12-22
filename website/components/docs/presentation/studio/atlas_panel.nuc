@@ -1,11 +1,12 @@
 // Nuclear Atlas: a conversation with the general agent; a prepared question is asked with a click.
-stateful AtlasPanel(talks: StudioTalk[])
+stateful AtlasPanel(talks: StudioTalk[], icon: string, name: string)
   asked: int = 1
 
   build() Element
     div(
       className = "editor pad chat",
       children = [
+        EditorTab(label = name, icon = icon),
         ...talks.take(asked).map((t) => div(key = t.question, children = [p(className = "said mine", children = t.question), p(className = "said fade", children = [strong(children = "Atlas"), span(children = t.answer)])])),
         div(className = "filters", children = talks.slice(asked, asked + 1).map((t) => button(key = t.question, type = "button", className = "tool-button", onClick = () => ask(), children = t.question))),
       ],

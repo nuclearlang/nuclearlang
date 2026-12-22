@@ -1,23 +1,46 @@
-// The variables of a project by environment: the active one, the secrets kept in the keyring and what is missing.
-stateful EnvironmentsPanel(environments: string[], variables: StudioVariable[])
+// The variables of a project by environment, as its page in the editor: the toolbar, a column per environment (pick
+// one to make it the active one), the secrets kept in the keyring and what is missing.
+stateful EnvironmentsPanel(environments: string[], variables: StudioVariable[], icon: string, name: string, project: StudioApp)
   active: int = 0
+  onlyMissing: boolean = false
 
   build() Element
     missing = variables.filter((v) => v.required and v.values[active] == "")
+    rows = onlyMissing ? variables.filter((v) => v.required and v.values.any((x) => x == "")) : variables
     div(
-      className = "editor pad",
+      className = "editor pad environments",
       children = [
-        div(className = "filters", children = [span(className = "faint", children = Label(of = "active")), ...environments.map((e, i) => button(key = e, type = "button", className = i == active ? "tool-button main" : "tool-button", onClick = () => choose(i), children = e))]),
+        EditorTab(label = name, icon = icon),
+        div(
+          className = "env-bar",
+          children = [
+            strong(className = "env-name", children = name),
+            span(className = "faint", children = Label(of = "project")),
+            span(className = "http-select", children = "${project.name} · ${project.platform} ▾"),
+            span(className = "faint", children = ["◉ ", Label(of = "activeEnv")]),
+            span(className = "http-select", children = "${environments[active]} ▾"),
+          ],
+        ),
+        div(
+          className = "env-bar",
+          children = [
+            span(className = "env-filter", children = Label(of = "filterVariables")),
+            button(type = "button", className = onlyMissing ? "pill on" : "pill", onClick = () => toggleMissing(), children = ["⚠ ", Label(of = "missingOnly")]),
+            span(className = "pill", children = ["+ ", Label(of = "variable")]),
+            span(className = "pill", children = ["+ ", Label(of = "environment")]),
+          ],
+        ),
+        p(className = "faint env-count", children = ["${variables.length} ", Label(of = "variablesWord"), " · ${environments.length} ", Label(of = "environmentsWord")]),
         div(
           className = "grid-scroll",
           children = table(
             className = "variables",
             children = [
-              thead(key = "head", children = tr(children = [th(key = "name", children = Label(of = "variable")), ...environments.map((e, i) => th(key = e, className = i == active ? "on" : "", children = e))])),
+              thead(key = "head", children = tr(children = [th(key = "name", children = Label(of = "variable")), ...environments.map((e, i) => th(key = e, className = i == active ? "on" : "", onClick = () => choose(i), children = [span(children = e), if i == active span(className = "env-active", children = Label(of = "activeEnv"))]))])),
               tbody(
                 key = "body",
-                children = variables.map((v) =>
-                  tr(key = v.name, children = [td(key = "name", className = "mono", children = v.name), ...v.values.map((x, i) => td(key = environments[i], className = i == active ? "mono on" : "mono", children = x == "" ? (v.required ? span(className = "bad", children = Label(of = "missing")) : span(className = "faint", children = "—")) : v.secret ? [span(key = "value", children = "••••••••"), small(key = "from", children = " keyring")] : x))])
+                children = rows.map((v) =>
+                  tr(key = v.name, children = [td(key = "name", className = "mono env-var", children = v.name), ...v.values.map((x, i) => td(key = environments[i], className = i == active ? "mono on" : "mono", children = x == "" ? (v.required ? span(className = "bad", children = Label(of = "missing")) : span(className = "faint", children = "—")) : v.secret ? [span(key = "value", children = "••••••••"), small(key = "from", className = "env-from", children = "keyring")] : [span(key = "value", children = x), small(key = "from", className = "env-from", children = environments[i])]))])
                 ),
               ),
             ],
@@ -30,4 +53,9 @@ stateful EnvironmentsPanel(environments: string[], variables: StudioVariable[])
   choose(index: int) void
     setState(() =>
       active = index
+    )
+
+  toggleMissing() void
+    setState(() =>
+      onlyMissing = not onlyMissing
     )

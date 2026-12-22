@@ -1,6 +1,6 @@
 // The workspace: the files of an app beside its code, the compiler's errors with their fix, completion, and the app's
 // actions in a terminal.
-stateful WorkspacePanel(app: StudioApp)
+stateful WorkspacePanel(app: StudioApp, icon: string, actions: string[])
   file: int = 0
   fixed: boolean = false
   serving: boolean = false
@@ -11,18 +11,22 @@ stateful WorkspacePanel(app: StudioApp)
       div(
         className = "side",
         children = [
-          div(className = "side-head", children = "${app.name} · ${app.platform} ${app.dialect}"),
+          div(className = "side-head caps", children = "${app.name} · ${app.platform} ${app.dialect}"),
           ...app.files.map((f, i) =>
-            SideRow(key = f.path, active = i == file, onPick = () => openFile(i), children = [span(className = "nuc-file", children = "☢"), span(children = f.name), small(children = f.folder), if f.problems.length > 0 and not fixed span(className = "count-bad", children = "${f.problems.length}")])
+            SideRow(key = f.path, active = i == file, onPick = () => openFile(i), children = [Glyph(className = "nuc-file", svg = icon), span(children = f.name), small(children = f.folder), if f.problems.length > 0 and not fixed span(className = "count-bad", children = "${f.problems.length}")])
           ),
-          div(className = "side-head", children = Label(of = "actions")),
-          SideRow(active = serving, onPick = () => serve(), children = [span(children = serving ? "■ " : "▷ "), Label(of = serving ? "stop" : "serve"), small(children = "Ctrl+Alt+R")]),
         ],
       ),
       div(
         className = "editor",
         children = [
-          div(className = "editor-tab", children = [span(className = "nuc-file", children = "☢"), span(children = current.path)]),
+          EditorTab(
+            label = current.name,
+            icon = icon,
+            // the first action runs the app; the others (debug, build, test, check) are drawn, not run here
+            actions = actions.map((svg, i) => i == 0 ? button(key = "run", type = "button", title = "Ctrl+Alt+R", className = serving ? "vsc-action on" : "vsc-action", onClick = () => serve(), children = Glyph(className = "vsc-action-icon", svg = svg)) : Glyph(key = "${i}", className = "vsc-action", svg = svg)),
+          ),
+          div(className = "vsc-crumbs", children = current.path.split("/").join(" › ")),
           div(
             className = "editor-code",
             children = [

@@ -4,19 +4,29 @@
 # English; site.es.toml holds their Spanish.
 note = "Demo with example data"
 
-# the strip, in its order; `icon`: a tool of TOOL_ICONS; `more`: the page that explains it
+# the strip, in its order; `icon`: a tool of TOOL_ICONS; `more`: the page that explains it; `about`: what the
+# extension's side bar says of a tool that opens a page of its own (its own words, extensions/vscode/src/workspace.ts)
 tools = [
   { key = "workspace", name = "Workspace", word = "", shortcut = "Ctrl+Alt+N", more = "/tools/vscode", text = "Your apps, their files and their actions. An error is underlined as you type, with the fix the compiler proposes." },
   { key = "http-connections", name = "HTTP Connections", word = "HTTP", shortcut = "Ctrl+Alt+H", more = "/tools/http-connections", text = "An API client that fills itself from your code. It also calls the tools of your MCP servers." },
-  { key = "devices", name = "Devices", word = "DEV", shortcut = "Ctrl+Alt+V", more = "/tools/devices", text = "Your app in a phone or a tablet beside its code, with no emulator." },
-  { key = "monitor", name = "Monitor", word = "MON", shortcut = "Ctrl+Alt+F", more = "/tools/monitor", text = "Each request, each error with its line, and which function is slow." },
-  { key = "environments", name = "Environments", word = "ENV", shortcut = "Ctrl+Alt+Y", more = "/tools/environments", text = "Each variable in each environment. Secrets stay in the system's keyring." },
-  { key = "builder", name = "Nuclear Builder", word = "BUILD", shortcut = "Ctrl+Alt+P", more = "/tools/builder", experimental = true, text = "A spec goes through six stations, and stops where it needs your approval." },
-  { key = "teams", name = "Your software company", word = "TEAM", shortcut = "Ctrl+Alt+E", more = "/tools/builder", experimental = true, text = "The people you hire for each role, and the agent or model that works each one." },
-  { key = "reports", name = "Reports", word = "REP", shortcut = "Ctrl+Alt+K", more = "/tools/builder", experimental = true, text = "What the team spent and what it delivered, from the providers' own counts." },
-  { key = "atlas", name = "Nuclear Atlas", word = "ATLAS", shortcut = "Ctrl+Alt+A", more = "/tools/atlas", experimental = true, text = "Ask about your project; it answers from its map and Nuclear's manual." },
-  { key = "settings", name = "Settings and integrations", word = "SET", shortcut = "Ctrl+Alt+S", more = "/tools/mcp", text = "The MCP server in each AI client with one click, and the toolchains of each platform." },
+  { key = "devices", name = "Devices", word = "DEVICE", shortcut = "Ctrl+Alt+V", more = "/tools/devices", text = "Your app in a phone or a tablet beside its code, with no emulator." },
+  { key = "monitor", name = "Nuclear Monitor", word = "MONITOR", shortcut = "Ctrl+Alt+F", more = "/tools/monitor", about = "What your app is doing while it runs: every request, error and message live, and which parts are slow.", text = "Each request, each error with its line, and which function is slow." },
+  { key = "environments", name = "Environments", word = "ENV", shortcut = "Ctrl+Alt+Y", more = "/tools/environments", about = "The variables of a project by environment (development, staging, production…): what the code reads with env(), each value and where it comes from (.env files, the keyring), required ones without a value, the active environment; every change through nuclear env.", text = "Each variable in each environment. Secrets stay in the system's keyring." },
+  { key = "builder", name = "Nuclear Builder", word = "BUILD", shortcut = "Ctrl+Alt+P", more = "/tools/builder", experimental = true, about = "Spec-driven work as a pipeline (ADR-platform-0003): a spec written here or imported from Jira or GitHub goes through plan, code, tests, security, artifacts and deploy, each station worked by the agent or provider of its member; every step shows who did what.", text = "A spec goes through six stations, and stops where it needs your approval." },
+  { key = "teams", name = "Your software company", word = "TEAM", shortcut = "Ctrl+Alt+E", more = "/tools/builder", experimental = true, about = "The teams of the software factory: each one a crew of employees by role (analyst, architect, developer, QA, DevOps), who works each one (an agent or a model of a provider) and its budget; a new team in five steps.", text = "The people you hire for each role, and the agent or model that works each one." },
+  { key = "reports", name = "Reports", word = "REP", shortcut = "Ctrl+Alt+K", more = "/tools/builder", experimental = true, about = "What the factory spent and made: the bill of tokens and money (local against paid, the budget used) and the reports of its work like a sprint's (throughput, cycle time, burndown, cumulative flow, the gates waiting for you, quality, each member's work), from nuclear-builder metrics.", text = "What the team spent and what it delivered, from the providers' own counts." },
+  { key = "atlas", name = "Nuclear Atlas", word = "ATLAS", shortcut = "Ctrl+Alt+A", more = "/tools/atlas", experimental = true, about = "The general agent: a chat about the active project, answered by the agent or provider you pick (nuclear.builder.chat) from its map and Nuclear's manual, the one the agents also read through the MCP; orders with /task run by the project's team, templates from the project, sessions kept in .nuclear/chat.", text = "Ask about your project; it answers from its map and Nuclear's manual." },
+  { key = "settings", name = "Settings and integrations", word = "SETUP", shortcut = "Ctrl+Alt+S", more = "/tools/mcp", about = "Every setting of the AI loop in one page: the set-up's state, the MCP server in Claude Code, Codex and Cursor, the connections (Jira, GitHub), retries.", text = "The MCP server in each AI client with one click, and the toolchains of each platform." },
 ]
+# the tools the extension shows on its strip that are not built yet: faint, with what they will do
+planned = [
+  { key = "designer", name = "UI designer", word = "UI", shortcut = "Ctrl+Alt+D", about = "Screens and widgets of a mobile or web project drawn and edited visually, written back as Nuclear." },
+  { key = "docs", name = "AI documenter", word = "DOCS", shortcut = "Ctrl+Alt+M", about = "Documentation of the active project generated from its declarations, contracts and doc comments." },
+]
+# the editor around the extension: VS Code's menus, and the address HTTP Connections gives {{baseUrl}} in its
+# environment
+menus = ["File", "Edit", "Selection", "View", "Go", "Run"]
+http = { env = "local", base = "http://127.0.0.1:8000" }
 todos = ["Read the guide", "Install nuclear", "Ship the first app"]
 environments = [".env", "staging", "production"]
 devices = [

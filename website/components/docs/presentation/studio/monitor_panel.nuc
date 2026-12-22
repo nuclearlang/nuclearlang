@@ -1,32 +1,59 @@
-// The monitor: the console of the running app (its requests, its errors with their line) and the time of each function.
-stateful MonitorPanel(log: StudioLine[], spots: StudioSpot[])
+// The monitor, as its page in the editor: the running app's console (its requests, its prints, its errors with their
+// line) and, in its second tab, the time of each function.
+stateful MonitorPanel(log: StudioLine[], spots: StudioSpot[], icon: string, name: string, project: string)
   shown: string = "all"
+  measuring: boolean = true
 
   build() Element
+    lines = log.filter((l) => shown == "all" or l.kind == shown)
     div(
-      className = "editor pad",
+      className = "editor pad monitor",
       children = [
+        EditorTab(label = name, icon = icon),
         div(
-          className = "filters",
-          children = ["all", "request", "error"].map((k) => button(key = k, type = "button", className = k == shown ? "tool-button main" : "tool-button", onClick = () => filterBy(k), children = Label(of = "monitor.${k}"))),
+          className = "monitor-head",
+          children = [
+            strong(className = "monitor-name", children = name),
+            span(className = "faint", children = Label(of = "project")),
+            span(className = "http-select", children = "${project} ▾"),
+            span(className = "monitor-state", children = Label(of = "running")),
+            span(className = "vsc-grow"),
+            button(type = "button", className = measuring ? "switch on" : "switch", onClick = () => measure(), children = [span(className = "switch-knob"), Label(of = "measure")]),
+          ],
         ),
-        ul(
-          className = "log",
-          children = log.filter((l) => shown == "all" or l.kind == shown).map((l) =>
-            li(key = "${l.time}${l.path}${l.message}", className = "log-${l.kind}", children = [span(className = "verb v-${l.verb}", children = l.verb), span(className = "mono", children = l.path), span(className = "status s-${l.status.substring(0, 1)}", children = l.status), span(children = l.message), if l.where != "" a(href = "/tools/monitor", children = l.where), small(children = l.time)])
+        div(className = "monitor-tabs", children = [button(type = "button", className = shown == "spots" ? "" : "on", onClick = () => filterBy("all"), children = [Label(of = "console"), small(children = " ${log.length}")]), button(type = "button", className = shown == "spots" ? "on" : "", onClick = () => filterBy("spots"), children = Label(of = "measurements"))]),
+        shown == "spots"
+          ? ul(
+            key = "spots",
+            className = "spots",
+            children = spots.map((s) =>
+              li(key = s.name, children = [span(className = "mono", children = s.name), span(className = "bar", children = span(style = { "width": "${measuring ? s.share : 0}%" })), span(className = "mono", children = s.time), small(children = s.calls), if s.hint != "" span(className = "badge", children = s.hint)])
+            ),
+          )
+          : div(
+            key = "console",
+            children = [
+              div(
+                className = "filters",
+                children = ["all", "request", "error"].map((k) => button(key = k, type = "button", className = k == shown ? "pill on" : "pill", onClick = () => filterBy(k), children = [Label(of = "monitor.${k}"), small(children = " ${log.filter((l) => k == "all" or l.kind == k).length}")])),
+              ),
+              ul(
+                className = "log",
+                children = lines.map((l) =>
+                  li(key = "${l.time}${l.path}${l.message}", className = "log-${l.kind}", children = [small(children = l.time), span(className = "verb v-${l.verb}", children = l.verb), span(className = "mono", children = l.path), span(className = "status s-${l.status.substring(0, 1)}", children = l.status), span(children = l.message), if l.where != "" a(href = "/tools/monitor", children = l.where)])
+                ),
+              ),
+            ],
           ),
-        ),
-        div(className = "side-head", children = Label(of = "measurements")),
-        ul(
-          className = "spots",
-          children = spots.map((s) =>
-            li(key = s.name, children = [span(className = "mono", children = s.name), span(className = "bar", children = span(style = { "width": "${s.share}%" })), span(className = "mono", children = s.time), small(children = s.calls), if s.hint != "" span(className = "badge", children = s.hint)])
-          ),
-        ),
       ],
     )
 
   filterBy(kind: string) void
     setState(() =>
       shown = kind
+    )
+
+  measure() void
+    setState(() =>
+      measuring = not measuring
     )

@@ -9,7 +9,7 @@ export const languages = ['es']
 // the keys that hold a text for people; `ui` holds only texts
 const TEXT = new Set(['title', 'text', 'lead', 'tagline', 'pitch', 'footer', 'level', 'note', 'label', 'group', 'summary',
   'targetsTitle', 'agentsTitle', 'editorsTitle', 'codeTitle', 'ui', 'prompts', 'criteria', 'todos', 'question', 'answer',
-  'role', 'who', 'day', 'hint', 'calls', 'eyebrow', 'caption'])
+  'role', 'who', 'day', 'hint', 'calls', 'eyebrow', 'caption', 'about'])
 // a name is translated when the dictionary has it: "Client apps" is, "React" is not
 const NAME = new Set(['name', 'source', 'target', 'type'])
 // the documentation, and what a command or the compiler wrote, stay as they are

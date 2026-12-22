@@ -1,35 +1,66 @@
-// HTTP Connections: the endpoints of every project and the tools of the MCP servers, and a request with its answer.
-stateful HttpPanel(groups: StudioGroup[])
+// HTTP Connections: the tree of every project's endpoints and of the tools of the MCP servers, and a request in its
+// tab: the address in the environment, the request's parts and, once sent, the answer.
+stateful HttpPanel(groups: StudioGroup[], http: StudioHttp, icon: string, send: string)
   picked: string = ""
   sent: boolean = false
 
   build() Element
     calls: StudioCall[] = groups.map((g) => g.calls).flatten()
     call = calls.find((c) => "${c.verb} ${c.path}" == picked) ?? calls[0]
+    owner = call.owner.split(" › ")
+    group = groups.find((g) => g.calls.any((c) => c.verb == call.verb and c.path == call.path)) ?? groups[0]
     fragment(
       div(
         className = "side",
-        children = groups.map((g) =>
-          div(
-            key = g.project,
-            children = [
-              div(className = "side-head", children = "${g.title} · ${g.project}"),
-              ...g.calls.map((c) =>
-                SideRow(key = "${c.verb} ${c.path}", active = c.path == call.path and c.verb == call.verb, onPick = () => open("${c.verb} ${c.path}"), children = [span(className = "verb v-${c.verb}", children = c.verb), span(className = "mono", children = c.path)])
-              ),
-            ],
-          )
-        ),
+        children = [
+          div(className = "side-head caps", children = ["HTTP · ", Label(of = "everyProject")]),
+          div(className = "http-env", children = ["env ", strong(children = http.env)]),
+          ...groups.map((g) =>
+            div(
+              key = g.project,
+              children = [
+                div(className = "tree-row", children = ["▾ ", g.title]),
+                div(className = "tree-row deep", children = ["▾ ", span(className = "tree-project", children = g.project)]),
+                ...g.calls.map((c) =>
+                  SideRow(key = "${c.verb} ${c.path}", active = c.path == call.path and c.verb == call.verb, onPick = () => open("${c.verb} ${c.path}"), children = [span(className = "verb v-${c.verb}", children = c.verb), span(className = "mono", children = c.path)])
+                ),
+              ],
+            )
+          ),
+        ],
       ),
       div(
-        className = "editor pad",
+        className = "editor http",
         children = [
-          p(className = "crumb", children = call.owner),
-          div(className = "request", children = [span(className = "verb v-${call.verb}", children = call.verb), span(className = "mono address", children = call.address), button(type = "button", className = "tool-button main", onClick = () => send(), children = Label(of = "send"))]),
-          if call.body != "" div(className = "side-head", children = Label(of = "body")),
-          if call.body != "" Code(html = call.body),
-          div(className = "side-head", children = [Label(of = "response"), if sent span(className = "good", children = " ${call.status}"), if sent span(children = " · ${call.time}")]),
-          sent ? Code(key = picked, className = "fade", html = call.response) : p(className = "faint", children = Label(of = "pressSend")),
+          EditorTab(label = owner.length > 2 ? "${owner[1]} · ${group.project}" : group.project, icon = icon),
+          div(className = "http-bar", children = [span(className = "http-sub", children = [span(className = "verb v-${call.verb}", children = call.verb), span(className = "mono", children = call.path)]), span(className = "vsc-grow"), span(className = "http-select", children = "${http.env} ▾"), span(className = "http-vars", children = ["(x) ", Label(of = "variables")])]),
+          p(className = "crumb", children = owner.join(" › ")),
+          div(
+            className = "http-url",
+            children = [
+              span(className = "http-verb verb v-${call.verb}", children = "${call.verb} ▾"),
+              div(className = "http-address", children = [span(className = "mono", children = call.address), if "{{baseUrl}}" in call.address small(className = "mono", children = "→ ${call.address.replace("{{baseUrl}}", http.base)}")]),
+              button(type = "button", className = "http-send", onClick = () => sendIt(), children = [Glyph(className = "http-send-icon", svg = send), Label(of = "send")]),
+            ],
+          ),
+          div(
+            className = "http-panes",
+            children = [
+              div(
+                className = "http-pane",
+                children = [
+                  div(className = "http-tabs", children = ["params", "headers", "body", "auth", "afterResponse"].map((k) => span(key = k, className = (call.body != "" ? k == "body" : k == "params") ? "on" : "", children = Label(of = k)))),
+                  call.body != "" ? Code(key = "body${picked}", html = call.body) : p(className = "faint pad", children = Label(of = "none")),
+                ],
+              ),
+              div(
+                className = "http-pane",
+                children = sent
+                  ? [div(key = "status", className = "http-status", children = [span(className = "good", children = call.status), span(className = "faint", children = call.time)]), Code(key = "response${picked}", className = "fade", html = call.response)]
+                  : [div(key = "empty", className = "http-empty", children = [Glyph(className = "http-empty-icon", svg = send), p(children = Label(of = "sendHere")), span(className = "kbd", children = "Ctrl Enter")])],
+              ),
+            ],
+          ),
         ],
       ),
     )
@@ -40,7 +71,7 @@ stateful HttpPanel(groups: StudioGroup[])
       sent = false
     )
 
-  send() void
+  sendIt() void
     setState(() =>
       sent = true
     )

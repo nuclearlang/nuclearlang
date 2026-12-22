@@ -1,5 +1,6 @@
-// The extension's interface, drawn in HTML to try it: the Nuclear strip (the apps, then the tools), the open tool and
-// the status bar, with example data (studio.toml). `open`: the tool shown first.
+// The extension's interface as VS Code shows it, to try: the title bar, the activity bar with the Nuclear container
+// open, its side bar (the strip of the apps and the tools, and the pane of the open one), the editor and the status
+// bar, with example data (studio.toml). `open`: the tool shown first.
 stateless StudioDemo(open: string = "workspace")
   build() Element
     StudioStateBuilder(
@@ -18,32 +19,50 @@ stateful Studio(content: StudioContent, open: string)
     current = tools.find((t) => t.key == (tool == "" ? open : tool)) ?? tools[0]
     at = tools.findIndex((t) => t.key == current.key)
     after = tools[(at + 1) % tools.length]
+    project = content.apps[app]
     div(
       className = "studio-block",
       children = [
         div(
           className = "studio",
           children = [
-            div(className = "studio-title", children = [span(className = "dot red"), span(className = "dot amber"), span(className = "dot green"), span(className = "studio-name", children = "todos — Visual Studio Code")]),
+            StudioTitle(chrome = content.chrome, menus = content.menus, title = "todos"),
             div(
               className = "studio-body",
               children = [
                 nav(
+                  className = "vsc-activity",
+                  children = [
+                    ...content.chrome.activity.map((svg, i) => Glyph(key = "a${i}", className = "vsc-act", svg = svg)),
+                    Glyph(key = "nuclear", className = "vsc-act on", svg = content.chrome.nuclear),
+                    span(key = "gap", className = "vsc-grow"),
+                    Glyph(key = "account", className = "vsc-act", svg = content.chrome.account),
+                    Glyph(key = "manage", className = "vsc-act", svg = content.chrome.manage),
+                  ],
+                ),
+                div(className = "vsc-side-title", children = Label(of = "nuclearView")),
+                nav(
                   className = "strip",
                   children = [
                     ...content.apps.map((a, i) =>
-                      button(key = a.name, type = "button", className = current.key == "workspace" and i == app ? "strip-app on" : "strip-app", onClick = () => openApp(i), children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": a.icon }), img(src = a.logo, alt = "", width = 14, height = 14), small(children = a.name)])
+                      button(key = a.name, type = "button", title = "${a.name} · ${a.platform} ${a.dialect}", className = current.key == "workspace" and i == app ? "strip-app on" : "strip-app", onClick = () => openApp(i), children = [small(className = "strip-number", children = "${i + 1}"), span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": a.icon }), img(src = a.logo, alt = "", width = 12, height = 12), small(children = a.name)])
                     ),
-                    span(key = "gap", className = "strip-gap"),
+                    span(key = "add", className = "strip-add", children = "+"),
+                    span(key = "grow", className = "vsc-grow"),
                     ...tools.filter((t) => t.key != "workspace").map((t) =>
                       button(key = t.key, type = "button", title = t.name, className = t.key == current.key ? "strip-tool t-${t.key} on" : "strip-tool t-${t.key}", onClick = () => openTool(t.key), children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": t.icon }), small(children = t.word), span(className = "hidden", children = t.name)])
                     ),
+                    ...content.planned.map((t) =>
+                      span(key = t.key, title = "${t.name} · ${t.shortcut}", className = "strip-tool soon t-${t.key}", children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": t.icon }), small(children = t.word)])
+                    ),
+                    span(key = "language", className = "strip-tool strip-language", children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": content.chrome.language }), small(children = Label(of = "languageCode"))]),
                   ],
                 ),
-                div(key = current.key, className = "studio-tool tool-${current.key}", children = StudioPanel(key = "${current.key}${app}", content = content, tool = current.key, app = content.apps[app])),
+                if current.about != "" aside(key = "about", className = "side", children = [div(className = "side-head caps", children = current.name), p(className = "side-about", children = current.about)]),
+                div(key = current.key, className = "studio-tool tool-${current.key}", children = StudioPanel(key = "${current.key}${app}", content = content, tool = current.key, app = project)),
               ],
             ),
-            div(className = "studio-status", children = [span(children = "☢ Nuclear"), span(children = "${content.apps[app].platform} · ${content.apps[app].dialect}"), span(className = "status-end", children = content.note)]),
+            StudioStatus(note = content.note, app = project),
           ],
         ),
         div(
@@ -75,19 +94,49 @@ stateful Studio(content: StudioContent, open: string)
       tool = "workspace"
     )
 
+// VS Code's title bar: its logo, its menus, the arrows and the box with the folder's name.
+stateless StudioTitle(chrome: StudioChrome, menus: string[], title: string)
+  build() Element
+    div(
+      className = "studio-title",
+      children = [
+        img(src = chrome.logo, alt = "", width = 16, height = 16),
+        ...menus.map((m) => span(key = m, className = "vsc-menu", children = m)),
+        span(className = "vsc-arrows", children = "←  →"),
+        span(className = "vsc-command", children = title),
+      ],
+    )
+
+// VS Code's status bar: the problems, Nuclear's item with the app's platform, and that the data are examples.
+stateless StudioStatus(note: string, app: StudioApp)
+  build() Element
+    div(className = "studio-status", children = [span(children = "⊗ 0  ⚠ 0"), span(children = "☢ Nuclear · ${app.platform} ${app.dialect}"), span(className = "status-end", children = note)])
+
+// An icon of the editor (an SVG of the build).
+stateless Glyph(className: string, svg: string)
+  build() Element
+    span(className = className, dangerouslySetInnerHTML = { "__html": svg })
+
+// The tab of what the editor shows, as VS Code draws it: the icon, the name and the cross.
+stateless EditorTab(label: string, icon: string, actions: Element[] = [])
+  build() Element
+    div(className = "vsc-tabs", children = [div(className = "vsc-tab", children = [Glyph(className = "vsc-tab-icon", svg = icon), span(children = label), span(className = "vsc-close", children = "×")]), div(className = "vsc-tab-actions", children = actions)])
+
 stateless StudioPanel(content: StudioContent, tool: string, app: StudioApp)
   build() Element
+    icon = content.chrome.nuclear
+    name = (content.tools.find((t) => t.key == tool) ?? content.tools[0]).name
     match tool
-      "http-connections" -> HttpPanel(groups = content.groups)
-      "devices" -> DevicesPanel(devices = content.devices, todos = content.todos)
-      "monitor" -> MonitorPanel(log = content.log, spots = content.spots)
-      "environments" -> EnvironmentsPanel(environments = content.environments, variables = content.variables)
-      "builder" -> BuilderPanel(spec = content.spec)
-      "teams" -> TeamsPanel(members = content.members)
-      "reports" -> ReportsPanel(bill = content.bill, days = content.days)
-      "atlas" -> AtlasPanel(talks = content.talks)
-      "settings" -> SettingsPanel(clients = content.clients, toolchains = content.toolchains)
-      _ -> WorkspacePanel(app = app)
+      "http-connections" -> HttpPanel(groups = content.groups, http = content.http, icon = icon, send = content.chrome.send)
+      "devices" -> DevicesPanel(devices = content.devices, todos = content.todos, icon = icon, runs = (content.apps.find((a) => a.platform == "mobile") ?? content.apps[0]).name)
+      "monitor" -> MonitorPanel(log = content.log, spots = content.spots, icon = icon, name = name, project = content.apps[0].name)
+      "environments" -> EnvironmentsPanel(environments = content.environments, variables = content.variables, icon = icon, name = name, project = content.apps[0])
+      "builder" -> BuilderPanel(spec = content.spec, icon = icon, name = name)
+      "teams" -> TeamsPanel(members = content.members, icon = icon, name = name)
+      "reports" -> ReportsPanel(bill = content.bill, days = content.days, icon = icon, name = name)
+      "atlas" -> AtlasPanel(talks = content.talks, icon = icon, name = name)
+      "settings" -> SettingsPanel(clients = content.clients, toolchains = content.toolchains, icon = icon, name = name)
+      _ -> WorkspacePanel(app = app, icon = icon, actions = content.chrome.actions)
 
 // A row of a tool's side column that can be picked.
 stateless SideRow(active: boolean, onPick: () => void, children: Element[])

@@ -55,8 +55,13 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
   `ArchitectureBlock` (a canvas of nodes and wires, as n8n draws a workflow: a dot runs along every wire, picking a node
   lights its wires and says what it is), `ToolsBlock` (the tools everyone has) and `OpenBlock`. No block repeats the
   code the playground shows.
-- **The extension's demonstration** (`StudioDemo(open = "<tool>")`) is the editor's window: the strip (the apps, then
-  the tools), the open tool's panel and the status bar, which always says it shows example data. The home page opens it
+- **The extension's demonstration** (`StudioDemo(open = "<tool>")`) is VS Code as it shows the extension, drawn from
+  screenshots of it with Chernobyl Soft: the title bar, the activity bar with the Nuclear container open, its side bar
+  (the strip: the apps numbered, then the tools as the extension draws them, an icon in its colour over a word and a HUD
+  frame on the open one, the tools not built yet faint; and the pane of the open tool: its tree, or what the extension
+  says of it), the editor with the tool's tab and the status bar, which always says it shows example data. Each panel
+  draws its own `EditorTab` and lays out its page as the tool does. `ToolShot` (the home page's sections) shows only the
+  editor. The home page opens it
   on the workspace; a tool's page, on that tool (`studio` in `site.toml`). An experimental tool is not in its strip
   (the extension hides it too), unless its own page opens it. It keeps the editor's own palette. Its keys are shown, never captured: a browser uses some of them. On a phone the strip lies on top. A new tool
   is an entry of `studio.toml`, its data and a panel in `StudioPanel`.
