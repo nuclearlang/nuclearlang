@@ -1139,6 +1139,35 @@ void main() {
 }
 ```
 
+### An `int` where a `double` goes (base §5)
+
+```nuclear
+half(n: int) double = n
+
+scale(x: double, by: double = 2) double = x * by
+
+twice(n: int) double
+  ratio: double = n
+  weights: double[] = [1, n]
+  scale(n, by = ratio) + weights.sum()
+```
+
+```dart
+double half(int n) {
+  return n.toDouble();
+}
+
+double scale(double x, [double by = 2]) {
+  return x * by;
+}
+
+double twice(int n) {
+  final double ratio = n.toDouble();
+  final List<double> weights = [1, n.toDouble()];
+  return scale(n.toDouble(), ratio) + weights.fold(0.0, (a, b) => a + b);
+}
+```
+
 ### Exact numbers (base §5.1)
 
 `bigint` is `BigInt`; `bigdouble` is `Decimal` of `package:decimal` (imported when used; the app depends on the package). `%` is `remainder` (the dividend's sign); `/` of two `Decimal` is `_decDiv`, Nuclear's rounding; a decimal is printed by `_decText` (its `.0`).

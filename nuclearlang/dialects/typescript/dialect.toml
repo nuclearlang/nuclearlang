@@ -160,6 +160,7 @@ show_nullable = "({{expr}} ?? null)"
 # an enum's text: its value (a string enum is its value), or its name (library.md §12)
 show_enum_name = "{{type}}[{{expr}}]"
 show_enum_name_nullable = "({{type}}[{{expr}}!] ?? null)"
+int_list_to_double = "{{expr}}.slice()"
 # the exact numbers (ADR-lang-0015): bigint is the native one; bigdouble is the decimal of templates/bigdouble.tpl
 bigint_literal = "{{value}}n"
 bigdouble_literal = { template = "BigDouble.of('{{value}}')", helper = { file = "templates/bigdouble.tpl" } }

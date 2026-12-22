@@ -818,6 +818,19 @@ Pages` and `pages()`) is N0102.
 
 Types are optional where the target can infer them (variables, lambda returns).
 
+**An `int` given where a `double` goes is a `double` there**: what a function with that type returns, a name
+declared with it, an argument, what a lambda gives for a parameter that asks for one, an item of a list literal.
+
+```nuclear
+half(n: int) double = n
+
+ratio: double = count                    // 4.0
+total = sumBy(items, (i) => i.count)     // the lambda gives a double
+```
+
+An `int[]` given where a `double[]` goes is given as a new list of its values: a change to one never reaches the
+other. The opposite way is always written: `x.toInt()`.
+
 The members of these types (`length`, `add`, `map`, `split`, `upper`...), `Math`, `Json`, `Regex`, `DateTime` and
 the other objects of the base are Nuclear's own and the same in every dialect: [library.md](library.md).
 

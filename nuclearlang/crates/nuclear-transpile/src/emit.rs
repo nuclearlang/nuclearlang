@@ -251,8 +251,9 @@ struct FnCtx {
     keep_tail: bool,
     /// Its return type is written and is not `void`: an assignment as its last line returns what it assigned.
     typed_return: bool,
-    /// Its return type, when it is an exact number: a literal returned is written as one (`0` → `0n`).
-    big_ret: Option<Type>,
+    /// Its return type, when it is an exact number (a literal returned is written as one: `0` → `0n`) or a `double`
+    /// (an `int` returned is converted).
+    num_ret: Option<Type>,
 }
 
 /// One arm of a match on a Result: `Ok(user) ->`, `Err(e) ->` or `_ ->`.
@@ -470,6 +471,9 @@ pub struct Emitter<'a> {
     /// The fields of the declaration a kind writes the callee next to (`CharactersStateBuilder` of `CharactersState`):
     /// a lambda given for a field's name takes the field's type as its parameter's (`full = (items) => ...`).
     callee_field_lambdas: HashMap<String, Type>,
+    /// The parameters of the next call that take a `double`, when the callee is a constructor or a function of the
+    /// type definitions: by name, and by place.
+    callee_doubles: (HashSet<String>, Vec<bool>),
     /// The exact type of the field whose decorators are read (`@min(0.5) price: bigdouble`): a number literal given as
     /// a decorator's argument takes it.
     decor_exact: Option<NumKind>,
@@ -588,6 +592,8 @@ pub struct Emitter<'a> {
     lazy: Lazy,
     /// Types for the untyped parameters of the next lambda (the element type of a library receiver).
     lambda_hints: Vec<Type>,
+    /// What the next lambda must give, when the parameter it is given for says it (`f: (x: T) => double`).
+    lambda_ret: Option<Type>,
     /// How deep the next literal holds `any` (`any_level`), and the level of the literal being written.
     any_literal: u8,
     any_here: u8,
@@ -774,6 +780,7 @@ impl<'a> Emitter<'a> {
             exact_values: None,
             ctor_exact_fields: HashMap::new(),
             callee_field_lambdas: HashMap::new(),
+            callee_doubles: (HashSet::new(), Vec::new()),
             decor_exact: None,
             loop_names: Vec::new(),
             default_inits: Vec::new(),
@@ -834,6 +841,7 @@ impl<'a> Emitter<'a> {
             helpers: BTreeMap::new(),
             lazy: Lazy::default(),
             lambda_hints: Vec::new(),
+            lambda_ret: None,
             any_literal: 0,
             any_here: 0,
             item_hints: Vec::new(),
@@ -4935,7 +4943,7 @@ impl<'a> Emitter<'a> {
             self.keep_next = true;
         }
         if matches!(tail, Tail::Return)
-            && let Some(t) = self.fn_ctx.last().and_then(|c| c.big_ret.clone())
+            && let Some(t) = self.fn_ctx.last().and_then(|c| c.num_ret.clone())
         {
             self.check_big_value(&t, e);
             return self.expr_as(e, Some(&t));
@@ -4961,7 +4969,7 @@ impl<'a> Emitter<'a> {
         FnCtx {
             keep_tail: ret.is_none() || res.is_some(),
             typed_return: ret.is_some_and(|t| !is_void(t)),
-            big_ret: ret.filter(|t| num_kind_of(&strip_nullable((*t).clone())).is_some_and(|k| k.is_big())).cloned(),
+            num_ret: ret.filter(|t| num_kind_of(&strip_nullable((*t).clone())).is_some_and(|k| k.is_big()) || wants_double(t)).cloned(),
             result: match res {
                 Some(i) => Some(i.err),
                 None if result_callback => Some(None),
@@ -5249,18 +5257,45 @@ impl<'a> Emitter<'a> {
         {
             return self.big_literal(e, n, big).0;
         }
+        // a list where a list of `double` goes: each item of a literal is written as one; a list of `int` is given as
+        // a new list of its values (`int_list_to_double`)
+        if let Some(TypeKind::List(item)) = want.map(|t| strip_nullable(t.clone()).kind)
+            && wants_double(&item)
+        {
+            if let ExprKind::List(items) = &e.kind
+                && items.iter().all(|i| !matches!(i.kind, ExprKind::Spread(_) | ExprKind::ListIf { .. }))
+                && items.iter().any(|i| self.is_int(i))
+            {
+                let rendered: Vec<String> = items.iter().map(|i| self.expr_as(i, Some(&item))).collect();
+                let items = self.join_items(&rendered, 2);
+                let text = self.tpl("list", Ctx::new().set("items", items.clone()), e.span);
+                return close_on_own_line(text, &items);
+            }
+            // (where an int is a double, only a list something else holds needs the copy: a new one has no other reader)
+            let held = matches!(e.kind, ExprKind::Name(_) | ExprKind::Member { .. } | ExprKind::Index { .. });
+            if !matches!(e.kind, ExprKind::List(_))
+                && self.has("int_list_to_double")
+                && (held || self.has("int_to_double"))
+                && self.static_type(e).is_some_and(|t| matches!(&t.kind, TypeKind::List(i) if is_named(i, "int")))
+            {
+                let v = self.expr(e);
+                let v = self.wrap(v, P_POSTFIX);
+                return self.tpl("int_list_to_double", Ctx::new().set("expr", v), e.span);
+            }
+        }
         // a literal given for `any`: the literals inside it hold `any` too (Dart would type them by what they hold)
         self.any_literal = want.map_or(0, any_level);
-        let text = self.expr(e).0;
+        let (text, prec) = self.expr(e);
         self.any_literal = 0;
+        let wants = want.is_some_and(wants_double);
+        // an `int` where a `double` goes is converted, where the target tells them apart (`int_to_double`)
+        if wants && self.has("int_to_double") && number_literal(e).is_none() && self.is_int(e) {
+            let v = self.wrap((text.clone(), prec), P_POSTFIX);
+            return self.tpl("int_to_double", Ctx::new().set("expr", v).set("value", text), e.span);
+        }
         if !self.d.options.decimal_literals {
             return text;
         }
-        let is_double = |t: &Type| matches!(&t.kind, TypeKind::Named { name, args } if name == "double" && args.is_empty());
-        let wants = want.is_some_and(|t| match &t.kind {
-            TypeKind::Nullable(inner) => is_double(inner),
-            _ => is_double(t),
-        });
         let int_literal = match &e.kind {
             ExprKind::Number(n) => n.kind == NumberKind::Int,
             ExprKind::Unary { op: UnaryOp::Neg, expr } => {
@@ -5271,6 +5306,11 @@ impl<'a> Emitter<'a> {
         // only a decimal number: `0xff` and `0b1` stay as they are
         let plain = text.trim_start_matches('-').chars().all(|c| c.is_ascii_digit() || c == '_');
         if wants && int_literal && plain { format!("{text}.0") } else { text }
+    }
+
+    /// Whether a value is known to be an `int` (never one that may be missing).
+    fn is_int(&self, e: &Expr) -> bool {
+        self.static_type(e).is_some_and(|t| is_named(&t, "int"))
     }
 
     /// The type each type parameter takes in a call, read from the arguments given for the parameters that name it
@@ -8743,6 +8783,9 @@ impl<'a> Emitter<'a> {
         {
             self.callee_field_lambdas = info.field_types.clone();
         }
+        if params.is_none() && self.has("int_to_double") {
+            self.callee_doubles = self.def_doubles(callee);
+        }
         let mut a = self.args(args, params.as_deref(), span, c.len());
         if !type_names.is_empty() {
             // Python: inject<Repo>() → inject(Repo)
@@ -8762,6 +8805,32 @@ impl<'a> Emitter<'a> {
             _ => self.tpl(key, ctx, span),
         };
         close_on_own_line(text, &a)
+    }
+
+    /// The parameters that take a `double` of a callee of the type definitions: `SizedBox(...)`, `EdgeInsets.all(...)`
+    /// (a constructor) or a function.
+    fn def_doubles(&self, callee: &Expr) -> (HashSet<String>, Vec<bool>) {
+        let (class, ctor) = match &callee.kind {
+            ExprKind::Name(n) => (n, ""),
+            ExprKind::Member { object, name, .. } => match &object.kind {
+                ExprKind::Name(n) => (n, name.name.as_str()),
+                _ => return Default::default(),
+            },
+            _ => return Default::default(),
+        };
+        if self.lookup_local(class).is_some() || self.is_member(class) || self.decl_info(class).is_some() {
+            return Default::default();
+        }
+        let Some((_, d)) = self.d.typedefs.get(class) else { return Default::default() };
+        let params = match d.constructors.iter().find(|c| c.name == ctor) {
+            Some(c) => &c.params,
+            None if ctor.is_empty() && d.kind == "function" => &d.params,
+            None => return Default::default(),
+        };
+        let double = |p: &&nuclear_dialect::defs::Param| matches!(p.ty.as_str(), "double" | "double?");
+        let named = params.iter().filter(|p| p.named).filter(double).map(|p| p.name.clone()).collect();
+        let placed = params.iter().filter(|p| !p.named).map(|p| double(&p)).collect();
+        (named, placed)
     }
 
     /// The declaration whose kind writes the class `name` next to it (`CharactersStateBuilder` → `CharactersState`).
@@ -8826,6 +8895,8 @@ impl<'a> Emitter<'a> {
         let props = std::mem::take(&mut self.callee_takes_props);
         let exact_fields = std::mem::take(&mut self.ctor_exact_fields);
         let field_lambdas = std::mem::take(&mut self.callee_field_lambdas);
+        let doubles = std::mem::take(&mut self.callee_doubles);
+        let double = named_type("double", Vec::new(), span);
         let ordered: Option<Vec<Arg>> = match (has_named, params) {
             (true, Some(ps)) => reorder(args, ps, self.d.options.named_args_native, props),
             _ => None,
@@ -8857,9 +8928,10 @@ impl<'a> Emitter<'a> {
             self.slot_list = slot;
             // a lambda given for a parameter of a function type takes its parameters' types from it
             if matches!(a.value.kind, ExprKind::Lambda(_))
-                && let Some(Type { kind: TypeKind::Func { params: wanted, .. }, .. }) = param.and_then(|p| p.ty.as_ref())
+                && let Some(Type { kind: TypeKind::Func { params: wanted, ret }, .. }) = param.and_then(|p| p.ty.as_ref())
             {
                 self.lambda_hints = wanted.iter().filter_map(|w| w.ty.as_ref().map(|t| subst_type(t, &bound))).collect();
+                self.lambda_ret = Some(subst_type(ret, &bound));
             } else if param.is_none()
                 && matches!(a.value.kind, ExprKind::Lambda(_))
                 && let Some(t) = a.name.as_ref().and_then(|n| field_lambdas.get(&n.name))
@@ -8872,12 +8944,18 @@ impl<'a> Emitter<'a> {
             {
                 self.item_hints = wanted.iter().filter_map(|w| w.ty.as_ref().map(|t| subst_type(t, &bound))).collect();
             }
-            let want = param.and_then(|p| p.ty.as_ref()).or(field);
+            let def_double = param.is_none()
+                && match &a.name {
+                    Some(n) => doubles.0.contains(&n.name),
+                    None => doubles.1.get(args[..i].iter().filter(|x| x.name.is_none()).count()).copied().unwrap_or(false),
+                };
+            let want = param.and_then(|p| p.ty.as_ref()).or(field).or(def_double.then_some(&double));
             if let Some(t) = want {
                 self.check_big_value(t, &a.value);
             }
             let v = self.expr_as(&a.value, want);
             self.lambda_hints.clear();
+            self.lambda_ret = None;
             self.item_hints.clear();
             self.slot_list = false;
             match &a.name {
@@ -8912,7 +8990,12 @@ impl<'a> Emitter<'a> {
         let saved_proven = std::mem::take(&mut self.proven_locals);
         let is_async = analysis::lambda_awaits(l);
         let result_callback = std::mem::take(&mut self.next_lambda_result);
-        let ctx = self.fn_ctx_for(l.ret.as_ref(), result_callback);
+        let mut ctx = self.fn_ctx_for(l.ret.as_ref(), result_callback);
+        // `sumBy(items, (i) => i.count)`: what the parameter asks for, when the lambda does not write its type
+        let wanted_ret = self.lambda_ret.take();
+        if l.ret.is_none() {
+            ctx.num_ret = wanted_ret.filter(wants_double);
+        }
         self.fn_ctx.push(ctx);
         let saved_pending = std::mem::take(&mut self.pending);
         let saved_blocked = std::mem::take(&mut self.hoist_blocked);
@@ -9890,6 +9973,19 @@ enum Recv {
     Other,
     /// `any`, `dynamic`: not known.
     Unknown,
+}
+
+/// `double` or `double?`.
+fn wants_double(t: &Type) -> bool {
+    match &t.kind {
+        TypeKind::Nullable(inner) => is_named(inner, "double"),
+        _ => is_named(t, "double"),
+    }
+}
+
+/// A basic type by its name (`int`), with no arguments.
+fn is_named(t: &Type, name: &str) -> bool {
+    matches!(&t.kind, TypeKind::Named { name: n, args } if n == name && args.is_empty())
 }
 
 fn named_type(name: &str, args: Vec<Type>, span: Span) -> Type {

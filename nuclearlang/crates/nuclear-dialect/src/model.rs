@@ -751,6 +751,8 @@ impl Dialect {
             "object_any",
             "list_any",
             "show_any",
+            "int_to_double",
+            "int_list_to_double",
             "show_enum_name",
             "show_enum_value",
             "show_enum_name_nullable",
