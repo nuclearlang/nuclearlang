@@ -1,0 +1,27 @@
+// The HTTP server of the interpreter: `Http.serve` takes a function from a `Request` to a `Response`.
+
+// An answer of the server: a text or `Bytes`, its status and its headers.
+Response(body: any = "", status: int = 200, headers: <string, string> = {})
+  // The JSON text of a value, with its content type.
+  static json(value: any, status: int = 200) Response
+    Response(Json.encode(value), status, { "content-type": "application/json" })
+
+// What a client asked. The names of the headers are in lower case.
+Request(method: string, url: string, path: string, query: <string, string>, headers: <string, string>, body: Bytes)
+  // The body as text (UTF-8).
+  text() string
+    body.toText()
+
+  // The value of the body's JSON.
+  json() any
+    Json.decode(body.toText())
+
+// A server that is listening; `port` is the one it took.
+Server(host: string, port: int)
+  // Stops taking requests; the ones being answered end.
+  stop() void
+    Http.stop(port)
+
+  // Waits until the server is stopped.
+  wait() void
+    Http.wait(port)
