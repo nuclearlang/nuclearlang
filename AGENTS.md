@@ -19,6 +19,7 @@ of the one project the task touches, then only the document whose line there mat
 | `nuclear-synapsis-framework/` | The framework, Synapsis: what it adds to Nuclear | [AGENTS.md](nuclear-synapsis-framework/AGENTS.md) |
 | `nuclear-synapsis-framework/lodash/` | The helpers of lodash that serve Nuclear (lists, maps, texts, numbers, functions), written in Nuclear for every dialect | [AGENTS.md](nuclear-synapsis-framework/lodash/AGENTS.md) |
 | `nuclear-synapsis-framework/platforms/<platform>/` | A platform (`mobile`, `backend`, `web`): its contract, runtime packages, examples, checks | [AGENTS.md](nuclear-synapsis-framework/platforms/AGENTS.md) |
+| `nuclear-interpreter/` | The native interpreter, `nuc`: it runs `.nuc` directly, with the language, its library and Synapsis built in | [AGENTS.md](nuclear-interpreter/AGENTS.md) |
 | `tools/cli/` | The `nuclear` command: the compiler's commands and the framework's | [AGENTS.md](tools/cli/AGENTS.md) |
 | `tools/code_generator/` | What `nuclear new`, `make` and `gen` write: the crate `nuclear-codegen` | [AGENTS.md](tools/code_generator/AGENTS.md) |
 | `tools/mcp/` | The MCP server, `nuclear-mcp` (a Nuclear project, `python` dialect) | [AGENTS.md](tools/mcp/AGENTS.md) |

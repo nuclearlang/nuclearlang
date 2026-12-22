@@ -26,6 +26,7 @@ platform**. Each project documents itself, in its own folder, the same way.
 | The framework, Synapsis | `nuclear-synapsis-framework/` | `synapsis` |
 | The helpers of lodash, in Nuclear | `nuclear-synapsis-framework/lodash/` | — |
 | A platform of the framework | `nuclear-synapsis-framework/platforms/{mobile,backend,web}/` | `mobile` `backend` `web` |
+| The native interpreter (`nuc`) | `nuclear-interpreter/` | `interpreter` |
 | The `nuclear` command | `tools/cli/` | `cli` |
 | The code generator (the crate `nuclear-codegen`) | `tools/code_generator/` | `codegen` |
 | The MCP server (`nuclear-mcp`) | `tools/mcp/` | `mcp` |
