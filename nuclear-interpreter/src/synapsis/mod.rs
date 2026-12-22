@@ -1,6 +1,7 @@
 //! Synapsis, the framework, as a part of the interpreter: the kinds of the backend platform, their instances,
 //! the app's database, its events and its transactions.
 
+pub mod cache;
 pub mod db;
 mod entity;
 pub mod migrate;
@@ -36,6 +37,9 @@ pub struct App {
     pub migrating: AtomicBool,
     /// The steps a migration did, kept for who runs it.
     pub steps: Mutex<Vec<schema::Step>>,
+    /// The app's connections to Redis, by their name.
+    #[cfg(not(target_family = "wasm"))]
+    pub caches: Mutex<HashMap<String, cache::Redis>>,
     /// The clients of the app's WebSocket.
     pub sockets: Mutex<Vec<Arc<socket::Client>>>,
     /// The sockets a test opened, with what each was pushed.
@@ -328,7 +332,7 @@ fn send(it: &Interp, topic: &str, value: Value) -> R<()> {
 // ---------- what a project calls without declaring it ----------
 
 pub fn is_global(name: &str) -> bool {
-    matches!(name, "inject" | "expect" | "env" | "publish" | "appClient" | "migrationStep")
+    matches!(name, "inject" | "expect" | "env" | "publish" | "appClient" | "migrationStep" | "cacheGet" | "cacheSet")
 }
 
 pub fn global(it: &Interp, name: &str, types: &'static [Type], args: Args) -> R {
@@ -351,6 +355,12 @@ pub fn global(it: &Interp, name: &str, types: &'static [Type], args: Args) -> R 
             })
         }
         "migrationStep" => migrate::step(it, args),
+        #[cfg(not(target_family = "wasm"))]
+        "cacheGet" => cache::get(it, &args),
+        #[cfg(not(target_family = "wasm"))]
+        "cacheSet" => cache::set(it, &args),
+        #[cfg(target_family = "wasm")]
+        "cacheGet" | "cacheSet" => Err(it.error("there is no network here")),
         "publish" => match (args.pos.first(), args.pos.get(1)) {
             (Some(topic), Some(value)) => publish(it, &topic.display(), value),
             _ => Err(it.error("publish(topic, value) takes a topic and a value")),

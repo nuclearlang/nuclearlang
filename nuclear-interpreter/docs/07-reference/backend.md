@@ -38,6 +38,7 @@ nuc test [folder]                                    # runs the `tests` of `test
 | `usecase`, `@transactional`, `appcomponent`, `service`, `aggregate` | built in |
 | `controller`, the guards `NoOrigin` and `Token`, the one body of an error | built in |
 | `listener`, `publish` (in the process) | built in |
+| `Redis(url)`: `cacheGet`, `cacheSet` (`redis://`, or `rediss://` over TLS with `sslmode` and `sslrootcert` as a database's) | built in |
 | `WebSocketServer(path)`: the controllers over one socket, `subscribe`, the events pushed | built in |
 | `tests`, `inject<X>()`, `expect`, `appClient()` over HTTP and over the socket (`app.socket`) | built in |
 

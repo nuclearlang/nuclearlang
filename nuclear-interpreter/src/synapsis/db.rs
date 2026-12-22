@@ -451,6 +451,12 @@ fn secured(conn: &mut Conn) -> String {
 
 /// The encryption of a connection to PostgreSQL: TLS 1.3 and 1.2 with the suites of `rustls` (AES-GCM and
 /// ChaCha20-Poly1305, keys agreed with X25519 or P-256), compiled in; nothing of the machine.
+/// The TLS of a connection to a server, as its address asks for it.
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn tls_config(target: &Target) -> Result<rustls::ClientConfig, String> {
+    tls::config(target)
+}
+
 #[cfg(not(target_family = "wasm"))]
 mod tls {
     use super::{Target, Tls};

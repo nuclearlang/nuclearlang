@@ -26,7 +26,8 @@ known inside and around them.
   that `nuclear check` reports (a name nothing defines, a target's name on a base type) appears here only when
   its line runs, with the interpreter's own message. The check of the compiler is to run first, from its crate.
 - **The backend platform** ([backend.md](../07-reference/backend.md)). Left of phase 5:
-  - The Redis cache (`cacheGet`, `cacheSet`), Kafka, telemetry.
+  - Kafka and telemetry. The cache has one connection to its Redis: the calls of an app wait for each other there.
+    `NUC_REDIS` is not set by `cargo test`: the cache is checked only by `db-check.sh`.
   - The contract and the OpenAPI document (`/.nuclear/contract.json`, `/.nuclear/openapi.json`, `/openapi.json`):
     see "To decide with the user".
   - `tools`, `agent`, `graph`, `state` and `mcp` are phases 6 and 7.
