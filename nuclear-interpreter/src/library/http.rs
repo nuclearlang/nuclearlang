@@ -156,6 +156,10 @@ fn serve(it: &Interp, args: Args) -> R {
                 let service = service_fn(move |request: hyper::Request<Incoming>| {
                     let (it, handler, authority) = (it.clone(), handler.clone(), authority.clone());
                     async move {
+                        // the app's WebSocket: the upgrade, or its refusal
+                        if crate::synapsis::socket::served::asked(&request) {
+                            return Ok(crate::synapsis::socket::served::upgrade(it, request).await);
+                        }
                         let (head, body) = request.into_parts();
                         let host = head
                             .headers
@@ -172,8 +176,10 @@ fn serve(it: &Interp, args: Args) -> R {
                         Ok(run.await.unwrap_or_else(|_| plain(500, "Internal Server Error")))
                     }
                 });
-                let _ =
-                    hyper::server::conn::http1::Builder::new().serve_connection(TokioIo::new(stream), service).await;
+                let _ = hyper::server::conn::http1::Builder::new()
+                    .serve_connection(TokioIo::new(stream), service)
+                    .with_upgrades()
+                    .await;
             });
         }
         let (flag, waiters) = &*done;

@@ -103,6 +103,12 @@ IntegrityViolation(message: string = "conflict"): Error
 // The app as its clients call it, in a test.
 AppClient()
 
+// The app's WebSocket as a test's client: request, subscribe, unsubscribe, next, close.
+AppSocket(id: int)
+
+// An event the app pushed to a socket.
+SocketEvent(topic: string, data: any)
+
 // What the app answered to a request of a test.
 HttpAnswer(status: int, body: any)
 

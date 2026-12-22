@@ -115,3 +115,103 @@ fn an_app_is_served_and_keeps_its_rows() {
         assert!(body.contains(wanted_body), "{body} has no {wanted_body}");
     }
 }
+
+/// The app's WebSocket over a real socket: the guards at the upgrade, a request, an event pushed, and the frames
+/// that close it.
+#[test]
+fn the_socket_of_a_served_app_answers_and_pushes() {
+    use tungstenite::{Error, Message, client::ClientRequestBuilder};
+    let database = std::env::temp_dir().join(format!("nuc-socket-{}.sqlite", std::process::id()));
+    let _ = std::fs::remove_file(&database);
+    let mut app = Command::new(env!("CARGO_BIN_EXE_nuc"))
+        .args(["run", "--port", "0"])
+        .arg(example("examples-backend/tasks_api"))
+        .env("DATABASE", &database)
+        .env("TASKS_TOKEN", "secret")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(app.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    let port = line.trim().rsplit(':').next().unwrap().to_string();
+    let connect = |path: &str, token: Option<&str>| {
+        let request = ClientRequestBuilder::new(format!("ws://127.0.0.1:{port}{path}").parse().unwrap());
+        let request = match token {
+            Some(token) => request.with_header("X-Tasks-Token", token),
+            None => request,
+        };
+        tungstenite::connect(request).map_err(Box::new)
+    };
+    let refused = |path: &str, token: Option<&str>| match connect(path, token) {
+        Err(error) if matches!(*error, Error::Http(_)) => match *error {
+            Error::Http(response) => response.status().as_u16(),
+            _ => 0,
+        },
+        other => panic!("{path}: not refused: {:?}", other.map(|_| ())),
+    };
+    let checks = || {
+        assert_eq!(refused("/ws", None), 401);
+        assert_eq!(refused("/elsewhere", Some("secret")), 404);
+        let (mut ws, _) = connect("/ws", Some("secret")).unwrap();
+        let mut ask = |frame: &str| {
+            ws.send(Message::text(frame)).unwrap();
+            ws.read().unwrap().into_text().unwrap().to_string()
+        };
+        let made = ask(r#"{"id": 7, "method": "POST", "path": "/tasks", "body": {"title": "call mom"}}"#);
+        assert!(
+            made.starts_with(r#"{"id":7,"status":201,"body":{"#) && made.contains(r#""title":"call mom""#),
+            "{made}"
+        );
+        assert_eq!(
+            ask(r#"{"id": "a", "method": "GET", "path": "/tasks/99"}"#),
+            r#"{"id":"a","status":404,"body":{"status":404,"message":"Task 99 not found"}}"#
+        );
+        assert!(ask(r#"{"id": 1, "method": "TRACE", "path": "/tasks"}"#).starts_with(r#"{"id":1,"status":405"#));
+        assert!(
+            ask(r#"{"id": 1, "method": "GET", "path": "//other.example/tasks"}"#)
+                .starts_with(r#"{"id":1,"status":404"#)
+        );
+        // a frame's own header replaces the upgrade's: the wrong token is refused
+        let wrong = ask(r#"{"id": 2, "method": "GET", "path": "/tasks", "headers": {"X-Tasks-Token": "wrong"}}"#);
+        assert!(wrong.starts_with(r#"{"id":2,"status":401"#), "{wrong}");
+        // an event published by a request reaches who follows its topic, and nobody after they leave it
+        ws.send(Message::text(r#"{"subscribe": "tasks.created"}"#)).unwrap();
+        ws.send(Message::text(r#"{"id": 3, "method": "POST", "path": "/tasks", "body": {"title": "buy bread"}}"#))
+            .unwrap();
+        let mut got =
+            [ws.read().unwrap().into_text().unwrap().to_string(), ws.read().unwrap().into_text().unwrap().to_string()];
+        got.sort();
+        assert!(got[0].starts_with(r#"{"event":"tasks.created","data":{"#) && got[0].contains("buy bread"), "{got:?}");
+        assert!(got[1].starts_with(r#"{"id":3,"status":201"#), "{got:?}");
+        // what is not a frame of the socket closes it
+        ws.send(Message::text("[1, 2]")).unwrap();
+        match ws.read() {
+            Ok(Message::Close(Some(frame))) => assert_eq!(u16::from(frame.code), 1003),
+            other => panic!("not closed: {other:?}"),
+        }
+        let (mut ws, _) = connect("/ws", Some("secret")).unwrap();
+        ws.send(Message::binary(vec![1u8, 2])).unwrap();
+        match ws.read() {
+            Ok(Message::Close(Some(frame))) => assert_eq!(u16::from(frame.code), 1003),
+            other => panic!("not closed: {other:?}"),
+        }
+        let (mut ws, _) = connect("/ws", Some("secret")).unwrap();
+        ws.send(Message::text(format!(
+            r#"{{"id": 1, "method": "POST", "path": "/tasks", "body": "{}"}}"#,
+            "x".repeat(1 << 20)
+        )))
+        .unwrap();
+        match ws.read() {
+            Ok(Message::Close(Some(frame))) => assert_eq!(u16::from(frame.code), 1009),
+            other => panic!("not closed: {other:?}"),
+        }
+    };
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(checks));
+    app.kill().unwrap();
+    let _ = app.wait();
+    let _ = std::fs::remove_file(&database);
+    if let Err(panic) = outcome {
+        std::panic::resume_unwind(panic);
+    }
+}
