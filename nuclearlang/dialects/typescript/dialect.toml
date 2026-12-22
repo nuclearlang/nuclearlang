@@ -332,7 +332,8 @@ print = { template = "console.log({{shown}})" }
 now = { template = "new Date()" }
 # the standard library (nuclearlang/docs/07-reference/library.md §10)
 delay = { template = "new Promise<void>((resolve) => setTimeout(resolve, {{arg0}}))" }
-awaitAll = { template = "Promise.all({{arg0}})" }
+# (a list written in place would be a tuple for Promise.all: `both.length === 0` is an error of the checker)
+awaitAll = { template = "_awaitAll({{arg0}})", helper = "function _awaitAll<T extends readonly unknown[]>(items: readonly [...T]): Promise<Awaited<T[number]>[]> {\n  return Promise.all(items);\n}" }
 
 [modifiers]
 abstract = "abstract "
