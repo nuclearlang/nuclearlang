@@ -254,6 +254,8 @@ struct FnCtx {
     /// Its return type, when it is an exact number (a literal returned is written as one: `0` → `0n`) or a `double`
     /// (an `int` returned is converted).
     num_ret: Option<Type>,
+    /// Its return type, when it is a function: a lambda returned takes its parameters' types from it.
+    fn_ret: Option<Type>,
 }
 
 /// One arm of a match on a Result: `Ok(user) ->`, `Err(e) ->` or `_ ->`.
@@ -3064,6 +3066,13 @@ impl<'a> Emitter<'a> {
     fn callee_params(&self, callee: &Expr) -> Option<Vec<Param>> {
         match &callee.kind {
             ExprKind::Name(n) => {
+                // a variable that holds a function (`withTax = taxer(1.21)`): the parameters of its type
+                if self.lookup_local(n).is_some() {
+                    return match self.static_type(callee)?.kind {
+                        TypeKind::Func { params, .. } => Some(params),
+                        _ => None,
+                    };
+                }
                 let out = self.decl_names.get(n).cloned().unwrap_or_else(|| n.clone());
                 self.decls.get(&out).map(|i| i.params.clone())
             }
@@ -4948,6 +4957,14 @@ impl<'a> Emitter<'a> {
             self.check_big_value(&t, e);
             return self.expr_as(e, Some(&t));
         }
+        // `taxer(factor: bigdouble) (net: bigdouble) => bigdouble` returns `(net) => net * factor`: `net` has its type
+        if matches!(tail, Tail::Return)
+            && matches!(e.kind, ExprKind::Lambda(_))
+            && let Some(Type { kind: TypeKind::Func { params, ret }, .. }) = self.fn_ctx.last().and_then(|c| c.fn_ret.clone())
+        {
+            self.lambda_hints = params.iter().filter_map(|p| p.ty.clone()).collect();
+            self.lambda_ret = Some(*ret);
+        }
         self.expr(e).0
     }
 
@@ -4969,6 +4986,7 @@ impl<'a> Emitter<'a> {
         FnCtx {
             keep_tail: ret.is_none() || res.is_some(),
             typed_return: ret.is_some_and(|t| !is_void(t)),
+            fn_ret: ret.filter(|t| matches!(t.kind, TypeKind::Func { .. })).cloned(),
             num_ret: ret.filter(|t| num_kind_of(&strip_nullable((*t).clone())).is_some_and(|k| k.is_big()) || wants_double(t)).cloned(),
             result: match res {
                 Some(i) => Some(i.err),
@@ -7624,6 +7642,16 @@ impl<'a> Emitter<'a> {
                 let Recv::Base(base) = receiver_base(&t) else { return None };
                 let m = library::member(base, &self.src_name(name)).filter(|m| m.property)?;
                 self.lib_ret(m.returns, Some(&t), sp)
+            }
+            // a call of a value that holds a function (`withTax(100)`, `halver()(4)`): what its type gives
+            ExprKind::Call { callee, .. }
+                if matches!(&callee.kind, ExprKind::Name(c) if self.lookup_local(c).is_some())
+                    || matches!(callee.kind, ExprKind::Call { .. }) =>
+            {
+                match self.static_type(callee)?.kind {
+                    TypeKind::Func { ret, .. } => Some(*ret),
+                    _ => None,
+                }
             }
             ExprKind::Call { callee, args, type_args } => match &callee.kind {
                 ExprKind::Name(c) if self.lookup_local(c).is_none() => {

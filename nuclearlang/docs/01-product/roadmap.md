@@ -221,9 +221,6 @@ Fixed, each with its test in `rules.rs` and its cases in `nuclear-synapsis-frame
   Python: a lambda cannot wait, so the chain keeps the receiver in its condition. For the same reason, in
   TypeScript and Dart a chain after a `?.` with a wait inside it is written as before: a member of the library in
   it that is not `value.member` there (`xs?.max()`) keeps Nuclear's name and does not compile.
-- **`T | null` written as a type** (a habit of TypeScript; Nuclear's is `T?`, `(A | B)?` for a union) passes
-  `check` and is written `Object` (never missing) in Dart and `A | B | null` in Python, which fail. Wanted: N0022
-  with the fix.
 - **`x is T[]` narrows to a list of anything in Dart** (`value is List`, as the other targets check it): a typed
   member of an element in an operation (`value.first.length + 1`) does not compile there.
 - **`xs?.first` in TypeScript** is `_opt(xs, (_v2) => _v2[0])`; the target's own `xs?.[0]` needs a template for an

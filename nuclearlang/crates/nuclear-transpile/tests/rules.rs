@@ -1855,3 +1855,20 @@ fn an_int_where_a_double_goes_is_converted() {
     // a constructor of the type definitions
     assert!(build("gap(n: int) Widget = SizedBox(width = n)\n", "flutter").contains("SizedBox(width: n.toDouble())"));
 }
+
+#[test]
+fn a_returned_lambda_takes_the_types_the_function_declares() {
+    let src = "taxer(factor: bigdouble) (net: bigdouble) => bigdouble\n  (net) => net * factor\n\nmain() void\n  withTax = taxer(1.21)\n  print(withTax(100))\n";
+    for d in ["typescript", "dart", "python"] {
+        assert!(codes(src, d).is_empty(), "{d}");
+    }
+    assert!(build(src, "dart").contains("_decText(withTax(Decimal.parse('100')))"));
+}
+
+#[test]
+fn a_null_union_and_a_type_alias_are_habits() {
+    assert!(codes("find(id: int) string | null\n  null\n", "typescript").contains(&"N0022"));
+    assert!(codes("A(x: int)\nB(y: int)\n\nShape = A | B\n", "typescript").contains(&"N0022"));
+    // a union where the type goes, and a bit operation on values, are Nuclear
+    assert!(codes("A(x: int)\nB(y: int)\n\nshow(s: (A | B)?) string = \"s\"\n\nmask(a: int) int = a | 4\n", "typescript").is_empty());
+}
