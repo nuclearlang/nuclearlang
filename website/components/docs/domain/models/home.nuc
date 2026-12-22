@@ -12,7 +12,7 @@ Home
   playground: Playlist
   architecture: Architecture
   extension: Extension
-  philosophy: Philosophy
+  ai: Agents
   libraries: Libraries
   showcase: Showcased[]
   tools: ToolList
@@ -104,11 +104,22 @@ EditorLink
   src: string
   path: string
 
-Philosophy
+// AI in a backend: what runs it (works) and a kind per tab.
+Agents
   title: string
   text: string
-  ideas: Idea[]
-  numbers: Measure[]
+  works: Logo[]
+  items: AgentKind[]
+
+// A kind of AI of a backend: how it is turned on (setup) and made (command), and its declaration in an example.
+AgentKind
+  name: string
+  text: string
+  file: string
+  icon: string
+  setup: string
+  command: string
+  code: string
 
 Idea
   title: string

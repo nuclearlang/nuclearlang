@@ -20,7 +20,7 @@ stateless HomeBody(home: Home)
     fragment(
       Hero(home = home),
       div(className = "hero-logos reveal", children = [home.targets, home.agents].map((r) => div(key = r.title, className = "targets", children = [small(children = r.title), Logos(items = r.logos)]))),
-      PhilosophyBlock(philosophy = home.philosophy),
+      AgentsBlock(agents = home.ai),
       ExtensionBlock(extension = home.extension),
       LibrariesBlock(libraries = home.libraries),
       ShowcaseBlock(items = home.showcase),

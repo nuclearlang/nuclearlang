@@ -1,0 +1,51 @@
+// Agents and MCP servers in Nuclear: a kind per tab (tools, agent, graph, mcp), how it is turned on and made, and its
+// declaration in an example of the tree, read when the site was built.
+stateful AgentsBlock(agents: Agents)
+  selected: int = 0
+
+  build() Element
+    shown = agents.items[selected]
+    section(
+      className = "block agents reveal",
+      children = [
+        div(className = "block-head", children = [h2(children = agents.title), p(className = "block-text", children = agents.text), Logos(items = agents.works)]),
+        div(
+          className = "window",
+          children = [
+            div(
+              className = "window-bar",
+              children = [
+                span(className = "dot red"),
+                span(className = "dot amber"),
+                span(className = "dot green"),
+                Tabs(titles = agents.items.map((i) => i.name), icons = agents.items.map((i) => i.icon), selected = selected, onPick = (i) => select(i)),
+              ],
+            ),
+            div(
+              className = "agents-body",
+              children = [
+                div(
+                  className = "agents-how",
+                  children = [
+                    p(className = "agents-text", children = shown.text),
+                    ol(
+                      children = [
+                        li(key = "on", children = [span(className = "agents-step", children = Label(of = "agents.turnOn")), Code(key = "${shown.name}-setup", html = shown.setup)]),
+                        li(key = "make", children = [span(className = "agents-step", children = Label(of = "agents.make")), Code(key = "${shown.name}-command", html = shown.command)]),
+                        li(key = "write", children = [span(className = "agents-step", children = Label(of = "agents.write")), span(className = "library-file", children = shown.file)]),
+                      ],
+                    ),
+                  ],
+                ),
+                Code(key = shown.name, className = "agents-code", html = shown.code),
+              ],
+            ),
+          ],
+        ),
+      ],
+    )
+
+  select(index: int) void
+    setState(() =>
+      selected = index
+    )

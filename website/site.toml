@@ -168,6 +168,9 @@ variable = "Variable"
 missing = "missing"
 readyToRun = "Every required variable has a value."
 willNotStart = "The app will not start here. Missing:"
+"agents.turnOn" = "Turn it on in config.nuc"
+"agents.make" = "Make its file"
+"agents.write" = "Write only what it does, as in"
 nuclearView = "Nuclear: Workspace"
 languageCode = "EN"
 everyProject = "every project"
@@ -378,19 +381,17 @@ editors = [
   { logo = "zed", tool = "zed" },
 ]
 
-# why Nuclear (`icon`: a lucide icon or brand:<mark>); a number is one a report of the tree holds
-[home.philosophy]
-title = "Write the idea. Leave the rest."
-text = "Agents write more code every day, and people still have to read it. Nuclear keeps only what matters to both."
-ideas = [
-  { title = "Only the logic", icon = "brand:hook-logic", text = "Imports, dependency injection, routes and JSON mapping come from the compiler. Nobody writes them, nobody reviews them." },
-  { title = "One way to write it", icon = "brand:hook-ai", text = "Each thing has one form, and the compiler enforces the architecture. Two agents write the same feature the same way." },
-  { title = "Easy to read", icon = "brand:hook-read", text = "No braces, semicolons or async. What you read is what the program does." },
-]
-numbers = [
-  { value = "0.98×–1.11×", label = "the run time of hand-written code: two programs in TypeScript, Dart and Python" },
-  { value = "3", label = "platforms with the same words: mobile, backend and web" },
-  { value = "0", label = "lines of target code to maintain: build/ is never edited" },
+# AI in a backend: a kind per tab, its plugin, its `nuclear make` and the declaration of `file` that starts with `from`
+# (its comments and decorators too), read from the tree when the site is built. `icon`: a lucide icon
+[home.agents]
+title = "Agents and MCP servers, in a few lines"
+text = "A backend's AI is a handful of kinds, the same in every dialect: tools a model may call, an agent that talks, a graph of steps, and an MCP server that Claude Code, Cursor or Codex call. Turn one on with a plugin, make its file with nuclear make and write only what it does: the model, the schemas and the protocol come from the framework, on LangChain and LangGraph. The code is from this repository's examples, read when the site was built."
+works = ["ollama", "langchain", "claudecode", "cursor", "codex"]
+items = [
+  { name = "Tools", icon = "wrench", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/task_tools.nuc", from = "tools TaskTools", setup = "plugins(ollama = true)", command = "nuclear make tools assistant TaskTools", text = "What a model may do. A method with a comment is a tool: the comment is what the model reads to decide, the parameters are its schema. It goes through the component, so the model follows the same rules as any client." },
+  { name = "Agent", icon = "bot", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/assistant_agent.nuc", from = "agent AssistantAgent", setup = "plugins(ollama = true)", command = "nuclear make agent assistant AssistantAgent", text = "A model with its tools, a prompt and a memory per conversation. A controller answers with ~agent.ask(message, thread), and each thread keeps its own history." },
+  { name = "Graph", icon = "workflow", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/planner.nuc", from = "graph Planner", setup = "plugins(ollama = true)", command = "nuclear make graph assistant Planner", text = "Steps you decide, over a state. Each method is a node that returns only what changes; @start and @next give the order, and the model works only the step that needs language." },
+  { name = "MCP server", icon = "plug", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-fastapi/mcp_tools/components/calculator/mcp/calculator_server.nuc", from = "mcp CalculatorServer", setup = "plugins(mcp = true)", command = "nuclear make mcp calculator CalculatorServer", text = "Tools, resources and prompts for any AI client. The comment of a method is what the client reads; the backend serves it beside its API, and HTTP Connections opens it in an MCP inspector." },
 ]
 
 # a library of the target, as projects of this tree use it: `nuclear add <name>`, and the declaration of `file` that

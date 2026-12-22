@@ -4,6 +4,8 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- "Write the idea. Leave the rest." is now "Agents and MCP servers, in a few lines": a tab for tools, an agent, a
+  graph and an MCP server, each with its plugin, its `nuclear make` and its code from the backend's examples.
 - The home page again, the most important first and always dark: the syntax at the top (the playground under the
   install line), the extension to try, any library of a target from real uses of the tree, each tool of the extension
   beside its panel, how the pieces fit as a canvas of nodes and animated wires, and the tools around the language. The
