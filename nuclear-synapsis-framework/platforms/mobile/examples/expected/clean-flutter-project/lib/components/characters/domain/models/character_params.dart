@@ -1,5 +1,5 @@
 import 'package:clean_flutter_project/components/characters/domain/models/character.dart';
-import 'package:flutter/foundation.dart' hide Page;
+import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'character_params.g.dart';

@@ -15,6 +15,9 @@
   "ValidationError": 0,
   "ValidationErrorType": 0
 },
+"also": {
+
+},
 "classes": {
   "AnyOf": {"supers":["Object"],"members":["anyOf"],"params":["anyOf"]},
   "DoubleField": {"supers":["Field"],"members":["exclusiveMaximum","exclusiveMinimum","maximum","minimum","multipleOf"],"params":["name","description","minimum","maximum","exclusiveMinimum","exclusiveMaximum","multipleOf","defaultValue"]},

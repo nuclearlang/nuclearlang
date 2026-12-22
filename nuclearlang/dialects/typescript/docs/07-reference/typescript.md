@@ -19,6 +19,7 @@
 | Base | TypeScript |
 |---|---|
 | Declaration | `export` before functions, classes, interfaces and enums |
+| A parameter its function or lambda never reads | `_name` (`ignore(a: number, _b: number)`), as `noUnusedParameters` wants it; a kind's method and a named parameter keep their names |
 | Variable that is not reassigned / that is reassigned | `const` / `let` |
 | `a == b` of two lists, maps or sets | `_equals(a, b)` (what they hold; `===` compares the objects) |
 | `print(x)`, `"${x}"` of a decimal or of a value that may be missing | `_double(x)` (`2.0`, not `2`), `(x ?? null)` (`null`, not `undefined`) |
@@ -467,7 +468,7 @@ export function buy(id: string): Result<string, string> {
   const stockResult = checkStock(id).inspectErr((e) => log(e));
   if (stockResult.isErr) return Err(stockResult.error);
   const stock = stockResult.value;
-  const guestResult = findUser('x').orElse((e) => Ok(new User('guest')));
+  const guestResult = findUser('x').orElse((_e) => Ok(new User('guest')));
   if (guestResult.isErr) return Err(guestResult.error);
   const guest = guestResult.value;
   const nameResult = findUser(id).andThen((u) => Ok(u.name));
@@ -711,7 +712,7 @@ Network
 
 ```typescript
 export class Network {
-  retry(attempt: number) {
+  retry(_attempt: number) {
     const log = (message: string) => console.log(message);
     const twice = (n: number) => n * 2;
     return connect();
@@ -1010,6 +1011,36 @@ export enum Level {
 }
 ```
 
+An item's member: `value` in a key-value enum, `name` in the others.
+
+```nuclear
+Role
+  user
+  admin
+
+Level
+  low("Low")
+  high("High")
+
+label(level: Level, role: Role) string = "${level.value} ${role.name}"
+```
+
+```typescript
+export enum Role {
+  user,
+  admin
+}
+
+export enum Level {
+  low = 'Low',
+  high = 'High'
+}
+
+export function label(level: Level, role: Role): string {
+  return `${level} ${Role[role]}`;
+}
+```
+
 ### Operators (base §6.1)
 
 ```nuclear
@@ -1047,7 +1078,7 @@ export class User {
   constructor(public name: string, public email: string) {}
 }
 
-export function createUser(name: string, admin: boolean = false): void {
+export function createUser(name: string, _admin: boolean = false): void {
   console.log(name);
 }
 
@@ -1080,7 +1111,7 @@ export class User {
   constructor(public name: string, public age: number = 0) {}
 }
 
-export const users = Array.from({ length: 10 - 1 }, (_, i) => 1 + i).map((iterator: number) => new User('Julian'));
+export const users = Array.from({ length: 10 - 1 }, (_, i) => 1 + i).map((_iterator: number) => new User('Julian'));
 export const active = usersRepo.get({ active: true });
 export const filtered = active.filter((user: User) => user.age > 18);
 export const doubled = numbers.map((n) => n * 2);
@@ -1217,6 +1248,35 @@ try {
 throw new Error('something went wrong');
 ```
 
+### An `int` where a `double` goes (base §5)
+
+```nuclear
+half(n: int) double = n
+
+scale(x: double, by: double = 2) double = x * by
+
+twice(n: int) double
+  ratio: double = n
+  weights: double[] = [1, n]
+  scale(n, by = ratio) + weights.sum()
+```
+
+```typescript
+export function half(n: number): number {
+  return n;
+}
+
+export function scale(x: number, by: number = 2): number {
+  return x * by;
+}
+
+export function twice(n: number): number {
+  const ratio: number = n;
+  const weights: number[] = [1, n];
+  return scale(n, ratio) + weights.reduce((a, b) => a + b, 0);
+}
+```
+
 ### Exact numbers (base §5.1)
 
 `bigint` is TypeScript's `bigint` (a literal gets `n`); `bigdouble` is the class `BigDouble` of the dialect's runtime (`templates/bigdouble.tpl`, written once in a file that uses the type: an exact decimal on a `bigint`), whose methods write the operators (`plus`, `times`, `div`, `cmp`...).
@@ -1265,7 +1325,7 @@ uses `search`, `find` and `findAll` use `matchAll`, so no call depends on `lastI
 `RegExpMatchArray`, `Error(message)` is `new Error(message)` and `e.message` is `(e as Error).message`. Members
 without a one-line form are helpers written once per file (`_toInt`, `_remove`, `_min`, `_sortBy`, `_groupBy`,
 `_round`: half away from zero, `_replaceWith`: a callback with a `Match`). `delay` is a `setTimeout` promise,
-`awaitAll` is `Promise.all`.
+`awaitAll` is `Promise.all` behind the helper `_awaitAll`, which gives a list (never a tuple).
 
 `not xs.isEmpty` is written as `xs.length > 0`, and `sorted` takes a comparator (negative when `a` goes first):
 

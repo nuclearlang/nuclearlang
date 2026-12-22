@@ -77,3 +77,7 @@ sync   = { level = "contextual", via = "auto", note = "sync* / async*: the trans
 type   = { level = "contextual", via = "todo", note = "extension type UserId(id: int)" }
 when   = { level = "contextual", via = "todo", note = "guards in match" }
 yield  = { level = "contextual", via = "base", nuclear = "yield value / yield ...others", note = "a function with yield is a generator" }
+
+# --- shadowed: the prefix the dialect writes dart:math through (Math.max(a, b) → math.max(a, b)); a local, a
+# parameter, a function or a constant of the file named like it is renamed (math_) ---
+math   = { level = "shadowed", via = "builtin" }

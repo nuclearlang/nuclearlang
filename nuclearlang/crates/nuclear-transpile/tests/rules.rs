@@ -768,7 +768,7 @@ fn result_ok_and_error_callbacks_observe_or_transform() {
     );
     let code = ts(&src);
     has(&code, "findUser(id).inspectErr((e) => log(e))");
-    has(&code, "findUser(id).orElse((e) => Ok(new User('guest')))");
+    has(&code, "findUser(id).orElse((_e) => Ok(new User('guest')))");
     has(&code, "findUser(id).andThen((u) => Ok(u.name))");
     has(&code, "findUser(id).inspect((u) => log(u.name))");
     // a callback that returns Ok/Err in some branches only
@@ -785,7 +785,7 @@ fn result_callbacks_that_return_a_result_propagate_inside() {
     );
     has(
         &ts(&src),
-        "return findUser(id).andThen((u: User) => {\n    const otherResult = findUser(to);\n    if (otherResult.isErr) return Err(otherResult.error);",
+        "return findUser(id).andThen((_u: User) => {\n    const otherResult = findUser(to);\n    if (otherResult.isErr) return Err(otherResult.error);",
     );
 }
 
@@ -964,7 +964,7 @@ fn result_callbacks_recover_transform_or_observe_by_what_they_return() {
     // a value from .ok(): it transforms the Ok value
     has(&dart, "final cResult = findUser(id).map((u) => u.name);");
     let code = ts(&src);
-    has(&code, "const b = findUser(id).getOrElse((e) => fallbackUser());");
+    has(&code, "const b = findUser(id).getOrElse((_e) => fallbackUser());");
 }
 
 #[test]
@@ -1490,7 +1490,12 @@ fn a_member_named_like_a_function_of_the_definitions_imports_nothing_in_dart() {
     assert!(!code.contains("dart:math"), "{code}");
     // the function itself, written by other code of the file, is still imported
     let code = build(&format!("{class}main() void\n  print(Journal().log.length, Math.log(Math.e))\n"), "dart");
-    has(&code, "import 'dart:math';");
+    has(&code, "import 'dart:math' as math;");
+    // inside the class too: the library's function is written through its prefix, the member is the member
+    let code = build("Journal\n  log: string[] = []\n  max: int = 3\n\n  note(x: double) void\n    log.add(\"${Math.log(x)} ${Math.max(1, max)}\")\n", "dart");
+    has(&code, "log.add('${math.log(x)} ${math.max(1, max)}');");
+    // a local named like the prefix is renamed
+    has(&build("area(r: double) double\n  math = Math.pi\n  math * r * r\n", "dart"), "final math_ = math.pi;");
 }
 
 #[test]
@@ -1822,4 +1827,70 @@ fn a_dependency_named_like_a_method_is_n0102() {
     for d in ["python", "typescript", "dart"] {
         assert!(codes(src, d).contains(&"N0102"), "{d}");
     }
+}
+
+#[test]
+fn an_enum_item_has_one_member() {
+    let src = "Level\n  low(\"Low\")\n  high(\"High\")\n\nRole\n  user\n  admin\n\nlabel(level: Level, role: Role) string = \"${level.value} ${role.name}\"\n";
+    // a key-value item of TypeScript is its value; the others are read from the enum
+    assert!(ts(src).contains("`${level} ${Role[role]}`"), "{}", ts(src));
+    assert!(build(src, "dart").contains("'${level.value} ${role.name}'"));
+    assert!(build(src, "python").contains("f\"{level.value} {role.name}\""));
+    for d in ["typescript", "dart", "python"] {
+        assert!(codes(src, d).is_empty());
+        assert!(codes(&src.replace("level.value", "level.name"), d).contains(&"N0116"));
+        assert!(codes(&src.replace("role.name", "role.value"), d).contains(&"N0116"));
+    }
+}
+
+#[test]
+fn an_int_where_a_double_goes_is_converted() {
+    let src = "half(n: int) double = n\n\napply(f: (x: int) => double) double = f(2)\n\nmain() void\n  n = 4\n  ratio: double = n\n  weights: double[] = [1, n]\n  counts = [1, 2]\n  all: double[] = counts\n  print(half(n), apply((x) => x * 2), ratio, weights, all)\n";
+    let dart = build(src, "dart");
+    for want in ["return n.toDouble();", "apply((x) => (x * 2).toDouble())", "final double ratio = n.toDouble();", "[1, n.toDouble()]", "counts.map((e) => e.toDouble()).toList()"] {
+        assert!(dart.contains(want), "{want}\n{dart}");
+    }
+    let py = build(src, "python");
+    for want in ["return float(n)", "lambda x: float(x * 2)", "ratio: float = float(n)", "[1.0, float(n)]", "[float(x) for x in counts]"] {
+        assert!(py.contains(want), "{want}\n{py}");
+    }
+    // an int is a double in TypeScript: only a list something else holds is copied
+    let t = ts(src);
+    assert!(t.contains("const ratio: number = n;") && t.contains("counts.slice()"), "{t}");
+    // a constructor of the type definitions
+    assert!(build("gap(n: int) Widget = SizedBox(width = n)\n", "flutter").contains("SizedBox(width: n.toDouble())"));
+}
+
+#[test]
+fn a_returned_lambda_takes_the_types_the_function_declares() {
+    let src = "taxer(factor: bigdouble) (net: bigdouble) => bigdouble\n  (net) => net * factor\n\nmain() void\n  withTax = taxer(1.21)\n  print(withTax(100))\n";
+    for d in ["typescript", "dart", "python"] {
+        assert!(codes(src, d).is_empty(), "{d}");
+    }
+    assert!(build(src, "dart").contains("_decText(withTax(Decimal.parse('100')))"));
+}
+
+#[test]
+fn a_null_union_and_a_type_alias_are_habits() {
+    assert!(codes("find(id: int) string | null\n  null\n", "typescript").contains(&"N0022"));
+    assert!(codes("A(x: int)\nB(y: int)\n\nShape = A | B\n", "typescript").contains(&"N0022"));
+    // a union where the type goes, and a bit operation on values, are Nuclear
+    assert!(codes("A(x: int)\nB(y: int)\n\nshow(s: (A | B)?) string = \"s\"\n\nmask(a: int) int = a | 4\n", "typescript").is_empty());
+}
+
+#[test]
+fn a_parameter_nothing_reads_is_marked_where_the_target_wants_it() {
+    let src = "ignore(a: int, b: int) int = a\n\nrun(f: (x: int, i: int) => int) int = f(1, 2)\n\nmain() void\n  print(ignore(1, 2), run((x, i) => 7), run((x, i) => x))\n";
+    let t = ts(src);
+    assert!(t.contains("ignore(a: number, _b: number)") && t.contains("run((_x, _i) => 7)") && t.contains("run((x, _i) => x)"), "{t}");
+    // Dart and Python have no such rule: the names stay
+    assert!(build(src, "dart").contains("int ignore(int a, int b)"));
+    assert!(build(src, "python").contains("def ignore(a: int, b: int)"));
+}
+
+#[test]
+fn a_type_with_angle_brackets_in_a_doc_comment_is_code_in_dart() {
+    let src = "// a page of Result<Error, User[]>, a `Set<int>` kept; a < b stays\nload() int = 1\n";
+    has(&build(src, "dart"), "/// a page of `Result<Error, User[]>`, a `Set<int>` kept; a < b stays");
+    has(&ts(src), "/** a page of Result<Error, User[]>, a `Set<int>` kept; a < b stays */");
 }

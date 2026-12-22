@@ -23,6 +23,9 @@
   "Streamable": 0,
   "Transition": 0
 },
+"also": {
+
+},
 "classes": {
   "Bloc": {"supers":["BlocBase","BlocEventSink"],"members":["add","close","emit","isClosed","on","onDone","onEvent","onTransition"],"params":["initialState"],"must_call_super":{"onEvent":"first","onTransition":"first","onDone":"first","close":"first"}},
   "BlocBase": {"supers":["Object","EmittableStateStreamableSource","ErrorSink"],"members":["addError","close","emit","isClosed","onChange","onError","state","stream"],"params":["_state"],"must_call_super":{"onChange":"first","addError":"first","onError":"first","close":"first"}},

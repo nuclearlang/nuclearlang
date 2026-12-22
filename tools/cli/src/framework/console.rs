@@ -370,7 +370,7 @@ mod tests {
         let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = free.local_addr().unwrap().port();
         assert!(listening(&format!("http://127.0.0.1:{port}/")));
-        drop(free);
-        assert!(!listening(&format!("http://127.0.0.1:{port}")));
+        // port 1 needs root to listen on: a port just freed is taken by the next test that asks for any
+        assert!(!listening("http://127.0.0.1:1"));
     }
 }

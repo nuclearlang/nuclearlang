@@ -68,7 +68,7 @@ meaning of every option and template variable: `nuclear spec` and
 
 | Nuclear | Dart | Why |
 |---|---|---|
-| `a ** b` | `pow(a, b)`, plus `.toInt()` when both operands are known integers and `.toDouble()` when one is a decimal | `pow` of `dart:math` returns `num` |
+| `a ** b` | `math.pow(a, b)`, plus `.toInt()` when both operands are known integers and `.toDouble()` when one is a decimal | `pow` of `dart:math` returns `num` |
 | `a in b` | `b.contains(a)` for a list; `b.containsKey(a)` for a map | |
 | range `a..b` as a value | `List.generate(b - a, (i) => a + i)` | |
 | `for k, v in m` | `for (final MapEntry(key: k, value: v) in m.entries)` | |

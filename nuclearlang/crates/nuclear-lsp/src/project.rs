@@ -171,6 +171,20 @@ impl Project {
         default_kind(&self.kinds, path)
     }
 
+    /// Every file of the project that sees the file `path` (and `path` itself): its path, URI, source and index as
+    /// on disk.
+    pub fn seeing<'a>(&'a self, path: &'a str) -> impl Iterator<Item = (&'a str, String, &'a str, &'a Index)> {
+        self.files.iter().filter(move |(from, _)| self.can_see(from, path)).filter_map(|(from, f)| {
+            let uri = path_to_uri(&self.root.join(&f.source_path));
+            Some((from.as_str(), uri, f.source.as_str(), self.indexes.get(from)?))
+        })
+    }
+
+    /// Whether a file of the project declares `name` at its top level.
+    pub fn declares(&self, name: &str) -> bool {
+        self.names.iter().any(|n| n.name == name)
+    }
+
     /// A top-level declaration of another file visible from `from`: its file's source, index and binding.
     pub fn decl(&self, from: &str, name: &str) -> Option<(&str, &Index, usize)> {
         let n = self.visible(from).find(|n| n.name == name)?;

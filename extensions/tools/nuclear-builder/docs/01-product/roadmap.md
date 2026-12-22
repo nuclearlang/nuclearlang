@@ -11,10 +11,6 @@ What the agents, the MCP server and the generators still lack is in their own pr
 
 ## Half done
 
-- **The reports in a terminal** (`nuclear-builder metrics` without `--json`): the views `burndown`, `flow`,
-  `quality` and `indicators` have no line, so `metrics --view indicators` prints nothing. An unknown command prints
-  the whole help (15k characters), and there is no `--version`.
-
 - **Spec 025, the MCP server as the oracle** (root `docs/04-specs/025-mcp-the-oracle/`): phase 1 done (each tool
   once, OpenCode isolated, Anthropic's cache, a local model's window); phase 2 started (the oracle's note and the
   documents' paths in `stationPrompt`, generated folders denied in OpenCode), its comparison run not made yet; the

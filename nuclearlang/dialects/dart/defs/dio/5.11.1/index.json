@@ -54,6 +54,9 @@
   "ValidateStatus": 0,
   "defaultDioExceptionReadableStringBuilder": 0
 },
+"also": {
+
+},
 "classes": {
   "BackgroundTransformer": {"supers":["SyncTransformer"],"members":[],"params":[]},
   "BaseOptions": {"supers":["_RequestConfig","OptionsMixin"],"members":["copyWith"],"params":["method","connectTimeout","receiveTimeout","sendTimeout","transformTimeout","baseUrl","queryParameters","extra","headers","preserveHeaderCase","responseType","contentType","validateStatus","receiveDataWhenStatusError","followRedirects","maxRedirects","persistentConnection","requestEncoder","responseDecoder","listFormat"]},

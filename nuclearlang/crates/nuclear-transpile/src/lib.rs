@@ -7,7 +7,7 @@ mod alias;
 mod analysis;
 mod emit;
 pub mod helpers;
-mod naming;
+pub mod naming;
 pub mod contract;
 pub mod map;
 pub mod project;

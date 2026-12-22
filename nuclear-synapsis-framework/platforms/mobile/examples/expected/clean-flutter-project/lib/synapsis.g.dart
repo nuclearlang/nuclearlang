@@ -80,6 +80,8 @@ Future<void> registerModels() async {
 /// The components' configs, every class of the injector, and the global components' events.
 Future<void> registerSynapsis() async {
   await Synapsis.addConfig(CharactersConfig(), component: 'characters');
+  // an app with no component registers nothing
+  // ignore: unused_local_variable
   final di = Synapsis.di;
   Local.register(Character.table, component: 'characters');
   di.registerLazySingleton(() => CharacterRepository());

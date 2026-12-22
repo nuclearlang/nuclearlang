@@ -11,7 +11,7 @@ dart` prints any class with its members.
 | `{name: string}` in the parameters | named parameters `{required String name}` |
 | `name?: string` | `String? name` |
 | `x in list`, `key in map` | `list.contains(x)`, `map.containsKey(key)` |
-| `a ** b` | `pow(a, b)` (`.toInt()` / `.toDouble()` when the types are known) |
+| `a ** b` | `math.pow(a, b)` (`.toInt()` / `.toDouble()` by the types) |
 | `0b1010` | `0xa` |
 | `print(a, b)` | `print([a, b].join(' '))` |
 | `Result<E, T>`, `Ok`, `Err` | fpdart `Either<E, T>`, `Right`, `Left` |
@@ -22,8 +22,8 @@ generated `main()`; top-level variables stay top-level.
 
 ```nuclear
 Point(x: double, y: double)
-  distance(other: Point) double
-    sqrt((x - other.x) ** 2 + (y - other.y) ** 2)
+  dx(other: Point) double
+    sqrt((x - other.x) ** 2)
 
 lineCount(path: string) int
   text = ~File(path).readAsString()
@@ -33,6 +33,7 @@ lineCount(path: string) int
 ```dart
 import 'dart:io' hide Point;
 import 'dart:math' hide Point;
+import 'dart:math' as math;
 
 class Point {
   double x;
@@ -40,8 +41,8 @@ class Point {
 
   Point(this.x, this.y);
 
-  double distance(Point other) {
-    return sqrt(pow(x - other.x, 2).toDouble() + pow(y - other.y, 2).toDouble());
+  double dx(Point other) {
+    return sqrt(math.pow(x - other.x, 2).toDouble());
   }
 }
 

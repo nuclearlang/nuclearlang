@@ -190,6 +190,24 @@ tests Answers
     expect(cut.startsWith("red") and cut.endsWith("line 399") and "characters cut" in cut)
     expect(compact("a\na\na\nb") == "a\n  (the line above 2 more times)\nb")
 
+  @test("a long list of the Builder is a summary: short entries and the call that gives the detail")
+  summaries() void
+    long = [...0..80].map((i) => "word").join(" ")
+    skills = Json.encode({ "library": [{ "id": "tdd", "title": "TDD", "description": long, "tags": ["a", "b"], "from": "library" }], "team": { "id": "red" } })
+    brief = jsonOf(summaryOf(skills, ["tags"], "skills_show(id) gives a skill whole"))!
+    first: <string, any> = (brief["library"] as any[]).first
+    expect(first["id"] == "tdd" and not ("tags" in first) and "${first["description"]}".length <= 101, "${first}")
+    expect(brief["team"] == { "id": "red" } and "skills_show" in "${brief["more"]}")
+    expect(summaryOf("{\"error\": \"no team\"}", ["tags"], "x") == "{\"error\": \"no team\"}")
+    models = Json.encode({ "memory": { "totalGb": 32 }, "providers": { "claude-code": { "kind": "agent", "models": [{ "id": "sonnet", "name": long }, { "id": "opus", "name": long }] } } })
+    listed = jsonOf(modelsBrief(models))!
+    expect(((listed["providers"] as <string, any>)["claude-code"] as <string, any>)["models"] == ["sonnet", "opus"], "${listed}")
+    all = Json.encode([{ "id": "calm", "name": { "en": "Calm", "es": "Calmado" }, "description": { "en": "Slow", "es": "Lento" }, "voice": long, "look": long }])
+    every = jsonOf(temperamentsBrief(all, "", "es"))!
+    expect(every["temperaments"] == [{ "id": "calm", "name": "Calmado", "description": "Lento" }], "${every}")
+    expect(jsonOf(temperamentsBrief(all, "calm", "en"))!["voice"] == long)
+    expect("no temperament 'wild': calm" in temperamentsBrief(all, "wild", "en"))
+
   @test("a failed test is answered with what it expected and what it got")
   failuresOfTests() void
     dart = """

@@ -9,6 +9,9 @@
   "ConnectivityResultListX": 0,
   "NetworkManagerClientFactory": 0
 },
+"also": {
+
+},
 "classes": {
   "Connectivity": {"supers":["Object"],"members":["checkConnectivity","onConnectivityChanged"],"params":[]},
   "ConnectivityPlatform": {"supers":["PlatformInterface"],"members":["checkConnectivity","onConnectivityChanged"],"params":[]},

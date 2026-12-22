@@ -1,0 +1,12 @@
+// A lambda a function returns takes its parameters' types, and what it gives, from the type the function declares.
+taxer(factor: bigdouble)(net: bigdouble) => bigdouble
+  (net) => net * factor
+
+adder(n: int)(x: int) => int = (x) => x + n
+
+halver()(x: int) => double
+  return (x) => x
+
+main() void
+  withTax = taxer(1.21)
+  print(withTax(100), adder(2)(3), halver()(4))

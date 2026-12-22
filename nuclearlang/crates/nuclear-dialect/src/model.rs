@@ -100,6 +100,27 @@ pub struct Kind {
     pub needs_body: bool,
     /// Members of the class the kind extends that a declaration may not declare (`close` of a state manager): N0223.
     pub sealed: Vec<String>,
+    /// The declaration every one of this kind works on (a repository's entity): N0230 when the project declares none.
+    pub works_on: Option<WorksOn>,
+}
+
+/// `works_on = { decorator = "repository", suffix = "Repository", kinds = ["entity"], unless = "path" }`: the
+/// declaration a kind works on is the first argument of that decorator, else its own name without the suffix; it
+/// must be a declaration of the project of one of those kinds. With the argument `unless` it works on none.
+#[derive(Debug, Clone, Default)]
+pub struct WorksOn {
+    pub decorator: String,
+    pub suffix: String,
+    pub kinds: Vec<String>,
+    pub unless: String,
+}
+
+/// What a skeleton says besides its text (`Dialect::skeleton_extras`).
+#[derive(Debug, Clone, Default)]
+pub struct SkeletonExtra {
+    pub suffix: String,
+    /// (kind, name): `("entity", "{{Base}}")`.
+    pub with: Option<(String, String)>,
 }
 
 /// One member of the standard library as a dialect writes it (`[library.list] add = "{{recv}}.push({{args}})"`).
@@ -355,7 +376,13 @@ pub struct Options {
     /// (Dart): a nullable field read where a null check narrowed it is written `field!`.
     pub narrow_fields: bool,
     pub decimal_literals: bool,
+    /// What is written before the name of a parameter its function never reads (TypeScript: `_`, which its
+    /// `noUnusedParameters` accepts); empty: nothing.
+    pub unused_param_prefix: String,
     pub doc_in_text: bool,
+    /// A doc comment of the target reads `<...>` as markup (Dart): a type with angle brackets in its text is written
+    /// as code.
+    pub doc_code_angles: bool,
     pub string_quote: String,
     pub interp_quote: String,
     pub interp_open: String,
@@ -406,7 +433,9 @@ impl Default for Options {
             int_member_parens: false,
             narrow_fields: true,
             decimal_literals: false,
+            unused_param_prefix: String::new(),
             doc_in_text: false,
+            doc_code_angles: false,
             string_quote: "'".into(),
             interp_quote: "`".into(),
             interp_open: "${".into(),
@@ -564,8 +593,9 @@ pub struct Dialect {
     pub editor_extensions: Vec<String>,
     /// Classes of the type definitions packages (`[dialect] defs`): class → supertypes and members.
     pub defs: HashMap<String, ClassDef>,
-    /// Class of `defs` → the libraries of the package it was read from (to tell whether the class imported
-    /// under that name is the same one).
+    /// Class of `defs` → the libraries of its package that can export it: the one that names it and the ones after
+    /// it (to tell whether the class imported under that name is the same one, and which imports hide a project's
+    /// class of that name).
     pub def_libraries: HashMap<String, Arc<Vec<String>>>,
     /// The type definitions packages of this dialect and its parents, with their full API (nuclearlang/docs/07-reference/definitions.md).
     pub typedefs: Arc<TypeDefs>,
@@ -618,6 +648,10 @@ pub struct Dialect {
     /// `[skeletons] screen = { place = "stateless", template = "..." }`: a skeleton whose file goes where another
     /// kind's does (a screen is a view).
     pub skeleton_places: BTreeMap<String, String>,
+    /// `[skeletons] repository = { suffix = "Repository", with = "entity", with_name = "{{Base}}", template = "..." }`:
+    /// kind → the end its name always has (added to a name without it; `{{Base}}` is the name without it) and the
+    /// kind written with it when the project declares none of that name (a repository's entity, a graph's state).
+    pub skeleton_extras: BTreeMap<String, SkeletonExtra>,
     /// `[[generators.<what>]]` of the platform (ADR-codegen-0001): the files `nuclear gen <what>` writes, in order, each a
     /// template over the resource (its names, fields, models, actions, source). The same for every dialect.
     pub generators: BTreeMap<String, Vec<GenPiece>>,
@@ -750,6 +784,8 @@ impl Dialect {
             "object_any",
             "list_any",
             "show_any",
+            "int_to_double",
+            "int_list_to_double",
             "show_enum_name",
             "show_enum_value",
             "show_enum_name_nullable",
@@ -1423,9 +1459,19 @@ impl Loader {
             let pfile = report.file(&package.dir.join("index.json").display().to_string(), "");
             let origin = Origin { dialect: d.name.clone(), file: pfile, span: Span::default() };
             let libraries = Arc::new(index.libraries.clone());
+            // a symbol is named by the first library that exports it: the libraries before that one do not
+            // (`Summary`, of foundation.dart, is not a name of widgets.dart nor of material.dart)
+            let from: Vec<_> = (0..libraries.len()).map(|i| Arc::new(libraries[i..].to_vec())).collect();
             for (class, def) in index.classes {
                 if !d.defs.contains_key(&class) {
-                    d.def_libraries.insert(class.clone(), libraries.clone());
+                    // (`also`: exactly the libraries that export it; a package without it knows only the first)
+                    let exact = index.also.as_ref().zip(index.symbols.get(&class)).map(|(also, first)| {
+                        let others = also.get(&class).into_iter().flatten();
+                        Arc::new(std::iter::once(first).chain(others).filter_map(|i| libraries.get(*i).cloned()).collect::<Vec<_>>())
+                    });
+                    let known = index.symbols.get(&class).and_then(|i| from.get(*i)).unwrap_or(&libraries);
+                    let exporting = exact.as_ref().unwrap_or(known);
+                    d.def_libraries.insert(class.clone(), exporting.clone());
                     d.defs.insert(class, def);
                 }
             }
@@ -1523,6 +1569,17 @@ fn load_generators(d: &mut Dialect, file: Option<&Path>, report: &mut Report) {
         }
         if place != kind {
             d.skeleton_places.insert(kind.clone(), place.to_string());
+        }
+        if let toml::Value::Table(t) = value {
+            let text = |k: &str| t.get(k).and_then(|v| v.as_str()).unwrap_or_default().to_string();
+            let with = Some(text("with")).filter(|w| !w.is_empty());
+            if let Some(w) = with.as_ref().filter(|w| !d.layout.contains_key(*w)) {
+                err(report, format!("{shown}: [skeletons] {kind} is written with '{w}', which has no place in [layout]"));
+            }
+            let extra = SkeletonExtra { suffix: text("suffix"), with: with.map(|w| (w, text("with_name"))) };
+            if !extra.suffix.is_empty() || extra.with.is_some() {
+                d.skeleton_extras.insert(kind.clone(), extra);
+            }
         }
         d.skeletons.insert(kind.clone(), text.trim_start().to_string());
     }
@@ -2166,6 +2223,7 @@ impl Layer<'_> {
             "void_methods",
             "needs_body",
             "sealed",
+            "works_on",
         ];
         for (k, v) in t {
             let Some(tb) = v.as_table() else { continue };
@@ -2261,6 +2319,15 @@ impl Layer<'_> {
                 keep_results: tb.get("results").and_then(|x| x.as_str()) == Some("keep"),
                 void_methods: tb.get("void_methods").and_then(|x| x.as_bool()).unwrap_or(false),
                 needs_body: tb.get("needs_body").and_then(|x| x.as_bool()).unwrap_or(false),
+                works_on: tb.get("works_on").and_then(|x| x.as_table()).map(|w| {
+                    let text = |k: &str| w.get(k).and_then(|x| x.as_str()).unwrap_or_default().to_string();
+                    WorksOn {
+                        decorator: text("decorator"),
+                        suffix: text("suffix"),
+                        kinds: Self::string_list(w.get("kinds")),
+                        unless: text("unless"),
+                    }
+                }),
                 sealed: tb
                     .get("sealed")
                     .and_then(|x| x.as_array())
@@ -2580,7 +2647,9 @@ fn parse_options(t: &toml::Table) -> Options {
     o.int_member_parens = b("int_member_parens", o.int_member_parens);
     o.narrow_fields = b("narrow_fields", o.narrow_fields);
     o.decimal_literals = b("decimal_literals", o.decimal_literals);
+    o.unused_param_prefix = s("unused_param_prefix", &o.unused_param_prefix);
     o.doc_in_text = b("doc_in_text", o.doc_in_text);
+    o.doc_code_angles = b("doc_code_angles", o.doc_code_angles);
     o.string_quote = s("string_quote", &o.string_quote);
     o.interp_quote = s("interp_quote", &o.interp_quote);
     o.interp_open = s("interp_open", &o.interp_open);

@@ -35,6 +35,8 @@ page filtered to them.
 nuclear-builder metrics                                   # the bill and the main numbers
 nuclear-builder metrics --team red --by week --json       # every report of a team, by week
 nuclear-builder metrics --view people --from 2026-11-01   # each member's work since a date
+nuclear-builder metrics --view quality                    # one view: bill, throughput, cycle, burndown, flow,
+                                                          # waiting, quality, people, indicators, context
 ```
 
 An agent asks the same with the MCP tool `metrics` ("how much did the team spend this week?").

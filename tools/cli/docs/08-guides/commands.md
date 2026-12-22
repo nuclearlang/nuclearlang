@@ -269,6 +269,10 @@ options of gen usecase:
 
 ```text
 usage: nuclear make <kind> <component> <Name> [--screen <screen>]
-kinds of the backend platform: agent, aggregate, appcomponent, config, controller, entity, listener, model, repository, service, state, tests, tools, usecase
-kinds of the web platform: appcomponent, event, model, repository, service, stateful, stateless, statemodel, tests, usecase
+kinds of the backend platform: agent, aggregate, appcomponent, config, controller, entity, graph, listener, mcp, model, repository, service, state, tests, tools, usecase
+kinds of the web platform: aggregate, appcomponent, component, config, event, guard, model, repository, screen, service, stateful, stateless, statemanager, statemodel, tests, usecase, widget
 ```
+
+The name of a repository is what it is about: `nuclear make repository billing Invoice` writes `InvoiceRepository`
+(and, in a backend, its entity `Invoice` when the project declares none); a graph comes with its state and a state
+manager with its state model. A kind of a plugin the project has not enabled says the line to add to `config.nuc`.

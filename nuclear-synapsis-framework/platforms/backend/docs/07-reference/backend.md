@@ -205,7 +205,8 @@ Task()
 
 ### 2.2 Repository
 
-The data of one entity: `NameRepository` works on `Name` (or `@repository(Entity)`). It brings `find(id)`
+The data of one entity: `NameRepository` works on `Name` (or `@repository(Entity)`); the project declares that
+entity (N0230). It brings `find(id)`
 (`Ok(entity)` / `Err(NotFound)`), `findAll()`, `save(entity)` and `remove(id)`. Each method's lines build ONE
 query, created for that call: `where({...})` (equality, or `gt`, `gte`, `lt`, `lte`, `ne`, `like`, `ilike`,
 `contains`, `icontains`, `oneOf`, `isNull`, `between`), `orderBy(field, desc = true)`, `limit(n)`, `offset(n)`, `relations(...)` (the

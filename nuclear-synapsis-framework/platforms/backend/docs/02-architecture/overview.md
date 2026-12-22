@@ -44,7 +44,7 @@ What `nuclear make` and `nuclear gen` write for the platform is not in the contr
 
 | Section | In the backend generators |
 |---|---|
-| `[skeletons]` | one per kind, except `appConfig` and `graph` |
+| `[skeletons]` | one per kind, except `appConfig`; a repository comes with its entity and a graph with its state |
 | `[gen]`, `[[generators.*]]` | `component` (the facade); `resource`: from another API (`when = "rest"`: the models, an HTTP repository) or from the database (`when = "db"`: the entity, `New<Name>`, a repository with `page`, the tests), and for both a use case per action, the facade's aliases and the controller; `usecase`: a use case over a repository method, its alias and its route |
 
 What the generators do for a user is in the reference (§2.13); how they work is

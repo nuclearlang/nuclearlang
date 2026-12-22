@@ -11,6 +11,7 @@ indent = "  "
 [options]
 implicit_self = false        # members are written with this.
 int_member_parens = true     # (5).toString(2): 5. would start a decimal
+unused_param_prefix = "_"    # ignore(a, _b): a parameter nothing reads, as noUnusedParameters wants it
 cascade_statements = true    # paint = Paint() + ..color = x → const paint = new Paint(); paint.color = x;
 named_args = "object"        # f(a, x = 1) to an external function → f(a, { x: 1 })
 string_quote = "'"
@@ -160,6 +161,7 @@ show_nullable = "({{expr}} ?? null)"
 # an enum's text: its value (a string enum is its value), or its name (library.md §12)
 show_enum_name = "{{type}}[{{expr}}]"
 show_enum_name_nullable = "({{type}}[{{expr}}!] ?? null)"
+int_list_to_double = "{{expr}}.slice()"
 # the exact numbers (ADR-lang-0015): bigint is the native one; bigdouble is the decimal of templates/bigdouble.tpl
 bigint_literal = "{{value}}n"
 bigdouble_literal = { template = "BigDouble.of('{{value}}')", helper = { file = "templates/bigdouble.tpl" } }
@@ -330,7 +332,8 @@ print = { template = "console.log({{shown}})" }
 now = { template = "new Date()" }
 # the standard library (nuclearlang/docs/07-reference/library.md §10)
 delay = { template = "new Promise<void>((resolve) => setTimeout(resolve, {{arg0}}))" }
-awaitAll = { template = "Promise.all({{arg0}})" }
+# (a list written in place would be a tuple for Promise.all: `both.length === 0` is an error of the checker)
+awaitAll = { template = "_awaitAll({{arg0}})", helper = "function _awaitAll<T extends readonly unknown[]>(items: readonly [...T]): Promise<Awaited<T[number]>[]> {\n  return Promise.all(items);\n}" }
 
 [modifiers]
 abstract = "abstract "

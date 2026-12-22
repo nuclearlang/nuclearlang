@@ -62,6 +62,9 @@ options a dialect sets and what the targets without braces needed are in [emitte
 - A member of a class named like a top-level name of the definitions (`log`, `max` of `dart:math`) imports nothing
   where a class reads its members without `this` (`options.implicit_self`): the words a class writes that are its
   own members' are counted (`own_words`), and the name is imported only when other code of the file writes it.
+- A module written as a whole (`whole` of `import_default`): a name that is its own module (`math` in Python), or
+  the prefix `[imports]` gives its module (`math` of `dart:math`, which the Dart templates write `math.max`). Where
+  names are not listed in the import, the names of the module and the module as a whole are two lines.
 - A block lambda that assigns a variable of the function around it: `Closure` collects the names and the dialect
   writes its `nonlocal_decl` / `global_decl` line first (Python).
 - A `[names] written` name the code holds only as a local (`log`, `max`) imports nothing: the times the local was
