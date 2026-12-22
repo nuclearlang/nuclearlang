@@ -366,3 +366,93 @@ fn an_app_keeps_its_limits_and_answers_its_web_origins() {
         }
     }
 }
+
+const REMOTE: &str = r#"model NewNote
+  text: string
+
+model Note
+  id: int
+  text: string
+
+model NotePage
+  items: Note[]
+  total: int
+
+// The notes of another app.
+@repository(path = "notes")
+repository NoteRepository
+  @post
+  create(input: NewNote) Result<Error, Note>
+
+  @get
+  page(page: int, size: int) Result<Error, NotePage>
+
+  @get(path = ":id")
+  one(id: int) Result<Error, Note>
+
+  @post(path = "echo")
+  refused(text: int) Result<Error, Note>
+"#;
+
+const REMOTE_TEST: &str = r#"tests Remote
+  @test("an HTTP repository calls another app")
+  calls() void
+    notes = inject<NoteRepository>()
+    made = ~notes.create(NewNote(text = "hello"))
+    expect(made.isOk)
+    expect(made.value.text == "hello")
+    expect(made.value.id == 1)
+    page = ~notes.page(1, 10)
+    expect(page.value.total == 1)
+    expect(page.value.items[0].text == "hello")
+    missing = ~notes.one(99)
+    expect(missing.isErr)
+    expect(missing.error.status == 404)
+    expect(missing.error.message == "not found")
+    wrong = ~notes.refused(5)
+    expect(wrong.error.status == 400)
+    expect(wrong.error.message == "invalid")
+"#;
+
+/// An HTTP repository: a project calls the routes of another app, served here, and reads its answers and errors.
+#[test]
+fn an_http_repository_calls_another_app() {
+    let root = std::env::temp_dir().join(format!("nuc-remote-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (served, caller) = (root.join("served"), root.join("caller"));
+    for project in [&served, &caller] {
+        std::fs::create_dir_all(project.join("config")).unwrap();
+        std::fs::write(project.join("config.nuc"), "synapsis(platform = \"backend\")\napp(name = \"notes\")\n")
+            .unwrap();
+    }
+    let database = format!("SQLite(file = \"{}\", createTables = true)", root.join("app.sqlite").display());
+    let config = |connection: &str| format!("appConfig ProjectConfig\n  connections: Connection[] = [{connection}]\n");
+    std::fs::write(served.join("config/project_config.nuc"), config(&database)).unwrap();
+    std::fs::write(served.join("notes.nuc"), NOTES).unwrap();
+    let mut app = Command::new(env!("CARGO_BIN_EXE_nuc"))
+        .args(["run", "--port", "0"])
+        .arg(&served)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(app.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    let port = line.trim().rsplit(':').next().unwrap().to_string();
+    let other = format!("Http(baseUrl = \"http://127.0.0.1:{port}/\", headers = {{ \"X-From\": \"caller\" }})");
+    std::fs::write(caller.join("config/project_config.nuc"), config(&other)).unwrap();
+    std::fs::write(caller.join("notes.nuc"), REMOTE).unwrap();
+    std::fs::create_dir_all(caller.join("test")).unwrap();
+    std::fs::write(caller.join("test/remote_test.nuc"), REMOTE_TEST).unwrap();
+    let run = Command::new(env!("CARGO_BIN_EXE_nuc")).arg("test").arg(&caller).output().unwrap();
+    app.kill().unwrap();
+    let _ = app.wait();
+    // nobody answers now: the error of a call that reached no server, not a crash
+    let alone = Command::new(env!("CARGO_BIN_EXE_nuc")).arg("test").arg(&caller).output().unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    let said = |run: &std::process::Output| {
+        format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr))
+    };
+    assert!(run.status.success() && said(&run).contains("1 passed, 0 failed"), "{}", said(&run));
+    assert!(said(&alone).contains("FAIL  Remote: an HTTP repository calls another app"), "{}", said(&alone));
+}

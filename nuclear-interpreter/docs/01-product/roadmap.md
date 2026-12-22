@@ -13,8 +13,9 @@ known inside and around them.
 
 - **A thread per call nobody awaits and per generator** (ADR-interpreter-0002): it uses every core and does not
   scale to thousands of calls waiting at once; a pool of threads for them is the next step.
-- **`Http`** has the server only. A client (`Http.fetch`) comes with the first feature that needs it (the AI
-  providers); HTTPS, HTTP/2, bodies read in parts and WebSocket are not there. A request's body is at most 16 MB.
+- **`Http`** gives a program the server only. The client that the HTTP repositories call with (HTTP and HTTPS, the
+  public authorities compiled in) has no member of `Http` yet (`Http.fetch`): its form is to decide with the AI
+  providers. A server over HTTPS, HTTP/2 and bodies read in parts are not there; the WebSocket is the app's only. A request's body is at most 16 MB.
 - **WebAssembly** is a WASI module (`wasm32-wasip1`) run under Node's WASI by `wasm-check.sh`. In a browser it
   needs a WASI layer and the page that loads it (phase 8). Without threads, two calls awaited together run one
   after the other (`tests/wasm-pending.txt`) and a generator that never ends does not return.
@@ -25,8 +26,7 @@ known inside and around them.
   that `nuclear check` reports (a name nothing defines, a target's name on a base type) appears here only when
   its line runs, with the interpreter's own message. The check of the compiler is to run first, from its crate.
 - **The backend platform** ([backend.md](../07-reference/backend.md)). Left of phase 5:
-  - HTTP repositories (`@repository(path)` over an `Http` connection: they need the client of `Http`), the Redis
-    cache (`cacheGet`, `cacheSet`), Kafka, telemetry.
+  - The Redis cache (`cacheGet`, `cacheSet`), Kafka, telemetry.
   - The contract and the OpenAPI document (`/.nuclear/contract.json`, `/.nuclear/openapi.json`, `/openapi.json`):
     see "To decide with the user".
   - `tools`, `agent`, `graph`, `state` and `mcp` are phases 6 and 7.

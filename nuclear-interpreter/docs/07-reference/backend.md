@@ -33,6 +33,7 @@ nuc test [folder]                                    # runs the `tests` of `test
 |---|---|
 | `appConfig` (`connections`, `guards`, `origins`, `maxBodySize`, `maxPageSize`), `env`, `testEnv` | built in |
 | `entity`, relations, `repository` (every query word of the reference) | built in, on SQLite, PostgreSQL, MySQL and MariaDB |
+| an HTTP repository (`@repository(path)`, `@get` ... `@delete` without a body) over `Http(baseUrl)`, HTTP and HTTPS | built in |
 | a model and its rules, a body and a parameter read as their types, `@key` read and written | built in |
 | `usecase`, `@transactional`, `appcomponent`, `service`, `aggregate` | built in |
 | `controller`, the guards `NoOrigin` and `Token`, the one body of an error | built in |

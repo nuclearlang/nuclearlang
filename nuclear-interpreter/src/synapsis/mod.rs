@@ -5,6 +5,7 @@ pub mod db;
 mod entity;
 pub mod migrate;
 mod model;
+pub mod remote;
 pub mod schema;
 pub mod socket;
 pub mod web;

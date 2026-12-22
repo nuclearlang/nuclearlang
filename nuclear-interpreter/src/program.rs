@@ -184,12 +184,16 @@ fn class_of(d: &'static Decl, folder: &'static str) -> Class {
             && !members.is_empty()
             && c.fields.iter().all(|f| f.default.is_none())
             && !c.methods.is_empty()
+            // a repository whose methods have no body is another API, not an interface
+            && c.word != "repository"
+            && !d.decorators.iter().any(|decorator| decorator.name == "repository")
         {
             c.kind = ClassKind::Interface;
         }
     }
     let typed = c.params.iter().map(|p| (&p.name, &p.ty)).chain(c.fields.iter().map(|f| (&f.name, &f.ty)));
-    let named = c.params.iter().map(|p| (&p.name, &p.decorators)).chain(c.fields.iter().map(|f| (&f.name, &f.decorators)));
+    let named =
+        c.params.iter().map(|p| (&p.name, &p.decorators)).chain(c.fields.iter().map(|f| (&f.name, &f.decorators)));
     c.keys = named.filter_map(|(name, decorators)| Some((name.name.as_str(), json_key(decorators)?))).collect();
     c.doubles = typed.filter(|(_, t)| t.as_ref().is_some_and(is_double)).map(|(n, _)| n.name.as_str()).collect();
     c
