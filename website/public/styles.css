@@ -35,12 +35,21 @@ button { font: inherit; }
 .error { color: var(--error); }
 .center { text-align: center; padding: 64px 16px; }
 
-/* where a moving block starts (Reveal moves it); with less motion, or no scripts, it is simply there */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .rise, .reveal { opacity: 0; }
+/* the motion, in CSS alone: the blocks of class "rise" come up one after the other when the page opens, those of class
+   "reveal" fade in as they scroll into view (where the browser has scroll-driven animations; elsewhere they are simply
+   there); a reader who asks for less motion gets none */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes reveal { from { opacity: 0; transform: translateY(28px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .rise:nth-child(2) { animation-delay: .09s; } .rise:nth-child(3) { animation-delay: .18s; }
+  .rise:nth-child(4) { animation-delay: .27s; } .rise:nth-child(5) { animation-delay: .36s; }
+  .rise:nth-child(n + 6) { animation-delay: .45s; }
+  @supports (animation-timeline: view()) {
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rise, .reveal { opacity: 1 !important; transform: none !important; }
   * { scroll-behavior: auto !important; }
 }
 
@@ -127,7 +136,7 @@ button { font: inherit; }
     radial-gradient(ellipse 40% 380px at 85% 10%, rgb(47 224 240 / 6%), transparent 70%) no-repeat;
 }
 
-/* hero: a line over it, the title, what it is, how to install it, and the playground under it */
+/* hero: a line over it, the title, what it is, how to install it; the canvas, then the playground under it */
 .hero { position: relative; max-width: 1200px; margin: 0 auto; padding: 88px 0 24px; text-align: center; }
 .hero::before {
   content: ''; position: absolute; inset: 0 -24px auto; height: 620px; z-index: -1; pointer-events: none;
@@ -146,7 +155,7 @@ button { font: inherit; }
 .lead { margin: 0; font-size: clamp(20px, 2.6vw, 24px); font-weight: 600; color: var(--primary); text-wrap: balance; }
 .tagline { max-width: 740px; margin: 26px auto 30px; font-size: clamp(17px, 1.7vw, 20px); line-height: 1.6; color: var(--muted); text-wrap: pretty; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 22px 0; }
-.hero-visual { position: relative; margin: 64px 0 0; text-align: left; }
+.hero-visual { position: relative; margin: 120px 0 0; text-align: left; }
 .hero-visual::before {
   content: ''; position: absolute; inset: -60px 8% auto; height: 300px; z-index: -1; filter: blur(70px); pointer-events: none;
   background: radial-gradient(ellipse at center, rgb(167 255 0 / 22%), transparent 70%);
@@ -204,6 +213,9 @@ button { font: inherit; }
 
 /* the blocks of the home page and of the pages */
 .block { margin: 168px 0 0; }
+.block.block-first { margin-top: 12px; }
+.block-first .block-head { text-align: center; }
+.block-first .block-text { margin-inline: auto; }
 .block h2 { margin: 0 0 14px; font-size: clamp(32px, 4.8vw, 58px); font-weight: 700; letter-spacing: -.045em; line-height: 1.02; text-wrap: balance; }
 .block > h2 { margin-bottom: 18px; }
 .block h3 { margin: 40px 0 14px; font-size: 20px; letter-spacing: -.01em; }

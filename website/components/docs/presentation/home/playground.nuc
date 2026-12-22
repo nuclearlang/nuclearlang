@@ -8,7 +8,7 @@ stateful Playground(playlist: Playlist)
   build() Element
     sample = playlist.samples[selected]
     section(
-      className = "playground rise",
+      className = "playground",
       children = [
         div(
           className = "playground-bar",

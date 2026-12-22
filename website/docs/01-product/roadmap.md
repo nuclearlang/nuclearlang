@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-12-21
+updated: 2026-12-22
 related: [../02-architecture/overview.md, ../02-architecture/content.md]
 ---
 # Roadmap
@@ -29,12 +29,12 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
 
 ## Pending
 
-- **Search engines and AI crawlers see almost nothing** (found 2026-11-20). Every route but `/` answers HTTP 404 on
-  GitHub Pages (its 404 page loads the app, so a browser shows it): the 113 other URLs of `sitemap.xml` are not
-  indexed. And `/` is an empty `<div id="root">` filled by JavaScript, which GPTBot, ClaudeBot and PerplexityBot do
-  not run. Left: the web platform's build writes a rendered HTML per route (`<route>/index.html`: content, its own
-  title, description, Open Graph and `SoftwareApplication` JSON-LD), so each page answers 200 with its text, a
-  capability of the platform (a spec first), not a patch of this site; `robots.txt` naming the AI crawlers
+- **The app's addresses answer 404, and `/` is an empty `<div id="root">` to a crawler** (found 2026-11-20). Done
+  in the site (ADR-website-0005): a plain copy of every page and screen under `/static/` with its meta, Open Graph
+  and JSON-LD, a sitemap of the addresses that answer 200, `robots.txt` naming the AI crawlers. Left: the web
+  platform's build writes a rendered HTML per route (`<route>/index.html`, its own head, the app taking over), a
+  capability of the platform with a spec first; then the plain copies' canonicals move to the routes, and `/` gets
+  its Open Graph and JSON-LD (its `index.html` comes from `config.nuc`'s `app()`, which has only title and description)
   ([spec 019](../../../docs/04-specs/019-launch-and-growth/tasks.md), phase 1: high priority).
 
 - **The Spanish site has no address of its own**: the language is kept in the browser, so a search engine sees only
@@ -53,6 +53,3 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
 - **Old links break.** Every page has a new address (`/<project>/<reference|guide>/<name>`, e.g.
   `/nuclearlang/guide/README`); links to the old addresses (`/docs/language/...`, `/spec/...`) lead nowhere.
   TODO(human): redirects from the old addresses, or accept the break?
-- **The screens of the tools and the platforms have no plain copy.** `/tools`, `/tools/<key>`, `/platforms/<key>`
-  and `/start/<key>` are in the sitemap but not in `/static/` nor `llms.txt`: an agent that reads without
-  JavaScript does not see them (their texts are in `site.toml`, their detail in the pages they link, which are).
