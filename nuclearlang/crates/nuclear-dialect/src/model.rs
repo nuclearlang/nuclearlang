@@ -355,6 +355,9 @@ pub struct Options {
     /// (Dart): a nullable field read where a null check narrowed it is written `field!`.
     pub narrow_fields: bool,
     pub decimal_literals: bool,
+    /// What is written before the name of a parameter its function never reads (TypeScript: `_`, which its
+    /// `noUnusedParameters` accepts); empty: nothing.
+    pub unused_param_prefix: String,
     pub doc_in_text: bool,
     pub string_quote: String,
     pub interp_quote: String,
@@ -406,6 +409,7 @@ impl Default for Options {
             int_member_parens: false,
             narrow_fields: true,
             decimal_literals: false,
+            unused_param_prefix: String::new(),
             doc_in_text: false,
             string_quote: "'".into(),
             interp_quote: "`".into(),
@@ -2593,6 +2597,7 @@ fn parse_options(t: &toml::Table) -> Options {
     o.int_member_parens = b("int_member_parens", o.int_member_parens);
     o.narrow_fields = b("narrow_fields", o.narrow_fields);
     o.decimal_literals = b("decimal_literals", o.decimal_literals);
+    o.unused_param_prefix = s("unused_param_prefix", &o.unused_param_prefix);
     o.doc_in_text = b("doc_in_text", o.doc_in_text);
     o.string_quote = s("string_quote", &o.string_quote);
     o.interp_quote = s("interp_quote", &o.interp_quote);

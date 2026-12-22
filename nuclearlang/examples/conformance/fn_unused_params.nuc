@@ -1,0 +1,16 @@
+// A parameter nothing reads: a lambda's, a function's, the discard name.
+each(xs: int[], f: (x: int, i: int) => void) void
+  for i in 0..xs.length
+    f(xs[i], i)
+
+ignore(a: int, b: int) int = a
+
+main() void
+  count = 0
+  each([5, 6, 7], (x, i) =>
+    count += 1
+  )
+  each([1, 2], (_, i) =>
+    count += i
+  )
+  print(count, ignore(1, 2), [1, 2, 3].map((_) => 0).join(""))

@@ -217,7 +217,7 @@ export function describeAge(text: string): Result<string, string> {
   const ageResult = parseAge(text);
   if (ageResult.isErr) return Err(ageResult.error);
   const age = ageResult.value;
-  const safeResult = parseAge('0').orElse((e) => Ok(0));
+  const safeResult = parseAge('0').orElse((_e) => Ok(0));
   if (safeResult.isErr) return Err(safeResult.error);
   const safe = safeResult.value;
   return Ok(`${age + safe}`);
