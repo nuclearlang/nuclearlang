@@ -1187,6 +1187,13 @@ impl<'a> Emitter<'a> {
     }
 
     /// A constructor's parameter: a field, so renamed only when it is a word of the target (it is the API).
+    /// After `file`: whether the file reads `name` only as a local of its own or as a member (`b.machine`), never as
+    /// the declaration of that name another file has.
+    pub(crate) fn only_local(&self, name: &str) -> bool {
+        let local = self.local_names.contains(name) || self.local_names.contains(&self.escape_value(name));
+        (local && !self.free_names.contains(name)) || self.member_only.contains(name)
+    }
+
     fn declare_ctor_param(&mut self, name: &str) -> String {
         let out = self.escape(name);
         self.declare_as(name, out)

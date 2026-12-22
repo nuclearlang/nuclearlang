@@ -4,6 +4,14 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **The MCP server's long lists answer a summary first**: `metrics()` with no view gives every report in a few lines
+  (57k characters of JSON before; a `view` gives that report whole), `skills_list` each skill with the start of its
+  description (21k → 7k; `skills_show(id)` for one), `team_temperaments` each one's name and description (18k → 3k;
+  `team_temperaments(id)` for its voice and look), `models_list` each provider's model ids (9k → 1k;
+  `models_list(provider)` for the detail).
+- **A local or a field named like a declaration private to another component is no longer N0302** (`cut =
+  line.indexOf(":")` in a file, `cut()` in another component's service).
+
 - **`nuclear-builder` in a terminal**: `metrics --view burndown|flow|quality|indicators` says its numbers (it
   printed nothing without `--json`); `nuclear-builder --version`; an unknown command is one line that names
   `nuclear-builder help`, not the whole help.
