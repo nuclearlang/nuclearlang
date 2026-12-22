@@ -105,3 +105,6 @@ AppClient()
 
 // What the app answered to a request of a test.
 HttpAnswer(status: int, body: any)
+
+// A transaction the database refused only because another ran at the same time: it runs again.
+TransactionConflict(message: string = "the database is busy"): Error

@@ -202,6 +202,12 @@ pub(crate) fn database(it: &Interp) -> R<Arc<db::Db>> {
         return Ok(db.clone());
     }
     let db = Arc::new(db::Db::open(flavor, &address).map_err(|e| it.error(e))?);
+    // said once: whether what the app and its database say to each other is encrypted
+    static SAID: AtomicBool = AtomicBool::new(false);
+    if flavor != db::Flavor::Sqlite && !SAID.swap(true, Ordering::Relaxed) {
+        let how = if db.secured.is_empty() { "not encrypted" } else { db.secured.as_str() };
+        eprintln!("database: {flavor:?}, {how}");
+    }
     if testing && flavor != db::Flavor::Sqlite {
         entity::drop_tables(it, &db)?;
     }
@@ -215,29 +221,39 @@ pub(crate) fn database(it: &Interp) -> R<Arc<db::Db>> {
 // ---------- transactions and events ----------
 
 /// Runs a `@transactional` method: an `Ok` writes what its repositories did, an `Err` or an error undoes it.
-/// A transactional call inside another joins it.
-pub fn transaction(it: &Interp, run: impl FnOnce() -> R) -> R {
+/// A transactional call inside another joins it. One the database refuses only because another ran at the same
+/// time runs again from its start, up to three times.
+pub fn transaction(it: &Interp, run: impl Fn() -> R) -> R {
     if TRANSACTION.with(|t| t.borrow().is_some()) {
         return run();
     }
     let db = database(it)?;
-    db.begin().map_err(|e| entity::refused(it, e))?;
-    TRANSACTION.with(|t| *t.borrow_mut() = Some(Vec::new()));
-    let done = run();
-    let events = TRANSACTION.with(|t| t.borrow_mut().take()).unwrap_or_default();
-    let good = match &done {
-        Ok(Value::Result(r)) => r.0,
-        Ok(_) => true,
-        Err(_) => false,
-    };
-    db.end(good).map_err(|e| entity::refused(it, e))?;
-    if good {
-        // the events of a transaction leave after its commit
-        for (topic, value) in events {
-            send(it, &topic, value)?;
+    let mut attempt = 1;
+    loop {
+        db.begin().map_err(|e| entity::refused(it, e))?;
+        TRANSACTION.with(|t| *t.borrow_mut() = Some(Vec::new()));
+        let done = run();
+        let events = TRANSACTION.with(|t| t.borrow_mut().take()).unwrap_or_default();
+        let good = match &done {
+            Ok(Value::Result(r)) => r.0,
+            Ok(_) => true,
+            Err(_) => false,
+        };
+        let busy = matches!(&done, Err(Flow::Throw(Value::Object(e))) if e.class.is_a("TransactionConflict"));
+        let ended = db.end(good);
+        if (busy || matches!(ended, Err(db::Refusal::Busy))) && attempt < 3 {
+            attempt += 1;
+            continue;
         }
+        ended.map_err(|e| entity::refused(it, e))?;
+        if good {
+            // the events of a transaction leave after its commit: never for one undone, once for one run again
+            for (topic, value) in events {
+                send(it, &topic, value)?;
+            }
+        }
+        return done;
     }
-    done
 }
 
 /// `publish(topic, value)`: to the listeners of the app, as the data a client would read.

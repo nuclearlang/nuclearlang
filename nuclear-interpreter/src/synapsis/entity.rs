@@ -115,6 +115,11 @@ pub fn refused(it: &Interp, refusal: Refusal) -> Flow {
             Ok(error) => Flow::Throw(error),
             Err(flow) => flow,
         },
+        // the transaction that holds this statement may run again (`super::transaction`)
+        Refusal::Busy => match error_of(it, "TransactionConflict", "the database is busy") {
+            Ok(error) => Flow::Throw(error),
+            Err(flow) => flow,
+        },
         Refusal::Other(message) => it.error(message),
     }
 }

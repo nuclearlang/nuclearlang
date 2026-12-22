@@ -28,7 +28,10 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "macros"] }
 rusqlite = { version = "0.32", features = ["bundled", "collation"] }
 postgres = "0.19"
-mysql = { version = "28", default-features = false, features = ["minimal-rust"] }
+mysql = { version = "28", default-features = false, features = ["minimal-rust", "rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+tokio-postgres-rustls = { version = "0.14", features = ["aws-lc-rs"] }
+webpki-roots = "1"
 hyper = { version = "1", features = ["server", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 http-body-util = "0.1"
