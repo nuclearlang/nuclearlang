@@ -30,8 +30,6 @@ commands, its devices) is in that platform's roadmap.
 
 - **The definitions of `synapsis` are one symbol behind the runtime** (`screenTestRouter` of `testing.dart`), and
   they have no `also` (the libraries that export each name): regenerate them (`tools/defs/generate.sh`).
-- **A comment with angle brackets before a declaration** (`// a page of Result<Error, User[]>`) becomes a doc comment
-  that `flutter analyze` reports (`unintended_html_in_doc_comment`). Wanted: the emitter writes such a span as code.
 - **Flutter 3.50 deprecates `package:flutter/material.dart`** for `package:material_ui/material_ui.dart` (seen on a new
   machine where `nuclear setup` downloaded 3.50, 2026-11-18): the generated app still builds, `flutter analyze` says
   `info • deprecated_member_use`. The type definitions are of Flutter 3.47; the `flutter` dialect's imports and

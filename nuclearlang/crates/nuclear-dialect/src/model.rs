@@ -359,6 +359,9 @@ pub struct Options {
     /// `noUnusedParameters` accepts); empty: nothing.
     pub unused_param_prefix: String,
     pub doc_in_text: bool,
+    /// A doc comment of the target reads `<...>` as markup (Dart): a type with angle brackets in its text is written
+    /// as code.
+    pub doc_code_angles: bool,
     pub string_quote: String,
     pub interp_quote: String,
     pub interp_open: String,
@@ -411,6 +414,7 @@ impl Default for Options {
             decimal_literals: false,
             unused_param_prefix: String::new(),
             doc_in_text: false,
+            doc_code_angles: false,
             string_quote: "'".into(),
             interp_quote: "`".into(),
             interp_open: "${".into(),
@@ -2599,6 +2603,7 @@ fn parse_options(t: &toml::Table) -> Options {
     o.decimal_literals = b("decimal_literals", o.decimal_literals);
     o.unused_param_prefix = s("unused_param_prefix", &o.unused_param_prefix);
     o.doc_in_text = b("doc_in_text", o.doc_in_text);
+    o.doc_code_angles = b("doc_code_angles", o.doc_code_angles);
     o.string_quote = s("string_quote", &o.string_quote);
     o.interp_quote = s("interp_quote", &o.interp_quote);
     o.interp_open = s("interp_open", &o.interp_open);

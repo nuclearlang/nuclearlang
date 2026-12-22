@@ -4,6 +4,9 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Dart: a type with angle brackets in a comment before a declaration is written as code** (`` `Result<E, T>` ``):
+  `flutter analyze` reported the doc comment (`unintended_html_in_doc_comment`).
+
 - **TypeScript: a parameter nothing reads is written `_name`** (`ignore(a: number, _b: number)`,
   `(_x, i) => i`): it was TS6133 under `noUnusedParameters`. A kind's method and a named parameter keep their names.
 
