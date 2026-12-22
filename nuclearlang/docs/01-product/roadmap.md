@@ -191,8 +191,7 @@ Fixed and kept as cases of `examples/conformance/` and tests of `rules.rs`. Left
   (`unnecessary_cast`); there `x.breed` is enough since the branch narrows `x`.
 - **A comparison the target can decide by itself** fails its checker: two different literals compared in TypeScript
   (TS2367, also a constant narrowed by its declaration), a condition Dart knows (`dead_code`,
-  `unnecessary_type_check`). The conformance programs read their values at run time for this reason. The same for
-  `isEmpty` of what `awaitAll` gives for a list written in place (`~awaitAll([a(), b()])` is a tuple in TypeScript).
+  `unnecessary_type_check`). The conformance programs read their values at run time for this reason.
 - `x **= 2` and `x ~/= 2` are not in the grammar (`x = x ** 2`).
 
 ### The helpers of the language (ADR-lang-0013, 2026-11-22)

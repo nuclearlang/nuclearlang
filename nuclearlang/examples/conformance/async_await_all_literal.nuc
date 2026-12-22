@@ -1,0 +1,8 @@
+// What awaitAll gives for a list written in place is a list like any other.
+~a() int = 1
+
+~b() int = 2
+
+~main() void
+  both = ~awaitAll([a(), b()])
+  print(both.isEmpty, both.length, both.first)
