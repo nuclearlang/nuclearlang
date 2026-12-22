@@ -1,8 +1,10 @@
 //! The database of an app: one connection to SQLite, PostgreSQL or MySQL (MariaDB), and the turn of the thread
 //! that holds a transaction. The only place a database is spoken to.
 
+#[cfg(not(target_family = "wasm"))]
 use std::sync::{Condvar, Mutex};
-use std::thread::ThreadId;
+#[cfg(not(target_family = "wasm"))]
+use std::time::Instant;
 
 /// A value of a column, as a database keeps it.
 #[derive(Clone, Debug, PartialEq)]
@@ -18,6 +20,8 @@ pub enum Sql {
 pub enum Refusal {
     /// The database refused it for integrity: a repeated unique value, a key that points at no row.
     Integrity,
+    /// Refused only because another transaction ran at the same time: the transaction may run again.
+    Busy,
     Other(String),
 }
 
@@ -30,12 +34,83 @@ pub enum Flavor {
     MySql,
 }
 
+/// How a connection to a server is encrypted: the rule of PostgreSQL's `sslmode`, the same for every server.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Tls {
+    /// Never encrypted.
+    Disable,
+    /// Encrypted when the server offers it; who the server is is not checked.
+    Prefer,
+    /// Encrypted, or no connection; who the server is is not checked.
+    Require,
+    /// Encrypted, and the server's certificate comes from a known authority.
+    VerifyCa,
+    /// Encrypted, the certificate comes from a known authority and names the host.
+    VerifyFull,
+}
+
+/// Where a database is and how it is reached: what its address says.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Target {
+    /// The address without the parameters that are the interpreter's.
+    pub address: String,
+    pub tls: Tls,
+    /// The file of the authority's certificates (`sslrootcert`); without one, the public authorities.
+    pub root: Option<String>,
+    /// The most connections of the pool (`pool`).
+    pub pool: usize,
+}
+
+impl Target {
+    /// Reads `sslmode`, `sslrootcert` and `pool` from the parameters of an address and takes them out of it.
+    pub fn parse(address: &str) -> Result<Target, String> {
+        let (base, query) = address.split_once('?').unwrap_or((address, ""));
+        let mut target = Target { address: base.to_string(), tls: Tls::Prefer, root: None, pool: 10 };
+        let mut kept = Vec::new();
+        for pair in query.split('&').filter(|p| !p.is_empty()) {
+            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+            match name {
+                "sslmode" => {
+                    target.tls = match value {
+                        "disable" => Tls::Disable,
+                        "prefer" => Tls::Prefer,
+                        "require" => Tls::Require,
+                        "verify-ca" => Tls::VerifyCa,
+                        "verify-full" => Tls::VerifyFull,
+                        other => {
+                            return Err(format!(
+                                "sslmode={other} is not disable, prefer, require, verify-ca or verify-full"
+                            ));
+                        }
+                    }
+                }
+                "sslrootcert" => target.root = Some(crate::library::decode(value)),
+                "pool" => match value.parse() {
+                    Ok(most) if most > 0 => target.pool = most,
+                    _ => return Err(format!("pool={value} is not a number of connections")),
+                },
+                _ => kept.push(pair),
+            }
+        }
+        if !kept.is_empty() {
+            target.address = format!("{base}?{}", kept.join("&"));
+        }
+        Ok(target)
+    }
+}
+
 pub struct Db {
     pub flavor: Flavor,
+    /// How the first connection is encrypted, as the server says it (`TLSv1.3 TLS_AES_256_GCM_SHA384`); empty: it is not.
+    pub secured: String,
+    /// What tells this database's transaction from another's.
     #[cfg(not(target_family = "wasm"))]
-    conn: Mutex<Conn>,
-    /// The thread inside a transaction: the others wait for it to end.
-    owner: Mutex<Option<ThreadId>>,
+    id: usize,
+    #[cfg(not(target_family = "wasm"))]
+    target: Target,
+    #[cfg(not(target_family = "wasm"))]
+    pool: Mutex<Pool>,
+    #[cfg(not(target_family = "wasm"))]
     free: Condvar,
 }
 
@@ -44,6 +119,24 @@ enum Conn {
     Sqlite(rusqlite::Connection),
     Postgres(Box<postgres::Client>),
     MySql(Box<mysql::Conn>),
+}
+
+/// The connections nobody uses, with when each was last used, and how many are open in all.
+#[cfg(not(target_family = "wasm"))]
+#[derive(Default)]
+struct Pool {
+    idle: Vec<(Conn, Instant)>,
+    open: usize,
+}
+
+/// A connection idle for longer is asked whether it is still there before it is used.
+#[cfg(not(target_family = "wasm"))]
+const STALE: std::time::Duration = std::time::Duration::from_secs(30);
+
+#[cfg(not(target_family = "wasm"))]
+thread_local! {
+    /// The connection of this thread's transaction, kept until it ends, with its database.
+    static HELD: std::cell::RefCell<Option<(usize, Conn)>> = const { std::cell::RefCell::new(None) };
 }
 
 /// What a statement gave: the rows it changed, the key of the row it inserted, the rows it read.
@@ -56,58 +149,309 @@ struct Done {
 
 #[cfg(not(target_family = "wasm"))]
 impl Db {
-    /// Opens a connection: a file of SQLite, or the address of a server (`postgres://user:pass@host/db`).
+    /// Opens a database: a file of SQLite, or the address of a server (`postgres://user:pass@host/db?sslmode=require`).
     pub fn open(flavor: Flavor, address: &str) -> Result<Db, String> {
-        let conn = match flavor {
-            Flavor::Sqlite => {
-                let conn = rusqlite::Connection::open(address).map_err(|e| format!("{address}: {e}"))?;
-                conn.execute_batch("PRAGMA foreign_keys = ON").map_err(|e| e.to_string())?;
-                // an exact number is kept as its text: compared and sorted by its value, as the other databases do
-                conn.create_collation("EXACT", |a, b| {
-                    use crate::library::exact::{Dec, compare, dec};
-                    match (Dec::parse(a), Dec::parse(b)) {
-                        (Some(a), Some(b)) => compare(&dec(a), &dec(b)).unwrap_or(std::cmp::Ordering::Equal),
-                        _ => a.cmp(b),
-                    }
-                })
-                .map_err(|e| e.to_string())?;
-                Conn::Sqlite(conn)
-            }
-            // the address is never in a message: it holds a password
-            Flavor::Postgres => {
-                let mut client = postgres::Client::connect(address, postgres::NoTls)
-                    .map_err(|e| format!("the PostgreSQL connection failed: {e}"))?;
-                client.batch_execute("SET TIME ZONE 'UTC'").map_err(|e| e.to_string())?;
-                Conn::Postgres(Box::new(client))
-            }
-            Flavor::MySql => {
-                let address = match address.strip_prefix("mariadb://") {
-                    Some(rest) => format!("mysql://{rest}"),
-                    None => address.to_string(),
-                };
-                let failed = |e: String| format!("the MySQL connection failed: {e}");
-                let opts = mysql::Opts::from_url(&address).map_err(|e| failed(e.to_string()))?;
-                // an update counts the rows it found, as the other databases count them
-                let opts = mysql::OptsBuilder::from_opts(opts)
-                    .additional_capabilities(mysql::consts::CapabilityFlags::CLIENT_FOUND_ROWS);
-                let mut conn = mysql::Conn::new(opts).map_err(|e| failed(e.to_string()))?;
-                use mysql::prelude::Queryable;
-                conn.query_drop("SET SESSION sql_mode = CONCAT(@@sql_mode, ',ANSI_QUOTES'), time_zone = '+00:00'")
-                    .map_err(|e| failed(e.to_string()))?;
-                Conn::MySql(Box::new(conn))
-            }
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+        let mut target = match flavor {
+            Flavor::Sqlite => Target { address: address.to_string(), tls: Tls::Disable, root: None, pool: 1 },
+            _ => Target::parse(address)?,
         };
-        Ok(Db { flavor, conn: Mutex::new(conn), owner: Mutex::new(None), free: Condvar::new() })
+        if flavor == Flavor::Sqlite {
+            // a database in memory is one connection's; a file has one writer at a time
+            target.pool = 1;
+        }
+        let mut first = connect(flavor, &target)?;
+        let secured = secured(&mut first);
+        let pool = Pool { idle: vec![(first, Instant::now())], open: 1 };
+        let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Ok(Db { flavor, secured, id, target, pool: Mutex::new(pool), free: Condvar::new() })
     }
 
-    /// Runs one statement, after the transaction of another thread. `key`: the key column of the row it inserts.
+    /// A connection of the pool: an idle one, a new one while the pool has room, or the next one given back.
+    fn take(&self) -> Result<Conn, Refusal> {
+        let mut pool = self.pool.lock().unwrap();
+        loop {
+            if let Some((mut conn, used)) = pool.idle.pop() {
+                if used.elapsed() > STALE && !alive(&mut conn) {
+                    pool.open -= 1;
+                    continue;
+                }
+                return Ok(conn);
+            }
+            if pool.open < self.target.pool {
+                pool.open += 1;
+                drop(pool);
+                return connect(self.flavor, &self.target).map_err(|e| {
+                    self.pool.lock().unwrap().open -= 1;
+                    self.free.notify_one();
+                    Refusal::Other(e)
+                });
+            }
+            pool = self.free.wait(pool).unwrap();
+        }
+    }
+
+    fn give(&self, mut conn: Conn, failed: bool) {
+        let mut pool = self.pool.lock().unwrap();
+        // a connection that failed and does not answer is not used again
+        if failed && !alive(&mut conn) {
+            pool.open -= 1;
+        } else {
+            pool.idle.push((conn, Instant::now()));
+        }
+        self.free.notify_one();
+    }
+
+    fn held(&self) -> Option<Conn> {
+        HELD.with(|h| {
+            let mut held = h.borrow_mut();
+            match &*held {
+                Some((id, _)) if *id == self.id => held.take().map(|(_, conn)| conn),
+                _ => None,
+            }
+        })
+    }
+
+    /// Runs one statement: on the connection of this thread's transaction, or on one of the pool.
+    /// `key`: the key column of the row it inserts.
     fn statement(&self, sql: &str, params: &[Sql], key: Option<&str>) -> Result<Done, Refusal> {
-        self.turn(false);
-        match &mut *self.conn.lock().unwrap() {
+        let (mut conn, was_held) = match self.held() {
+            Some(conn) => (conn, true),
+            None => (self.take()?, false),
+        };
+        let done = match &mut conn {
             Conn::Sqlite(conn) => sqlite(conn, sql, params),
             Conn::Postgres(client) => postgres(client, sql, params, key),
             Conn::MySql(conn) => mysql(conn, sql, params),
+        };
+        // a transaction's connection stays with its thread from its BEGIN to its end
+        let keep = match sql {
+            "BEGIN" => done.is_ok(),
+            "COMMIT" | "ROLLBACK" => false,
+            _ => was_held,
+        };
+        match keep {
+            true => HELD.with(|h| *h.borrow_mut() = Some((self.id, conn))),
+            false => self.give(conn, done.is_err()),
         }
+        done
+    }
+}
+/// Opens one connection.
+#[cfg(not(target_family = "wasm"))]
+fn connect(flavor: Flavor, target: &Target) -> Result<Conn, String> {
+    match flavor {
+        Flavor::Sqlite => {
+            let address = &target.address;
+            let conn = rusqlite::Connection::open(address).map_err(|e| format!("{address}: {e}"))?;
+            conn.execute_batch("PRAGMA foreign_keys = ON").map_err(|e| e.to_string())?;
+            // an exact number is kept as its text: compared and sorted by its value, as the other databases do
+            conn.create_collation("EXACT", |a, b| {
+                use crate::library::exact::{Dec, compare, dec};
+                match (Dec::parse(a), Dec::parse(b)) {
+                    (Some(a), Some(b)) => compare(&dec(a), &dec(b)).unwrap_or(std::cmp::Ordering::Equal),
+                    _ => a.cmp(b),
+                }
+            })
+            .map_err(|e| e.to_string())?;
+            Ok(Conn::Sqlite(conn))
+        }
+        // the address is never in a message: it holds a password
+        Flavor::Postgres => {
+            let failed = |e: String| format!("the PostgreSQL connection failed: {e}");
+            let mut config: postgres::Config =
+                target.address.parse().map_err(|e: postgres::Error| failed(e.to_string()))?;
+            config.ssl_mode(match target.tls {
+                Tls::Disable => postgres::config::SslMode::Disable,
+                Tls::Prefer => postgres::config::SslMode::Prefer,
+                _ => postgres::config::SslMode::Require,
+            });
+            let connected = match target.tls {
+                Tls::Disable => config.connect(postgres::NoTls),
+                _ => config.connect(tokio_postgres_rustls::MakeRustlsConnect::new(tls::config(target)?)),
+            };
+            let mut client = connected.map_err(|e| failed(source_of(&e)))?;
+            client.batch_execute("SET TIME ZONE 'UTC'").map_err(|e| failed(e.to_string()))?;
+            Ok(Conn::Postgres(Box::new(client)))
+        }
+        Flavor::MySql => {
+            use mysql::prelude::Queryable;
+            let address = match target.address.strip_prefix("mariadb://") {
+                Some(rest) => format!("mysql://{rest}"),
+                None => target.address.clone(),
+            };
+            let failed = |e: String| format!("the MySQL connection failed: {e}");
+            let opts = mysql::Opts::from_url(&address).map_err(|e| failed(e.to_string()))?;
+            let open = |encrypted: bool| {
+                let ssl = mysql::SslOpts::default();
+                let ssl = match (&target.root, target.tls) {
+                    (Some(root), Tls::VerifyCa | Tls::VerifyFull) => {
+                        ssl.with_root_cert_path(Some(std::path::PathBuf::from(root)))
+                    }
+                    _ => ssl,
+                };
+                let ssl = match target.tls {
+                    Tls::VerifyFull => ssl,
+                    Tls::VerifyCa => ssl.with_danger_skip_domain_validation(true),
+                    _ => ssl.with_danger_accept_invalid_certs(true),
+                };
+                // an update counts the rows it found, as the other databases count them
+                let opts = mysql::OptsBuilder::from_opts(opts.clone())
+                    .additional_capabilities(mysql::consts::CapabilityFlags::CLIENT_FOUND_ROWS)
+                    .ssl_opts(encrypted.then_some(ssl));
+                mysql::Conn::new(opts)
+            };
+            let connected = match (open(target.tls != Tls::Disable), target.tls) {
+                // the server offers no encryption: `prefer` goes on without it
+                (Err(mysql::Error::DriverError(mysql::DriverError::TlsNotSupported)), Tls::Prefer) => open(false),
+                (connected, _) => connected,
+            };
+            let mut conn = connected.map_err(|e| failed(e.to_string()))?;
+            conn.query_drop("SET SESSION sql_mode = CONCAT(@@sql_mode, ',ANSI_QUOTES'), time_zone = '+00:00'")
+                .map_err(|e| failed(e.to_string()))?;
+            Ok(Conn::MySql(Box::new(conn)))
+        }
+    }
+}
+
+/// An error with what caused it: the client says "error performing TLS handshake", its cause says why.
+#[cfg(not(target_family = "wasm"))]
+fn source_of(e: &dyn std::error::Error) -> String {
+    match e.source() {
+        Some(cause) => format!("{e}: {}", source_of(cause)),
+        None => e.to_string(),
+    }
+}
+
+/// Whether a connection still answers.
+#[cfg(not(target_family = "wasm"))]
+fn alive(conn: &mut Conn) -> bool {
+    match conn {
+        Conn::Sqlite(_) => true,
+        Conn::Postgres(client) => !client.is_closed() && client.batch_execute("").is_ok(),
+        Conn::MySql(conn) => conn.ping().is_ok(),
+    }
+}
+
+/// How the server says this connection is encrypted; empty when it is not.
+#[cfg(not(target_family = "wasm"))]
+fn secured(conn: &mut Conn) -> String {
+    let server = matches!(conn, Conn::Postgres(_));
+    let mut value = |sql: &str, column: usize| {
+        let asked = match conn {
+            Conn::Sqlite(_) => return String::new(),
+            Conn::Postgres(client) => postgres(client, sql, &[], None),
+            Conn::MySql(conn) => mysql(conn, sql, &[]),
+        };
+        match asked.ok().and_then(|done| done.rows.into_iter().next()).and_then(|row| row.into_iter().nth(column)) {
+            Some(Sql::Text(said)) => said,
+            _ => String::new(),
+        }
+    };
+    if server {
+        return value("SELECT version || ' ' || cipher FROM pg_stat_ssl WHERE ssl AND pid = pg_backend_pid()", 0);
+    }
+    // MySQL and MariaDB: a row of a name and its value
+    let cipher = value("SHOW SESSION STATUS LIKE 'Ssl_cipher'", 1);
+    match cipher.is_empty() {
+        true => cipher,
+        false => format!("{} {cipher}", value("SHOW SESSION STATUS LIKE 'Ssl_version'", 1)),
+    }
+}
+
+/// The encryption of a connection to PostgreSQL: TLS 1.3 and 1.2 with the suites of `rustls` (AES-GCM and
+/// ChaCha20-Poly1305, keys agreed with X25519 or P-256), compiled in; nothing of the machine.
+#[cfg(not(target_family = "wasm"))]
+mod tls {
+    use super::{Target, Tls};
+    use rustls::client::WebPkiServerVerifier;
+    use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+    use rustls::crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signature};
+    use rustls::pki_types::pem::PemObject;
+    use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
+    use rustls::{CertificateError, DigitallySignedStruct, Error, RootCertStore, SignatureScheme};
+    use std::sync::Arc;
+
+    /// Checks less than everything: with no `inner`, nothing of the certificate (`prefer`, `require`); with one,
+    /// that it comes from a known authority but not the host it names (`verify-ca`).
+    #[derive(Debug)]
+    struct Lenient {
+        inner: Option<Arc<WebPkiServerVerifier>>,
+        provider: Arc<CryptoProvider>,
+    }
+
+    impl ServerCertVerifier for Lenient {
+        fn verify_server_cert(
+            &self,
+            end_entity: &CertificateDer<'_>,
+            intermediates: &[CertificateDer<'_>],
+            server_name: &ServerName<'_>,
+            ocsp_response: &[u8],
+            now: UnixTime,
+        ) -> Result<ServerCertVerified, Error> {
+            let Some(inner) = &self.inner else { return Ok(ServerCertVerified::assertion()) };
+            match inner.verify_server_cert(end_entity, intermediates, server_name, ocsp_response, now) {
+                Err(Error::InvalidCertificate(
+                    CertificateError::NotValidForName | CertificateError::NotValidForNameContext { .. },
+                )) => Ok(ServerCertVerified::assertion()),
+                other => other,
+            }
+        }
+
+        fn verify_tls12_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, Error> {
+            verify_tls12_signature(message, cert, dss, &self.provider.signature_verification_algorithms)
+        }
+
+        fn verify_tls13_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, Error> {
+            verify_tls13_signature(message, cert, dss, &self.provider.signature_verification_algorithms)
+        }
+
+        fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+            self.provider.signature_verification_algorithms.supported_schemes()
+        }
+    }
+
+    /// The authorities a certificate may come from: the file of `sslrootcert`, or the public ones compiled in.
+    fn roots(target: &Target) -> Result<RootCertStore, String> {
+        let mut roots = RootCertStore::empty();
+        match &target.root {
+            Some(file) => {
+                let failed = |e: String| format!("sslrootcert {file}: {e}");
+                for cert in CertificateDer::pem_file_iter(file).map_err(|e| failed(e.to_string()))? {
+                    roots.add(cert.map_err(|e| failed(e.to_string()))?).map_err(|e| failed(e.to_string()))?;
+                }
+            }
+            None => roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned()),
+        }
+        Ok(roots)
+    }
+
+    pub fn config(target: &Target) -> Result<rustls::ClientConfig, String> {
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let builder = rustls::ClientConfig::builder_with_provider(provider.clone())
+            .with_safe_default_protocol_versions()
+            .map_err(|e| e.to_string())?;
+        let known = || -> Result<Arc<WebPkiServerVerifier>, String> {
+            WebPkiServerVerifier::builder_with_provider(Arc::new(roots(target)?), provider.clone())
+                .build()
+                .map_err(|e| e.to_string())
+        };
+        let verifier: Arc<dyn ServerCertVerifier> = match target.tls {
+            Tls::VerifyFull => known()?,
+            Tls::VerifyCa => Arc::new(Lenient { inner: Some(known()?), provider: provider.clone() }),
+            _ => Arc::new(Lenient { inner: None, provider: provider.clone() }),
+        };
+        Ok(builder.dangerous().with_custom_certificate_verifier(verifier).with_no_client_auth())
     }
 }
 
@@ -129,6 +473,7 @@ fn sqlite(conn: &rusqlite::Connection, sql: &str, params: &[Sql]) -> Result<Done
     };
     run().map_err(|e| match e.sqlite_error_code() {
         Some(rusqlite::ErrorCode::ConstraintViolation) => Refusal::Integrity,
+        Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked) => Refusal::Busy,
         _ => Refusal::Other(e.to_string()),
     })
 }
@@ -159,6 +504,8 @@ fn postgres(client: &mut postgres::Client, sql: &str, params: &[Sql], key: Optio
     let refused = |e: postgres::Error| match e.code() {
         // class 23: an integrity constraint
         Some(state) if state.code().starts_with("23") => Refusal::Integrity,
+        // a serialization failure, a deadlock: another transaction ran at the same time
+        Some(state) if matches!(state.code(), "40001" | "40P01") => Refusal::Busy,
         // the server's own words, when it said any
         _ => Refusal::Other(e.as_db_error().map_or_else(|| e.to_string(), |server| server.message().to_string())),
     };
@@ -228,6 +575,8 @@ fn mysql(conn: &mut mysql::Conn, sql: &str, params: &[Sql]) -> Result<Done, Refu
     const INTEGRITY: [u16; 9] = [1062, 1451, 1452, 1048, 1364, 1406, 1216, 1217, 3819];
     let refused = |e: mysql::Error| match &e {
         mysql::Error::MySqlError(server) if INTEGRITY.contains(&server.code) => Refusal::Integrity,
+        // a deadlock, a lock waited for too long
+        mysql::Error::MySqlError(server) if matches!(server.code, 1213 | 1205) => Refusal::Busy,
         _ => Refusal::Other(e.to_string()),
     };
     let read = |v: Value| match v {
@@ -334,32 +683,32 @@ impl Db {
         self.statement(sql, params, None).map(|done| done.rows)
     }
 
-    /// Waits until no other thread is inside a transaction; `take` makes this thread the one inside.
-    fn turn(&self, take: bool) {
-        let me = std::thread::current().id();
-        let mut owner = self.owner.lock().unwrap();
-        while owner.is_some_and(|o| o != me) {
-            owner = self.free.wait(owner).unwrap();
-        }
-        if take {
-            *owner = Some(me);
-        }
-    }
-
+    /// Starts a transaction of this thread: its statements run on one connection until `end`.
     pub fn begin(&self) -> Result<(), Refusal> {
-        self.turn(true);
-        self.run("BEGIN", &[]).map(|_| ()).inspect_err(|_| self.release())
+        self.run("BEGIN", &[]).map(|_| ())
     }
 
     /// Ends the transaction: written (`commit`) or undone.
     pub fn end(&self, commit: bool) -> Result<(), Refusal> {
-        let done = self.run(if commit { "COMMIT" } else { "ROLLBACK" }, &[]).map(|_| ());
-        self.release();
-        done
+        self.run(if commit { "COMMIT" } else { "ROLLBACK" }, &[]).map(|_| ())
     }
+}
 
-    fn release(&self) {
-        *self.owner.lock().unwrap() = None;
-        self.free.notify_all();
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_address_gives_its_encryption_its_authority_and_its_pool() {
+        let plain = Target::parse("postgres://u:p@host:5432/db").unwrap();
+        assert_eq!((plain.address.as_str(), plain.tls, plain.pool), ("postgres://u:p@host:5432/db", Tls::Prefer, 10));
+        let full = Target::parse(
+            "mysql://u:p@host/db?sslmode=verify-full&connect_timeout=5&sslrootcert=%2Fetc%2Fca.pem&pool=3",
+        )
+        .unwrap();
+        assert_eq!(full.address, "mysql://u:p@host/db?connect_timeout=5");
+        assert_eq!((full.tls, full.root.as_deref(), full.pool), (Tls::VerifyFull, Some("/etc/ca.pem"), 3));
+        assert!(Target::parse("postgres://host/db?sslmode=maybe").is_err());
+        assert!(Target::parse("postgres://host/db?pool=0").is_err());
     }
 }

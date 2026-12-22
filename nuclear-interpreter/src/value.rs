@@ -106,7 +106,7 @@ pub enum Func {
 }
 
 /// The arguments of a call, already evaluated.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Args {
     pub pos: Vec<Value>,
     pub named: Vec<(&'static str, Value)>,

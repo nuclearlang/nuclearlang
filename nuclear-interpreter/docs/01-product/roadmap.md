@@ -25,10 +25,8 @@ known inside and around them.
   that `nuclear check` reports (a name nothing defines, a target's name on a base type) appears here only when
   its line runs, with the interpreter's own message. The check of the compiler is to run first, from its crate.
 - **The backend platform** ([backend.md](../07-reference/backend.md)). Left of phase 5:
-  - A connection to PostgreSQL, MySQL or MariaDB has no TLS: a server that asks for it refuses the app. The
-    clients are compiled without it; `rustls` is the way (nothing of the machine).
-  - One connection per app, and no second try of a transaction a server refused because another ran at the same
-    time (two processes on one database): a pool, then the reference's three tries.
+  - A certificate of the app for the server to check (`sslcert`, `sslkey`) and a pool's limits other than its
+    size (the longest wait for a connection) are not there.
   - Migrations (`nuclear migrate`): only `createTables` makes tables.
   - The app's WebSocket (`WebSocketServer`, `app.socket` of a test), HTTP repositories (`@repository(path)`),
     `GET /openapi.json`, `@key` in an answer, the Redis cache, Kafka, telemetry, a second connection
@@ -43,8 +41,9 @@ known inside and around them.
 - `DateTime` in a zone with a change of hour at the date tested: the programs avoid it.
 - The backend: `@oneToOne`, a key that is a generated `string`, `@updated`, `between`, `oneOf`, `like` and a
   second level of `relations` on `@manyToOne` are written and no example uses them. The checks of the platform that
-  compare the targets (`database-check`, `app-check`) have not run against the interpreter. An app served
-  (`nuc run`) on PostgreSQL, MySQL or MariaDB: `db-check.sh` runs the tests of `store_api` on them, not a server.
+  compare the targets (`database-check`, `app-check`) have not run against the interpreter. The second try of a
+  transaction a server refused because another ran at the same time is written and no check makes two collide.
+  `sslmode=verify-full` with the public authorities (a server on the internet) has only been seen to refuse.
 - A cascade (`..member`), a static field of a base class, `super.method()` through two levels: written, and no
   program of the suites uses them.
 

@@ -416,7 +416,9 @@ impl Interp {
         yielder: Option<Arc<Yielder>>,
     ) -> R {
         if decl.decorators.iter().any(|d| d.name == "transactional") {
-            return synapsis::transaction(self, || self.run_plain(decl, this, class, args, yielder));
+            return synapsis::transaction(self, || {
+                self.run_plain(decl, this.clone(), class, args.clone(), yielder.clone())
+            });
         }
         self.run_plain(decl, this, class, args, yielder)
     }

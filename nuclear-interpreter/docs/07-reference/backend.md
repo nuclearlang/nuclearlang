@@ -45,7 +45,7 @@ What is not there yet is in [the roadmap](../01-product/roadmap.md).
 
 - **The databases are compiled into `nuc`**: SQLite itself, and the clients of PostgreSQL and of MySQL and MariaDB.
   A project needs no program of the machine. `SQLite(file)` opens that file; `Postgres(url)`, `MySQL(url)` and
-  `MariaDB(url)` connect to a server (`postgres://user:pass@host:port/db`), without TLS.
+  `MariaDB(url)` connect to a server (`postgres://user:pass@host:port/db`).
 - **A column has its field's name** as Nuclear writes it (`projectId`, `createdAt`). The join table of a
   `@manyToMany` is `<table>_<field>` with the columns `<entity>_id`, in snake case.
 - **The types of the columns** are the platform reference's for each database:
@@ -66,4 +66,37 @@ What is not there yet is in [the roadmap](../01-product/roadmap.md).
 - **`createTables`** creates the table of each entity that has none; it never changes a table that exists.
 - **`NUC_TEST_DATABASE`** (an address of a server) makes `nuc test` run on that server and not in memory: every
   table of the project's entities is removed and created before each test. `db-check.sh` uses it.
-- **One connection serves the app.** A transaction keeps it for its thread until it ends; the other threads wait.
+- **A pool of connections serves the app**: at most 10 to a server (`?pool=4` in the address changes it), opened
+  when they are needed; a request waits for one when all are in use. A transaction keeps its connection from its
+  start to its end. A connection idle for 30 seconds is asked whether it still answers before it is used. SQLite
+  has one connection: a file has one writer at a time.
+- **A transaction a server refuses only because another ran at the same time** (a serialization failure, a
+  deadlock) runs again from its start, up to three times.
+
+## An encrypted connection
+
+What the app and a server say to each other is encrypted with TLS 1.3 or 1.2, compiled into `nuc`: AES-256-GCM,
+AES-128-GCM and ChaCha20-Poly1305, with keys agreed by X25519 (alone or with ML-KEM-768, which a quantum computer
+does not break), P-256 or P-384. The password is sent as the server asks: SCRAM-SHA-256 on PostgreSQL,
+`caching_sha2_password` or `mysql_native_password` on MySQL and MariaDB.
+
+`sslmode` in the address says how much is asked, with PostgreSQL's words on every server:
+
+| `sslmode` | Encrypted | The server's certificate |
+|---|---|---|
+| `disable` | never | |
+| `prefer` (when none is written) | when the server offers it | not checked |
+| `require` | always, or no connection | not checked |
+| `verify-ca` | always | comes from a known authority |
+| `verify-full` | always | comes from a known authority and names the host of the address |
+
+A known authority is one of the public ones compiled into `nuc`, or the certificates of the file
+`sslrootcert=/path/ca.pem` (a server with an authority of its own). Only `verify-full` proves who the server is:
+it is the one for a database reached over a network that is not the app's own.
+
+```nuclear
+Postgres(url = env("DATABASE_URL"))   // postgres://app:secret@db.example.com/store?sslmode=verify-full
+```
+
+When its first connection opens, the app says on its error output how it is encrypted, as the server reports it:
+`database: Postgres, TLSv1.3 TLS_AES_256_GCM_SHA384`, or `not encrypted`.
