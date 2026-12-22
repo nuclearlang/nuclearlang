@@ -137,6 +137,10 @@ pub struct Index {
     /// Symbol → index into `libraries`.
     #[serde(default)]
     pub symbols: HashMap<String, usize>,
+    /// Symbol → the other libraries that export it (indexes into `libraries`). Absent in a package generated before
+    /// it existed: there only the first library is known.
+    #[serde(default)]
+    pub also: Option<HashMap<String, Vec<usize>>>,
     /// The symbols that are the default export of their library (`import dayjs from 'dayjs'`), with its index. Every
     /// other symbol is a name of its library (`import { nanoid } from 'nanoid'`), also one called like the library.
     #[serde(default)]

@@ -121,6 +121,7 @@ The minimum the transpiler needs, so that loading it on every build is fast:
   "Scaffold": 1,
   "Text": 0
 },
+"also": {"Text": [1]},
 "defaults": {},
 "classes": {
   "State": {"supers": ["Object", "Diagnosticable"], "members": ["build", "context", "initState", "setState"]},
@@ -131,6 +132,9 @@ The minimum the transpiler needs, so that loading it on every build is fast:
 
 - `symbols`: each public name → index of the library that provides it. A symbol is a name of its library, also one
   called like the library: `import { nanoid } from 'nanoid'`, `from tqdm import tqdm`.
+- `also` (optional): each symbol more than one library exports → the indexes of the others. With it, the libraries
+  that export a name are known exactly (a name of the project is hidden only from them); a package without it
+  knows only the first.
 - `defaults` (optional): the symbols that are the default export of their library, with its index: they are imported
   as the library's default (`"dayjs": 0` → `import dayjs from 'dayjs'`). The symbol is called as the package declares
   its default export (`dayjs`, `React`) or, when that is no name to write (`_`, `e`, none), like the module (`lodash`,

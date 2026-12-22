@@ -28,10 +28,8 @@ commands, its devices) is in that platform's roadmap.
 
 ## Pending
 
-- **Names hidden from an import that does not export them** (`undefined_hidden_name`, a warning of the analyzer):
-  the definitions name each symbol by the first library that exports it, so the libraries before it are known not to
-  export it, but the ones after it are not known: a project's `Page` (a name of `widgets.dart`) is still hidden from
-  an import of `foundation.dart`. Wanted: the definitions record every library that exports a symbol.
+- **The definitions of `synapsis` are one symbol behind the runtime** (`screenTestRouter` of `testing.dart`), and
+  they have no `also` (the libraries that export each name): regenerate them (`tools/defs/generate.sh`).
 - **A comment with angle brackets before a declaration** (`// a page of Result<Error, User[]>`) becomes a doc comment
   that `flutter analyze` reports (`unintended_html_in_doc_comment`). Wanted: the emitter writes such a span as code.
 - **Flutter 3.50 deprecates `package:flutter/material.dart`** for `package:material_ui/material_ui.dart` (seen on a new
@@ -39,12 +37,6 @@ commands, its devices) is in that platform's roadmap.
   `info • deprecated_member_use`. The type definitions are of Flutter 3.47; the `flutter` dialect's imports and
   definitions move when the new package is stable.
 
-- **`hide Page` is written on the wrong import.** It is written on `package:flutter/foundation.dart`: 5
-  `flutter analyze` warnings in the example `clean-flutter-project`
-  (`nuclear-synapsis-framework/platforms/mobile/examples/examples-flutter-dialect/`); the output did not change
-  with the backend data work (ADR-backend-0001). Cause: `hidden_from`
-  (`nuclearlang/crates/nuclear-transpile/src/emit.rs`) uses every library of a definitions package
-  (`def_libraries`), not the library that exports the name. Fix: the symbol's own library plus `reexports`.
 - **3 infos of `flutter analyze`** in `character_list_screen` of the user's project `rick_and_morty`
   (`use_build_context_synchronously`, `unintended_html_in_doc_comment`).
 - A field named `math` in a class that uses `Math` hides the prefix `dart:math` is written through (a local is

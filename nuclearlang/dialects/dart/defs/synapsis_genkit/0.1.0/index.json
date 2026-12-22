@@ -36,6 +36,9 @@
   "streamText": 0,
   "toolsOf": 0
 },
+"also": {
+
+},
 "classes": {
   "AiProvider": {"supers":["Object","Connection"],"members":["embedder","model","name"],"params":["connectionName","model","embedder"]},
   "Anthropic": {"supers":["AiProvider"],"members":["apiKey"],"params":["connectionName","model","apiKey"]},

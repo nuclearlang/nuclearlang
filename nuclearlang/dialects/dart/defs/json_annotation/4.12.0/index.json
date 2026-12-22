@@ -16,6 +16,9 @@
   "MissingRequiredKeysException": 0,
   "UnrecognizedKeysException": 0
 },
+"also": {
+
+},
 "classes": {
   "BadKeyException": {"supers":["Object","Exception"],"members":["map","message","toString"]},
   "CheckedFromJsonException": {"supers":["Object","Exception"],"members":["badKey","className","innerError","innerStack","key","map","message","toString"],"params":["map","key","className","message","badKey"]},

@@ -1431,7 +1431,13 @@ impl Loader {
             let from: Vec<_> = (0..libraries.len()).map(|i| Arc::new(libraries[i..].to_vec())).collect();
             for (class, def) in index.classes {
                 if !d.defs.contains_key(&class) {
-                    let exporting = index.symbols.get(&class).and_then(|i| from.get(*i)).unwrap_or(&libraries);
+                    // (`also`: exactly the libraries that export it; a package without it knows only the first)
+                    let exact = index.also.as_ref().zip(index.symbols.get(&class)).map(|(also, first)| {
+                        let others = also.get(&class).into_iter().flatten();
+                        Arc::new(std::iter::once(first).chain(others).filter_map(|i| libraries.get(*i).cloned()).collect::<Vec<_>>())
+                    });
+                    let known = index.symbols.get(&class).and_then(|i| from.get(*i)).unwrap_or(&libraries);
+                    let exporting = exact.as_ref().unwrap_or(known);
                     d.def_libraries.insert(class.clone(), exporting.clone());
                     d.defs.insert(class, def);
                 }

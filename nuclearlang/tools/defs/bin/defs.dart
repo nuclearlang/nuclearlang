@@ -95,11 +95,17 @@ Future<void> main(List<String> args) async {
       };
   final namespaces = {for (final uri in uris) uri: exported(libs[uri]!)};
 
-  // symbol → first library (in the given order) that exports it
+  // symbol → first library (in the given order) that exports it; `also`: the other libraries that export it
   final symbols = <String, int>{};
+  final also = <String, List<int>>{};
   for (var i = 0; i < uris.length; i++) {
     for (final n in namespaces[uris[i]]!.keys) {
-      if (symbolName.hasMatch(n)) symbols.putIfAbsent(n, () => i);
+      if (!symbolName.hasMatch(n)) continue;
+      if (symbols.containsKey(n)) {
+        (also[n] ??= []).add(i);
+      } else {
+        symbols[n] = i;
+      }
     }
   }
 
@@ -207,6 +213,9 @@ Future<void> main(List<String> args) async {
     ..writeln('"reexports": ${jsonEncode(reexports)},')
     ..writeln('"symbols": {')
     ..writeln(entries(symbols))
+    ..writeln('},')
+    ..writeln('"also": {')
+    ..writeln(entries(also))
     ..writeln('},')
     ..writeln('"classes": {')
     ..writeln(entries(index))

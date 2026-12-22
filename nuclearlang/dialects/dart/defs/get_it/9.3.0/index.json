@@ -20,6 +20,9 @@
   "throwIf": 0,
   "throwIfNot": 0
 },
+"also": {
+
+},
 "classes": {
   "Disposable": {"supers":["Object"],"members":["onDispose"],"params":[]},
   "GetIt": {"supers":["Object"],"members":["allReady","allReadySync","allowReassignment","allowRegisterMultipleImplementationsOfoneType","call","changeTypeInstanceName","checkLazySingletonInstanceExists","currentScopeName","debugEventsEnabled","dropScope","enableRegisteringMultipleInstancesOfOneType","findAll","findFirstObjectRegistration","get","getAll","getAllAsync","getAsync","hasScope","isReady","isReadySync","isRegistered","maybeGet","onScopeChanged","popScope","popScopesTill","pushNewScope","pushNewScopeAsync","registerCachedFactory","registerCachedFactoryAsync","registerCachedFactoryParam","registerCachedFactoryParamAsync","registerFactory","registerFactoryAsync","registerFactoryParam","registerFactoryParamAsync","registerLazySingleton","registerLazySingletonAsync","registerSingleton","registerSingletonAsync","registerSingletonIfAbsent","registerSingletonWithDependencies","releaseInstance","reset","resetLazySingleton","resetLazySingletons","resetScope","signalReady","skipDoubleRegistration","skipUnregisterIfNotRegistered","unregister"]},

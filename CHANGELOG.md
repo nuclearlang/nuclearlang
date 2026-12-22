@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **A class of the app is hidden only from the imports that export its name.** The type definitions record every
+  library that exports a symbol (`also` of `index.json`): a project's `Page` (a name of `widgets.dart`) was still
+  hidden from an import of `foundation.dart`, a warning of `flutter analyze` (`undefined_hidden_name`).
+
 - **Dart: a member named like a function of the library no longer hides it.** A class with a field `log`, `max` or
   `min` that called `Math.log(x)` or `Math.max(a, b)` in a method did not compile (inside the class the name is the
   field). `Math` and `**` are written through a prefix (`math.max(a, b)`, `import 'dart:math' as math;`).
