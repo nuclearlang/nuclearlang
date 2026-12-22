@@ -255,17 +255,27 @@ pub fn create(table: &Table, name: &str, flavor: Flavor, if_missing: bool) -> St
 
 /// SQLite changes a table by making it again: the new one, the rows copied, the old one dropped.
 fn rebuild(before: &Table, after: &Table) -> Vec<String> {
-    let kept: Vec<String> = after
+    let both = |c: &&Column| before.columns.iter().any(|b| b.name == c.name);
+    let kept: Vec<String> = after.columns.iter().filter(both).map(|c| format!("\"{}\"", c.name)).collect();
+    // an exact column whose decimals changed: its values are rounded to them, and one too long stops the change
+    let read: Vec<String> = after
         .columns
         .iter()
-        .filter(|c| before.columns.iter().any(|b| b.name == c.name))
-        .map(|c| format!("\"{}\"", c.name))
+        .filter(both)
+        .map(|c| match before.columns.iter().find(|b| b.name == c.name) {
+            Some(b)
+                if c.ty == "bigdouble"
+                    && (b.ty.as_str(), b.precision, b.scale) != ("bigdouble", c.precision, c.scale) =>
+            {
+                format!("exact_fit(\"{}\", {}, {})", c.name, c.precision, c.scale)
+            }
+            _ => format!("\"{}\"", c.name),
+        })
         .collect();
     let (old, new) = (&before.name, format!("{}__new", after.name));
     let mut out = vec![create(after, &new, Flavor::Sqlite, false)];
     if !kept.is_empty() {
-        let names = kept.join(", ");
-        out.push(format!("INSERT INTO \"{new}\" ({names}) SELECT {names} FROM \"{old}\""));
+        out.push(format!("INSERT INTO \"{new}\" ({}) SELECT {} FROM \"{old}\"", kept.join(", "), read.join(", ")));
     }
     out.push(format!("DROP TABLE \"{old}\""));
     out.push(format!("ALTER TABLE \"{new}\" RENAME TO \"{}\"", after.name));

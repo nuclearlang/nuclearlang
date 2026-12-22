@@ -249,6 +249,10 @@ pub fn transaction(it: &Interp, run: impl Fn() -> R) -> R {
         let busy = matches!(&done, Err(Flow::Throw(Value::Object(e))) if e.class.is_a("TransactionConflict"));
         let ended = db.end(good);
         if (busy || matches!(ended, Err(db::Refusal::Busy))) && attempt < 3 {
+            // two that refused each other do not start again at the same instant
+            let nanos =
+                std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
+            std::thread::sleep(std::time::Duration::from_millis(10 * attempt + u64::from(nanos % 40)));
             attempt += 1;
             continue;
         }

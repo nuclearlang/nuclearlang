@@ -26,7 +26,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # the network: only where there is one (not in WebAssembly)
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "macros"] }
-rusqlite = { version = "0.32", features = ["bundled", "collation"] }
+rusqlite = { version = "0.32", features = ["bundled", "collation", "functions"] }
 postgres = "0.19"
 mysql = { version = "28", default-features = false, features = ["minimal-rust", "rustls-tls"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }

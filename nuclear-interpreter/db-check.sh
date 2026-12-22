@@ -2,7 +2,9 @@
 # The interpreter on real servers of PostgreSQL, MySQL and MariaDB (Docker), each with TLS and a certificate of
 # an authority made here:
 #   - the 18 tests of the backend example store_api, as tests/backend.rs runs them on SQLite;
-#   - every way of encrypting a connection (`sslmode`), with what must be refused;
+#   - every way of encrypting a connection (`sslmode`), with what must be refused, and a user that must show a
+#     certificate (`sslcert`, `sslkey`);
+#   - the migrations and two transactions that lock each other (tests/database.rs);
 #   - the app served (`nuc run`) under requests in parallel, and the connections its pool opened.
 # `db-check.sh postgres` runs only that one. One `ok` / `FAIL` line per database and stage; exits 1 if any failed.
 set -u
@@ -39,7 +41,16 @@ mkdir -p "$certs"
   openssl req -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj "/CN=nuc-db-check" 2>/dev/null
   printf 'subjectAltName=IP:127.0.0.1\nbasicConstraints=CA:FALSE\n' > server.ext
   openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out server.pem -days 2 -extfile server.ext 2>/dev/null
+  # the app's own certificate, for the user of each server that must show one
+  openssl req -newkey rsa:2048 -nodes -keyout client.key -out client.csr -subj "/CN=needscert" 2>/dev/null
+  openssl x509 -req -in client.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out client.pem -days 2 2>/dev/null
   chmod 644 server.key
+  mkdir init-postgres init-mysql
+  cat > init-postgres/needscert.sh <<'INIT'
+psql -U postgres -c "CREATE ROLE needscert LOGIN SUPERUSER PASSWORD 'nuclear'"
+sed -i '1i hostssl all needscert all scram-sha-256 clientcert=verify-ca' "$PGDATA/pg_hba.conf"
+INIT
+  echo "CREATE USER 'needscert'@'%' IDENTIFIED BY 'nuclear' REQUIRE X509; GRANT ALL ON *.* TO 'needscert'@'%';" > init-mysql/needscert.sql
 ) || { echo "FAIL  the certificates were not made"; exit 1; }
 ca="$certs/ca.pem"
 
@@ -65,17 +76,20 @@ for database in $databases; do
     postgres)
       port=5432 user=postgres base=postgres
       docker run -d --name "$name" -p 127.0.0.1::5432 -p 127.0.0.2::5432 --tmpfs /var/lib/postgresql/data -v "$certs:/certs:ro" \
+        -v "$certs/init-postgres:/docker-entrypoint-initdb.d:ro" \
         -e POSTGRES_PASSWORD=nuclear --health-cmd 'pg_isready -h 127.0.0.1 -U postgres' --health-interval 1s --health-retries 120 \
-        --entrypoint sh postgres:16-alpine -c 'cp /certs/server.pem /certs/server.key /tmp/ && chown postgres /tmp/server.* && chmod 600 /tmp/server.key && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/server.pem -c ssl_key_file=/tmp/server.key' >/dev/null ;;
+        --entrypoint sh postgres:16-alpine -c 'cp /certs/server.pem /certs/server.key /tmp/ && chown postgres /tmp/server.* && chmod 600 /tmp/server.key && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/server.pem -c ssl_key_file=/tmp/server.key -c ssl_ca_file=/certs/ca.pem' >/dev/null ;;
     mysql)
       port=3306 user=root base=store
       docker run -d --name "$name" -p 127.0.0.1::3306 -p 127.0.0.2::3306 --tmpfs /var/lib/mysql -v "$certs:/certs:ro" \
+        -v "$certs/init-mysql:/docker-entrypoint-initdb.d:ro" \
         -e MYSQL_ROOT_PASSWORD=nuclear -e MYSQL_DATABASE=store \
         --health-cmd 'mysqladmin ping -h 127.0.0.1 -uroot -pnuclear --silent' --health-interval 1s --health-retries 120 \
         mysql:8.0 --ssl-ca=/certs/ca.pem --ssl-cert=/certs/server.pem --ssl-key=/certs/server.key >/dev/null ;;
     mariadb)
       port=3306 user=root base=store
       docker run -d --name "$name" -p 127.0.0.1::3306 -p 127.0.0.2::3306 --tmpfs /var/lib/mysql -v "$certs:/certs:ro" \
+        -v "$certs/init-mysql:/docker-entrypoint-initdb.d:ro" \
         -e MARIADB_ROOT_PASSWORD=nuclear -e MARIADB_DATABASE=store \
         --health-cmd 'healthcheck.sh --connect --innodb_initialized' --health-interval 1s --health-retries 120 \
         mariadb:11 --ssl-ca=/certs/ca.pem --ssl-cert=/certs/server.pem --ssl-key=/certs/server.key >/dev/null ;;
@@ -102,11 +116,15 @@ for database in $databases; do
   tests "$database" "sslmode=verify-full at another address" "$elsewhere?sslmode=verify-full&sslrootcert=$ca" refused 'certificate\|NotValidForName'
   tests "$database" "sslmode=verify-ca at another address" "$elsewhere?sslmode=verify-ca&sslrootcert=$ca" pass 'TLSv1\.[23]'
 
-  # the migrations: tables made, changed with renames and reverted, the rows kept (tests/migrate.rs)
-  if out=$(cd "$root" && NUC_MIGRATE_DATABASE="$at?sslmode=verify-full&sslrootcert=$ca" cargo test -q -p nuclear-interpreter --test migrate 2>&1); then
-    report ok "$database" "migrations" "made, applied, renamed, reverted: the rows kept"
+  shown="$database://needscert:nuclear@127.0.0.1:$named/$base?sslmode=verify-full&sslrootcert=$ca"
+  tests "$database" "a user that must show a certificate, with it (sslcert, sslkey)" "$shown&sslcert=$certs/client.pem&sslkey=$certs/client.key" pass 'TLSv1\.[23]'
+  tests "$database" "a user that must show a certificate, without it" "$shown" refused 'failed\|denied\|certificate'
+
+  # the migrations (made, renamed, reverted, the rows kept) and two transactions that collide (tests/database.rs)
+  if out=$(cd "$root" && NUC_DATABASE="$at?sslmode=verify-full&sslrootcert=$ca" cargo test -q -p nuclear-interpreter --test database 2>&1); then
+    report ok "$database" "migrations, and a transaction refused runs again" "tests/database.rs"
   else
-    report FAIL "$database" "migrations" "tests/migrate.rs"; echo "$out" | grep -v '^$' | head -12 | cut -c1-300 | sed 's/^/      /'
+    report FAIL "$database" "migrations, and a transaction refused runs again" "tests/database.rs"; echo "$out" | grep -v '^$' | head -14 | cut -c1-300 | sed 's/^/      /'
   fi
 
   # the app served on this database: 40 requests, 16 at a time, a pool of 4 connections

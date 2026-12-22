@@ -24,7 +24,7 @@ cargo clippy -p nuclear-interpreter --all-targets
 cargo run -q -p nuclear-interpreter -- <file.nuc> [args]   # run a program: its `main`, or its top-level lines
 cargo run -q -p nuclear-interpreter -- test <folder>        # the tests of a project of Synapsis (`run`: serve it)
 cargo run -q -p nuclear-interpreter -- migrate status --project <folder>   # its migrations (make, up, down, status)
-nuclear-interpreter/db-check.sh               # PostgreSQL, MySQL and MariaDB with TLS: the tests of store_api, each sslmode, the migrations, the pool (needs Docker and openssl)
+nuclear-interpreter/db-check.sh               # PostgreSQL, MySQL and MariaDB with TLS: the tests of store_api, each sslmode, a client certificate, the migrations, a refused transaction, the pool (needs Docker and openssl)
 nuclear-interpreter/wasm-check.sh             # the same program folders with the WebAssembly build (needs node)
 PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture   # each program of the suites: ok or FAIL
 ```
@@ -45,7 +45,8 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 - `tests/cli.rs`: how a run of `nuc` ends.
 - `tests/backend.rs`: the backend examples of Synapsis run their own tests, and one is served over a socket;
   `tests/backend-pending.txt` names the tests that do not pass yet.
-- `tests/migrate.rs`: a project's entities change and `nuc migrate` keeps the rows (`NUC_MIGRATE_DATABASE`: on a server).
+- `tests/database.rs`: a project's entities change and `nuc migrate` keeps the rows; two transactions that lock each
+  other both end well (`NUC_DATABASE`: on a server, as `db-check.sh` runs it).
 - `tests/parity.rs`: the language's program folders and the helpers' tests, run here against their expected output; `tests/pending.txt`
   names the programs that do not pass yet.
 - `docs/`: this project's documents (the table below).
