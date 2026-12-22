@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 # One workspace for every Rust crate of the tree. The Zed extension (wasm) and the spec checker build on their own.
-members = ["nuclearlang/crates/*", "tools/cli", "tools/code_generator", "device-emulators"]
+members = ["nuclearlang/crates/*", "tools/cli", "tools/code_generator", "device-emulators", "nuclear-interpreter"]
 exclude = ["extensions/zed", "nuclearlang/tools/spec-check"]
 
 [workspace.package]
