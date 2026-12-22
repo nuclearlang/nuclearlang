@@ -60,7 +60,9 @@ pub fn encode(v: &Value, out: &mut String) {
                 if i > 0 {
                     out.push(',');
                 }
-                quote(k, out);
+                // a field's name in JSON is its own, or the one `@key` gives it
+                let key = o.class.keys.iter().find(|(field, _)| field == k).map_or(&**k, |(_, key)| key);
+                quote(key, out);
                 out.push(':');
                 encode(v, out);
             }

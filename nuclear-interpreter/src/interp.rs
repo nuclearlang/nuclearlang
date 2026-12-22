@@ -416,7 +416,9 @@ impl Interp {
         yielder: Option<Arc<Yielder>>,
     ) -> R {
         if decl.decorators.iter().any(|d| d.name == "transactional") {
-            return synapsis::transaction(self, || self.run_plain(decl, this, class, args, yielder));
+            return synapsis::transaction(self, || {
+                self.run_plain(decl, this.clone(), class, args.clone(), yielder.clone())
+            });
         }
         self.run_plain(decl, this, class, args, yielder)
     }
@@ -443,6 +445,15 @@ impl Interp {
         };
         if let Some(params) = &decl.params {
             self.bind(&params.list, args, &env)?;
+        }
+        // a repository's method with a verb and no body is another API
+        if let (Some(this), Some(verb)) = (&env.this, synapsis::remote::verb(decl))
+            && this.class.word == "repository"
+        {
+            let params = decl.params.as_ref().map(|p| p.list.as_slice()).unwrap_or(&[]);
+            let given =
+                params.iter().map(|p| (p.name.name.as_str(), env.scope.get(&p.name.name).unwrap_or(Value::Null)));
+            return synapsis::remote::call(self, this.class, decl, verb, given.collect());
         }
         // the lines of a repository's method build one query, made for this call
         if let Some(this) = &env.this

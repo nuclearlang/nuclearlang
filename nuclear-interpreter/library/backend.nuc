@@ -103,5 +103,14 @@ IntegrityViolation(message: string = "conflict"): Error
 // The app as its clients call it, in a test.
 AppClient()
 
+// The app's WebSocket as a test's client: request, subscribe, unsubscribe, next, close.
+AppSocket(id: int)
+
+// An event the app pushed to a socket.
+SocketEvent(topic: string, data: any)
+
 // What the app answered to a request of a test.
 HttpAnswer(status: int, body: any)
+
+// A transaction the database refused only because another ran at the same time: it runs again.
+TransactionConflict(message: string = "the database is busy"): Error

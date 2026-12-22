@@ -14,9 +14,9 @@ pub const CLIENT: [&str; 7] = ["get", "post", "put", "patch", "delete", "request
 
 const VERBS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 /// The largest body an app reads.
-const MAX_BODY: usize = 1 << 20;
+pub(crate) const MAX_BODY: i64 = 1 << 20;
 /// The deepest JSON an app reads.
-const MAX_DEPTH: usize = 512;
+pub(crate) const MAX_DEPTH: usize = 512;
 
 enum Segment {
     Fixed(String),
@@ -47,7 +47,7 @@ fn encoded(v: &Value) -> String {
 }
 
 /// The body of an error: the same on every target.
-fn refuse(status: i64, message: &str, errors: Option<Value>) -> Answer {
+pub(crate) fn refuse(status: i64, message: &str, errors: Option<Value>) -> Answer {
     let mut body = vec![("status", Value::Int(status)), ("message", Value::str(message))];
     if let Some(errors) = errors {
         body.push(("errors", errors));
@@ -136,7 +136,7 @@ fn refusal(guards: &[Value], headers: &[(String, String)]) -> Option<(i64, Strin
 }
 
 /// How deep the lists and objects of a JSON text go: a deeper one than `MAX_DEPTH` is never read.
-fn depth(text: &str) -> usize {
+pub(crate) fn depth(text: &str) -> usize {
     let (mut deep, mut most, mut quoted, mut escaped) = (0usize, 0usize, false, false);
     for b in text.bytes() {
         match b {
@@ -160,6 +160,58 @@ fn loose(name: &str) -> String {
 
 /// Answers one request: `headers` with their names in lower case, `query` as the address has it.
 pub fn handle(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String, String)], body: &[u8]) -> Answer {
+    let header = |name: &str| headers.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str());
+    let origin = header("origin");
+    let allowed = origin.is_some_and(|origin| allows(it, origin));
+    // a browser's question before a request from another origin: answered before the guards, it carries no token
+    let mut answer = match (method, origin, header("access-control-request-method")) {
+        ("OPTIONS", Some(_), Some(_)) if !allowed => refuse(403, "origin not allowed", None),
+        ("OPTIONS", Some(_), Some(_)) => {
+            let mut headers = vec![
+                (
+                    "access-control-allow-methods".to_string(),
+                    "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS".to_string(),
+                ),
+                ("access-control-max-age".to_string(), "1800".to_string()),
+                (
+                    "vary".to_string(),
+                    "Origin, Access-Control-Request-Method, Access-Control-Request-Headers".to_string(),
+                ),
+            ];
+            if let Some(asked) = header("access-control-request-headers") {
+                headers.push(("access-control-allow-headers".to_string(), asked.to_string()));
+            }
+            Answer { status: 200, body: None, headers }
+        }
+        _ => served(it, method, path, query, headers, body),
+    };
+    if let (true, Some(origin)) = (allowed, origin) {
+        answer.headers.push(("access-control-allow-origin".to_string(), origin.to_string()));
+        if !answer.headers.iter().any(|(name, _)| name == "vary") {
+            answer.headers.push(("vary".to_string(), "Origin".to_string()));
+        }
+    }
+    answer
+}
+
+/// Whether the browsers of a web origin may call the app: the `origins` of the `appConfig`; in development also
+/// the addresses `NUCLEAR_DEV_ORIGINS` lists and any port of this machine's own.
+fn allows(it: &Interp, origin: &str) -> bool {
+    let listed = match config(it).ok().flatten().and_then(|c| c.get("origins")) {
+        Some(list) => it.items(&list).unwrap_or_default().iter().any(|o| o.display() == origin),
+        None => false,
+    };
+    let set = |name: &str| it.app.env.read().unwrap().get(name).cloned().or_else(|| std::env::var(name).ok());
+    if listed || set("NUCLEAR_ENV").as_deref() != Some("development") {
+        return listed;
+    }
+    static LOOPBACK: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:[0-9]{1,5})?$").expect("a fixed pattern")
+    });
+    set("NUCLEAR_DEV_ORIGINS").is_some_and(|all| all.split(',').any(|o| o == origin)) || LOOPBACK.is_match(origin)
+}
+
+fn served(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String, String)], body: &[u8]) -> Answer {
     match answer(it, method, path, query, headers, body) {
         Ok(answer) => answer,
         Err(flow) => {
@@ -172,12 +224,17 @@ pub fn handle(it: &Interp, method: &str, path: &str, query: &str, headers: &[(St
     }
 }
 
-fn answer(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String, String)], body: &[u8]) -> R<Answer> {
-    let app_guards = match config(it)?.and_then(|c| c.get("guards")) {
+/// What the app's own guards refuse of a request or of the socket's upgrade.
+pub(crate) fn app_refusal(it: &Interp, headers: &[(String, String)]) -> R<Option<(i64, String)>> {
+    let guards = match config(it)?.and_then(|c| c.get("guards")) {
         Some(list) => it.items(&list)?,
         None => Vec::new(),
     };
-    if let Some((status, message)) = refusal(&app_guards, headers) {
+    Ok(refusal(&guards, headers))
+}
+
+fn answer(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String, String)], body: &[u8]) -> R<Answer> {
+    if let Some((status, message)) = app_refusal(it, headers)? {
         return Ok(refuse(status, &message, None));
     }
     // a path is matched as it is written; an encoded `/` or `\` matches no route
@@ -275,7 +332,7 @@ fn answer(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String
             if kind != "application/json" && !(kind.starts_with("application/") && kind.ends_with("+json")) {
                 return Ok(refuse(415, "unsupported media type", None));
             }
-            if body.len() > MAX_BODY {
+            if body.len() as i64 > super::limit(it, "maxBodySize", MAX_BODY) {
                 return Ok(refuse(413, "content too large", None));
             }
             let read = std::str::from_utf8(body)
@@ -326,7 +383,7 @@ fn answer(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String
     Ok(answer)
 }
 
-fn header_list(headers: Option<&Value>) -> Vec<(String, String)> {
+pub(crate) fn header_list(headers: Option<&Value>) -> Vec<(String, String)> {
     match headers {
         Some(Value::Map(map)) => {
             map.read().unwrap().values().map(|(k, v)| (k.display().to_lowercase(), v.display())).collect()
@@ -362,7 +419,7 @@ pub fn serve(it: &Interp, port: i64, host: &str) -> R {
 /// A request of a test's `appClient()`: the same way in as a client's, with no socket between.
 pub fn client(it: &Interp, name: &str, args: Args) -> R {
     if name == "socket" {
-        return Err(it.error("the app's WebSocket is not built into the interpreter yet"));
+        return super::socket::test_open(it, &args);
     }
     let (method, at) = if name == "request" {
         (args.pos.first().map(|m| m.display()).unwrap_or_default(), 1)

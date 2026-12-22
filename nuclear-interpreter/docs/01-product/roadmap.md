@@ -13,8 +13,9 @@ known inside and around them.
 
 - **A thread per call nobody awaits and per generator** (ADR-interpreter-0002): it uses every core and does not
   scale to thousands of calls waiting at once; a pool of threads for them is the next step.
-- **`Http`** has the server only. A client (`Http.fetch`) comes with the first feature that needs it (the AI
-  providers); HTTPS, HTTP/2, bodies read in parts and WebSocket are not there. A request's body is at most 16 MB.
+- **`Http`** gives a program the server only. The client that the HTTP repositories call with (HTTP and HTTPS, the
+  public authorities compiled in) has no member of `Http` yet (`Http.fetch`): its form is to decide with the AI
+  providers. A server over HTTPS, HTTP/2 and bodies read in parts are not there; the WebSocket is the app's only. A request's body is at most 16 MB.
 - **WebAssembly** is a WASI module (`wasm32-wasip1`) run under Node's WASI by `wasm-check.sh`. In a browser it
   needs a WASI layer and the page that loads it (phase 8). Without threads, two calls awaited together run one
   after the other (`tests/wasm-pending.txt`) and a generator that never ends does not return.
@@ -24,16 +25,11 @@ known inside and around them.
 - **The rules of types are not checked before a run.** The interpreter runs what the parser accepts; an error
   that `nuclear check` reports (a name nothing defines, a target's name on a base type) appears here only when
   its line runs, with the interpreter's own message. The check of the compiler is to run first, from its crate.
-- **The backend platform runs on SQLite only** ([backend.md](../07-reference/backend.md)). Left of phase 5:
-  - `Postgres`, `MySQL` and `MariaDB` connections (the app stops at start and says so). `src/synapsis/db.rs` is
-    the one place a database is spoken to; a second driver goes behind the same four functions.
-  - Migrations (`nuclear migrate`): only `createTables` makes tables.
-  - The app's WebSocket (`WebSocketServer`, `app.socket` of a test), HTTP repositories (`@repository(path)`),
-    `GET /openapi.json`, `@key` in an answer, the Redis cache, Kafka, telemetry, a second connection
-    (`connectionName`), a guard written in the project.
+- **The backend platform** ([backend.md](../07-reference/backend.md)). Left of phase 5:
+  - The Redis cache (`cacheGet`, `cacheSet`), Kafka, telemetry.
+  - The contract and the OpenAPI document (`/.nuclear/contract.json`, `/.nuclear/openapi.json`, `/openapi.json`):
+    see "To decide with the user".
   - `tools`, `agent`, `graph`, `state` and `mcp` are phases 6 and 7.
-  - A transaction that the database refuses because another ran at the same time is not run again: with one
-    connection none runs at the same time.
   - A call nobody awaits inside `@transactional` runs on another thread and waits for the transaction to end.
 - **`use` of a file** loads it; a module of a library (`use path{ a }` of a type definition) is not run.
 
@@ -44,12 +40,16 @@ known inside and around them.
 - The backend: `@oneToOne`, a key that is a generated `string`, `@updated`, `between`, `oneOf`, `like` and a
   second level of `relations` on `@manyToOne` are written and no example uses them. The checks of the platform that
   compare the targets (`database-check`, `app-check`) have not run against the interpreter.
+  `sslmode=verify-full` with the public authorities (a server on the internet) has only been seen to refuse.
 - A cascade (`..member`), a static field of a base class, `super.method()` through two levels: written, and no
   program of the suites uses them.
 
 ## To decide with the user
 
-- Nothing open.
+- **Who makes the contract and the OpenAPI document for the interpreter.** The compiler's crate makes them from a
+  project and its dialect (`nuclear-transpile`, `contract.rs`); the interpreter has no dialect. Either that function
+  takes the platform alone (a change of the compiler's crate, with its suites), or the interpreter serves the files
+  the build left in `.nuclear/`, which may be old. The first is the right one; it is the language project's to change.
 
 ## Pending
 
