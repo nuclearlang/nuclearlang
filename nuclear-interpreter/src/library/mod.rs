@@ -3,6 +3,8 @@
 mod bytes;
 pub mod dates;
 pub mod exact;
+#[cfg(not(target_family = "wasm"))]
+pub mod http;
 mod io;
 mod json;
 mod list;
@@ -19,7 +21,8 @@ use std::cmp::Ordering;
 use std::io::Write;
 use std::sync::Arc;
 
-const NAMESPACES: &[&str] = &["Math", "String", "Set", "Json", "Console", "Files", "Program", "Bytes", "DateTime"];
+const NAMESPACES: &[&str] =
+    &["Math", "String", "Set", "Json", "Console", "Files", "Program", "Bytes", "DateTime", "Http"];
 const GLOBALS: &[&str] = &["print", "delay", "awaitAll", "Ok", "Err", "Set", "Regex", "DateTime", "Duration"];
 
 /// An object of the library: `Math`, `String`.
@@ -76,6 +79,8 @@ pub fn static_call(it: &Interp, ns: &str, name: &str, args: Args) -> R {
         ("Program", _) => io::program(it, name, args),
         ("Bytes", _) => bytes::static_call(it, name, args),
         ("DateTime", _) => dates::static_call(it, name, args),
+        #[cfg(not(target_family = "wasm"))]
+        ("Http", _) => http::static_call(it, name, args),
         ("Json", "encode") => {
             let mut out = String::new();
             json::encode(&value(it, &args, 0, "value")?, &mut out);

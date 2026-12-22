@@ -11,9 +11,13 @@ known inside and around them.
 
 ## Half done
 
-- **Asynchronous calls are threads.** A call of an asynchronous function that is not awaited runs on its own
-  thread, and so does a generator. It is correct and uses every core, and it does not scale to thousands of calls
-  at once; two calls nobody awaits print in the order the system runs them. Phase 4 replaces it with tasks.
+- **A thread per call nobody awaits and per generator** (ADR-interpreter-0002): it uses every core and does not
+  scale to thousands of calls waiting at once; a pool of threads for them is the next step.
+- **`Http`** has the server only. A client (`Http.fetch`) comes with the first feature that needs it (the AI
+  providers); HTTPS, HTTP/2, bodies read in parts and WebSocket are not there. A request's body is at most 16 MB.
+- **WebAssembly** is a WASI module (`wasm32-wasip1`) run under Node's WASI by `wasm-check.sh`. In a browser it
+  needs a WASI layer and the page that loads it (phase 8). Without threads, two calls awaited together run one
+  after the other (`tests/wasm-pending.txt`) and a generator that never ends does not return.
 - **A literal passed as an argument where an exact number goes** takes its value from the `double` (its shortest
   text), exact for up to 15 significant digits. A literal in a typed variable, a typed list or an operator is the
   exact value of its text. The fix needs the type of the parameter where the argument is evaluated.
@@ -31,11 +35,13 @@ known inside and around them.
 
 ## To decide with the user
 
-- The name of the executable (`nuc`) and whether the `nuclear` command gets `nuclear run <file.nuc>` over it.
-- Whether the interpreter in a browser (phase 8) is WebAssembly, as ADR-interpreter-0001 says: proposed, not
-  confirmed in so many words.
+- Nothing open.
 
 ## Pending
+
+- `nuclear run <file.nuc>` over `nuc` (decided, ADR-interpreter-0002): with phase 10, when the installer ships
+  the executable.
+- `Http` in the language's reference (`library.md`) and in the dialects, or only here until they are replaced.
 
 - Speed: variables are found by name in each scope. Resolving each name to a slot once, when the program loads,
   is the first step (`fib(27)`: 0.2 s today).

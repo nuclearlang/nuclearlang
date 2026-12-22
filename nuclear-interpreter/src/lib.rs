@@ -21,6 +21,7 @@ pub const LIBRARY: &[(&str, &str)] = &[
     ("object.nuc", include_str!("../../nuclear-synapsis-framework/lodash/src/object.nuc")),
     ("function.nuc", include_str!("../../nuclear-synapsis-framework/lodash/src/function.nuc")),
     ("events.nuc", include_str!("../../nuclearlang/library/events.nuc")),
+    ("http.nuc", include_str!("../library/http.nuc")),
 ];
 
 /// Parses a source for the whole run: the program is borrowed for `'static` by every thread that runs it.
