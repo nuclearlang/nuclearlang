@@ -4,6 +4,8 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The demonstration's Devices draws the todos app as Material 3 does: a coloured bar with the progress, a form that
+  adds a todo, filters with their counts and a coloured list; the app scales with the phone or the tablet.
 - The agents' section says Nuclear is made for agents and MCP servers, on LangChain, LangGraph and FastMCP (MCP with
   the fastapi dialect). HTTP Connections in the demonstration opens the MCP inspector; the editor no longer shows a
   line that is not valid Nuclear.
