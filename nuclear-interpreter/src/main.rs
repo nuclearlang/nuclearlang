@@ -1,12 +1,15 @@
-//! `nuc <file.nuc> [args]`: runs a Nuclear program.
+//! `nuc <file.nuc> [args]` runs a Nuclear program; `nuc run [folder]` serves a project of Synapsis and
+//! `nuc test [folder]` runs its tests.
 
-use nuclear_interpreter::{Interp, LIBRARY, Program, parse};
+use nuclear_interpreter::{Interp, LIBRARY, Program, parse, synapsis};
 use nuclear_syntax::ast::{File, Item, UsePath};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+type Files = Vec<(&'static File, &'static str)>;
+
 /// Parses a file and the files of the project it uses, each once.
-fn load(path: &Path, seen: &mut Vec<PathBuf>, files: &mut Vec<&'static File>) -> Result<(), String> {
+fn load(path: &Path, seen: &mut Vec<PathBuf>, files: &mut Files) -> Result<(), String> {
     let path = path.canonicalize().map_err(|e| format!("{}: {e}", path.display()))?;
     if seen.contains(&path) {
         return Ok(());
@@ -25,8 +28,29 @@ fn load(path: &Path, seen: &mut Vec<PathBuf>, files: &mut Vec<&'static File>) ->
             load(&used, seen, files)?;
         }
     }
-    files.push(file);
+    files.push((file, synapsis::folder_kind(&path.display().to_string())));
     Ok(())
+}
+
+/// The `.nuc` files under a folder, but `skip` and what a build wrote.
+fn sources(folder: &Path, skip: &[PathBuf]) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut folders = vec![folder.to_path_buf()];
+    while let Some(dir) = folders.pop() {
+        for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if skip.contains(&path) {
+                continue;
+            }
+            if path.is_dir() && entry.file_name() != "build" {
+                folders.push(path);
+            } else if path.extension().is_some_and(|e| e == "nuc") {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    found
 }
 
 /// The other files of a project's folder: a file of a project sees what they declare, with no `use`.
@@ -36,39 +60,104 @@ fn siblings(file: &Path) -> Vec<PathBuf> {
     if !folder.ancestors().any(|a| a.join("nuclear.toml").exists()) {
         return Vec::new();
     }
-    let mut found = Vec::new();
-    let mut folders = vec![folder.to_path_buf()];
-    while let Some(dir) = folders.pop() {
-        for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
-            let path = entry.path();
-            if path.is_dir() && entry.file_name() != "build" {
-                folders.push(path);
-            } else if path.extension().is_some_and(|e| e == "nuc") && path != file {
-                found.push(path);
-            }
-        }
+    sources(folder, std::slice::from_ref(&file))
+}
+
+/// What `nuc` was asked to do.
+enum Task {
+    Program,
+    Serve { port: i64, host: String },
+    Test,
+}
+
+/// The files of a project of Synapsis (the folder of its `config.nuc`) and that file, read apart: it configures
+/// the project, it is not a part of its program.
+fn project(folder: &Path, tests: bool, files: &mut Files) -> Result<&'static File, String> {
+    let folder = folder.canonicalize().map_err(|e| format!("{}: {e}", folder.display()))?;
+    let Some(root) = folder.ancestors().find(|a| a.join("config.nuc").exists()) else {
+        return Err(format!("{}: not a project of Synapsis (no config.nuc)", folder.display()));
+    };
+    let config = root.join("config.nuc");
+    let mut skip = vec![config.clone()];
+    if !tests {
+        skip.push(root.join("test"));
     }
-    found.sort();
-    found
+    let mut seen = Vec::new();
+    sources(root, &skip).iter().try_for_each(|s| load(s, &mut seen, files))?;
+    let src = std::fs::read_to_string(&config).map_err(|e| format!("{}: {e}", config.display()))?;
+    parse(&config.display().to_string(), &src)
+}
+
+fn run(program: &'static Program, task: &Task, config: Option<&'static File>) -> Result<bool, String> {
+    let it = Interp::new(program);
+    let shown = |error: nuclear_interpreter::value::Value| error.display();
+    match task {
+        Task::Program => it.run().map(|_| true).map_err(shown),
+        Task::Test => {
+            if let Some(config) = config {
+                synapsis::test_env(&it, config);
+            }
+            it.top().map_err(shown)?;
+            Ok(synapsis::run_tests(&it))
+        }
+        #[cfg(not(target_family = "wasm"))]
+        Task::Serve { port, host } => {
+            it.top().map_err(shown)?;
+            synapsis::start(&it, *port, host).map(|_| true).map_err(shown)
+        }
+        #[cfg(target_family = "wasm")]
+        Task::Serve { .. } => Err("an app is not served in WebAssembly".to_string()),
+    }
 }
 
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
-    let Some(path) = args.next() else {
-        eprintln!("usage: nuc <file.nuc> [args]");
+    let Some(first) = args.next() else {
+        eprintln!("usage: nuc <file.nuc> [args] | nuc run [folder] [--port n] [--host name] | nuc test [folder]");
         return ExitCode::from(2);
     };
-    if path == "--version" {
+    if first == "--version" {
         println!("nuc {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
+    let mut folder = PathBuf::from(".");
+    let task = match first.as_str() {
+        "test" => Task::Test,
+        "run" => Task::Serve { port: 8000, host: "127.0.0.1".to_string() },
+        _ => Task::Program,
+    };
+    let task = match task {
+        Task::Program => Task::Program,
+        mut task => {
+            while let Some(arg) = args.next() {
+                match (arg.as_str(), &mut task) {
+                    ("--port", Task::Serve { port, .. }) => match args.next().and_then(|p| p.parse().ok()) {
+                        Some(given) => *port = given,
+                        None => {
+                            eprintln!("--port takes a number");
+                            return ExitCode::from(2);
+                        }
+                    },
+                    ("--host", Task::Serve { host, .. }) => *host = args.next().unwrap_or_default(),
+                    _ => folder = PathBuf::from(arg),
+                }
+            }
+            task
+        }
+    };
     let (mut library, mut files) = (Vec::new(), Vec::new());
+    let mut config = None;
     let loaded =
         LIBRARY.iter().try_for_each(|(name, src)| parse(name, src).map(|file| library.push(file))).and_then(|_| {
-            // the file named last: what it declares wins over a sibling's declaration of the same name
-            let mut seen = Vec::new();
-            siblings(Path::new(&path)).iter().try_for_each(|s| load(s, &mut seen, &mut files))?;
-            load(Path::new(&path), &mut seen, &mut files)
+            match task {
+                Task::Program => {
+                    // the file named last: what it declares wins over a sibling's declaration of the same name
+                    let mut seen = Vec::new();
+                    siblings(Path::new(&first)).iter().try_for_each(|s| load(s, &mut seen, &mut files))?;
+                    load(Path::new(&first), &mut seen, &mut files)
+                }
+                _ => project(&folder, matches!(task, Task::Test), &mut files).map(|file| config = Some(file)),
+            }
         });
     if let Err(message) = loaded {
         eprintln!("{message}");
@@ -76,26 +165,24 @@ fn main() -> ExitCode {
     }
     // the program lives as long as the process: every thread borrows it
     let program: &'static Program = Box::leak(Box::new(Program::load(&library, &files)));
-    if cfg!(target_family = "wasm") {
-        // no threads: the program runs here
-        return match Interp::new(program).run() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                eprintln!("Uncaught error: {}", error.display());
-                ExitCode::FAILURE
-            }
-        };
-    }
-    // the program runs on a thread with room for its deepest calls
-    let run = std::thread::Builder::new()
-        .stack_size(nuclear_interpreter::interp::STACK)
-        .spawn(move || Interp::new(program).run().map_err(|error| error.display()));
-    match run.map(|thread| thread.join()) {
-        Ok(Ok(Ok(()))) => ExitCode::SUCCESS,
-        Ok(Ok(Err(error))) => {
+    let ended = |done: Result<bool, String>| match done {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(error) => {
             eprintln!("Uncaught error: {error}");
             ExitCode::FAILURE
         }
+    };
+    if cfg!(target_family = "wasm") {
+        // no threads: the program runs here
+        return ended(run(program, &task, config));
+    }
+    // the program runs on a thread with room for its deepest calls
+    let thread = std::thread::Builder::new()
+        .stack_size(nuclear_interpreter::interp::STACK)
+        .spawn(move || run(program, &task, config));
+    match thread.map(|thread| thread.join()) {
+        Ok(Ok(done)) => ended(done),
         _ => {
             eprintln!("nuc: the interpreter stopped; this is a bug of the interpreter");
             ExitCode::from(70)

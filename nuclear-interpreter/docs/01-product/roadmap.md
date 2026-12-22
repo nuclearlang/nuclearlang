@@ -24,12 +24,26 @@ known inside and around them.
 - **The rules of types are not checked before a run.** The interpreter runs what the parser accepts; an error
   that `nuclear check` reports (a name nothing defines, a target's name on a base type) appears here only when
   its line runs, with the interpreter's own message. The check of the compiler is to run first, from its crate.
+- **The backend platform runs on SQLite only** ([backend.md](../07-reference/backend.md)). Left of phase 5:
+  - `Postgres`, `MySQL` and `MariaDB` connections (the app stops at start and says so). `src/synapsis/db.rs` is
+    the one place a database is spoken to; a second driver goes behind the same four functions.
+  - Migrations (`nuclear migrate`): only `createTables` makes tables.
+  - The app's WebSocket (`WebSocketServer`, `app.socket` of a test), HTTP repositories (`@repository(path)`),
+    `GET /openapi.json`, `@key` in an answer, the Redis cache, Kafka, telemetry, a second connection
+    (`connectionName`), a guard written in the project.
+  - `tools`, `agent`, `graph`, `state` and `mcp` are phases 6 and 7.
+  - A transaction that the database refuses because another ran at the same time is not run again: with one
+    connection none runs at the same time.
+  - A call nobody awaits inside `@transactional` runs on another thread and waits for the transaction to end.
 - **`use` of a file** loads it; a module of a library (`use path{ a }` of a type definition) is not run.
 
 ## Untested
 
 - macOS and Windows: only Linux x86_64 has run the tests.
 - `DateTime` in a zone with a change of hour at the date tested: the programs avoid it.
+- The backend: `@oneToOne`, a key that is a generated `string`, `@updated`, `between`, `oneOf`, `like` and a
+  second level of `relations` on `@manyToOne` are written and no example uses them. The checks of the platform that
+  compare the targets (`database-check`, `app-check`) have not run against the interpreter.
 - A cascade (`..member`), a static field of a base class, `super.method()` through two levels: written, and no
   program of the suites uses them.
 

@@ -61,6 +61,15 @@ and `Server` are classes written in Nuclear (`library/http.nuc`); the Rust side 
 fields of the `Response`. A program ends when `main` has ended and every server has stopped. The module is not
 built for WebAssembly.
 
+## The framework (`src/synapsis/`)
+
+Synapsis is a part of the evaluator, reached at five points of `src/interp.rs`: a call of a facade's alias, a
+`@transactional` method, the query of a repository's method (the variable `$query` of its call), a word nothing
+else defines (`inject`, `publish`, a query word) and an object just built (a model's rules). `Interp.app` holds
+what an app keeps: one instance per kind, the database, the routes. The transaction of a thread and the events it
+holds until its commit are that thread's own (`thread_local`), so no lock is held while the program's code runs.
+What the framework has in Nuclear (errors, `Page`, `Query`, the connections) is `library/backend.nuc`.
+
 ## Threads
 
 Every value crosses threads. `~f()` runs the call to its end on the calling thread; an asynchronous call nobody
