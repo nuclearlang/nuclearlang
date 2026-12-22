@@ -1,0 +1,22 @@
+// The one member of an enum's item: `value` of a key-value enum (an item without one is its name), `name` of the
+// others; `?.` gives null when the item is missing.
+Level
+  low("Low")
+  high("High")
+  medium
+
+Role
+  user
+  admin
+
+pick(on: boolean) Level?
+  if on
+    return Level.high
+  return null
+
+main() void
+  level = Level.high
+  r = Role.admin
+  t: string = level.value
+  missing = pick(false)
+  print(t, Level.low.value, Level.medium.value, r.name, Role.user.name, pick(true)?.value, missing?.value, "${level.value}!")

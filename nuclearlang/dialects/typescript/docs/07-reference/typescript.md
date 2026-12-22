@@ -1010,6 +1010,36 @@ export enum Level {
 }
 ```
 
+An item's member: `value` in a key-value enum, `name` in the others.
+
+```nuclear
+Role
+  user
+  admin
+
+Level
+  low("Low")
+  high("High")
+
+label(level: Level, role: Role) string = "${level.value} ${role.name}"
+```
+
+```typescript
+export enum Role {
+  user,
+  admin
+}
+
+export enum Level {
+  low = 'Low',
+  high = 'High'
+}
+
+export function label(level: Level, role: Role): string {
+  return `${level} ${Role[role]}`;
+}
+```
+
 ### Operators (base §6.1)
 
 ```nuclear

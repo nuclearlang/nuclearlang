@@ -880,6 +880,40 @@ enum Level {
 }
 ```
 
+An item's member: `value` in a key-value enum, `name` in the others.
+
+```nuclear
+Role
+  user
+  admin
+
+Level
+  low("Low")
+  high("High")
+
+label(level: Level, role: Role) string = "${level.value} ${role.name}"
+```
+
+```dart
+enum Role {
+  user,
+  admin
+}
+
+enum Level {
+  low('Low'),
+  high('High');
+
+  const Level(this.value);
+
+  final String value;
+}
+
+String label(Level level, Role role) {
+  return '${level.value} ${role.name}';
+}
+```
+
 ### Operators (base §6.1)
 
 ```nuclear
