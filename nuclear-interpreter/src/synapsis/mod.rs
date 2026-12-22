@@ -6,6 +6,7 @@ mod entity;
 pub mod migrate;
 mod model;
 pub mod schema;
+pub mod socket;
 pub mod web;
 
 use crate::interp::{Flow, Interp};
@@ -34,6 +35,10 @@ pub struct App {
     pub migrating: AtomicBool,
     /// The steps a migration did, kept for who runs it.
     pub steps: Mutex<Vec<schema::Step>>,
+    /// The clients of the app's WebSocket.
+    pub sockets: Mutex<Vec<Arc<socket::Client>>>,
+    /// The sockets a test opened, with what each was pushed.
+    pub test_sockets: socket::TestSockets,
 }
 
 impl App {
@@ -41,6 +46,8 @@ impl App {
     pub fn reset(&self) {
         self.instances.lock().unwrap().clear();
         *self.db.write().unwrap() = None;
+        self.sockets.lock().unwrap().clear();
+        self.test_sockets.lock().unwrap().clear();
     }
 }
 
@@ -286,6 +293,7 @@ fn publish(it: &Interp, topic: &str, value: &Value) -> R {
 }
 
 fn send(it: &Interp, topic: &str, value: Value) -> R<()> {
+    socket::publish(it, topic, &value);
     for class in it.program.classes.values().filter(|c| c.word == "listener") {
         for decl in class.methods.values() {
             let consumes = decorator(&decl.decorators, "consumer")
@@ -355,6 +363,7 @@ pub fn has_method(object: &Object, name: &str) -> bool {
     match object.class.name {
         "Query" => is_query_word(name) || entity::CRUD.contains(&name),
         "AppClient" => web::CLIENT.contains(&name),
+        "AppSocket" => socket::TEST_SOCKET.contains(&name),
         _ => object.class.word == "repository" && (is_query_word(name) || entity::CRUD.contains(&name)),
     }
 }
@@ -362,6 +371,7 @@ pub fn has_method(object: &Object, name: &str) -> bool {
 pub fn method(it: &Interp, object: &Arc<Object>, name: &str, args: Args) -> R {
     match object.class.name {
         "AppClient" => web::client(it, name, args),
+        "AppSocket" => socket::test_method(it, object, name, args),
         "Query" => entity::query_method(it, object, name, args),
         _ => entity::repository_method(it, object, name, args),
     }

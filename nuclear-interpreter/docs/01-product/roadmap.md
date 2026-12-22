@@ -25,7 +25,8 @@ known inside and around them.
   that `nuclear check` reports (a name nothing defines, a target's name on a base type) appears here only when
   its line runs, with the interpreter's own message. The check of the compiler is to run first, from its crate.
 - **The backend platform** ([backend.md](../07-reference/backend.md)). Left of phase 5:
-  - The app's WebSocket (`WebSocketServer`, `app.socket` of a test), HTTP repositories (`@repository(path)`),
+  - `maxBodySize` of the `appConfig` is not read: a body and a frame of the socket are at most 1 MB.
+  - HTTP repositories (`@repository(path)`),
     `GET /openapi.json`, `@key` in an answer, the Redis cache, Kafka, telemetry, a second connection
     (`connectionName`), a guard written in the project.
   - `tools`, `agent`, `graph`, `state` and `mcp` are phases 6 and 7.

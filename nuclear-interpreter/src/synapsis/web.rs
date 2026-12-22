@@ -14,9 +14,9 @@ pub const CLIENT: [&str; 7] = ["get", "post", "put", "patch", "delete", "request
 
 const VERBS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 /// The largest body an app reads.
-const MAX_BODY: usize = 1 << 20;
+pub(crate) const MAX_BODY: usize = 1 << 20;
 /// The deepest JSON an app reads.
-const MAX_DEPTH: usize = 512;
+pub(crate) const MAX_DEPTH: usize = 512;
 
 enum Segment {
     Fixed(String),
@@ -47,7 +47,7 @@ fn encoded(v: &Value) -> String {
 }
 
 /// The body of an error: the same on every target.
-fn refuse(status: i64, message: &str, errors: Option<Value>) -> Answer {
+pub(crate) fn refuse(status: i64, message: &str, errors: Option<Value>) -> Answer {
     let mut body = vec![("status", Value::Int(status)), ("message", Value::str(message))];
     if let Some(errors) = errors {
         body.push(("errors", errors));
@@ -136,7 +136,7 @@ fn refusal(guards: &[Value], headers: &[(String, String)]) -> Option<(i64, Strin
 }
 
 /// How deep the lists and objects of a JSON text go: a deeper one than `MAX_DEPTH` is never read.
-fn depth(text: &str) -> usize {
+pub(crate) fn depth(text: &str) -> usize {
     let (mut deep, mut most, mut quoted, mut escaped) = (0usize, 0usize, false, false);
     for b in text.bytes() {
         match b {
@@ -172,12 +172,17 @@ pub fn handle(it: &Interp, method: &str, path: &str, query: &str, headers: &[(St
     }
 }
 
-fn answer(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String, String)], body: &[u8]) -> R<Answer> {
-    let app_guards = match config(it)?.and_then(|c| c.get("guards")) {
+/// What the app's own guards refuse of a request or of the socket's upgrade.
+pub(crate) fn app_refusal(it: &Interp, headers: &[(String, String)]) -> R<Option<(i64, String)>> {
+    let guards = match config(it)?.and_then(|c| c.get("guards")) {
         Some(list) => it.items(&list)?,
         None => Vec::new(),
     };
-    if let Some((status, message)) = refusal(&app_guards, headers) {
+    Ok(refusal(&guards, headers))
+}
+
+fn answer(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String, String)], body: &[u8]) -> R<Answer> {
+    if let Some((status, message)) = app_refusal(it, headers)? {
         return Ok(refuse(status, &message, None));
     }
     // a path is matched as it is written; an encoded `/` or `\` matches no route
@@ -326,7 +331,7 @@ fn answer(it: &Interp, method: &str, path: &str, query: &str, headers: &[(String
     Ok(answer)
 }
 
-fn header_list(headers: Option<&Value>) -> Vec<(String, String)> {
+pub(crate) fn header_list(headers: Option<&Value>) -> Vec<(String, String)> {
     match headers {
         Some(Value::Map(map)) => {
             map.read().unwrap().values().map(|(k, v)| (k.display().to_lowercase(), v.display())).collect()
@@ -362,7 +367,7 @@ pub fn serve(it: &Interp, port: i64, host: &str) -> R {
 /// A request of a test's `appClient()`: the same way in as a client's, with no socket between.
 pub fn client(it: &Interp, name: &str, args: Args) -> R {
     if name == "socket" {
-        return Err(it.error("the app's WebSocket is not built into the interpreter yet"));
+        return super::socket::test_open(it, &args);
     }
     let (method, at) = if name == "request" {
         (args.pos.first().map(|m| m.display()).unwrap_or_default(), 1)

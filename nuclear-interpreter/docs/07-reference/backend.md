@@ -37,7 +37,8 @@ nuc test [folder]                                    # runs the `tests` of `test
 | `usecase`, `@transactional`, `appcomponent`, `service`, `aggregate` | built in |
 | `controller`, the guards `NoOrigin` and `Token`, the one body of an error | built in |
 | `listener`, `publish` (in the process) | built in |
-| `tests`, `inject<X>()`, `expect`, `appClient()` over HTTP | built in |
+| `WebSocketServer(path)`: the controllers over one socket, `subscribe`, the events pushed | built in |
+| `tests`, `inject<X>()`, `expect`, `appClient()` over HTTP and over the socket (`app.socket`) | built in |
 
 What is not there yet is in [the roadmap](../01-product/roadmap.md).
 
