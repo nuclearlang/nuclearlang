@@ -123,9 +123,6 @@ probes that show what still differs):
 
 ## Pending
 
-- **A repository with no entity passes `nuclear check`** (found 2026-12-21): `repository Invoicerepository` (a name
-  that does not end in `Repository`, so its entity is itself) checks, and fails in TypeScript (TS2344) at
-  `nuclear test`; in Python nothing says it. Wanted: a diagnostic when a repository's entity is not declared.
 - **MCP servers** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md), ADR-backend-0006 proposed, 2026-12-17): the plugin `mcp` and
   its kind work in `fastapi` (§2.16 of the reference), on FastMCP 3; FastMCP's core tests are ported
   (`checks/mcp-conformance/`) and the parity check is green. Left: `@import`, SSE, the rest of the port (phases 5, 6:

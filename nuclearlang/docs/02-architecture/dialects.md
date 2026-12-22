@@ -47,7 +47,7 @@ Fields: `description`, `template`, `overrides` (methods with `@override`), `requ
 N0209), `members` (names the kind brings, like `setState`), `param_access`, `imports`, `rename` (e.g.
 `{{name}}Controller`), `[kinds.X.syntax]` (templates overridden inside the kind), `named_params`, `inherits`.
 Framework fields: `async_methods`, `methods`, `returns`, `file_header`, `alias_via`, `declares`, `provide`,
-`results`, `void_methods`. Template variables: `name`, `members`, `body`, `methods_code`, `fields`,
+`results`, `void_methods`, `works_on` (N0230, `Emitter::check_works_on`). Template variables: `name`, `members`, `body`, `methods_code`, `fields`,
 `params_list`, `ctor`, `decorators`, `decor`, `deco_args`, `param_groups`, `ret_info`, `owner_decor`,
 `call_args`, `generic_list`, `tinfo`, `plugins`, and on methods `site` and `is` (the full table:
 `docs/07-reference/projects.md` §5).

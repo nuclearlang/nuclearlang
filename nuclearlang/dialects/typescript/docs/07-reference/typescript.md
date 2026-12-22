@@ -1325,7 +1325,7 @@ uses `search`, `find` and `findAll` use `matchAll`, so no call depends on `lastI
 `RegExpMatchArray`, `Error(message)` is `new Error(message)` and `e.message` is `(e as Error).message`. Members
 without a one-line form are helpers written once per file (`_toInt`, `_remove`, `_min`, `_sortBy`, `_groupBy`,
 `_round`: half away from zero, `_replaceWith`: a callback with a `Match`). `delay` is a `setTimeout` promise,
-`awaitAll` is `Promise.all`.
+`awaitAll` is `Promise.all` behind the helper `_awaitAll`, which gives a list (never a tuple).
 
 `not xs.isEmpty` is written as `xs.length > 0`, and `sorted` takes a comparator (negative when `a` goes first):
 

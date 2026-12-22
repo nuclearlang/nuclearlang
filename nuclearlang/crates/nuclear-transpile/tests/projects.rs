@@ -283,6 +283,38 @@ fn relation_decorators_have_rules() {
     }
 }
 
+/// N0230: a repository works on an entity the project declares (its name without `Repository`, or the argument of
+/// `@repository`); one of another API (`@repository(path = ...)`) works on none. In both backend dialects.
+#[test]
+fn a_repository_works_on_an_entity_of_the_project() {
+    let example = tree("examples/examples-backend/tasks_api");
+    for dialect in ["nestjs", "fastapi"] {
+        let tmp = std::env::temp_dir().join(format!("nuclear-works-on-{dialect}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        copy_tree(&example, &tmp);
+        let (d, _) = loader(None).load(dialect);
+        let d = d.unwrap();
+        let errors = |root: &std::path::Path| -> Vec<String> {
+            let out = project::build(root, &Manifest::read(root).unwrap(), &d);
+            out.files
+                .iter()
+                .flat_map(|f| f.diagnostics.iter().filter(|x| x.code.id == "N0230").map(|x| x.message.clone()))
+                .collect()
+        };
+        assert!(errors(&tmp).is_empty(), "{dialect}: {:#?}", errors(&tmp));
+        let folder = tmp.join("components/tasks/data/repositories");
+        std::fs::write(folder.join("archive.nuc"), "@repository(Task)\nrepository Archive\n").unwrap();
+        assert!(errors(&tmp).is_empty(), "{dialect}: {:#?}", errors(&tmp));
+        std::fs::write(folder.join("invoicerepository.nuc"), "repository Invoicerepository\n").unwrap();
+        std::fs::write(folder.join("archive.nuc"), "@repository(Tsk)\nrepository Archive\n").unwrap();
+        let found = errors(&tmp);
+        assert_eq!(found.len(), 2, "{dialect}: {found:#?}");
+        assert!(found.iter().any(|m| m.contains("works on 'Invoicerepository', which is no entity")), "{dialect}: {found:#?}");
+        assert!(found.iter().any(|m| m.contains("works on 'Tsk'") && m.contains("did you mean 'Task'?")), "{dialect}: {found:#?}");
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+}
+
 /// ADR-lang-0015 on the backend: an exact field is an exact column (`@column(precision, scale)` only on a `bigdouble`, a
 /// key is never one), its validation bounds take its type, and the OpenAPI document gives it as a text with a pattern.
 #[test]

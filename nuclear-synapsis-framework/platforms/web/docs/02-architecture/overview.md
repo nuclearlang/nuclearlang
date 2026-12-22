@@ -42,7 +42,7 @@ What `nuclear make` and `nuclear gen` write for the platform is not in the contr
 
 | Section | In the web generators |
 |---|---|
-| `[skeletons]` | `repository`, `model`, `usecase`, `service`, `appcomponent`, `statemodel`, `stateless`, `stateful`, `event`, `tests` |
+| `[skeletons]` | `repository`, `model`, `usecase`, `service`, `aggregate`, `config`, `appcomponent`, `statemodel`, `stateless`, `stateful`, `statemanager` (with its state model), `screen`, `widget`, `component`, `guard`, `event`, `tests` |
 | `[gen]`, `[[generators.*]]` | `component` (the facade); `resource`, always from another API (`--source rest`: the web platform reads APIs, and its local database is the repositories' `saveLocal`, not a resource): the models, `<Name>Error`, an HTTP repository, a use case per action, the facade's aliases, with a screen (`when = "screen"`) its state model, state manager and view, and a test with the repository mocked; `usecase`: a use case over a repository method and its alias |
 
 What the generators do for a user is in the reference (§3, "Generators"); how they work is

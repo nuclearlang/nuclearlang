@@ -9,11 +9,12 @@
 # snake_case plural, {{Base}}: the name without its kind's word (`ThreadManager` → `Thread`), {{base}}: it in
 # kebab-case. A `statemanager` also gets its state model (`<Base>State`) when it has none.
 [skeletons]
-repository = """
-// The requests of {{Name}}.
+# the name is what it brings (`make repository billing Invoice` → InvoiceRepository)
+repository = { suffix = "Repository", template = """
+// The requests of {{Base}}.
 @repository(path = "{{component}}")
 repository {{Name}}
-"""
+""" }
 model = """
 // What {{Name}} carries.
 {{Name}}
@@ -27,6 +28,14 @@ usecase {{Name}}
 service = """
 // The rules {{Name}} gives the use cases.
 service {{Name}}
+"""
+aggregate = """
+// What {{Name}} keeps consistent.
+aggregate {{Name}}
+"""
+config = """
+// The connections of {{component}}.
+config {{Name}}
 """
 appcomponent = """
 // What the rest of the app sees of {{component}}.
@@ -49,13 +58,14 @@ stateful {{Name}}
   build() Element
     div(children = "{{Name}}")
 """
-statemanager = """
+# its state model is written with it
+statemanager = { with = "statemodel", with_name = "{{Base}}State", template = """
 // The state of a screen: each @state method emits one of the states of {{Base}}State.
 @stateModel({{Base}}State)
 statemanager {{Name}}
   @state({{Base}}State.loading)
   loading()
-"""
+""" }
 # a screen and a widget are views: their files go where a `stateless` does
 screen = { place = "stateless", template = """
 // A screen of {{component}}: its address and what it shows.
