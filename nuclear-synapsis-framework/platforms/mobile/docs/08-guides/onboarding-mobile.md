@@ -56,6 +56,7 @@ nuclear run               # or on any device Flutter sees
 
 ## Next
 
+- The next lesson of Nuclear University grows this app: [state, a state manager](../../../../docs/08-guides/lesson-state.md).
 - Forms, the local database, events, sessions and Genkit AI: [the mobile reference](../07-reference/mobile.md),
   [Genkit](genkit.md).
 - The API behind it, in Nuclear too: the backend onboarding.

@@ -1,0 +1,9 @@
+// Where a visitor without a session is sent.
+@screen(route = "/login")
+stateless Login
+  enter() void
+    ~inject<TodosComponent>().signIn("ana")
+    goTo(TodosScreen)
+
+  build() Element
+    main(children = [h1(children = "Members only"), button(onClick = () => enter(), children = "Enter as Ana")])

@@ -1,0 +1,13 @@
+// Closes a project and completes its open todos, in one transaction. NotFound (404) when there is none;
+// Conflict (409) when it is already closed: nothing changes then.
+usecase CloseProject(projects: ProjectRepository, todos: TodoRepository)
+  @transactional
+  exec(id: int) Result<Error, Closed>
+    project = ~projects.find(id)
+    count = ~todos.completeAll(id)
+    // checked after the todos changed, on purpose: the Err takes the change back
+    if project.closed
+      return Err(Conflict("project ${id} is already closed"))
+    project.closed = true
+    ~projects.save(project)
+    Ok(Closed(completed = count))

@@ -1,0 +1,5 @@
+// The todos that are not completed yet.
+usecase OpenTodos(repository: TodoRepository)
+  exec() Result<TodoError, Todo[]>
+    all = ~repository.all()
+    Ok(all.filter((todo) => not todo.completed))

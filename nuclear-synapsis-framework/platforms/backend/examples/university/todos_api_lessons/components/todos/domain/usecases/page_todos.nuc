@@ -1,0 +1,4 @@
+// What TodoRepository.page answers, for the rest of todos.
+usecase PageTodos(repository: TodoRepository)
+  exec(page: int, size: int) Result<Error, Page<Todo>>
+    Ok(~repository.page(page, size))

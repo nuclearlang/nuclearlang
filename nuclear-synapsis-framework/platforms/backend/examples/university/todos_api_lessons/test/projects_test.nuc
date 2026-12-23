@@ -1,0 +1,55 @@
+// The tests of projects: the database is in memory and empty in each test.
+tests ProjectsTest
+  @test("adds a project and finds it")
+  addsAndFinds() void
+    app = inject<TodosAppComponent>()
+    made = ~app.createProject(NewProject(name = "Ana Lee"))
+    expect(made.isOk)
+    found = ~app.getProject(made.value.id)
+    expect(found.isOk)
+
+  @test("lists the projects")
+  lists() void
+    app = inject<TodosAppComponent>()
+    ~app.createProject(NewProject(name = "Ana Lee"))
+    ~app.createProject(NewProject(name = "Ben Cole"))
+    all = ~app.listProjects(1)
+    expect(all.isOk)
+    expect(all.value.length == 2)
+
+  @test("a project's data can be changed")
+  updates() void
+    app = inject<TodosAppComponent>()
+    made = ~app.createProject(NewProject(name = "Ana Lee"))
+    changed = ~app.updateProject(made.value.id, NewProject(name = "Ben Cole"))
+    expect(changed.isOk)
+    expect(changed.value.name == "Ben Cole")
+
+  @test("a project can be removed")
+  removes() void
+    app = inject<TodosAppComponent>()
+    made = ~app.createProject(NewProject(name = "Ana Lee"))
+    gone = ~app.deleteProject(made.value.id)
+    expect(gone.isOk)
+    found = ~app.getProject(made.value.id)
+    expect(found.error.status == 404)
+
+  @test("a missing project is not found")
+  missing() void
+    app = inject<TodosAppComponent>()
+    found = ~app.getProject(999)
+    expect(found.error.status == 404)
+
+  @test("closing a project completes its todos; closing it again changes nothing")
+  closes() void
+    app = inject<TodosAppComponent>()
+    project = ~app.createProject(NewProject(name = "Home"))
+    ~app.createTodo(NewTodo(title = "Paint the door", completed = false, projectId = project.value.id))
+    ~app.createTodo(NewTodo(title = "Fix the lamp", completed = false, projectId = project.value.id))
+    closed = ~app.closeProject(project.value.id)
+    expect(closed.value.completed == 2)
+    late = ~app.createTodo(NewTodo(title = "Water the plants", completed = false, projectId = project.value.id))
+    again = ~app.closeProject(project.value.id)
+    expect(again.error.status == 409)
+    still = ~app.getTodo(late.value.id)
+    expect(not still.value.completed)

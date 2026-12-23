@@ -1,0 +1,6 @@
+// Todo, as the API answers it.
+Todo
+  @primary
+  id: int
+  title: string
+  completed: boolean

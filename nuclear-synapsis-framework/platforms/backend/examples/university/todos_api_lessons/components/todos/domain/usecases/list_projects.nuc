@@ -1,0 +1,5 @@
+// One page of projects.
+usecase ListProjects(repository: ProjectRepository)
+  exec(page: int) Result<Error, Project[]>
+    found = ~repository.page(page, 20)
+    Ok(found.items)

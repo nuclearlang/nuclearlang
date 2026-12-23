@@ -1,0 +1,6 @@
+// What the screens and the other components see of todos: an alias for each of its use cases.
+appcomponent TodosComponent
+  listTodos() = ListTodos.exec
+  getTodo() = GetTodo.exec
+  openTodos() = OpenTodos.exec
+  signIn() = SignIn.exec

@@ -21,7 +21,12 @@ is one kind only; a page of the site lists a platform's documents under these fo
 Nuclear University (`/university` of the site) has a track for the language and one per platform. Its structure is
 `[university]` of `website/site.toml`: a lesson with no `page` there is not written yet. A track is **one app, grown
 a lesson at a time**: lesson 1 is the platform's onboarding, and each next lesson starts from the app the one before
-left.
+left. A lesson is the file `lesson-<topic>.md` (a name no other project's lesson has); a how-to guide that already
+teaches a step in order (contracts, agents, Genkit) is the lesson, never written twice.
+
+**What two platforms write the same is one lesson.** The domain and the state of an app are the same Nuclear on
+mobile and on the web: that lesson lives once in the framework's `docs/08-guides/` (`lesson-state.md`), both tracks
+list it, and only the step that touches a view has a line per platform.
 
 ## A lesson
 
@@ -35,8 +40,9 @@ left.
    the lesson ([Diátaxis: tutorials](https://diataxis.fr/tutorials/)).
 5. **Made with the tools**, as any product (root rule 13): `nuclear new`, `gen`, `make`, `add`; only the logic that
    is the lesson's subject is typed.
-6. **It is run, not trusted**: its commands are replayed like the onboardings' (website, ADR-website-0002) or its
-   app is an example of the platform, built by the tests. A lesson that cannot be replayed is not published.
+6. **It is run, not trusted**: every command and output of a lesson was run when it was written, and the app the
+   track leaves is an example of its platform (`examples/university/<app>_lessons`, with its golden output), built
+   by `cargo test`. A lesson whose code does not build is not published.
 7. **Fifteen to thirty minutes**, numbered steps as `##` headings, the dialect never named in the steps (root rule 4).
 8. **It ends with "Next"**: the next lesson, then the how-to guides and the reference of what it used.
 

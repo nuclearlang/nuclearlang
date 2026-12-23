@@ -1,0 +1,7 @@
+// Every todo: from the API, or the ones the phone keeps when the API does not answer.
+usecase ListTodos(repository: TodoRepository)
+  exec() Result<TodoError, Todo[]>
+    fresh: Result<TodoError, Todo[]> = ~repository.all()
+    if fresh.isOk
+      return fresh
+    ~repository.allAsLocal()

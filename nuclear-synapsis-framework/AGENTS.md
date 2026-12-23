@@ -96,3 +96,4 @@ The checks of each platform against the target's own tools: `platforms/docs/05-s
 | A change with a plan | [docs/04-specs/README.md](docs/04-specs/README.md) |
 | What a platform is, `platform.toml`, what the loader checks, how a platform is tested | [platforms/AGENTS.md](platforms/AGENTS.md) |
 | What a user reads: the guide, the tutorial, kinds, generators | [docs/08-guides/README.md](docs/08-guides/README.md) |
+| The lesson of Nuclear University mobile and web share (state) | [docs/08-guides/lesson-state.md](docs/08-guides/lesson-state.md) |

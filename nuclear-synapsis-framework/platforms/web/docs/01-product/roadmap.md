@@ -45,6 +45,9 @@ From the analysis of ADR-web-0001:
 
 ## Pending
 
+- **The example of the lessons stops before the npm library** (2026-12-23): `examples/university/todos_web_lessons`
+  is the app of `lesson-guards.md`; with `copy-to-clipboard` of `lesson-library.md` the golden test answers N0106
+  (`copy` is not defined): it does not read the type definitions a project keeps in `defs/`.
 - **Found writing the skills library (2026-11-18)**: no translations and no local database.
 - **`Page<T>` is not a class of the web runtime**: a contract with a paged route (`Result<E, Page<T>>`) gives a web
   client a repository that does not compile (N0106); found by the exact numbers' contract test, 2026-11-24.

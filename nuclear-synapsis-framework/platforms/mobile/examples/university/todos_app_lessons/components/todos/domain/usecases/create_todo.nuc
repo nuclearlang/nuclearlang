@@ -1,0 +1,4 @@
+// Adds a todo.
+usecase CreateTodo(repository: TodoRepository)
+  exec(input: Todo) Result<TodoError, Todo>
+    ~repository.create(input)

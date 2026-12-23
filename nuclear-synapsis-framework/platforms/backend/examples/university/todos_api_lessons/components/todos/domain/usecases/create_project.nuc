@@ -1,0 +1,4 @@
+// Adds a project.
+usecase CreateProject(repository: ProjectRepository)
+  exec(input: NewProject) Result<Error, Project>
+    Ok(~repository.save(Project(name = input.name)))

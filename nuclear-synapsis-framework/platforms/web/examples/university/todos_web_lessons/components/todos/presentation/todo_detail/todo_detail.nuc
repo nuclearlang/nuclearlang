@@ -1,0 +1,17 @@
+// One todo, at its own address.
+@screen(route = "/todos/:id", providers = [TodoDetailManager], loggedIn = { forward: "/login" })
+stateful TodoDetail(id: int)
+  initState() void
+    TodoDetailManager.load(id)
+
+  build() Element
+    main(
+      children = [
+        button(onClick = () => goBack(), children = "Back"),
+        TodoDetailStateBuilder(
+          loading = () => p(children = "Loading..."),
+          full = (todo) => article(children = [h1(children = todo.title), p(children = todo.completed ? "Completed" : "Open")]),
+          error = (e) => p(className = "error", children = e.message),
+        ),
+      ],
+    )

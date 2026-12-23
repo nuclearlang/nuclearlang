@@ -850,44 +850,44 @@ lessons = [
 [[university.tracks]]
 key = "backend"
 title = "Backend: an API from scratch"
-text = "One API, grown a lesson at a time: from four commands to relations, rules, tests, a second dialect and AI."
+text = "One API, grown a lesson at a time: from four commands to relations, rules, tests, a second dialect, migrations and AI."
 lessons = [
   { title = "Your first API in four commands", text = "A todos API on SQLite, every file written by the tools.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/onboarding-backend" },
-  { title = "A second entity and a relation", text = "Customers and their orders: two entities, a relation and the migration of the database." },
-  { title = "A business rule in a use case", text = "A rule of your own, its error, and what a client gets when it fails." },
-  { title = "Lists and transactions", text = "A paginated list, and placing an order in one transaction." },
-  { title = "Test it", text = "Tests written in Nuclear, with the repository mocked." },
-  { title = "The same API in TypeScript", text = "Change one word of config.nuc: the fastapi dialect becomes nestjs, the Nuclear stays." },
-  { title = "Give it to your apps", text = "Publish the contract of the API: an app gets its models and its calls generated." },
-  { title = "Add an AI agent", text = "An endpoint where an agent answers with the data of the API, tested without a model." },
+  { title = "A second entity and a relation", text = "Projects and their todos: two entities, a relation and the todos of one project.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/lesson-relations" },
+  { title = "A business rule in a use case", text = "A rule of your own, its error, and what a client gets when it fails.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/lesson-rules" },
+  { title = "Lists and transactions", text = "A page with its totals, and closing a project in one transaction.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/lesson-pages-and-transactions" },
+  { title = "Test it", text = "Tests written in Nuclear, over a database in memory.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/lesson-backend-tests" },
+  { title = "The same API in TypeScript", text = "Change one word of config.nuc: the fastapi dialect becomes nestjs, the Nuclear stays.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/lesson-second-dialect" },
+  { title = "Keep the data: migrations", text = "The first migration, a new column, and the way back.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/lesson-migrations" },
+  { title = "Give it to your apps", text = "Publish the contract of the API: an app gets its models and its calls generated.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/contracts" },
+  { title = "Add an AI agent", text = "Tools, an agent and a graph over the data of an API, tested without a model.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs" },
 ]
 
 [[university.tracks]]
 key = "mobile"
 title = "Mobile: an app from scratch"
-text = "One app, grown a lesson at a time: from four commands to screens, state, a form, data on the phone and AI."
+text = "One app, grown a lesson at a time: from four commands to state, screens, a form, data on the phone and AI."
 lessons = [
   { title = "Your first app in four commands", text = "A todos list read from an API, every file written by the tools.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/onboarding-mobile" },
-  { title = "An app written piece by piece", text = "The workspace, the generators and the business logic of an app, with its tests.", page = "nuclear-synapsis-framework/docs/08-guides/tutorial" },
-  { title = "Screens and navigation", text = "A list, its detail screen and the way from one to the other." },
-  { title = "State: a state manager", text = "Loading, full and error: the states of a screen and who changes them." },
-  { title = "A form", text = "Fields, their validation and what happens when it is sent." },
-  { title = "Keep the data on the phone", text = "A local database: the app works without network." },
-  { title = "Test it and run it on a device", text = "The tests of the app, and the app in a phone window." },
-  { title = "An AI assistant", text = "A chat with a model through the Genkit plugin." },
+  { title = "State: a state manager", text = "The states of a screen, a rule in a use case and a button that asks for it.", page = "nuclear-synapsis-framework/docs/08-guides/lesson-state" },
+  { title = "Screens and navigation", text = "A list, its detail screen and the way from one to the other.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/lesson-mobile-screens" },
+  { title = "A form", text = "Fields, their rules and what happens when it is sent.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/lesson-form" },
+  { title = "Keep the data on the phone", text = "A local database: the list opens without network.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/lesson-local-database" },
+  { title = "Test it and run it on a device", text = "The tests of the app, and the app in a phone window.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/lesson-mobile-tests" },
+  { title = "An AI assistant", text = "A chat with a model through the Genkit plugin.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/genkit" },
 ]
 
 [[university.tracks]]
 key = "web"
 title = "Web: an app from scratch"
-text = "One web app, grown a lesson at a time: from four commands to routes, state, a guarded page and a library of npm."
+text = "One web app, grown a lesson at a time: from four commands to state, routes, a guarded page and a library of npm."
 lessons = [
   { title = "Your first web app in four commands", text = "A todos list read from an API, every file written by the tools.", page = "nuclear-synapsis-framework/platforms/web/docs/08-guides/onboarding-web" },
-  { title = "Screens and routes", text = "A list, the page of one item and the router between them." },
-  { title = "State: a state manager", text = "Loading, full and error: the states of a page and who changes them." },
-  { title = "A page only for some: guards", text = "A guard, the session and where a visitor is sent." },
-  { title = "A library of npm", text = "nuclear add installs it and writes its type definitions: use it from Nuclear." },
-  { title = "Test it", text = "The tests of a screen, with the repository mocked." },
+  { title = "State: a state manager", text = "The states of a screen, a rule in a use case and a button that asks for it.", page = "nuclear-synapsis-framework/docs/08-guides/lesson-state" },
+  { title = "Screens and routes", text = "A list, the page of one item and the way from one to the other.", page = "nuclear-synapsis-framework/platforms/web/docs/08-guides/lesson-web-screens" },
+  { title = "A page only for some: guards", text = "The session, a guard and where a visitor is sent.", page = "nuclear-synapsis-framework/platforms/web/docs/08-guides/lesson-guards" },
+  { title = "A library of npm", text = "nuclear add installs it and writes its type definitions: use it from Nuclear.", page = "nuclear-synapsis-framework/platforms/web/docs/08-guides/lesson-library" },
+  { title = "Test it", text = "A use case, the states of a manager and two screens, with the repository mocked.", page = "nuclear-synapsis-framework/platforms/web/docs/08-guides/lesson-web-tests" },
 ]
 
 # --- the platforms: one page each (/platforms/<key>, its levels from the hook to the code) and an onboarding

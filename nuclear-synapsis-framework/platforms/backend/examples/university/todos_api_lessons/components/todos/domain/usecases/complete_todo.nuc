@@ -1,0 +1,8 @@
+// Marks a todo as done. NotFound (404) when there is none; Conflict (409) when it is already done.
+usecase CompleteTodo(repository: TodoRepository)
+  exec(id: int) Result<Error, Todo>
+    todo = ~repository.find(id)
+    if todo.completed
+      return Err(Conflict("todo ${id} is already completed"))
+    todo.completed = true
+    Ok(~repository.save(todo))

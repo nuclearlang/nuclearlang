@@ -4,6 +4,9 @@ All notable changes to synapsis-mobile are written here; versions follow [Semant
 
 ## Unreleased
 
+- **Nuclear University, the mobile track**: four lessons that grow the onboarding's app (a detail screen, a form, the
+  local database, tests and a device), `docs/08-guides/lesson-*.md`, after the lesson on state both app platforms
+  share; the app they leave is `examples/university/todos_app_lessons`.
 - **An app with no component yet passes `nuclear analyze`.** Its generated `synapsis.g.dart` registers nothing, and
   `flutter analyze` called the injector an unused variable: a warning in a file nobody may edit.
 - **A form with a `DateTime` field saves.** Its text was cast to a `DateTime` (`v['at'] as DateTime`: a type error

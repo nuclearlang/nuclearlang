@@ -28,6 +28,9 @@ commands, its devices) is in that platform's roadmap.
 
 ## Pending
 
+- **A `match` on a `Result` whose `Err` arm does not use the error leaves a warning** (found 2026-12-23):
+  `match fresh` with `Ok(todos) -> Ok(todos)` and `Err(e) -> ~repository.allAsLocal()` in a use case writes a
+  private `_resultError` that nothing reads (`flutter analyze`: `unused_element`). `if fresh.isOk` builds clean.
 - **The definitions of `synapsis` are one symbol behind the runtime** (`screenTestRouter` of `testing.dart`), and
   they have no `also` (the libraries that export each name): regenerate them (`tools/defs/generate.sh`).
 - **Flutter 3.50 deprecates `package:flutter/material.dart`** for `package:material_ui/material_ui.dart` (seen on a new

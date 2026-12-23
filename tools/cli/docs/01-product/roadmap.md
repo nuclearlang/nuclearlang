@@ -47,6 +47,8 @@ The pending work of `nuclear`. A done item is deleted. What `gen` and `make` wri
 
 ## Pending
 
+- **The lessons of Nuclear University are not topics of `nuclear help`** (2026-12-23): `lesson-*.md` of the
+  framework's and the platforms' `docs/08-guides/` are read on the website only.
 - **`nuclear run` of a backend in a terminal does not take a new `.nuc`** (found on a clean machine, 2026-11-21): a
   resource generated while it runs (`nuclear gen resource`) answers 404 until `run` starts again; in VS Code
   `nuclear watch` transpiles it. Wanted: `run` watching the project's `.nuc` files as `watch` does.

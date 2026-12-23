@@ -1,0 +1,12 @@
+// The state of the detail screen: the screen asks for the todo of its address.
+@stateModel(TodoDetailState)
+statemanager TodoDetailManager
+  (todos: TodosComponent)
+
+  @state(TodoDetailState.loading)
+  loading()
+
+  @before(loading)
+  @state(TodoDetailState.full)
+  load(id: int) Result<TodoError, Todo>
+    ~todos.getTodo(id)

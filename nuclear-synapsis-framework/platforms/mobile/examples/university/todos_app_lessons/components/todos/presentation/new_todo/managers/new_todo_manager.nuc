@@ -1,0 +1,12 @@
+// Sends a valid form to the component.
+@stateModel(NewTodoState)
+statemanager NewTodoManager
+  (todos: TodosComponent)
+
+  @state(NewTodoState.loading)
+  loading()
+
+  @before(loading)
+  @state(NewTodoState.done)
+  add(form: NewTodoForm) Result<TodoError, Todo>
+    ~todos.createTodo(Todo(id = 0, title = form.title, completed = false))

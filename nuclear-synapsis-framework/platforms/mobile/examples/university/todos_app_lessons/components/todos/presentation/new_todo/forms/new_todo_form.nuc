@@ -1,0 +1,5 @@
+// The form of a new todo: its fields and their rules.
+NewTodoForm
+  @required
+  @minLength(3)
+  title: string

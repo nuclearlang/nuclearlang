@@ -1,0 +1,4 @@
+// One project by its id; NotFound (404) when there is none.
+usecase GetProject(repository: ProjectRepository)
+  exec(id: int) Result<Error, Project>
+    ~repository.find(id)

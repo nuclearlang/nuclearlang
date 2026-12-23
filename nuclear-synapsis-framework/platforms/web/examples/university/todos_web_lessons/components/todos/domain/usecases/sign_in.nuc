@@ -1,0 +1,5 @@
+// Starts the session of a member; the session is kept in the browser.
+usecase SignIn(session: SessionManager)
+  exec(name: string) Result<TodoError, string>
+    ~session.start({ "token": name, "values": { "member": true } })
+    Ok(name)

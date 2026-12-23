@@ -1,0 +1,4 @@
+// What TodoRepository.ofProject answers, for the rest of todos.
+usecase ProjectTodos(repository: TodoRepository)
+  exec(id: int) Result<Error, Todo[]>
+    Ok(~repository.ofProject(id))

@@ -1,0 +1,10 @@
+// The connections and services of the whole app (nuclear help web). API_URL: the backend of each environment
+// (.env, .env.<environment>: nuclear env set API_URL <url> --env <environment>).
+appConfig ProjectConfig
+  connections: Connection[] = [
+    Http(connectionName = "todos", baseUrl = "https://jsonplaceholder.typicode.com"),
+    Http(baseUrl = env("API_URL", "http://127.0.0.1:8000/"), timeout = 5000),
+  ]
+  globals: Global[] = [
+    SessionManager(timeout = 3600000),
+  ]

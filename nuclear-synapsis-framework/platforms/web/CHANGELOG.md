@@ -4,6 +4,9 @@ All notable changes to synapsis-web are written here; versions follow [Semantic 
 
 ## Unreleased
 
+- **Nuclear University, the web track**: four lessons that grow the onboarding's app (a detail page, a guarded page,
+  a library of npm, tests), `docs/08-guides/lesson-*.md`, after the lesson on state both app platforms share; the
+  app they leave is `examples/university/todos_web_lessons`.
 - **A stream listened to while the WebSocket connects no longer fails.** A state manager that listens in its
   constructor (`listen(tasks.watchCreatedTasks(), ...)`, the first thing a live screen does) threw `the socket is not
   open` when the socket had not opened yet: React drew the screen again, by then with the socket open, and left the
