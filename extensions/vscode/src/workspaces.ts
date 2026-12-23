@@ -85,6 +85,10 @@ export function alive(list: Recent[] | undefined, exists: (file: string) => bool
 
 export const markerOf = (root: string): string => path.join(root, '.workspace', 'workspace.nuc');
 
+/** A webview tab of this extension (`nuclear.builder`, `nuclearRuntimeError`; VS Code puts its own prefix before the
+ * type). A tab switch closes only these and the text files it reopens: another extension's page is never closed. */
+export const ownPage = (viewType: string): boolean => /(^|-)nuclear[.A-Z]/.test(viewType);
+
 /** The projects this window opened by hand (its folder's own list, as VS Code keeps a folder's state): the ones still
  * on the disk. A project of another window, or one deleted, is never shown here. */
 export function savedHere(list: string[] | undefined, exists: (dir: string) => boolean): string[] {

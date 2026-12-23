@@ -33,7 +33,7 @@ import { STRIP } from './workspaceL10n';
 import { WELCOME as WELCOME_TEXTS } from './welcomeL10n';
 import { activateEnvironments } from '../../tools/nuclear-environments/src/panel';
 import { activatePlayground } from '../../tools/nuclear-playground/src/panel';
-import { afterReload, alive, appFolder, dialectsOf, emptyState, markerOf, parseDialects, savedHere, PLATFORMS, RECENT, Recent, remember, shownProjects, WorkspaceInfo, workspaceCli, editorWorkspaceOf } from './workspaces';
+import { afterReload, alive, ownPage, appFolder, dialectsOf, emptyState, markerOf, parseDialects, savedHere, PLATFORMS, RECENT, Recent, remember, shownProjects, WorkspaceInfo, workspaceCli, editorWorkspaceOf } from './workspaces';
 import { nuclearCommand } from './toolchains';
 import { advance, markerHasApps, ONBOARDING, Onboarding, resume, Step, WELCOMED, withoutGone } from './onboarding';
 import { toolEnv } from '../../tools/nuclear-builder/src/support';
@@ -803,8 +803,10 @@ class Workspace implements vscode.WebviewViewProvider {
     // the code's group is never locked (only a device's is): a lock left on it (an earlier build could lock it instead
     // of the device's) kept it standing empty, and the next device took the whole editor
     if (!isDeviceGroup(vscode.window.tabGroups.activeTabGroup)) await vscode.commands.executeCommand('workbench.action.unlockEditorGroup');
-    // an unsaved editor is never closed (VS Code would ask to save, as if the window closed): it stays until saved
-    const closable = open.filter((t) => !t.isDirty);
+    // an unsaved editor is never closed (VS Code would ask to save, as if the window closed): it stays until saved.
+    // Only what comes back is closed: the text files (reopened above from `saved`) and this extension's pages; a page
+    // of another extension (a chat with its session), a terminal, a diff or a notebook is not ours to close
+    const closable = open.filter((t) => !t.isDirty && (t.input instanceof vscode.TabInputText || (t.input instanceof vscode.TabInputWebview && ownPage(t.input.viewType))));
     if (closable.length) await vscode.window.tabGroups.close(closable, true);
     if (await this.showTool(to)) return true;
     for (const t of (saved[to] ?? []).sort((a, b) => Number(a.active) - Number(b.active))) {

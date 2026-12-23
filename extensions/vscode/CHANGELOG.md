@@ -4,6 +4,8 @@ All notable changes to nuclear-vscode are written here; versions follow [Semanti
 
 ## Unreleased
 
+- **Switching tabs in the Nuclear workspace no longer closes what is not Nuclear's.** Entering a project or a tool closed every open tab, also another extension's page (a chat lost its session), a terminal in the editor, a diff or a notebook. Now it closes only the text files it reopens when you come back and Nuclear's own pages.
+
 - The strip no longer shows **UI designer** and **AI documenter**, the two tools that are not built, nor their keys (`Ctrl+Alt+D`, `Ctrl+Alt+M`).
 
 - **Nuclear Playground is a tutorial.** The page opens a course of 27 exercises in 15 topics, in the order the language is learned (variables, functions, conditions, loops, texts, lists, maps, classes, enums and `match`, errors as values, values that may be missing, functions as values, asynchronous code, three challenges). Each exercise explains one rule, gives code that is not right yet, and is solved when its tests pass: **Test** (`Ctrl+Enter`) runs them in the interpreter and shows, for each, its input, the expected result, yours, what your code printed and the error; a hidden test only says whether it passed, and a test of more than 5 seconds is stopped. **Hint**, **Solution** and **Start again** (`Ctrl+Z` brings your code back), **Next exercise**, a mark on each solved exercise and the count; your code of each exercise and what you solved are kept. **Free play** keeps the page of before, with five more examples (texts, functions, enums and `match`, interfaces, values that may be missing). English and Spanish: the lessons, the hints, the tests' labels and the comment above each example.
