@@ -19,7 +19,8 @@ one file to run with nothing installed: `nuc-<os>-<arch>.tar.gz` (`linux`, `maco
 `nuc-windows-<arch>.zip`, each with its `.sha256`.
 
 With no file and no terminal on its standard input (`echo 'print(1)' | nuc`), `nuc` runs what it reads there, as
-`nuc -` does. A program of the standard input is named `<stdin>` in an error.
+`nuc -` does. A program of the standard input is named `<stdin>` in an error. A byte order mark at its start (Windows PowerShell
+puts one before what it pipes) is skipped; in a file it is an error, as it is for the compiler.
 
 A run ends with 0, with 1 when an error nobody caught ended it (`Uncaught error: <message>`), with 2 when the
 program was not read (a file that is not there, a line the parser refuses: `<file>:<line>: <code> <message>`).

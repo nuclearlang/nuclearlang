@@ -223,7 +223,9 @@ fn main() -> ExitCode {
                     let mut source = String::new();
                     std::io::Read::read_to_string(&mut std::io::stdin(), &mut source)
                         .map_err(|e| format!("<stdin>: {e}"))?;
-                    let file = parse("<stdin>", &source)?;
+                    // a shell may start what it pipes with a byte order mark (Windows PowerShell does): it is the
+                    // pipe's, not the program's; a file keeps the language's rule, which refuses it
+                    let file = parse("<stdin>", source.strip_prefix('\u{feff}').unwrap_or(&source))?;
                     load_used(file, Path::new("."), &mut Vec::new(), &mut files)?;
                     files.push((file, ""));
                     Ok(())
