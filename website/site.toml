@@ -453,20 +453,6 @@ items = [
 title = "Everything around the language"
 text = "A command, generators, an MCP server for any AI client and the editors' extension: what builds, edits, runs and helps an AI agent write a Nuclear project. Each one has its page."
 
-[home.open]
-title = "Yours, and complete"
-text = "Free software, on your machine, with what it needs inside."
-points = [
-  { title = "Open source", icon = "brand:hook-local", text = "Apache-2.0: the language, the framework, the tools and this site, in one repository." },
-  { title = "Everything inside", icon = "brand:install", text = "A version carries the runtimes it needs, pinned and checked by SHA-256. Mobile apps also need Flutter, which the installer can set up for you." },
-  { title = "On your machine", icon = "brand:hook-tools", text = "The compiler, the generators and the MCP server run locally. Only what your agent sends leaves it." },
-]
-actions = [
-  { title = "Build your first app", path = "/start/backend", primary = true },
-  { title = "Star it on GitHub", path = "https://github.com/nuclearlang/nuclearlang" },
-  { title = "Ask in Discussions", path = "https://github.com/nuclearlang/nuclearlang/discussions" },
-]
-
 # --- the tools: the index (/tools) and one page each (/tools/<key>). `pages` are the tool's documents in the tree ---
 
 [[tools]]

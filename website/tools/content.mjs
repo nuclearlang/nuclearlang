@@ -551,7 +551,6 @@ const showcased = x => {
   if (t.experimental || panel.experimental) fail(`[home.showcase] ${x.tool} is experimental: the home page shows only what everyone has`)
   return { key: t.key, panel: panel.key, name: t.name, tagline: t.tagline, pitch: t.pitch, highlights: t.highlights, icon: t.icon, shortcut: panel.shortcut }
 }
-const ideas = list => list.map(i => ({ ...i, icon: icon(i.title, i.icon) }))
 const actions = list => list.map(a => ({ title: a.title, path: address(a.path), primary: !!a.primary }))
 // a sample of a platform is the file its onboarding shows, checked and built in its project
 const platformSample = s => {
@@ -584,7 +583,6 @@ writeTexts('home', {
   showcase: h.showcase.items.map(showcased),
   // the editors are one card (the extension), and the editors' row of the extension's block names each
   tools: { title: h.tools.title, text: h.tools.text, items: tools.filter(t => !t.experimental && t.group !== 'Editors') },
-  open: { title: h.open.title, text: h.open.text, points: ideas(h.open.points), actions: actions(h.open.actions) },
 })
 
 // the extension's demonstration: the strip's icons are the extension's own, read from its source
@@ -647,7 +645,6 @@ plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
   section(homeData.extension.title, homeData.extension.text),
   section(homeData.libraries.title, homeData.libraries.text),
   section(homeData.tools.title, homeData.tools.text, list(tools.map(t => `<li><a href="/tools/${t.key}">${esc(t.name)}</a>: ${esc(t.tagline)}</li>`))),
-  section(homeData.open.title, homeData.open.text, list(homeData.open.points.map(x => `<li><strong>${esc(x.title)}</strong>: ${esc(x.text)}</li>`))),
   section('Platforms', '', list(platforms.map(p => `<li><a href="/platforms/${p.key}">${esc(p.name)}</a> (${esc(p.dialects)}): ${esc(p.tagline)}. <a href="/start/${p.key}">Start</a></li>`))),
 ].join(''), {
   '@type': 'SoftwareApplication', name: config.site.title, applicationCategory: 'DeveloperApplication', operatingSystem: 'Linux, macOS, Windows',

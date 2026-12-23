@@ -1,0 +1,4 @@
+// Measured numbers with what they measure.
+stateless Numbers(numbers: Measure[])
+  build() Element
+    div(className = "numbers", children = numbers.map((n) => div(key = n.label, className = "number", children = [strong(children = n.value), span(children = n.label)])))

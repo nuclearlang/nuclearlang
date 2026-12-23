@@ -16,7 +16,6 @@ Home
   libraries: Libraries
   showcase: Showcased[]
   tools: ToolList
-  open: OpenSource
 
 Action
   title: string
@@ -121,11 +120,6 @@ AgentKind
   command: string
   code: string
 
-Idea
-  title: string
-  text: string
-  icon: string
-
 // A measured number and what it measures.
 Measure
   value: string
@@ -170,9 +164,3 @@ ToolList
   title: string
   text: string
   items: Tool[]
-
-OpenSource
-  title: string
-  text: string
-  points: Idea[]
-  actions: Action[]

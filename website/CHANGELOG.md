@@ -4,6 +4,7 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The home page no longer ends with "Yours, and complete": it said nothing the rest of the page does not.
 - Gemini CLI is among the agents: the lead's logos, the canvas, the agents' section, the MCP server's page and the
   demonstration's MCP clients (the set-up writes it in `~/.gemini/settings.json`).
 - The home page shows how the pieces fit (the canvas) right under the lead, before the playground.
