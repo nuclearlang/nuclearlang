@@ -1,7 +1,7 @@
 # AGENTS.md — the website
 
 The site of NuclearLang, written in Nuclear with the web platform of Synapsis (dialect `react`). It sells the idea
-(a home page with a playground and the extension's demonstration, a page per tool, a page per platform from the context down to the code, an onboarding per
+(a home page with the architecture of an app and the extension's demonstration, a page per tool, a page per platform from the context down to the code, an onboarding per
 platform) and publishes the documentation: the reference (`docs/07-reference/`) and the guides (`docs/08-guides/`)
 of every project of the tree. The app only reads JSON, written by a build script that also runs the compiler and
 the onboardings' commands. ADR key: `website`.
@@ -34,7 +34,7 @@ nuclear run                      # vite dev, http://localhost:5173
 ```
 
 `NUCLEAR_TREE` overrides the source tree (`site.toml` `[source] tree = ".."`), `SITE_URL` the site's address,
-`NUCLEAR` the compiler that transpiles the home page's sample.
+`NUCLEAR` the compiler that builds the onboardings.
 
 ## Folders
 
@@ -43,7 +43,7 @@ nuclear run                      # vite dev, http://localhost:5173
 | `config.nuc`, `main.nuc`, `config/` | the project, the app (the router), the `Http(baseUrl = "/")` connection and the session that keeps the language |
 | `components/docs/` | the one component: `data/` (the repositories of the content, the tools and the platforms), `domain/` (models, use cases, the search score, the languages), `presentation/` (`home/`, `studio/` with the demonstration, `tools/`, `platforms/` with the onboarding, `doc/`, `layout/` with the views the pages share) |
 | `defs/` | the type definitions of `copy-to-clipboard` (written by `nuclear add`) |
-| `test/docs_test.nuc` | the search, a page, the home page, the playground, the demonstration, the language, a tool, a platform, an onboarding (the repositories are mocks) |
+| `test/docs_test.nuc` | the search, a page, the home page, the architecture's layers, the demonstration, the language, a tool, a platform, an onboarding (the repositories are mocks) |
 | `public/` | `styles.css`, `favicon.svg`; the rest is written by `tools/content.mjs` (ignored by git) |
 | `site.toml` | every text, menu, link and address of the site; the tools, the platforms (their C4 levels) and the onboardings' steps |
 | `studio.toml`, `site.es.toml` | the demonstration's example data; the Spanish of every text |

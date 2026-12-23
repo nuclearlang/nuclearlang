@@ -49,17 +49,14 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
 - **The home page** sells the most important first, a block each its own view: `Hero` (a line over the title, the
   tagline, `InstallLine` with a tab per system), `LayersBlock` (the layers every app
   has, per platform, from where a call enters to what it reaches: the one picked says what it does, the rule the compiler
-  checks and its file), the `Playground` (a layer of the backend onboarding's feature per tab, what it does, its Nuclear
-  beside what each dialect writes, and *Run*, which shows what the compiler said of the app), the logos it builds to
-  and works with,
+  checks and its file), the logos it builds to and works with,
   `AgentsBlock` (a tab per kind of a backend's AI: tools, agent, graph, MCP server; what it solves, what it
   gives and how it works; the files of an example that make it, as tabs, with the request that tries it; its plugin and
   its `nuclear make`), `ExtensionBlock` (the demonstration and the editors),
   `LibrariesBlock` (a tab per package: `nuclear add`, and a declaration of the tree that calls it), `ShowcaseBlock` (a
   tool of the extension a section, its texts beside its panel in a `ToolShot`, the sides taking turns),
   `ArchitectureBlock` (a canvas of nodes and wires, as n8n draws a workflow: a dot runs along every wire, picking a node
-  lights its wires and says what it is), and `ToolsBlock` (the tools everyone has). No block repeats the
-  code the playground shows.
+  lights its wires and says what it is), and `ToolsBlock` (the tools everyone has).
 - **The extension's demonstration** (`StudioDemo(open = "<tool>")`) is VS Code as it shows the extension, drawn from
   screenshots of it with Chernobyl Soft: the title bar, the activity bar with the Nuclear container open, its side bar
   (the strip: the apps numbered, then the tools as the extension draws them, an icon in its colour over a word and a HUD
@@ -86,7 +83,7 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
 - **Motion**: CSS alone (`public/styles.css`): blocks of class `rise` come up one after the other, those of class
   `reveal` fade in as they scroll into view where the browser has scroll-driven animations
   ([ADR-website-0005](../03-adr/0005-motion-in-css-and-a-plain-copy-of-every-screen.md)).
-- **The home page's order**: the lead, the canvas of how the pieces fit, the layers of an app, the playground, then the rest.
+- **The home page's order**: the lead, the canvas of how the pieces fit, the layers of an app, then the rest.
 
 ## A page of documentation
 

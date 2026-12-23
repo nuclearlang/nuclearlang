@@ -9,7 +9,6 @@ Home
   targets: LogoRow
   agents: LogoRow
   install: Install
-  playground: Playlist
   architecture: Architecture
   layers: Layers
   extension: Extension
@@ -37,28 +36,6 @@ InstallSystem
   name: string
   logos: Logo[]
   html: string
-
-Playlist
-  title: string
-  text: string
-  note: string
-  samples: Sample[]
-
-// A sample: a layer of an onboarding's feature, what it does, its Nuclear, what each dialect writes from it
-// (highlighted HTML) and what the compiler says of the project.
-Sample
-  title: string
-  text: string
-  file: string
-  nuclear: string
-  outputs: Output[]
-  command: string
-  output: string
-
-Output
-  dialect: string
-  html: string
-  logo: string
 
 // How Nuclear and Synapsis fit, as a canvas read from left to right: its columns, its nodes and the wires between
 // them. Positions are percentages of the canvas, which keeps the proportions `ratio` ("1180 / 520"); a wire is its SVG,
