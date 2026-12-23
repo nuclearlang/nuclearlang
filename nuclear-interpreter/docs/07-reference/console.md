@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-12-22
+updated: 2026-12-23
 related: [../03-adr/0001-a-native-interpreter-with-everything-built-in.md, backend.md]
 ---
 # The command `nuc` and its console
@@ -13,6 +13,10 @@ nuc -                    # run the program given on the standard input
 nuc run | test | migrate # a project of Synapsis (backend.md, migrations.md)
 nuc --version | --help
 ```
+
+`nuc` comes with NuclearLang: its installers put it on the PATH, beside `nuclear`. Every release also has it alone,
+one file to run with nothing installed: `nuc-<os>-<arch>.tar.gz` (`linux`, `macos`; `x86_64`, `aarch64`) and
+`nuc-windows-<arch>.zip`, each with its `.sha256`.
 
 With no file and no terminal on its standard input (`echo 'print(1)' | nuc`), `nuc` runs what it reads there, as
 `nuc -` does. A program of the standard input is named `<stdin>` in an error.

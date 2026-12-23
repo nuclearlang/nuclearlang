@@ -14,7 +14,7 @@ Home
   extension: Extension
   ai: Agents
   libraries: Libraries
-  showcase: Showcased[]
+  showcase: Showcase
   tools: ToolList
 
 Action
@@ -140,6 +140,13 @@ LibraryUse
   code: string
 
 // A tool of the extension, shown beside its panel of the demonstration (`panel`, a tool of studio.toml).
+// The tools of the extension, one open at a time: `caption` is the line under the open one's name.
+Showcase
+  title: string
+  text: string
+  caption: string
+  items: Showcased[]
+
 Showcased
   key: string
   panel: string

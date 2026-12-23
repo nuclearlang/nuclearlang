@@ -18,7 +18,6 @@ StudioContent
   talks: StudioTalk[]
   clients: StudioClient[]
   toolchains: StudioClient[]
-  planned: StudioPlanned[]
   menus: string[]
   http: StudioHttp
   chrome: StudioChrome
@@ -34,15 +33,6 @@ StudioTool
   text: string
   more: string
   experimental: boolean
-  about: string
-
-// A tool the extension's strip shows that is not built yet: faint, with what it will do.
-StudioPlanned
-  key: string
-  name: string
-  word: string
-  shortcut: string
-  icon: string
   about: string
 
 // An MCP server in the inspector of HTTP Connections: what connecting answers, and its tools.

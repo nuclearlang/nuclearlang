@@ -18,11 +18,6 @@ tools = [
   { key = "atlas", name = "Nuclear Atlas", word = "ATLAS", shortcut = "Ctrl+Alt+A", more = "/tools/atlas", experimental = true, about = "The general agent: a chat about the active project, answered by the agent or provider you pick (nuclear.builder.chat) from its map and Nuclear's manual, the one the agents also read through the MCP; orders with /task run by the project's team, templates from the project, sessions kept in .nuclear/chat.", text = "Ask about your project; it answers from its map and Nuclear's manual." },
   { key = "settings", name = "Settings and integrations", word = "SETUP", shortcut = "Ctrl+Alt+S", more = "/tools/mcp", about = "Every setting of the AI loop in one page: the set-up's state, the MCP server in Claude Code, Codex and Cursor, the connections (Jira, GitHub), retries.", text = "The MCP server in each AI client with one click, and the toolchains of each platform." },
 ]
-# the tools the extension shows on its strip that are not built yet: faint, with what they will do
-planned = [
-  { key = "designer", name = "UI designer", word = "UI", shortcut = "Ctrl+Alt+D", about = "Screens and widgets of a mobile or web project drawn and edited visually, written back as Nuclear." },
-  { key = "docs", name = "AI documenter", word = "DOCS", shortcut = "Ctrl+Alt+M", about = "Documentation of the active project generated from its declarations, contracts and doc comments." },
-]
 # the editor around the extension: VS Code's menus, and the address HTTP Connections gives {{baseUrl}} in its
 # environment
 menus = ["File", "Edit", "Selection", "View", "Go", "Run"]

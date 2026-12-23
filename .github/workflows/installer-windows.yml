@@ -51,6 +51,28 @@ jobs:
           $nuclear = Join-Path $env:LOCALAPPDATA 'nuclearlang\bin\nuclear.exe'
           & $nuclear dialect list
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      # a new terminal's PATH is the machine's and the user's, as the registry has them now: each shell started with
+      # that PATH alone must find `nuc` by its name and run a program
+      - name: "nuc from a new terminal: cmd, Windows PowerShell, PowerShell 7, Git Bash"
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          $bash = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
+          $tries = [ordered]@{
+            'cmd' = { cmd /d /c 'echo print(6 * 7)| nuc' }
+            'powershell' = { powershell -NoProfile -Command "'print(6 * 7)' | nuc" }
+            'pwsh' = { pwsh -NoProfile -Command "'print(6 * 7)' | nuc" }
+            'git bash' = { & $bash -lc "echo 'print(6 * 7)' | nuc" }
+          }
+          $failed = @()
+          foreach ($name in $tries.Keys) {
+            $got = (& $tries[$name] | Out-String).Trim()
+            Write-Output "${name}: $got"
+            if ($got -ne '42') { $failed += $name }
+          }
+          if ($failed) { Write-Error "nuc is not found or does not run from: $($failed -join ', ')"; exit 1 }
+          $version = (cmd /d /c 'nuc --version' | Out-String).Trim()
+          Write-Output $version
+          if ($version -notmatch '^nuc \d') { exit 1 }
       - name: "The AI services: Nuclear Chat runs"
         if: matrix.ai != ''
         run: |

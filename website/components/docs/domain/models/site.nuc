@@ -8,6 +8,7 @@ Site
   top: Link[]
   sections: NavSection[]
   ui: <string, string>
+  interpreter: Interpreter
 
 Link
   title: string
@@ -16,3 +17,19 @@ Link
 NavSection
   title: string
   items: Link[]
+
+// The badge in the corner of every page: the interpreter alone, from the latest release, for each system: the line
+// that downloads and runs it (highlighted when the site was built) and the files to download by hand.
+Interpreter
+  label: string
+  title: string
+  text: string
+  hint: string
+  note: string
+  systems: InterpreterSystem[]
+
+InterpreterSystem
+  name: string
+  logos: Logo[]
+  html: string
+  files: Link[]

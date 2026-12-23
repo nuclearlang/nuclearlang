@@ -50,7 +50,9 @@ is called done; that check is being built into the delivery gate (`installer/doc
    internal text and cut boxes in the installer's output, `nuclear update` broken on macOS by the installer's link,
    `nuclear run` failing on every backend project 0.95 had installed (`No module named synapsis.server`), the AI archives
    of 0.104.0 (the MCP server's path dependency taken for a constraint; Nuclear Builder on `mcp` 2 beside FastMCP 3).
-3. Push the tag `v<version>`. `.github/workflows/release.yml` builds the six archives, the AI archives, the VS Code
+3. Push the tag `v<version>`. `.github/workflows/release.yml` builds the six archives (and with each the interpreter
+   alone, `nuc-<os>-<arch>.tar.gz` or `.zip`, with no version in its name: the website's badge downloads it from the
+   latest release), the AI archives, the VS Code
    extension, and publishes them, with `install.sh` and
    `install.ps1`, in the GitHub release of that tag. It can also be started
    by hand (`workflow_dispatch`).
@@ -71,7 +73,7 @@ is called done; that check is being built into the delivery gate (`installer/doc
    commit (release, ci, website, platform-*, the extensions') and fails when one did not succeed (a run with a job
    GitHub never gave a runner, cancelled with no step, as macOS runners short of capacity do, is run again once
    first); says which store the extension did not reach (the job `marketplaces` never fails a release); checks that the
-   GitHub release has every asset `release.yml` publishes (the six archives, the five AI archives, each `.sha256`, the
+   GitHub release has every asset `release.yml` publishes (the six archives, the interpreter alone for the six, the five AI archives, each `.sha256`, the
    `.vsix` and its `.sha256` (the extension checks a copy it downloads against it), `install.sh`, `install.ps1`); that `https://nuclearlang.github.io/install.sh` and `install.ps1`
    are byte-identical to the tag's (retried for 10 minutes: the site publishes after the website workflow); and runs
    the user's path in a fake `HOME`: the public one-liner, and the previous release installed by its own installer and
@@ -82,7 +84,10 @@ is called done; that check is being built into the delivery gate (`installer/doc
    `installer/tests/stack.sh` must pass: one job and one process of each service (Nuclear Chat), each answering on the port
    of `ai.env`, nothing left of an older version's Smart Graph and Developer, the MCP server in an AI client, the editor extension installed.
 
-The workflow `installer-windows.yml` has never run ([roadmap](../01-product/roadmap.md)).
+6b. The same on a real macOS and Linux: `.github/workflows/installer-unix.yml` installs the release without the AI
+   services on macOS (Apple silicon, Intel) and Linux (x86_64, ARM64), starts a new terminal of zsh, bash, sh, fish
+   and tcsh with an empty environment and runs `nuc` by its name in each, then uninstalls and checks no PATH line is
+   left. By hand: `gh workflow run installer-unix -R nuclearlang/nuclearlang -f version=<version>`.
 
 ## Build an archive by hand
 

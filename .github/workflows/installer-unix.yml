@@ -1,0 +1,77 @@
+# The public installer (installer/release/install.sh) on a real macOS and a real Linux, for what a fake HOME cannot
+# show: the commands found by their name from a new terminal of each shell. It installs a published release without
+# the AI services (--no-ai: nothing is registered at login; the install ends "not complete" on purpose), then starts
+# each shell with an empty environment, as a new terminal of that user would, and runs a program in `nuc`; then the
+# uninstall, which must take its PATH lines back. It runs after every successful release and by hand:
+#   gh workflow run installer-unix -R nuclearlang/nuclearlang [-f version=0.106.0]
+name: installer-unix
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "the release to install (0.106.0); empty: the latest"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  path:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the shell of a new account: zsh on macOS, bash on Linux
+          - { runner: macos-15, own: /bin/zsh }
+          - { runner: macos-15-intel, own: /bin/zsh }
+          - { runner: ubuntu-latest, own: /bin/bash }
+          - { runner: ubuntu-24.04-arm, own: /bin/bash }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      WANTED: ${{ inputs.version || github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The other shells
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -qq && sudo apt-get install -y -qq zsh fish tcsh > /dev/null
+          else brew install --quiet fish tcsh; fi
+      # a new account: none of the files the install may make, and the user's own shell in SHELL
+      - name: Install
+        run: |
+          rm -f ~/.zshrc ~/.bashrc ~/.bash_profile ~/.bash_login ~/.profile ~/.cshrc ~/.tcshrc
+          touch ~/.cshrc   # someone who also uses tcsh
+          v=${WANTED#v}
+          SHELL=${{ matrix.own }} sh installer/release/install.sh --version "${v:-latest}" --no-ai --no-vscode || true
+          test -x ~/.local/bin/nuc
+      - name: "nuc from a new terminal of each shell"
+        run: |
+          failed=""
+          try() { # name, the shell and its options
+            name=$1; shift
+            got=$(cd && echo 'print(6 * 7)' | env -i HOME="$HOME" PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin TERM=dumb "$@" nuc 2>/dev/null | tail -n 1)
+            echo "$name: $got"
+            [ "$got" = 42 ] || failed="$failed $name"
+          }
+          case "${{ matrix.own }}" in
+            */zsh) try "zsh (a terminal)" zsh -ic ;;
+            */bash) try "bash (a terminal)" bash -ic ;;
+          esac
+          try "bash (a login)" bash -lc
+          try "sh (a login)" sh -lc
+          try fish fish -c
+          try tcsh tcsh -c
+          [ -z "$failed" ] || { echo "nuc is not found or does not run from:$failed"; exit 1; }
+          env -i HOME="$HOME" PATH=/usr/bin:/bin ${{ matrix.own }} -ic 'nuc --version'
+      - name: Uninstall
+        run: |
+          sh installer/release/install.sh --uninstall
+          left=$(grep -ls 'added by the NuclearLang installer' ~/.zshrc ~/.bashrc ~/.bash_profile ~/.profile ~/.cshrc ~/.tcshrc ~/.config/fish/conf.d/nuclearlang.fish || true)
+          [ -z "$left" ] || { echo "PATH lines left in: $left"; exit 1; }
+          [ ! -e ~/.local/bin/nuc ] && [ ! -e ~/.local/share/nuclearlang ]

@@ -11,7 +11,9 @@ The pending work of the installers, the release and the set-up of the AI service
 ## Half done
 
 - **The interpreter in the archives** (`nuc`). Released in 0.106.0: the six archives carry it and the Linux one
-  runs a program. Left: `install.ps1`'s `nuc.exe` tried by hand on a real Windows; the static archive on this
+  runs a program; from 0.107.0 each release also has it alone (`nuc-<os>-<arch>`, what the website's badge downloads).
+  Found by its name from a new terminal of every shell: the six distributions in containers (`tests/distros.sh`), and
+  the workflows `installer-unix` and `installer-windows` on real machines. Left: the static archive on this
   machine (`package.sh x86_64-unknown-linux-musl`, which `tests/distros.sh` needs) asks for `musl-gcc` since `nuc`
   compiles C code (SQLite, the TLS library); and `nuclear run <file.nuc>` over it
   ([the interpreter's roadmap](../../../nuclear-interpreter/docs/01-product/roadmap.md)).

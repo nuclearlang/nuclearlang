@@ -74,7 +74,7 @@ ok "every workflow succeeded: $(printf '%s\n' "$runs" | cut -f 1 | sort -u | tr 
 # --- 2. the assets: what release.yml publishes (the archive matrix, the AI matrix, the extension) ---
 want="install.sh install.ps1 nuclearlang-$V.vsix nuclearlang-$V.vsix.sha256"
 for t in linux-x86_64.tar.gz linux-aarch64.tar.gz macos-x86_64.tar.gz macos-aarch64.tar.gz windows-x86_64.zip windows-aarch64.zip; do
-  want="$want nuclearlang-$V-$t nuclearlang-$V-$t.sha256"
+  want="$want nuclearlang-$V-$t nuclearlang-$V-$t.sha256 nuc-$t nuc-$t.sha256"
 done
 for t in linux-x86_64.tar.gz linux-aarch64.tar.gz macos-x86_64.tar.gz macos-aarch64.tar.gz windows-x86_64.zip; do
   want="$want nuclearlang-ai-$V-$t nuclearlang-ai-$V-$t.sha256"
@@ -84,6 +84,25 @@ missing=""
 for a in $want; do printf '%s\n' "$have" | grep -qx "$a" || missing="$missing $a"; done
 [ -z "$missing" ] || fail "the release v$V lacks:$missing" "gh run list -R $GH_REPO --workflow release: the job that builds it"
 ok "the release has its $(echo $want | wc -w | tr -d ' ') assets"
+
+# --- 2b. the interpreter alone, as the website's badge gives it: the latest release's download, checked and run ---
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) solo=nuc-linux-x86_64.tar.gz ;;
+  Linux-aarch64|Linux-arm64) solo=nuc-linux-aarch64.tar.gz ;;
+  Darwin-arm64) solo=nuc-macos-aarch64.tar.gz ;;
+  Darwin-x86_64) solo=nuc-macos-x86_64.tar.gz ;;
+  *) solo="" ;;
+esac
+if [ -n "$solo" ]; then
+  mkdir -p "$WORK/solo"
+  for f in "$solo" "$solo.sha256"; do
+    curl -fsSL -o "$WORK/solo/$f" "https://github.com/$GH_REPO/releases/latest/download/$f" || fail "the latest release does not serve $f" "the release v$V must be the latest one: gh release view -R $GH_REPO"
+  done
+  (cd "$WORK/solo" && { if command -v sha256sum >/dev/null 2>&1; then sha256sum -c "$solo.sha256"; else shasum -a 256 -c "$solo.sha256"; fi; } >/dev/null 2>&1) || fail "$solo does not match its .sha256" "installer/release/package.sh writes both"
+  tar -xzf "$WORK/solo/$solo" -C "$WORK/solo"
+  [ "$("$WORK/solo/nuc" --version)" = "nuc $V" ] && [ "$(echo 'print(6 * 7)' | "$WORK/solo/nuc")" = 42 ] || fail "the downloaded nuc is not $V or does not run a program" "$WORK/solo/nuc --version"
+  ok "the interpreter alone ($solo of the latest release) is $V and runs a program"
+fi
 
 # --- 3. the site serves this release's installers ---
 for f in install.sh install.ps1; do

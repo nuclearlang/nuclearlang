@@ -95,7 +95,7 @@ for (const p of grammar.repository?.['doc-tag']?.patterns ?? []) if (p.contentNa
 const chernobyl = JSON.parse(readFileSync(join(tree, 'extensions/vscode/themes/chernobyl-color-theme.json'), 'utf8'))
 // the languages of the pages' code blocks (and of the sample's targets) that shiki knows
 const fences = new Set(pages.flatMap(p => [...read(p).matchAll(/^```(\w+)/gm)].map(m => m[1])))
-for (const t of ['json', 'shellscript', 'typescript', 'dart', 'python']) fences.add(t)
+for (const t of ['json', 'shellscript', 'powershell', 'typescript', 'dart', 'python']) fences.add(t)
 const languages = [...fences].filter(l => l in bundledLanguages)
 const highlighter = await createHighlighter({
   themes: [{ ...chernobyl, name: 'chernobyl' }, 'github-light'],
@@ -229,10 +229,6 @@ for (const f of walk(project, 'components').filter(f => f.endsWith('.nuc')))
   for (const [, expression] of readFileSync(join(project, f), 'utf8').matchAll(/Label\(of = ([^)]*)\)/g))
     for (const [, compared, key] of expression.matchAll(/(== )?"([^"]*)"/g))
       if (!compared && !key.includes('${') && !(key in config.ui)) fail(`${f}: no "${key}" in [ui] of site.toml`)
-writeTexts('site', {
-  title: config.site.title, url: site, org, footer: config.site.footer, top: config.top.map(t => ({ ...t, path: address(t.path) })), sections, ui: config.ui,
-})
-
 // --- what the installed compiler makes when the site is built: the samples, the agent's fix, the onboardings ---
 const nuclear = process.env.NUCLEAR || 'nuclear'
 const scratch = mkdtempSync(join(tmpdir(), 'nuclear-site-'))
@@ -538,13 +534,30 @@ const declaration = (file, from) => {
   while (end < lines.length && (lines[end] === '' || /^\s/.test(lines[end]))) end++
   return lines.slice(start, end).join('\n').trim()
 }
-// a tool of the extension beside its panel; an experimental one is never shown
+// a tool of the extension, opened beside its panel; an experimental one is never shown
 const showcased = x => {
   const t = tools.find(t => t.key === x.tool) ?? fail(`[home.showcase] no tool "${x.tool}" in [[tools]]`)
   const panel = studioConfig.tools.find(s => s.key === (x.panel ?? t.studio)) ?? fail(`[home.showcase] ${x.tool}: no panel "${x.panel ?? t.studio}" in studio.toml`)
   if (t.experimental || panel.experimental) fail(`[home.showcase] ${x.tool} is experimental: the home page shows only what everyone has`)
   return { key: t.key, panel: panel.key, name: t.name, tagline: t.tagline, pitch: t.pitch, highlights: t.highlights, icon: t.icon, shortcut: panel.shortcut }
 }
+// the interpreter's badge: each system's line and files, from the latest release; a file package.sh does not write fails
+const download = config.site.download
+const packaged = readFileSync(join(tree, 'installer/release/package.sh'), 'utf8')
+if (!packaged.includes('solo="nuc-$os-$arch"')) fail('[interpreter]: installer/release/package.sh no longer writes nuc-<os>-<arch>')
+const soloFile = /^nuc-(linux|macos)-(x86_64|aarch64)\.tar\.gz$|^nuc-windows-(x86_64|aarch64)\.zip$/
+const interpreter = {
+  ...config.interpreter,
+  systems: config.interpreter.systems.map(x => ({
+    name: x.name, logos: x.logos.map(l => logo('interpreter', l)),
+    html: highlight(x.command.replaceAll('{{download}}', download), x.name === 'Windows' ? 'powershell' : 'shellscript'),
+    files: x.files.map(f => soloFile.test(f.file) ? { title: f.title, path: `${download}/${f.file}` } : fail(`[interpreter] ${f.file} is not a file of a release`)),
+  })),
+}
+writeTexts('site', {
+  title: config.site.title, url: site, org, footer: config.site.footer, top: config.top.map(t => ({ ...t, path: address(t.path) })), sections, ui: config.ui, interpreter,
+})
+
 const actions = list => list.map(a => ({ title: a.title, path: address(a.path), primary: !!a.primary }))
 // the architecture of an app per platform: its layers top to bottom, each a file of the onboarding and its folder
 const layersOf = l => ({ title: l.title, text: l.text, outside: l.outside, outsideText: l.outsideText,
@@ -574,7 +587,7 @@ writeTexts('home', {
   libraries: { title: h.libraries.title, text: h.libraries.text, registries: h.libraries.registries.map(r => logo('home.libraries', r)),
     items: h.libraries.items.map(i => ({ name: i.name, text: i.text, file: i.file, registry: logo('home.libraries', i.logo),
       command: highlight(`nuclear add ${i.name}`, 'shellscript'), code: highlight(declaration(i.file, i.from), 'nuclear') })) },
-  showcase: h.showcase.items.map(showcased),
+  showcase: { title: h.showcase.title, text: h.showcase.text, caption: h.showcase.caption, items: h.showcase.items.map(showcased) },
   // the editors are one card (the extension), and the editors' row of the extension's block names each
   tools: { title: h.tools.title, text: h.tools.text, items: tools.filter(t => !t.experimental && t.group !== 'Editors') },
 })
@@ -590,7 +603,7 @@ const stripIcon = (table, name, size) => {
 for (const t of studioConfig.tools)
   if (!config.tools.some(x => `/tools/${x.key}` === t.more)) fail(`studio.toml: ${t.key} links to no tool of site.toml (${t.more})`)
 // a tool's words in the side bar are the extension's own: changed there, they change here
-for (const t of [...studioConfig.tools, ...studioConfig.planned])
+for (const t of studioConfig.tools)
   if (t.about && !workspace.includes(t.about.replace(/'/g, "\\'")) && !workspace.includes(t.about)) fail(`studio.toml: the about of ${t.key} is not the extension's (extensions/vscode/src/workspace.ts)`)
 // an icon of the editor around the extension, in the colour of the text around it
 const plainIcon = name => {
@@ -603,7 +616,6 @@ const asJson = text => (text ? highlight(JSON.stringify(JSON.parse(text), null, 
 writeTexts('studio', {
   ...studioConfig,
   tools: studioConfig.tools.map(t => ({ experimental: false, about: '', ...t, icon: t.key === 'workspace' ? '' : stripIcon('TOOL_ICONS', t.key, 24) })),
-  planned: studioConfig.planned.map(t => ({ ...t, icon: stripIcon('TOOL_ICONS', t.key, 24) })),
   // VS Code around it: the activity bar (the Nuclear container last, open), the editor's actions of a Nuclear file
   mcp: { ...studioConfig.mcp, tools: studioConfig.mcp.tools.map(t => ({ log: '', ...t, structured: asJson(t.structured) })) },
   chrome: {
@@ -640,6 +652,8 @@ plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
     `<ol>${p.nodes.map(n => `<li><strong>${esc(n.name)}</strong> (<code>${esc(n.folder)}</code>): ${esc(n.text)} ${esc(n.rule)}</li>`).join('')}</ol>`).join('')),
   section(homeData.extension.title, homeData.extension.text),
   section(homeData.libraries.title, homeData.libraries.text),
+  section(homeData.showcase.title, homeData.showcase.text, list(homeData.showcase.items.map(t => `<li><a href="/tools/${t.key}">${esc(t.name)}</a> (${esc(t.shortcut)}): ${esc(t.tagline)} ${esc(t.pitch)}</li>`))),
+  section(interpreter.title, interpreter.text, interpreter.systems.map(x => `<h3>${esc(x.name)}</h3>${code(x.html)}` + list(x.files.map(f => `<li><a href="${f.path}">${esc(f.path.split('/').pop())}</a></li>`))).join('')),
   section(homeData.tools.title, homeData.tools.text, list(tools.map(t => `<li><a href="/tools/${t.key}">${esc(t.name)}</a>: ${esc(t.tagline)}</li>`))),
   section('Platforms', '', list(platforms.map(p => `<li><a href="/platforms/${p.key}">${esc(p.name)}</a> (${esc(p.dialects)}): ${esc(p.tagline)}. <a href="/start/${p.key}">Start</a></li>`))),
 ].join(''), {

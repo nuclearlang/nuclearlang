@@ -7,6 +7,7 @@ stateless Layout(current: string, content: Element)
         TopBar(key = "top", current = current),
         div(key = "page", className = "frame", children = [Sidebar(current = current), main(className = "content", children = content)]),
         Footer(key = "foot"),
+        InterpreterBadge(key = "nuc"),
       ],
     )
 

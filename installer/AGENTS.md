@@ -36,7 +36,9 @@ nuclear-builder setup [--profile remote --yes | --status | --remove]   # the AI 
 ```
 
 After a release, `.github/workflows/installer-windows.yml` installs it on a real Windows and uninstalls it
-(`gh workflow run installer-windows -R nuclearlang/nuclearlang -f version=<v>`).
+(`gh workflow run installer-windows -R nuclearlang/nuclearlang -f version=<v>`), and `installer-unix.yml` on a real
+macOS (Apple silicon and Intel) and Linux (x86_64 and ARM64); both start a new terminal of each shell and run `nuc`
+by its name.
 
 The public one-liners (they need a published release):
 
@@ -72,10 +74,12 @@ irm https://nuclearlang.github.io/install.ps1 | iex
   `nuclear` (a resource generated, installed, tested), updates to this tree's archive, then `check`, `build`, `test`
   and `nuclear run` each until a route of the resource answers 200 (`NUCLEAR_PREVIOUS=<version>` takes another
   release as the previous one); `ALONE` breaks the machine's Python and Node.js and
-  installs and tests a project of each dialect with NuclearLang's own; `FLU1` answers the Flutter question in a terminal; `PS1` parses `install.ps1` in a PowerShell container.
+  installs and tests a project of each dialect with NuclearLang's own; `PATH1` starts a new bash, sh and zsh of the fake user and runs `nuc` by its name, then uninstalls and finds the user's files as they were; `FLU1` answers the Flutter question in a terminal; `PS1` parses `install.ps1` in a PowerShell container.
   `tests/distros.sh`: the installer in a container of each distribution, one at a time (1 CPU, 1 GB, never
-  `--privileged`), as a new user, then `nuclear new` + `check`. It needs the static archive:
-  `package.sh x86_64-unknown-linux-musl` (a plain `package.sh` links this machine's glibc).
+  `--privileged`), as a new user, then `nuclear new` + `check`; then a user for each shell (bash, zsh, fish, tcsh)
+  installs and a new shell of that user, with an empty environment, runs `nuc` by its name. It needs the static archive:
+  `package.sh x86_64-unknown-linux-musl` (a plain `package.sh` links this machine's glibc), or a published release
+  as its mirror (`NUCLEAR_DIST=<folder>` with its archive, its `.sha256` and `latest`).
 - `dist/`: what `package.sh` writes (ignored by git).
 - `docs/`: this project's documents (the table below).
 

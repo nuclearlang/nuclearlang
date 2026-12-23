@@ -10,6 +10,8 @@ tagline = "The easiest language to read and to write: no braces, no imports, zer
 # where the site is published, the organization of its repositories and their branch
 url = "https://nuclearlang.github.io"
 org = "https://github.com/nuclearlang"
+# where a file of the latest release is downloaded from ({{download}} in a command)
+download = "https://github.com/nuclearlang/nuclearlang/releases/latest/download"
 branch = "main"
 footer = "NuclearLang and Synapsis · free and open source, Apache-2.0 · this site is written in Nuclear (Synapsis web)"
 
@@ -64,6 +66,20 @@ path = "/nuclearlang/docs/08-guides/README"
 [[top]]
 title = "Reference"
 path = "/nuclearlang/docs/08-guides/reference"
+
+# the badge in the corner of every page: the interpreter alone (installer/release/package.sh writes these files in
+# every release, with no version in their names). `command`: downloads the file of the reader's machine and runs it
+[interpreter]
+label = "Try the interpreter"
+title = "Nuclear, with nothing installed"
+text = "nuc is one file with the language and its standard library inside. This line downloads it and opens its console; nuc file.nuc runs a file."
+hint = "Or download it"
+note = "The installer brings it too, and puts it in your PATH."
+systems = [
+  { name = "Linux", logos = ["linux"], command = 'curl -fsSL {{download}}/nuc-linux-$(uname -m).tar.gz | tar -xz && ./nuc', files = [{ title = "x86_64", file = "nuc-linux-x86_64.tar.gz" }, { title = "ARM64", file = "nuc-linux-aarch64.tar.gz" }] },
+  { name = "macOS", logos = ["apple"], command = 'curl -fsSL {{download}}/nuc-macos-$(uname -m | sed s/arm64/aarch64/).tar.gz | tar -xz && ./nuc', files = [{ title = "Apple silicon", file = "nuc-macos-aarch64.tar.gz" }, { title = "Intel", file = "nuc-macos-x86_64.tar.gz" }] },
+  { name = "Windows", logos = ["windows"], command = 'irm {{download}}/nuc-windows-x86_64.zip -OutFile nuc.zip; Expand-Archive nuc.zip . -Force; .\nuc.exe', files = [{ title = "x64", file = "nuc-windows-x86_64.zip" }, { title = "ARM64", file = "nuc-windows-aarch64.zip" }] },
+]
 
 # the side menu of the documentation: pages by their path in the tree, without .md; `*` matches any part of a name,
 # in order (a pattern leaves out the READMEs: list them by name)
@@ -489,6 +505,9 @@ items = [
 # the tools of the extension, a section each with its panel beside it: `tool` of [[tools]] (its texts), `panel` the
 # tool of studio.toml shown (the tool's own `studio` when not given). Experimental tools are not shown.
 [home.showcase]
+title = "Every tool, explained"
+text = "Pick a tool on the left to read what it does and try its panel."
+caption = "in the NuclearLang extension"
 items = [
   { tool = "vscode" },
   { tool = "http-connections" },

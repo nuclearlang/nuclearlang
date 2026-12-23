@@ -1,7 +1,10 @@
 #!/bin/sh
 # The release archive of NuclearLang for one target, what the installers download (install.sh, install.ps1):
 #   installer/dist/nuclearlang-<version>-<os>-<arch>.tar.gz   (.zip for Windows)   and its .sha256
-# holding nuclearlang/ = the installation's layout (installer/release/stage.sh) and its VERSION.
+# holding nuclearlang/ = the installation's layout (installer/release/stage.sh) and its VERSION; and the interpreter
+# alone, to try with nothing installed (the website's badge):
+#   installer/dist/nuc-<os>-<arch>.tar.gz   (.zip for Windows)   and its .sha256
+# holding one file, `nuc`. Its name carries no version: the address of the latest release's download never changes.
 #
 #   installer/release/package.sh                     for this machine
 #   installer/release/package.sh <rust target>       x86_64-unknown-linux-musl, aarch64-apple-darwin, x86_64-pc-windows-msvc...
@@ -44,6 +47,21 @@ echo "$VERSION" > "$stage/VERSION"
 # the AI services travel built, in their own archive (installer/release/ai-runtime.sh, ADR-installer-0003)
 rm -rf "$stage/ai"
 
+# the interpreter alone: the same file the installation has
+solo="nuc-$os-$arch"
+rm -rf "$dist/$solo" && mkdir -p "$dist/$solo" && cp "$stage/bin/nuc$EXE" "$dist/$solo/"
+cd "$dist/$solo"
+if [ "$os" = windows ]; then
+  solo_archive="$solo.zip"
+  rm -f "../$solo_archive"
+  if command -v zip >/dev/null 2>&1; then zip -q "../$solo_archive" "nuc$EXE"
+  else powershell -NoProfile -Command "Compress-Archive -Path nuc$EXE -DestinationPath ../$solo_archive"; fi
+else
+  solo_archive="$solo.tar.gz"
+  tar -czf "../$solo_archive" "nuc"
+fi
+rm -rf "$dist/$solo"
+
 cd "$dist/$name"
 if [ "$os" = windows ]; then
   archive="$name.zip"
@@ -56,8 +74,10 @@ else
 fi
 cd "$dist"
 rm -rf "$name"
-if command -v sha256sum >/dev/null 2>&1; then sha256sum "$archive" > "$archive.sha256"
-else shasum -a 256 "$archive" > "$archive.sha256"; fi
+for file in "$archive" "$solo_archive"; do
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$file" > "$file.sha256"
+  else shasum -a 256 "$file" > "$file.sha256"; fi
+done
 # `latest`: the version a mirror serves (NUCLEAR_DOWNLOAD of the installers)
 echo "$VERSION" > "$dist/latest"
 echo "$dist/$archive"

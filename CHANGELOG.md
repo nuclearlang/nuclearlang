@@ -4,6 +4,15 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **`nuc` from any terminal, and alone.** The installer writes the PATH line in every file a shell of yours reads
+  (bash's terminal and login files, zsh, sh, csh and tcsh, fish), also when the installing terminal already finds the
+  commands, so a new terminal of any shell runs `nuc` and `nuclear` by their name; the uninstall takes each line
+  back. Checked on six distributions and, after every release, on a real macOS, Linux and Windows. Every release
+  also has the interpreter alone, one file per system (`nuc-<os>-<arch>`), and the website has a badge on every page
+  that downloads and opens it.
+- **The website**: the extension's tools are explained as a mailbox (a row for each, the picked one open beside its
+  panel); the demonstration no longer shows the two tools that are not built.
+
 - **Nuclear Playground teaches the language** (VS Code, `Ctrl+Alt+I`): a tutorial of 27 exercises in order, each
   with its lesson, code to complete and tests run in the interpreter that show the input, the expected result and
   yours; a hint, a solution, the progress kept. Free play has ten examples.
