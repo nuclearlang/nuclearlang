@@ -1,10 +1,13 @@
-// Agents and MCP servers in Nuclear: a kind per tab (tools, agent, graph, mcp), how it is turned on and made, and its
-// declaration in an example of the tree, read when the site was built.
+// Agents and MCP servers in Nuclear: a kind per tab (tools, agent, graph, mcp). Each says what it solves, what it gives
+// and how it works, shows the files of an example of the tree that make it (read when the site was built) with the
+// request that tries it, and the three steps that build it.
 stateful AgentsBlock(agents: Agents)
   selected: int = 0
+  file: int = 0
 
   build() Element
     shown = agents.items[selected]
+    current = shown.files[file < shown.files.length ? file : 0]
     section(
       className = "block agents reveal",
       children = [
@@ -22,22 +25,43 @@ stateful AgentsBlock(agents: Agents)
               ],
             ),
             div(
+              key = shown.name,
+              className = "agents-pitch fade",
+              children = [small(className = "agents-label", children = Label(of = "agents.solves")), p(className = "agents-solves", children = shown.solves), p(className = "agents-text", children = shown.text)],
+            ),
+            div(
               className = "agents-body",
               children = [
                 div(
                   className = "agents-how",
                   children = [
-                    p(className = "agents-text", children = shown.text),
-                    ol(
-                      children = [
-                        li(key = "on", children = [span(className = "agents-step", children = Label(of = "agents.turnOn")), Code(key = "${shown.name}-setup", html = shown.setup)]),
-                        li(key = "make", children = [span(className = "agents-step", children = Label(of = "agents.make")), Code(key = "${shown.name}-command", html = shown.command)]),
-                        li(key = "write", children = [span(className = "agents-step", children = Label(of = "agents.write")), span(className = "library-file", children = shown.file)]),
-                      ],
-                    ),
+                    small(className = "agents-label", children = Label(of = "agents.offers")),
+                    ul(className = "agents-offers", children = shown.offers.map((o) => li(key = o, children = o))),
+                    small(className = "agents-label", children = Label(of = "agents.flow")),
+                    ol(className = "agents-flow", children = shown.flow.map((f) => li(key = f, children = f))),
                   ],
                 ),
-                Code(key = shown.name, className = "agents-code", html = shown.code),
+                div(
+                  className = "agents-files",
+                  children = [
+                    div(className = "agents-file-tabs", children = shown.files.map((f, i) => button(key = f.name, type = "button", className = f.name == current.name ? "on" : "", onClick = () => open(i), children = f.name))),
+                    Code(key = "${shown.name}-${current.name}", className = "agents-code", html = current.code),
+                    if shown.request != "" div(className = "agents-try", children = [small(className = "agents-label", children = Label(of = "agents.try")), Code(key = "${shown.name}-try", html = shown.request)]),
+                  ],
+                ),
+              ],
+            ),
+            div(
+              className = "agents-build",
+              children = [
+                small(className = "agents-label", children = Label(of = "agents.build")),
+                ol(
+                  children = [
+                    li(key = "on", children = [span(className = "agents-step", children = Label(of = "agents.turnOn")), Code(key = "${shown.name}-setup", html = shown.setup)]),
+                    li(key = "make", children = [span(className = "agents-step", children = Label(of = "agents.make")), Code(key = "${shown.name}-command", html = shown.command)]),
+                    li(key = "write", children = [span(className = "agents-step", children = Label(of = "agents.write")), span(className = "library-file", children = shown.file)]),
+                  ],
+                ),
               ],
             ),
           ],
@@ -48,4 +72,10 @@ stateful AgentsBlock(agents: Agents)
   select(index: int) void
     setState(() =>
       selected = index
+      file = 0
+    )
+
+  open(index: int) void
+    setState(() =>
+      file = index
     )

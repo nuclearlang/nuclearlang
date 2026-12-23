@@ -110,14 +110,24 @@ Agents
   works: Logo[]
   items: AgentKind[]
 
-// A kind of AI of a backend: how it is turned on (setup) and made (command), and its declaration in an example.
+// A kind of AI of a backend: what it solves, what it gives and how it works; how it is turned on (setup) and made
+// (command); the request that tries it (request); the files of an example it takes, each with its declaration.
 AgentKind
   name: string
+  solves: string
   text: string
+  offers: string[]
+  flow: string[]
   file: string
   icon: string
   setup: string
   command: string
+  request: string
+  files: AgentFile[]
+
+// A file of an example and its declaration, highlighted.
+AgentFile
+  name: string
   code: string
 
 // A measured number and what it measures.

@@ -59,8 +59,9 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
   `command`, `{{site}}` replaced by the url), `[home.playground]` (a sample with its `file` and `code`, whose `main()`
   is run; or with a `platform`, whose onboarding's file it shows), `[home.architecture]` (`columns` of `nodes`, each with
   its `icon`, `logos`, `to` (the nodes it feeds) and `path`: the build places them on a canvas and draws the wires as
-  SVG; a `to` that names no node fails it), `[home.extension]`, `[home.agents]` (`items`: a kind, its
-  `setup` and `command`, and the declaration of a `file` of the tree whose line starts with `from`, with its comments and
+  SVG; a `to` that names no node fails it), `[home.extension]`, `[home.agents]` (`[[home.agents.items]]`: a kind,
+  what it `solves`, its `text`, what it `offers`, its `flow`, its `setup`, `command` and the `request` that tries it, and
+  its `files`: each the declaration of a file of the tree whose line starts with `from`, with its comments and
   decorators), `[home.libraries]` (`items`: a
   package, its registry's logo, and the declaration of a `file` of the tree whose line starts with `from`, read when the
   site is built: a line that is not there fails it), `[home.showcase]` (`items`: a `tool` of `[[tools]]` and the
