@@ -53,6 +53,8 @@ test('every example has its name in both languages', () => {
   for (const id of Object.keys(EXAMPLES)) {
     assert.ok(PLAY.en[`example.${id}` as keyof typeof PLAY.en], id);
     assert.ok(PLAY.es[`example.${id}` as keyof typeof PLAY.es], id);
+    assert.ok(PLAY.en[`note.${id}` as keyof typeof PLAY.en], id);
+    assert.ok(PLAY.es[`note.${id}` as keyof typeof PLAY.es], id);
   }
 });
 

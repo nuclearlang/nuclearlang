@@ -90,7 +90,7 @@ export class PlaygroundPanel {
     this.post({
       type: 'state',
       state: {
-        code: this.context.globalState.get<string>(CODE) ?? EXAMPLES.hello,
+        code: this.context.globalState.get<string>(CODE) ?? `// ${texts(PLAY)['note.hello']}\n${EXAMPLES.hello}`,
         running: this.judging ? 'test' : this.running ? 'run' : '',
         folder: folder === home ? '~' : folder.startsWith(home + path.sep) ? '~' + folder.slice(home.length) : folder,
         at,

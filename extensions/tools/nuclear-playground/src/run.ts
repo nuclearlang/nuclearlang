@@ -76,17 +76,16 @@ export function startWith(command: string, args: string[], limit = MAX_OUTPUT): 
 /** The interpreter the installers link: `nuc`, found on the PATH the tools use. */
 export const nucStart: Start = startWith('nuc', ['-']);
 
-/** The examples of the page: short programs that show one thing each. Their names are the page's texts. */
+/** The examples of the page: short programs that show one thing each. Their names and the comment the page puts
+ * above each (`note.<id>`) are the page's texts, so a learner reads them in the page's language. */
 export const EXAMPLES = {
-  hello: `// Press Run (Ctrl+Enter): this code runs in the interpreter, with no build.
-name = "Nuclear"
+  hello: `name = "Nuclear"
 print("Hello, \${name}!")
 
 double(n: int) int = n * 2
 print(double(21))
 `,
-  lists: `// Lists and maps: the standard library is built in.
-numbers = [3, 1, 4, 1, 5, 9, 2, 6]
+  lists: `numbers = [3, 1, 4, 1, 5, 9, 2, 6]
 print("even:", numbers.filter((n) => n % 2 == 0))
 print("squares:", numbers.map((n) => n * n))
 print("sum:", numbers.sum(), "max:", numbers.max() ?? 0)
@@ -96,16 +95,14 @@ ages["Eva"] = 44
 for name, age in ages
   print("\${name} is \${age}")
 `,
-  texts: `// A text: its methods, a value inside it, its words.
-title = "  the quick brown fox  "
+  texts: `title = "  the quick brown fox  "
 clean = title.trim()
 print(clean.upper())
 print("\${clean.length} characters, \${clean.split(" ").length} words")
 print(clean.split(" ").map((w) => w[0].upper() + w.substring(1)).join(" "))
 print(clean.replaceAll("quick", "slow"), "fox" in clean)
 `,
-  functions: `// Functions: one line with =, a default, a named argument, a function as a value.
-area(width: int, height: int = 1) int = width * height
+  functions: `area(width: int, height: int = 1) int = width * height
 
 apply(f: (n: int) => int, times: int, start: int) int
   value = start
@@ -116,8 +113,7 @@ apply(f: (n: int) => int, times: int, start: int) int
 print(area(4), area(4, height = 3))
 print(apply((n) => n * 2, 10, 1))
 `,
-  match: `// An enum (a block of names) and match, which is a value.
-Level
+  match: `Level
   low
   medium
   high
@@ -137,8 +133,7 @@ for score in [12, 55, 97]
     _ -> "well done"
   print("\${score}: \${level(score)}, \${advice}")
 `,
-  interfaces: `// An interface (a block of signatures): one list holds every class that takes it.
-Shape
+  interfaces: `Shape
   area() double
   name() string
 
@@ -155,8 +150,7 @@ for shape in shapes
   print("\${shape.name()}: \${shape.area()}")
 print("total:", shapes.map((s) => s.area()).sum())
 `,
-  nulls: `// A value that may be missing: T?, ?. and ??.
-phones = {"Ana": "555-0101"}
+  nulls: `phones = {"Ana": "555-0101"}
 
 contact(name: string) string
   phone: string? = phones[name]
@@ -165,8 +159,7 @@ contact(name: string) string
 print(contact("Ana"))
 print(contact("Luis"))
 `,
-  classes: `// A class: its fields in the brackets, its methods below.
-Account(owner: string, balance: double = 0.0)
+  classes: `Account(owner: string, balance: double = 0.0)
   deposit(amount: double) void
     balance += amount
 
@@ -177,8 +170,7 @@ account.deposit(120.5)
 account.deposit(30.0)
 print(account.summary())
 `,
-  results: `// An error is a value: a function gives Ok or Err, and match reads both.
-divide(a: int, b: int) Result<string, double>
+  results: `divide(a: int, b: int) Result<string, double>
   if b == 0
     return Err("cannot divide \${a} by zero")
   Ok(a / b)
@@ -188,8 +180,7 @@ for divisor in [5, 0, 2]
     Ok(value) -> print("10 / \${divisor} = \${value}")
     Err(reason) -> print("refused: \${reason}")
 `,
-  async: `// ~ makes a function asynchronous and waits for a call: the three downloads run at the same time.
-~download(name: string, ms: int) string
+  async: `~download(name: string, ms: int) string
   ~delay(ms)
   "\${name} (\${ms} ms)"
 

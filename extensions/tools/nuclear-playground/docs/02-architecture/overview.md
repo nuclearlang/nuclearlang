@@ -44,5 +44,6 @@ keeps the line's indentation; Escape then Tab leaves the editor. What a program 
 
 `EXAMPLES` of `run.ts`, offered in free play: short programs, one idea each (values and functions, lists and maps,
 texts, functions as values, enums and `match`, interfaces, values that may be missing, a class, errors as values,
-asynchronous code). Their names are texts of the page (`example.<id>` of `l10n.ts`); the test runs each in
+asynchronous code). Their names and the comment the page puts above each are texts of the page, in its language (`example.<id>`,
+`note.<id>` of `l10n.ts`); the code itself is English; the test runs each in
 the interpreter and compares what it prints.
