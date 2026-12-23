@@ -32,6 +32,7 @@ import { lang, langButton, localize, onDidChangeLang, pageI18n, texts, l10n } fr
 import { STRIP } from './workspaceL10n';
 import { WELCOME as WELCOME_TEXTS } from './welcomeL10n';
 import { activateEnvironments } from '../../tools/nuclear-environments/src/panel';
+import { activatePlayground } from '../../tools/nuclear-playground/src/panel';
 import { afterReload, alive, appFolder, dialectsOf, emptyState, markerOf, parseDialects, savedHere, PLATFORMS, RECENT, Recent, remember, shownProjects, WorkspaceInfo, workspaceCli, editorWorkspaceOf } from './workspaces';
 import { nuclearCommand } from './toolchains';
 import { advance, markerHasApps, ONBOARDING, Onboarding, resume, Step, WELCOMED, withoutGone } from './onboarding';
@@ -123,6 +124,15 @@ export function tools(): Tool[] {
       about: l10n.t('The variables of a project by environment (development, staging, production…): what the code reads with env(), each value and where it comes from (.env files, the keyring), required ones without a value, the active environment; every change through nuclear env.'),
       planned: [],
       command: 'nuclear.environments.open',
+    },
+    {
+      id: 'playground',
+      label: 'Nuclear Playground',
+      short: 'PLAY',
+      key: 'Ctrl+Alt+I',
+      about: l10n.t('A place to try Nuclear: write code, run it in the interpreter (nuc) and see what it prints, with no project and no build; examples to start from, and the interactive console in a terminal.'),
+      planned: [],
+      command: 'nuclear.playground.open',
     },
     {
       id: 'designer',
@@ -310,6 +320,8 @@ export function activateWorkspace(context: vscode.ExtensionContext, http: HttpMo
   http.extraRoots = () => ws.projects().map((p) => p.root);
   // the Environments page (spec 021): the workspace's projects, the last one first
   activateEnvironments(context, () => ws.projects(), () => context.workspaceState.get<string>(LAST_PROJECT));
+  // Nuclear Playground: its code runs in the last project's folder (a `use` reads its files from there)
+  activatePlayground(context, () => context.workspaceState.get<string>(LAST_PROJECT));
   http.refresh();
   ws.refresh();
   // one command per action, so the editor title bar can show the buttons of the active project's platform
@@ -1450,6 +1462,8 @@ const TOOL_ICONS: Record<string, string> = {
   monitor: '<path d="M3.5 17.5a8.5 8.5 0 1 1 17 0"/><path d="M12 9.5V11M6.6 11.6l1 1M17.4 11.6l-1 1M12 17.5l3.5-4.5"/><circle cx="12" cy="17.5" r="1.4"/><path d="M3.5 21h17"/>',
   // three layers, one per environment, the top one lit: the active environment
   environments: '<path d="M12 3 3 7.5 12 12l9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/><circle cx="12" cy="7.5" r="1.2"/>',
+  // a terminal's prompt in its window: code typed and run
+  playground: '<rect x="3" y="4" width="18" height="16" rx="2.2"/><path d="M7 9.5l3.2 2.5L7 14.5M12.5 15h4.5"/>',
   // a pen's nib
   designer: '<path d="M12 2.5l5.5 7-2.8 8H9.3l-2.8-8z"/><path d="M12 2.5v8"/><circle cx="12" cy="11.8" r="1.4"/><path d="M8.5 21h7"/>',
   // a page with its lines
@@ -1516,6 +1530,7 @@ export function stripHtml(webview: vscode.Webview, extension: vscode.Uri): strin
   .t-devices { --tc: var(--vscode-nuclearHttpConnections-platform, var(--vscode-charts-green, #89d185)); }
   .t-monitor { --tc: var(--vscode-nuclearHttpConnections-delete, var(--vscode-charts-red, #f14c4c)); }
   .t-environments { --tc: var(--vscode-nuclearHttpConnections-component, var(--vscode-charts-purple, #b180d7)); }
+  .t-playground { --tc: var(--vscode-nuclearHttpConnections-post, var(--vscode-charts-green, #89d185)); }
   .t-designer { --tc: var(--vscode-nuclearHttpConnections-patch, var(--vscode-charts-orange, #d18616)); }
   .t-docs { --tc: var(--vscode-nuclearHttpConnections-project, var(--vscode-charts-yellow, #cca700)); }
   .t-settings { --tc: var(--vscode-foreground); }
@@ -2171,7 +2186,7 @@ function page(webview: vscode.Webview, title: string, body: string, nonce: strin
 }
 
 /** The tour of the welcome: one card per tool, what it is and how to open it (`tour.<id>` of welcomeL10n.ts). */
-const TOUR = ['workspace', 'http-connections', 'environments', 'builder', 'atlas', 'devices', 'monitor', 'reports', 'settings'] as const;
+const TOUR = ['workspace', 'http-connections', 'environments', 'playground', 'builder', 'atlas', 'devices', 'monitor', 'reports', 'settings'] as const;
 
 /**
  * The welcome (spec 022 requirement 5), three short steps: (1) create the workspace, (2) add its apps, (3) a tour of

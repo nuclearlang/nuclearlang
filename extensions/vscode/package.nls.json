@@ -59,6 +59,8 @@
   "command.nuclear.workspace.addToVsCode": "Add the Active Project to the VS Code Workspace",
   "command.nuclear.monitor.open": "Open Monitor (time, calls, connections and memory of each function)",
   "command.nuclear.environments.open": "Open Environments (the variables of a project by environment)",
+  "command.nuclear.playground.open": "Open Nuclear Playground (try Nuclear code in the interpreter)",
+  "command.nuclear.playground.console": "Open the Interactive Console (nuc, in a terminal)",
   "command.nuclear.workspace.welcome": "Welcome Page",
   "command.nuclear.ai.setup": "Welcome and Set-Up (every setting, step by step)",
   "command.nuclear.workspace.tool": "Open a Tool",

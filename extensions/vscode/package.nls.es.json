@@ -59,6 +59,8 @@
   "command.nuclear.workspace.addToVsCode": "Añadir el proyecto activo al espacio de trabajo de VS Code",
   "command.nuclear.monitor.open": "Abrir el Monitor (tiempo, llamadas, conexiones y memoria de cada función)",
   "command.nuclear.environments.open": "Abrir Entornos (las variables de un proyecto por entorno)",
+  "command.nuclear.playground.open": "Abrir Nuclear Playground (probar código Nuclear en el intérprete)",
+  "command.nuclear.playground.console": "Abrir la consola interactiva (nuc, en una terminal)",
   "command.nuclear.workspace.welcome": "Página de bienvenida",
   "command.nuclear.ai.setup": "Bienvenida y configuración (todos los ajustes, paso a paso)",
   "command.nuclear.builder.teams": "Equipos del Builder: fichar la plantilla",

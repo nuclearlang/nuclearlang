@@ -1,7 +1,7 @@
 ---
 id: map
 title: "The map: what Nuclear and this server do, where each thing is, what they do not"
-budget: 3300
+budget: 3400
 ---
 # The map
 
@@ -14,6 +14,7 @@ generator wrote); `build/` is not.
 |---|---|
 | What Nuclear is; the plan of a request | `nuclear_intro`; `start_build` |
 | The syntax | `manual("lang")`, `manual("lang-results")` |
+| Run a few lines with no project | `nuc`: `manual("interpreter")` |
 | A platform's layout and kinds | `manual("arch/<platform>")`; a project's: `gen_inspect {project}` |
 | How to write a kind | `rules(platform, [kinds])` |
 | A class of the target or the runtime (a widget, `Popups`, `ThemeData`, `Icons.x`) | `defs_show {name, dialect}`, `defs_search {text, dialect}` |

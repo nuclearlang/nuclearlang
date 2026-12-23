@@ -30,5 +30,9 @@ Each phase ends with its tests green, `cargo clippy` clean and its documents wri
 - [ ] **8. The web platform** (features H): rendering on the server, then the interpreter in WebAssembly.
 - [ ] **9. The other plugins** (features I).
 - [ ] **10. Delivery**: the installer ships `nuc`; the MCP server's manual, the website and the CHANGELOG say it.
+  Done: `nuc` alone is the interactive console ([console.md](../../07-reference/console.md), `console-check.sh`),
+  the installers build, link and remove it, the editors have Nuclear Playground over it, the MCP server's manual
+  has its page (`interpreter`), the CHANGELOG says it. Left: the archives of the six systems built by a release,
+  `nuclear run <file.nuc>`, the website's page.
 
 What is known to be missing inside a finished phase is in the [roadmap](../../01-product/roadmap.md).
