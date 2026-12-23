@@ -89,7 +89,8 @@ home() Home
     targets = LogoRow(title = "Builds to", logos = [logo()]),
     agents = LogoRow(title = "Works with your agent", logos = [Logo(name = "Claude Code", src = "/logos/claudecode.svg")]),
     install = Install(title = "Install", text = "Into your folders.", systems = [InstallSystem(name = "Linux", logos = [logo()], html = "<div class='copyable'><button class='copy'>Copy</button><pre>curl install.sh</pre></div>"), InstallSystem(name = "Windows", logos = [logo()], html = "<pre>irm install.ps1</pre>")]),
-    playground = Playlist(title = "Playground", note = "Press Run.", samples = [Sample(title = "Models", file = "models.nuc", nuclear = "<pre>nuclear</pre>", outputs = [Output(dialect = "typescript", html = "<pre>ts</pre>", logo = "/logos/typescript.svg")], command = "nuclear build models.nuc", output = "Admin Ada")]),
+    playground = Playlist(title = "One feature, layer by layer", text = "Pick a layer.", note = "Press Run.", samples = [Sample(title = "Use case", text = "One action of the business.", file = "update_todo.nuc", nuclear = "<pre>nuclear</pre>", outputs = [Output(dialect = "typescript", html = "<pre>ts</pre>", logo = "/logos/typescript.svg")], command = "nuclear check --json && nuclear build .", output = "todos_api: 18 files")]),
+    layers = Layers(title = "The same architecture in every app", text = "Pick a layer.", outside = "Another component", outsideText = "Through its door.", platforms = [LayerPlatform(platform = "backend", name = "Backend", enters = "A request", reaches = "The database", logos = [], nodes = [Layer(name = "Controller", kind = "controller", file = "components/todos/api/todos_controller.nuc", folder = "components/todos/api", text = "The HTTP routes.", rule = "It cannot call a use case.", code = "<pre>controller TodosController</pre>"), Layer(name = "AppComponent", kind = "appcomponent", file = "components/todos/todos_appcomponent.nuc", folder = "components/todos", text = "The door of the component.", rule = "Another component sees only this.", code = "<pre>appcomponent TodosAppComponent</pre>")])]),
     architecture = Architecture(title = "How it fits together", text = "Pick a node.", ratio = "1180 / 460", columns = [CanvasColumn(title = "You get", left = 80.0, width = 16.0)], nodes = [canvasNode("nuc", "Your .nuc files", "Only the logic."), canvasNode("react", "React app", "Built with Vite.")], wires = [CanvasWire(fromId = "nuc", toId = "react", svg = "<svg></svg>")]),
     extension = Extension(title = "Your whole studio", text = "Click around.", editorsTitle = "One extension for", editors = [EditorLink(name = "Zed", src = "/logos/zed.svg", path = "/tools/zed")]),
     ai = Agents(title = "Agents and MCP servers", text = "Text.", works = [], items = [AgentKind(name = "Agent", solves = "A chat that does things.", text = "Talks with its tools.", offers = ["A memory per conversation."], flow = ["It calls a tool"], file = "assistant_agent.nuc", icon = "/icons/bot.svg", setup = "<pre>plugins(ollama = true)</pre>", command = "<pre>nuclear make agent</pre>", request = "<pre>curl</pre>", files = [AgentFile(name = "assistant_agent.nuc", code = "<pre>agent AssistantAgent</pre>"), AgentFile(name = "task_tools.nuc", code = "<pre>tools TaskTools</pre>")]), AgentKind(name = "Server of tools", solves = "Your tools in any client.", text = "Serves AI clients.", offers = ["Over MCP."], flow = ["It lists the tools"], file = "calculator_server.nuc", icon = "/icons/plug.svg", setup = "<pre>plugins(mcp = true)</pre>", command = "<pre>nuclear make mcp</pre>", request = "", files = [AgentFile(name = "calculator_server.nuc", code = "<pre>mcp CalculatorServer</pre>")])]),
@@ -232,12 +233,20 @@ DocsTest
     ~screen.findByTitle("HTTP Connections")
     expect(screen.queryByTitle("Nuclear Builder")).toBeNull()
 
-  @widget("Run shows what the sample printed")
+  @widget("the architecture says what a layer does and the rule the compiler checks")
+  picksLayer()
+    renderScreen(HomeScreen())
+    ~screen.findByText("The HTTP routes.")
+    fireEvent.click(~screen.findByText("AppComponent"))
+    ~screen.findByText("Another component sees only this.")
+
+  @widget("a layer of the playground says what it does, and Run shows what the compiler said")
   runsSample()
     renderScreen(HomeScreen())
-    expect(screen.queryByText("Admin Ada")).toBeNull()
+    ~screen.findByText("One action of the business.")
+    expect(screen.queryByText("todos_api: 18 files")).toBeNull()
     fireEvent.click(~screen.findByText("Run"))
-    ~screen.findByText("Admin Ada")
+    ~screen.findByText("todos_api: 18 files")
 
   @widget("a piece of the architecture says what it is")
   picksPiece()

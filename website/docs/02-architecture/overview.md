@@ -47,8 +47,11 @@ Every screen fits a phone (390 px) and a tablet (768, 1024) without a horizontal
 stack and the grids drop to two columns, under 640 px to one, and the rows of tabs scroll sideways.
 
 - **The home page** sells the most important first, a block each its own view: `Hero` (a line over the title, the
-  tagline, `InstallLine` with a tab per system, and under them the `Playground`: a sample, its Nuclear beside a target,
-  and *Run*, which shows what it printed when the site was built), the logos it builds to and works with,
+  tagline, `InstallLine` with a tab per system), `LayersBlock` (the layers every app
+  has, per platform, from where a call enters to what it reaches: the one picked says what it does, the rule the compiler
+  checks and its file), the `Playground` (a layer of the backend onboarding's feature per tab, what it does, its Nuclear
+  beside what each dialect writes, and *Run*, which shows what the compiler said of the app), the logos it builds to
+  and works with,
   `AgentsBlock` (a tab per kind of a backend's AI: tools, agent, graph, MCP server; what it solves, what it
   gives and how it works; the files of an example that make it, as tabs, with the request that tries it; its plugin and
   its `nuclear make`), `ExtensionBlock` (the demonstration and the editors),
@@ -83,7 +86,7 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
 - **Motion**: CSS alone (`public/styles.css`): blocks of class `rise` come up one after the other, those of class
   `reveal` fade in as they scroll into view where the browser has scroll-driven animations
   ([ADR-website-0005](../03-adr/0005-motion-in-css-and-a-plain-copy-of-every-screen.md)).
-- **The home page's order**: the lead, the canvas of how the pieces fit, the playground, then the rest.
+- **The home page's order**: the lead, the canvas of how the pieces fit, the layers of an app, the playground, then the rest.
 
 ## A page of documentation
 

@@ -924,3 +924,30 @@ button.vsc-action:hover, .vsc-action.on { background: var(--surface-2); color: v
 .mcp-log { margin: 6px 0 0; color: #7cc7ff; font-size: 12px; }
 .mcp-result .shiki { margin: 0; padding: 8px 10px; }
 @media (max-width: 860px) { .mcp-body { grid-template-columns: minmax(0, 1fr); } }
+/* the architecture every app shares: its layers top to bottom, the one picked beside them */
+.layers-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); min-height: 460px; }
+.layers-stack { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 22px 24px; border-right: 1px solid var(--border); background: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 6%) 1px, transparent 0) 0 0 / 18px 18px; }
+.layers-end { align-self: center; padding: 4px 12px; border: 1px dashed var(--border-strong); border-radius: 999px; color: var(--muted); font: 12px var(--mono); }
+.layers-row { position: relative; display: flex; align-items: center; gap: 10px; padding-top: 22px; }
+.layers-row::before, .layers-stack > .layers-end:last-child::before { content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 22px; background: linear-gradient(var(--primary), rgb(167 255 0 / 30%)); }
+.layers-stack > .layers-end:last-child { position: relative; margin-top: 22px; }
+.layers-stack > .layers-end:last-child::before { top: -22px; }
+.layers-row::after { content: '▾'; position: absolute; top: 10px; left: calc(50% - 4.5px); color: var(--primary); font-size: 10px; line-height: 1; }
+.layers .layers-node { flex: 1; display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--fg); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.layers .layers-node small { color: var(--muted); font-size: 11.5px; }
+.layers .layers-node:hover { border-color: var(--primary); }
+.layers .layers-node.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 24px rgb(167 255 0 / 18%); }
+.layers-outside { flex: none; padding: 4px 9px; border: 1px dashed #c39bff; border-radius: 8px; color: #c39bff; font: 11.5px var(--mono); white-space: nowrap; }
+.layers-detail { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px 24px; }
+.layers-title { display: flex; align-items: center; gap: 10px; font-size: 19px; }
+.layers-detail > p { margin: 0; color: var(--muted); line-height: 1.55; }
+.layers-rule { padding: 9px 12px; border-left: 3px solid var(--primary); border-radius: 0 6px 6px 0; background: rgb(167 255 0 / 6%); color: var(--fg) !important; }
+.layers-file { color: var(--faint); font-size: 12px; overflow-wrap: anywhere; }
+.layers-detail .shiki { max-height: 300px; margin: 0; }
+.layers .window-bar .logos { margin-left: auto; }
+.playground-text { margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+@media (max-width: 900px) {
+  .layers-body { grid-template-columns: minmax(0, 1fr); }
+  .layers-stack { border-right: 0; border-bottom: 1px solid var(--border); }
+  .layers-outside, .layers .window-bar .logos { display: none; }
+}

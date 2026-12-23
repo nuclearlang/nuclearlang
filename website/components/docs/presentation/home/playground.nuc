@@ -1,5 +1,5 @@
-// The playground: a sample per tab, the Nuclear beside what the dialect writes from it, and Run, which shows what the
-// program printed when the site was built.
+// The playground: a layer of a feature per tab with what it does, the Nuclear beside what each dialect writes from it,
+// and Run, which shows what the compiler said of the project when the site was built.
 stateful Playground(playlist: Playlist)
   selected: int = 0
   target: int = 0
@@ -17,6 +17,7 @@ stateful Playground(playlist: Playlist)
             button(type = "button", className = "run", onClick = () => run(), children = Label(of = "run")),
           ],
         ),
+        p(key = sample.title, className = "playground-text fade", children = sample.text),
         div(
           className = "playground-panes",
           children = [
