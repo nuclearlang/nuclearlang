@@ -270,6 +270,7 @@
   "TEAMS": "EQUIPOS",
   "Environments": "Entornos",
   "The variables of a project by environment (development, staging, production…): what the code reads with env(), each value and where it comes from (.env files, the keyring), required ones without a value, the active environment; every change through nuclear env.": "Las variables de un proyecto por entorno (development, staging, production…): lo que el código lee con env(), cada valor y de dónde viene (archivos .env, el llavero), las obligatorias sin valor, el entorno activo; cada cambio con nuclear env.",
+  "A place to try Nuclear: write code, run it in the interpreter (nuc) and see what it prints, with no project and no build; examples to start from, and the interactive console in a terminal.": "Un lugar para probar Nuclear: escribe código, ejecútalo en el intérprete (nuc) y mira lo que imprime, sin proyecto y sin compilar; ejemplos para empezar y la consola interactiva en una terminal.",
   "DEVICE": "DISPOS",
   "SETUP": "AJUSTES",
   "What your app is doing while it runs: every request, error and message live, and which parts are slow.": "Lo que hace tu app mientras se ejecuta: cada petición, error y mensaje en vivo, y qué partes son lentas.",

@@ -1,0 +1,56 @@
+# The interpreter (`nuc`) on every system a release is made for: it compiles C code (SQLite, the TLS library), so each
+# target of release.yml is built here before a tag needs it, and the binary runs a program where the runner can run
+# it. Its tests are the `ci` workflow's (cargo test); its console is driven here in a pseudo-terminal.
+name: interpreter
+
+on:
+  push:
+    branches: [main]
+    paths: ['nuclear-interpreter/**', 'nuclearlang/crates/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/interpreter.yml']
+  pull_request:
+    paths: ['nuclear-interpreter/**', 'nuclearlang/crates/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/interpreter.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, target: x86_64-unknown-linux-musl, runs: true }
+          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, runs: true }
+          - { runner: macos-15-intel, target: x86_64-apple-darwin, runs: true }
+          - { runner: macos-15, target: aarch64-apple-darwin, runs: true }
+          - { runner: windows-latest, target: x86_64-pc-windows-msvc, runs: true }
+          - { runner: windows-latest, target: aarch64-pc-windows-msvc, runs: false }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust target
+        run: rustup target add ${{ matrix.target }}
+      - name: musl (static Linux binaries, any distribution)
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build nuc
+        run: cargo build --release -p nuclear-interpreter --target ${{ matrix.target }}
+      - name: A program on the standard input, and a database in a file
+        if: matrix.runs
+        run: |
+          nuc=target/${{ matrix.target }}/release/nuc
+          [ "$(printf 'double(n: int) int = n * 2\nprint(double(21))\n' | "$nuc" | tr -d '\r')" = 42 ]
+          "$nuc" --version
+          "$nuc" test nuclear-synapsis-framework/platforms/backend/examples/examples-backend/store_api
+
+  console:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: The interactive console in a pseudo-terminal
+        run: nuclear-interpreter/console-check.sh

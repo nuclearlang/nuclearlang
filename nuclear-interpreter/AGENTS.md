@@ -21,10 +21,12 @@ Paths in these documents are relative to this folder (`nuclear-interpreter/`). T
 ```sh
 cargo test -p nuclear-interpreter            # the unit tests and the parity suites (tests/parity.rs)
 cargo clippy -p nuclear-interpreter --all-targets
-cargo run -q -p nuclear-interpreter -- <file.nuc> [args]   # run a program: its `main`, or its top-level lines
+cargo run -q -p nuclear-interpreter                         # the interactive console (`nuc` alone, in a terminal)
+cargo run -q -p nuclear-interpreter -- <file.nuc> [args]   # run a program: its `main`, or its top-level lines (`-`: the standard input)
 cargo run -q -p nuclear-interpreter -- test <folder>        # the tests of a project of Synapsis (`run`: serve it)
 cargo run -q -p nuclear-interpreter -- migrate status --project <folder>   # its migrations (make, up, down, status)
 nuclear-interpreter/db-check.sh               # PostgreSQL, MySQL, MariaDB and Redis with TLS: the tests of store_api, each sslmode, a client certificate, the migrations, a refused transaction, the pool (needs Docker and openssl)
+nuclear-interpreter/console-check.sh          # the console in a pseudo-terminal: values, blocks, Ctrl-C, the history (needs python3)
 nuclear-interpreter/wasm-check.sh             # the same program folders with the WebAssembly build (needs node)
 PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture   # each program of the suites: ok or FAIL
 ```
@@ -43,8 +45,9 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
   document (`contract.rs`, made by the language's crate with no dialect).
 - `library/`: what the interpreter has written in Nuclear (`http.nuc`; `backend.nuc`: the errors, the conditions of
   a query, the connections and the guards of a backend; `migrations.nuc`: the steps of a migration).
-- `src/main.rs`: the command `nuc`.
-- `tests/cli.rs`: how a run of `nuc` ends.
+- `src/main.rs`: the command `nuc`. `src/console.rs`: a session of the console (an entry parsed and run in the
+  program the entries before made). `src/terminal.rs`: the console in a terminal (the line, the history, Ctrl-C).
+- `tests/cli.rs`: how a run of `nuc` ends, a program on the standard input.
 - `tests/backend.rs`: the backend examples of Synapsis run their own tests, and one is served over a socket
   (HTTP and its WebSocket);
   `tests/backend-pending.txt` names the tests that do not pass yet.
@@ -83,11 +86,13 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 | [docs/01-product/roadmap.md](docs/01-product/roadmap.md) | You look for what is half done, pending or to decide |
 | [docs/02-architecture/overview.md](docs/02-architecture/overview.md) | You change the evaluator: values, ownership, the environment, control flow, where a library member lives |
 | [docs/03-adr/README.md](docs/03-adr/README.md) | You need why everything is built in, why Rust's rules are the design, where the interpreter goes (it is to replace the dialects) |
+| [docs/07-reference/console.md](docs/07-reference/console.md) | You use or change the command `nuc`, the interactive console, a program on the standard input |
 | [docs/07-reference/http.md](docs/07-reference/http.md) | You use or change `Http.serve`, `Request`, `Response`, `Server` |
 | [docs/07-reference/backend.md](docs/07-reference/backend.md) | You run a backend project (`nuc run`, `nuc test`), or need what is built in and how its database is kept |
 | [docs/07-reference/migrations.md](docs/07-reference/migrations.md) | You use or change `nuc migrate`, or read a migration's file |
 | [docs/04-specs/001-the-interpreter/](docs/04-specs/001-the-interpreter/tasks.md) | You continue the work: the phases and their state |
 | [docs/07-reference/features.md](docs/07-reference/features.md) | You need the list of what the interpreter must run |
 
-Elsewhere: the rules of the language ([nuclearlang](../nuclearlang/AGENTS.md)), the platforms
+Elsewhere: how `nuc` reaches a machine ([the installers](../installer/AGENTS.md)), the editors' tool that runs it
+([Nuclear Playground](../extensions/tools/nuclear-playground/AGENTS.md)), the rules of the language ([nuclearlang](../nuclearlang/AGENTS.md)), the platforms
 ([Synapsis](../nuclear-synapsis-framework/AGENTS.md)).

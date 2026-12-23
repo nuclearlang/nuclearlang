@@ -5,7 +5,7 @@
 # from the working tree. Used by installer/install.sh (from source) and by installer/release/package.sh (the archives
 # the installers download).
 #
-#   installer/release/stage.sh <dest> <binary>...      the binaries: nuclear, nuclear-lsp (built before)
+#   installer/release/stage.sh <dest> <binary>...      the binaries: nuclear, nuclear-lsp, nuc (built before)
 #   SYSTEM=<os>-<arch> installer/release/stage.sh ...  for another system than this machine's
 set -eu
 REPO=$(cd "$(dirname "$0")/../.." && pwd)

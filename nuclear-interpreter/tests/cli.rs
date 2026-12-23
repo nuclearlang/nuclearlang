@@ -36,3 +36,45 @@ fn a_file_that_does_not_parse_is_reported_with_its_line_and_code() {
 fn top_level_lines_run_without_a_main() {
     assert_eq!(nuc("total = 2 + 3\nprint(total)\n", "top"), (Some(0), "5\n".into(), String::new()));
 }
+
+/// What `nuc` does with a program on its standard input.
+fn piped(args: &[&str], source: &str) -> (Option<i32>, String, String) {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = Command::new(env!("CARGO_BIN_EXE_nuc"))
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(source.as_bytes()).unwrap();
+    let out = child.wait_with_output().unwrap();
+    (out.status.code(), String::from_utf8_lossy(&out.stdout).into(), String::from_utf8_lossy(&out.stderr).into())
+}
+
+#[test]
+fn a_program_on_the_standard_input_runs() {
+    let source = "double(n: int) int = n * 2\nprint(double(21))\n";
+    assert_eq!(piped(&["-"], source), (Some(0), "42\n".into(), String::new()));
+    // with no file and no terminal, the standard input is the program
+    assert_eq!(piped(&[], source), (Some(0), "42\n".into(), String::new()));
+    // it uses a file of the folder it was started in
+    let dir = std::env::temp_dir().join(format!("nuc-cli-{}-used", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("shapes.nuc"), "area(side: int) int = side * side\n").unwrap();
+    let used = Command::new("sh")
+        .arg("-c")
+        .arg(format!(
+            "cd '{}' && printf 'use \"shapes\"\\nprint(area(4))\\n' | '{}' -",
+            dir.display(),
+            env!("CARGO_BIN_EXE_nuc")
+        ))
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(String::from_utf8_lossy(&used.stdout), "16\n", "{}", String::from_utf8_lossy(&used.stderr));
+    let (code, _, err) = piped(&["-"], "x = )\n");
+    assert_eq!(code, Some(2));
+    assert!(err.contains("<stdin>:1: N0"), "{err}");
+}

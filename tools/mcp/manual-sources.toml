@@ -149,3 +149,7 @@ sha256 = "72cc653ba2e52e7f6d93f9a6843209e39ab22bbf6967a964936e0f398443af79"
 ["map"]
 sources = ["tools/mcp/docs/08-guides/mcp.md"]
 sha256 = "515fd7822a6bb715ef503c6f2b4c0cd96dc88774a31bdcea0544dccbe124d928"
+
+["interpreter"]
+sources = ["nuclear-interpreter/docs/07-reference/console.md"]
+sha256 = "8aea6cf322bff0a92df7dd412a2b2b42c4ec0acb60ef7b1631c2c2aa4c2cb80b"

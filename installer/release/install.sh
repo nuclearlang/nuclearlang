@@ -7,7 +7,7 @@
 #
 # It downloads the release of this system and architecture (Linux x86_64/aarch64, any distribution: the binaries are
 # static; macOS Intel/Apple silicon) from GitHub, checks its SHA-256, installs it in ~/.local/share/nuclearlang with
-# `nuclear` and `nuclear-lsp` linked in ~/.local/bin, puts that folder in the PATH of your shells, gives
+# `nuclear`, `nuclear-lsp` and `nuc` (the interpreter and its console) linked in ~/.local/bin, puts that folder in the PATH of your shells, gives
 # the AI agents the `nuclear` skill and installs the editor extension in every editor of the VS Code family it finds
 # (VS Code, Insiders, Cursor, VSCodium, Windsurf; on macOS inside their apps too). No sudo. Then, asked in a
 # required MCP server: its archive (a Python of its own with the MCP server, Nuclear Builder and Nuclear Chat; nothing
@@ -320,7 +320,7 @@ if [ "$UNINSTALL" = 1 ]; then
       && ok "The AI services" || warn "The AI services: $(tail -n 1 "$tmp/task.log")"
   fi
   remove_core() {
-    rm -f "$BIN/nuclear" "$BIN/nuclear-lsp" "$BIN/nuclear-builder"
+    rm -f "$BIN/nuclear" "$BIN/nuclear-lsp" "$BIN/nuc" "$BIN/nuclear-builder"
     [ -d "$INSTALL" ] && chmod -R u+w "$INSTALL"
     rm -rf "$INSTALL" "$INSTALL-flutter"
     for d in $SKILL_DIRS; do rm -rf "$d/nuclear"; done
@@ -488,7 +488,7 @@ install_core() {
   # what a new run reads to keep it
   printf '%s\n' "$VERSION" > "$INSTALL/.version"
 }
-link_core() { for b in nuclear nuclear-lsp; do ln -sf "$INSTALL/bin/$b" "$BIN/$b"; done; }
+link_core() { for b in nuclear nuclear-lsp nuc; do ln -sf "$INSTALL/bin/$b" "$BIN/$b"; done; }
 # this version, already installed and running: a new run keeps it (--reinstall replaces it)
 if [ "$REINSTALL" = 0 ] && [ "$(cat "$INSTALL/.version" 2>/dev/null)" = "$VERSION" ] && "$INSTALL/bin/nuclear" dialect list > /dev/null 2>&1; then
   mkdir -p "$BIN"; link_core
@@ -508,7 +508,7 @@ if done_step verified; then again "Verified"; else
 fi
 if done_step installed && "$BIN/nuclear" dialect list > /dev/null 2>&1; then again "Installed in $(short "$INSTALL")"; else
   must "Installing" "Installed in $(short "$INSTALL")" "Check that $(short "$(dirname "$INSTALL")") can be written, then run the installer again." \
-    "Unpacked, with the commands nuclear and nuclear-lsp linked in $(short "$BIN")" install_core
+    "Unpacked, with the commands nuclear, nuclear-lsp and nuc linked in $(short "$BIN")" install_core
   mark installed
 fi
 fi

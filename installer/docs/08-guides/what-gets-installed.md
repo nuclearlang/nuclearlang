@@ -22,6 +22,7 @@ goes on from there.
 | What | Why | Tried on |
 |---|---|---|
 | NuclearLang: `nuclear`, `nuclear-lsp`, the dialects, the standard library, on your PATH | writes, checks and builds Nuclear for every platform | Linux x86_64, macOS Apple silicon, Windows x64 and ARM64 |
+| The interpreter, `nuc`, on your PATH | runs a `.nuc` file with nothing else (`nuc file.nuc`); alone it opens the interactive console, where each line of Nuclear runs as you write it | Linux x86_64 |
 | Python 3.13.18 and Node.js 26.15.1, inside the installation | run the `fastapi`, `nestjs` and `react` projects; the machine's are never used and never changed ([ADR-platform-0018](../../../docs/03-adr/0018-nuclear-is-standalone.md)) | Linux x86_64 (Debian, Ubuntu, openSUSE, Arch) |
 | The MCP server (`nuclear-mcp`), given to every AI client found: Claude Code, Codex, Grok Build, Cursor, OpenCode, Gemini CLI | Nuclear's manual, the generators and the compiler, for your agent | Claude Code, OpenCode and Cursor; Grok Build not yet |
 | Nuclear Chat, started at every login | the workplace of Nuclear Builder's teams and Nuclear Atlas | Linux, macOS Apple silicon, Windows x64; Windows ARM64 (the x64 archive) by the release's Windows test |

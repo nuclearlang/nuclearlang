@@ -4,6 +4,17 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **`nuc`, the interpreter, comes with NuclearLang**: one executable that reads `.nuc` and runs it, with the
+  language and its standard library built in: no project, no dialect, no build. `nuc file.nuc` runs a file,
+  `echo 'print(6 * 7)' | nuc` (or `nuc -`) the program of the standard input, and **`nuc` alone opens the
+  interactive console**: each line runs at Enter, an expression shows its value, a block ends with an empty line,
+  what an entry declares stays for the next ones, Ctrl-C stops the code that runs, the entries are kept between
+  sessions. The installers link it beside `nuclear` and `--uninstall` removes it. In VS Code, the new tool
+  **Nuclear Playground** runs code on a page with it. The MCP server's manual has its page (`manual("interpreter")`).
+  It is for trying the language and running scripts: a product is still built with its dialect. Its backend
+  platform (`nuc run`, `nuc test`, `nuc migrate`) is in progress and the mobile platform is out. Tried on Linux
+  x86_64.
+
 - **`version.sh` writes and checks the two generated files that carry the version** (the copy of Nuclear Chat's
   contract in its UI, the lock of the definitions' project): a build after a release left the tree changed.
 
