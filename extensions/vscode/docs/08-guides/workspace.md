@@ -121,6 +121,7 @@ hides them again; their teams, specs, runs and settings are kept while hidden.
 | Devices | a phone | `Ctrl+Alt+V` | built | [Devices](../../../tools/nuclear-device-manager/docs/08-guides/README.md) |
 | Nuclear Monitor | a gauge | `Ctrl+Alt+F` | built | [Nuclear Monitor](../../../tools/nuclear-monitor/AGENTS.md) |
 | Environments | three layers | `Ctrl+Alt+Y` | built: the variables of a project by environment, edited in place | [Environments](../../../tools/nuclear-environments/docs/08-guides/README.md) |
+| Nuclear Playground | a terminal's prompt | `Ctrl+Alt+I` | built: Nuclear code written on a page and run in the interpreter, with no project | [Nuclear Playground](../../../tools/nuclear-playground/docs/08-guides/README.md) |
 | UI designer | a pen's nib | `Ctrl+Alt+D` | a template page that lists what is planned | — |
 | AI documenter | a page | `Ctrl+Alt+M` | a template page that lists what is planned | — |
 | Settings and integrations | a gear | `Ctrl+Alt+S` | built | below |

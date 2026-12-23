@@ -272,3 +272,6 @@ expect = ["troubleshoot"]
 [[q]]
 ask = "the browser says CORS error calling the backend"
 expect = ["troubleshoot", "backend/config"]
+[[q]]
+ask = "run a few lines of nuclear without a project"
+expect = ["interpreter"]

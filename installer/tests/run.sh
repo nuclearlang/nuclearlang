@@ -58,6 +58,7 @@ D1() {  # a fresh install
   machine D1; install
   check 'nuclear_runs' "a fresh install runs nuclear"
   check '[ -f "$H/.local/share/nuclearlang/.version" ]' "it writes .version"
+  check '[ "$(printf "print(6 * 7)\n" | "$H/.local/bin/nuc")" = 42 ]' "the interpreter is linked and runs a program"
 }
 
 D2() {  # the same version again keeps it
@@ -116,7 +117,7 @@ D13() {  # uninstall, then install again
   machine D13; install
   env -i PATH="$PATH" HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_CACHE_HOME="$H/.cache" XDG_STATE_HOME="$H/.local/state" \
     XDG_DATA_HOME="$H/.local/share" NO_COLOR=1 sh "$INSTALLER" --uninstall > "$H/out" 2>&1 < /dev/null
-  check '[ ! -e "$H/.local/share/nuclearlang" ] && [ ! -e "$H/.local/state/nuclearlang" ] && [ ! -e "$H/.local/bin/nuclear" ]' \
+  check '[ ! -e "$H/.local/share/nuclearlang" ] && [ ! -e "$H/.local/state/nuclearlang" ] && [ ! -e "$H/.local/bin/nuclear" ] && [ ! -e "$H/.local/bin/nuc" ]' \
     "the uninstall leaves nothing"
   install
   check 'nuclear_runs' "and a new install works"

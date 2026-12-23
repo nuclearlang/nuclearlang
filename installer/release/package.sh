@@ -29,8 +29,8 @@ esac
 EXE=""
 [ "$os" = windows ] && EXE=".exe"
 
-# the two binaries
-cargo build --release --quiet --manifest-path "$REPO/Cargo.toml" -p nuclear-cli -p nuclear-lsp ${TARGET:+--target "$TARGET"}
+# the binaries: the command, the language server, the interpreter
+cargo build --release --quiet --manifest-path "$REPO/Cargo.toml" -p nuclear-cli -p nuclear-lsp -p nuclear-interpreter ${TARGET:+--target "$TARGET"}
 out=release
 [ -n "$TARGET" ] && out="$TARGET/release"
 
@@ -39,7 +39,7 @@ dist="$REPO/installer/dist"
 stage="$dist/$name/nuclearlang"
 rm -rf "$dist/$name"
 SYSTEM="$os-$arch" "$REPO/installer/release/stage.sh" "$stage" \
-  "$REPO/target/$out/nuclear$EXE" "$REPO/target/$out/nuclear-lsp$EXE"
+  "$REPO/target/$out/nuclear$EXE" "$REPO/target/$out/nuclear-lsp$EXE" "$REPO/target/$out/nuc$EXE"
 echo "$VERSION" > "$stage/VERSION"
 # the AI services travel built, in their own archive (installer/release/ai-runtime.sh, ADR-installer-0003)
 rm -rf "$stage/ai"

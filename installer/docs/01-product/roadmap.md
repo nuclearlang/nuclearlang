@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-12-21
+updated: 2026-12-22
 related: [installer/docs/08-guides/ai-setup.md, installer/docs/06-runbooks/release.md, extensions/tools/nuclear-builder/setup.json]
 ---
 # Roadmap of the installers and the release
@@ -9,6 +9,12 @@ related: [installer/docs/08-guides/ai-setup.md, installer/docs/06-runbooks/relea
 The pending work of the installers, the release and the set-up of the AI services. A done item is deleted.
 
 ## Half done
+
+- **The interpreter in the archives** (`nuc`). Released in 0.106.0: the six archives carry it and the Linux one
+  runs a program. Left: `install.ps1`'s `nuc.exe` tried by hand on a real Windows; the static archive on this
+  machine (`package.sh x86_64-unknown-linux-musl`, which `tests/distros.sh` needs) asks for `musl-gcc` since `nuc`
+  compiles C code (SQLite, the TLS library); and `nuclear run <file.nuc>` over it
+  ([the interpreter's roadmap](../../../nuclear-interpreter/docs/01-product/roadmap.md)).
 
 - **An interrupted install goes on** (the step log, overview § The public installers). Done in `install.sh`, tried
   with a download cut by Ctrl+C and with a run cut after its first steps. Left: the same in `install.ps1` (its state in

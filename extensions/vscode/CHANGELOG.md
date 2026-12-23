@@ -4,6 +4,7 @@ All notable changes to nuclear-vscode are written here; versions follow [Semanti
 
 ## Unreleased
 
+- **Nuclear Playground, a new tool** (`PLAY` in the strip, `Ctrl+Alt+I`, *Nuclear: Open Nuclear Playground*): write Nuclear on a page, press Run (`Ctrl+Enter`) and see what it prints, with no project and no build. The code runs in the interpreter that comes with NuclearLang (`nuc`); five examples to start from; Stop ends a run that does not finish; your code is kept between sessions. **Console** (*Nuclear: Open the Interactive Console*) opens `nuc` in a terminal, where each line runs as you write it. It needs NuclearLang 0.106.0: on an older install the page says to run `nuclear update`.
 - **Nuclear Builder and the chat are experimental, hidden until you turn them on.** The strip no longer shows BUILD,
   TEAMS, REPORTS and ATLAS, their keys (`Ctrl+Alt+P`, `E`, `K`, `A`) and commands are not offered, Settings and
   integrations has no Nuclear Builder, spending nor Nuclear Chat section, and the welcome has no provider, team nor

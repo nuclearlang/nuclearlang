@@ -1,36 +1,14 @@
-//! `nuc <file.nuc> [args]` runs a Nuclear program; `nuc run [folder]` serves a project of Synapsis and
+//! `nuc` opens the interactive console; `nuc <file.nuc> [args]` runs a Nuclear program (`nuc -`, or a program
+//! given on the standard input, runs it from there); `nuc run [folder]` serves a project of Synapsis and
 //! `nuc test [folder]` runs its tests.
 
-use nuclear_interpreter::{Interp, LIBRARY, Program, parse, synapsis};
-use nuclear_syntax::ast::{File, Item, UsePath};
+#[cfg(not(target_family = "wasm"))]
+mod terminal;
+
+use nuclear_interpreter::{Files, Interp, LIBRARY, Program, load, load_used, parse, synapsis};
+use nuclear_syntax::ast::File;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-
-type Files = Vec<(&'static File, &'static str)>;
-
-/// Parses a file and the files of the project it uses, each once.
-fn load(path: &Path, seen: &mut Vec<PathBuf>, files: &mut Files) -> Result<(), String> {
-    let path = path.canonicalize().map_err(|e| format!("{}: {e}", path.display()))?;
-    if seen.contains(&path) {
-        return Ok(());
-    }
-    seen.push(path.clone());
-    let src = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let file = parse(&path.display().to_string(), &src)?;
-    for item in &file.items {
-        if let Item::Use(u) = item
-            && let UsePath::File(rel) = &u.path
-        {
-            let mut used = path.parent().unwrap_or(Path::new(".")).join(rel);
-            if used.extension().is_none() {
-                used.set_extension("nuc");
-            }
-            load(&used, seen, files)?;
-        }
-    }
-    files.push((file, synapsis::folder_kind(&path.display().to_string())));
-    Ok(())
-}
 
 /// The `.nuc` files under a folder, but `skip` and what a build wrote.
 fn sources(folder: &Path, skip: &[PathBuf]) -> Vec<PathBuf> {
@@ -129,16 +107,47 @@ fn run(
     }
 }
 
+/// The interactive console, on a thread with room for the deepest calls of what is typed.
+#[cfg(not(target_family = "wasm"))]
+fn console() -> ExitCode {
+    let thread = std::thread::Builder::new().stack_size(nuclear_interpreter::interp::STACK).spawn(terminal::run);
+    match thread.map(|thread| thread.join()) {
+        Ok(Ok(Ok(()))) => ExitCode::SUCCESS,
+        Ok(Ok(Err(error))) => {
+            eprintln!("nuc: {error}");
+            ExitCode::FAILURE
+        }
+        _ => {
+            eprintln!("nuc: the interpreter stopped; this is a bug of the interpreter");
+            ExitCode::from(70)
+        }
+    }
+}
+
+#[cfg(target_family = "wasm")]
+fn console() -> ExitCode {
+    eprintln!("nuc: the console needs a terminal; give a file, or a program on the standard input");
+    ExitCode::from(2)
+}
+
 fn main() -> ExitCode {
+    use std::io::IsTerminal;
     let mut args = std::env::args().skip(1);
-    let Some(first) = args.next() else {
-        eprintln!(
-            "usage: nuc <file.nuc> [args] | nuc run [folder] [--port n] [--host name] | nuc test [folder] | \
-             nuc migrate [make \"<message>\" [--rename <old>=<new>]... | up | down | status] [--to <migration>] [--fake] \
-             [--transaction all|each|none] [--project <folder>]"
-        );
-        return ExitCode::from(2);
+    // no file: the console in a terminal, the program of the standard input when one is given there
+    let first = match args.next() {
+        Some(first) => first,
+        None if std::io::stdin().is_terminal() => return console(),
+        None => "-".to_string(),
     };
+    if first == "--help" || first == "-h" {
+        println!(
+            "usage: nuc | nuc <file.nuc> [args] | nuc - | nuc run [folder] [--port n] [--host name] | nuc test [folder] | \
+             nuc migrate [make \"<message>\" [--rename <old>=<new>]... | up | down | status] [--to <migration>] [--fake] \
+             [--transaction all|each|none] [--project <folder>]\n\
+             nuc alone opens the interactive console; nuc - runs the program of the standard input"
+        );
+        return ExitCode::SUCCESS;
+    }
     if first == "--version" {
         println!("nuc {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
@@ -210,6 +219,15 @@ fn main() -> ExitCode {
     let loaded =
         LIBRARY.iter().try_for_each(|(name, src)| parse(name, src).map(|file| library.push(file))).and_then(|_| {
             match task {
+                Task::Program if first == "-" => {
+                    let mut source = String::new();
+                    std::io::Read::read_to_string(&mut std::io::stdin(), &mut source)
+                        .map_err(|e| format!("<stdin>: {e}"))?;
+                    let file = parse("<stdin>", &source)?;
+                    load_used(file, Path::new("."), &mut Vec::new(), &mut files)?;
+                    files.push((file, ""));
+                    Ok(())
+                }
                 Task::Program => {
                     // the file named last: what it declares wins over a sibling's declaration of the same name
                     let mut seen = Vec::new();

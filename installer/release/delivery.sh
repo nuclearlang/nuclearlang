@@ -61,11 +61,11 @@ fix_clippy="fix every warning cargo clippy --all-targets prints"
 
 # this tree's nuclear, staged as an installation (the layout the binaries expect), first on PATH for what follows
 step_nuclear() {
-  cd "$REPO" && installer/release/build-runtimes.sh && cargo build --release -p nuclear-cli -p nuclear-lsp &&
-    installer/release/stage.sh "$WORK/nuclearlang" target/release/nuclear target/release/nuclear-lsp &&
+  cd "$REPO" && installer/release/build-runtimes.sh && cargo build --release -p nuclear-cli -p nuclear-lsp -p nuclear-interpreter &&
+    installer/release/stage.sh "$WORK/nuclearlang" target/release/nuclear target/release/nuclear-lsp target/release/nuc &&
     "$WORK/nuclearlang/bin/nuclear" doctor --seal && "$WORK/nuclearlang/bin/nuclear" dialect list
 }
-fix_nuclear="cargo build --release -p nuclear-cli -p nuclear-lsp and installer/release/stage.sh must work"
+fix_nuclear="cargo build --release -p nuclear-cli -p nuclear-lsp -p nuclear-interpreter and installer/release/stage.sh must work"
 staged_path() { [ -x "$WORK/nuclearlang/bin/nuclear" ] || step_nuclear > "$LOGS/nuclear.log" 2>&1; PATH="$WORK/nuclearlang/bin:$PATH"; export PATH; }
 
 step_vscode() {

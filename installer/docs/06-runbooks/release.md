@@ -89,7 +89,7 @@ The workflow `installer-windows.yml` has never run ([roadmap](../01-product/road
 ```sh
 installer/release/build-runtimes.sh                        # only on a fresh checkout
 installer/release/package.sh                               # this machine
-installer/release/package.sh x86_64-unknown-linux-musl     # another target (rustup target add it first)
+installer/release/package.sh x86_64-unknown-linux-musl     # another target (rustup target add it first; a musl target also needs musl-gcc: the interpreter compiles C code)
 ```
 
 It prints the archive's path: `installer/dist/nuclearlang-<version>-<os>-<arch>.tar.gz` (`.zip` for Windows), with
@@ -144,6 +144,6 @@ build: a plain `package.sh` links this machine's glibc and does not run on an ol
 
 ## After a change in the tree
 
-`installer/install.sh` again: the user runs the installed binaries (`~/.local/bin/{nuclear,nuclear-lsp,nuclear-builder}`,
+`installer/install.sh` again: the user runs the installed binaries (`~/.local/bin/{nuclear,nuclear-lsp,nuc,nuclear-builder}`,
 files in `~/.local/share/nuclearlang`). `cargo install` puts binaries in `~/.cargo/bin`, which is not on the user's
 PATH. After a change to a service's code on Linux: `systemctl --user restart nuclear-chat`; its output: `journalctl --user -u nuclear-chat -n 50`.

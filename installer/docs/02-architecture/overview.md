@@ -22,7 +22,7 @@ folder above the binary's `bin/`).
 
 | Folder | Holds | From |
 |---|---|---|
-| `bin/` | `nuclear`, `nuclear-lsp` | the binaries given |
+| `bin/` | `nuclear`, `nuclear-lsp`, `nuc` (the interpreter: alone it opens the interactive console) | the binaries given |
 | `toolchains/python/`, `toolchains/node/` | NuclearLang's own Python and Node.js (ADR-platform-0018); on Linux Node.js has in its `lib/` the C++ libraries it loads | `release/runtimes.sh`, from `release/runtimes.lock` |
 | `dialects/<language>/` | each language with its frameworks, type definitions and docs | `nuclearlang/dialects/` |
 | `platforms/<platform>/` | `platform.toml`, `plugins/` (its plugin packages, the backend's databases: the loader finds them next to the contract, ADR-backend-0004), `docs/07-reference/`, `docs/08-guides/`, `examples/` (only their `.nuc` and `nuclear.toml`, without `build/` nor `expected/`: `nuclear help example/<name>`) | `nuclear-synapsis-framework/platforms/` (each folder with a `platform.toml`; `platforms/docs/` is not one) |
@@ -44,8 +44,8 @@ folder above the binary's `bin/`).
 
 ## From source (`install.sh`)
 
-1. `cargo build --release -p nuclear-cli -p nuclear-lsp`.
-2. `stage.sh` into `$PREFIX/share/nuclearlang` (`PREFIX` defaults to `~/.local`), links `nuclear` and `nuclear-lsp` in
+1. `cargo build --release -p nuclear-cli -p nuclear-lsp -p nuclear-interpreter`.
+2. `stage.sh` into `$PREFIX/share/nuclearlang` (`PREFIX` defaults to `~/.local`), links `nuclear`, `nuclear-lsp` and `nuc` in
    `$PREFIX/bin`.
 3. `ai/nuclear-agents`, `ai/tools` and `ai/nuclear-chat` are links to the tree's own folders, so the set-up builds
    the MCP server in place and installs it editable (the AI services come in an archive of their own in a release;
@@ -68,7 +68,8 @@ the intro marker (`$XDG_STATE_HOME/synapsis`), the VS Code extension.
 
 - `release/build-runtimes.sh`: `npm ci` (or `npm install`) and `npm run build` in every
   `platforms/<platform>/packages/<name>` with a `build` script, then `nuclear-builder` in `extensions/vscode`.
-- `release/package.sh [<rust target>]`: builds `nuclear` and `nuclear-lsp` for the target (or this machine), stages them,
+- `release/package.sh [<rust target>]`: builds `nuclear`, `nuclear-lsp` and `nuc` for the target (or this machine; `nuc` compiles C code: SQLite and the
+  TLS library, so a musl target needs `musl-gcc` on the machine), stages them,
   writes `VERSION`, and makes `dist/nuclearlang-<version>-<os>-<arch>.tar.gz` (`.zip` for Windows) with its
   `.sha256`, and `dist/latest` (the version a mirror serves). The version is the workspace's (`Cargo.toml`
   `[workspace.package]`); `os` is `linux`, `macos` or `windows`, `arch` `x86_64` or `aarch64`.
