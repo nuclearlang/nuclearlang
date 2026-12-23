@@ -280,9 +280,8 @@ const outputOf = (build, nuc) => {
   const stem = norm(posix.basename(nuc, '.nuc'))
   return code.find(f => f.slice(0, -extOf(f).length).endsWith(same)) ?? code.find(f => norm(posix.basename(f, extOf(f))).startsWith(stem))
 }
-// the files of a platform's onboarding the home page shows: the one of its page, the playground's, the architecture's
+// the files of a platform's onboarding the site shows: the one of its page, the architecture's layers
 const shownOf = o => [...new Set([o.show,
-  ...config.home.playground.samples.filter(s => s.platform === o.platform).map(s => s.file),
   ...(config.home.layers.platforms.find(l => l.platform === o.platform)?.nodes ?? []).map(n => n.file)])]
 
 // the onboarding of each platform: its steps run again in a scratch folder; the .nuc they make must be the example
@@ -386,7 +385,6 @@ const demoApps = studioConfig.apps.map(app => {
     }),
   }
 })
-const answers = new Map([...onboardings].map(([key, o]) => [key, ['nuclear check --json', 'nuclear build .'].map(line => withoutEcho(must(o.dir, line))).filter(Boolean).join('\n')]))
 rmSync(scratch, { recursive: true, force: true })
 
 // the documents a tool or a platform lists, by their path in the tree: each must be a page
@@ -548,12 +546,6 @@ const showcased = x => {
   return { key: t.key, panel: panel.key, name: t.name, tagline: t.tagline, pitch: t.pitch, highlights: t.highlights, icon: t.icon, shortcut: panel.shortcut }
 }
 const actions = list => list.map(a => ({ title: a.title, path: address(a.path), primary: !!a.primary }))
-// a sample is a layer of a platform's onboarding: its file, checked and built in its project for each dialect
-const platformSample = s => {
-  const c = onboardings.get(s.platform).codes.get(s.file)
-  return { title: s.title, text: s.text, file: posix.basename(c.path), nuclear: c.html, outputs: c.outputs.map(({ dialect, html }) => ({ dialect, html })),
-    command: 'nuclear check --json && nuclear build .', output: answers.get(s.platform) }
-}
 // the architecture of an app per platform: its layers top to bottom, each a file of the onboarding and its folder
 const layersOf = l => ({ title: l.title, text: l.text, outside: l.outside, outsideText: l.outsideText,
   platforms: l.platforms.map(x => ({ platform: x.platform, name: x.name, enters: x.enters, reaches: x.reaches,
@@ -569,8 +561,6 @@ writeTexts('home', {
   agents: { title: h.hero.agentsTitle, logos: h.hero.agents.map(t => logo('home.hero', t)) },
   install: { title: h.install.title, text: h.install.text,
     systems: h.install.systems.map(x => ({ name: x.name, logos: x.logos.map(l => logo('home.install', l)), html: highlight(fillSite(x.command), 'shellscript') })) },
-  playground: { title: h.playground.title, text: h.playground.text, note: h.playground.note,
-    samples: h.playground.samples.map(platformSample).map(s => ({ ...s, outputs: s.outputs.map(withLogo) })) },
   architecture: canvasOf(h.architecture),
   layers: layersOf(h.layers),
   extension: { title: h.extension.title, text: h.extension.text, editorsTitle: h.extension.editorsTitle,
@@ -648,7 +638,6 @@ plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
     list(i.offers.map(o => `<li>${esc(o)}</li>`)) + `<ol>${i.flow.map(f => `<li>${esc(f)}</li>`).join('')}</ol>` + i.files.map(f => `<h4>${esc(f.name)}</h4>${code(f.code)}`).join('') + (i.request ? code(i.request) : '')).join('')),
   section(homeData.layers.title, homeData.layers.text, homeData.layers.platforms.map(p => `<h3>${esc(p.name)}</h3>` +
     `<ol>${p.nodes.map(n => `<li><strong>${esc(n.name)}</strong> (<code>${esc(n.folder)}</code>): ${esc(n.text)} ${esc(n.rule)}</li>`).join('')}</ol>`).join('')),
-  section(homeData.playground.title, homeData.playground.text, homeData.playground.samples.map(x => `<h3>${esc(x.title)}</h3><p>${esc(x.text)}</p>${code(x.nuclear)}`).join('')),
   section(homeData.extension.title, homeData.extension.text),
   section(homeData.libraries.title, homeData.libraries.text),
   section(homeData.tools.title, homeData.tools.text, list(tools.map(t => `<li><a href="/tools/${t.key}">${esc(t.name)}</a>: ${esc(t.tagline)}</li>`))),

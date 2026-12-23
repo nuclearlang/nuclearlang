@@ -113,7 +113,6 @@ goHome = "Go to the home page"
 docsInEnglish = "The documentation is in English."
 onThisPage = "On this page"
 editPage = "Edit this page on GitHub"
-run = "Run"
 nextCommand = "Run the next command"
 allCommands = "Run them all"
 startAgain = "Start again"
@@ -272,59 +271,6 @@ systems = [
 
 # the playground: a sample with its `code` is built to each language of `targets` and its main() is called for the
 # output; one with a `platform` is the file `show` of that platform's onboarding, checked and built in its project
-[home.playground]
-title = "One feature, layer by layer"
-text = "The todos of the backend's onboarding, written by nuclear gen resource in one command. Pick a layer: its Nuclear on the left, what FastAPI and NestJS get from it on the right. The web and mobile apps follow the same layers."
-note = "Press Run: what the compiler says of the whole project. The code is the real one, built when this site was built."
-
-[[home.playground.samples]]
-title = "Controller"
-platform = "backend"
-file = "components/todos/api/todos_controller.nuc"
-text = "The door to HTTP: each route validates its input against a model and asks the component. It holds no business logic, and it cannot reach a use case nor a repository."
-
-[[home.playground.samples]]
-title = "AppComponent"
-platform = "backend"
-file = "components/todos/todos_appcomponent.nuc"
-text = "The component's public face: an alias for each use case. A controller, a screen or another component sees only this, never the inside."
-
-[[home.playground.samples]]
-title = "Use case"
-platform = "backend"
-file = "components/todos/domain/usecases/update_todo.nuc"
-text = "One action of the business. It answers Result<Error, T>: an error is a value, and a todo that is not there answers 404 by itself."
-
-[[home.playground.samples]]
-title = "Model"
-platform = "backend"
-file = "components/todos/domain/models/new_todo.nuc"
-text = "What comes in and goes out of the component: the body of a request, checked before a use case sees it."
-
-[[home.playground.samples]]
-title = "Repository"
-platform = "backend"
-file = "components/todos/data/repositories/todo_repository.nuc"
-text = "The queries of a table: find, findAll, save and remove come with it; you write only your own."
-
-[[home.playground.samples]]
-title = "Entity"
-platform = "backend"
-file = "components/todos/data/entities/todo.nuc"
-text = "A row of a table: its columns and its key. The tables and their migrations come from it."
-
-[[home.playground.samples]]
-title = "Web screen"
-platform = "web"
-file = "components/todos/presentation/todos/todos_screen.nuc"
-text = "A screen of the web app: it draws each state of its manager (loading, full, error), and its manager asks the component, as a controller does."
-
-[[home.playground.samples]]
-title = "Mobile app"
-platform = "mobile"
-file = "components/todos/presentation/todos/todos_screen.nuc"
-text = "The same screen for Flutter: the same layers, the same state manager, built into Dart."
-
 [home.architecture]
 title = "How it fits together"
 text = "You, or your agent, write Nuclear. Synapsis, the framework that comes with it, gives each platform its words: screens, state and a local database on a phone; controllers, entities, migrations and agents on a server; the same screens in a browser. The compiler checks every rule of the architecture, and a dialect, which is data, decides the language that comes out. Pick a node."

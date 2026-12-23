@@ -14,7 +14,7 @@ its code; people need one site to read it, and search engines and agents need it
 
 ## What the site does
 - **Sells the idea** ([ADR-website-0001](../03-adr/0001-the-site-sells-the-idea.md)): a home page from the idea to
-  the detail: install, how the pieces fit, the architecture every app shares and a feature layer by layer, a working copy of the extension's interface, why Nuclear,
+  the detail: install, how the pieces fit, the architecture every app shares, a working copy of the extension's interface, why Nuclear,
   how an agent works with it, the commands that make an app, the platforms.
 - **A page per tool** (`/tools/<key>`) and an index of them (`/tools`): the pitch, how it starts, the index of its
   documents.
