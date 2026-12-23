@@ -9,6 +9,7 @@ Site
   sections: NavSection[]
   ui: <string, string>
   interpreter: Interpreter
+  university: University
 
 Link
   title: string
@@ -33,3 +34,21 @@ InterpreterSystem
   logos: Logo[]
   html: string
   files: Link[]
+
+// Nuclear University: the tutorials, by track (the language, a platform), in the order they are followed. A lesson
+// whose `path` is empty is not written yet.
+University
+  title: string
+  text: string
+  tracks: Track[]
+
+Track
+  key: string
+  title: string
+  text: string
+  lessons: Lesson[]
+
+Lesson
+  title: string
+  text: string
+  path: string

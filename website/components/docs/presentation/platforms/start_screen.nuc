@@ -98,7 +98,7 @@ stateless Done(platform: Platform)
           children = [
             a(className = "button primary", href = platform.example, children = Label(of = "exampleOnGithub")),
             a(className = "button", href = "/platforms/${platform.key}", children = Label(of = "howItWorks")),
-            ...platform.pages.slice(0, 1).map((d) => a(key = d.path, className = "button", href = d.path, children = Label(of = "guide"))),
+            ...platform.guides.slice(0, 1).map((g) => a(key = g.title, className = "button", href = g.pages[0].path, children = Label(of = "guide"))),
           ],
         ),
       ],

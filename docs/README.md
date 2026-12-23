@@ -66,7 +66,7 @@ short enough to read in a minute (about 60 lines; the detail is in the guides it
 | `02-architecture/` | `overview.md`, `dependencies.md`, `integrations.md`, and one file per part worth its own | updated |
 | `03-adr/` | decisions: `README.md` (the index), `NNNN-title.md` | never edited: replaced by a new one |
 | `04-specs/` | one folder per change being built: `requirements.md`, `design.md`, `tasks.md` | `draft → approved → in-progress → done` |
-| `05-standards/` | `coding.md`, `testing.md`, `security.md` | updated |
+| `05-standards/` | `coding.md`, `testing.md`, `security.md`, `tutorials.md` (how a lesson of Nuclear University is written) | updated |
 | `06-runbooks/` | how to release, run and repair | updated |
 | `07-reference/` | the normative text: a language's rules, a dialect's equivalences, a platform's kinds, the briefs | updated |
 | `08-guides/` | what a user reads: tutorials, how-tos | updated |

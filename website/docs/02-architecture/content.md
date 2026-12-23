@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-12-21
+updated: 2026-12-23
 related: [overview.md, ../03-adr/0002-onboardings-are-run-when-the-site-is-built.md]
 ---
 # The content: `tools/content.mjs`, `site.toml` and `studio.toml`
@@ -31,7 +31,7 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 | File | Holds |
 |---|---|
 | `content/<key>.json` | one page: path, title, html, headings (levels 2 and 3), its source on GitHub; key = the path with `/` → `--` |
-| `content/site.json` | title, url, org, footer, the top links, the side menu, the texts of the interface (`ui`) |
+| `content/site.json` | title, url, org, footer, the top links, the side menu, the texts of the interface (`ui`), Nuclear University (its tracks and lessons) |
 | `content/search.json` | title, headings and words of every page |
 | `content/home.json` | the home page: the install lines, the canvas, the layers of an app per platform, the ideas and numbers, the agent's cycle and fix, the backend onboarding's steps, numbers and file per dialect, the platforms in short |
 | `content/studio.json` | the extension's demonstration: its tools with their icons, the apps' files (highlighted, with the compiler's errors), the example data |
@@ -83,7 +83,12 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
   `logos`, `studio` and `experimental` (optional),
   `highlights`, `demo` (commands), `project` (its folder), `pages` (its documents: each must be a page, or the
   build fails).
-- `[[platforms]]`: `key`, `name`, `dialects`, `tagline`, `pitch`, `pages`, and `[[platforms.levels]]` (`level`,
+- `[university]`: Nuclear University (`/university`). `title`, `text` and `[[university.tracks]]`: a `key` (a
+  platform's key is where that platform's page sends its reader), `title`, `text` and its `lessons` in order, each a
+  `title`, a `text` and its `page` (a page of the tree, or the build fails); a lesson with no `page` is shown as
+  coming. It is written into `site.json`. How a lesson is written: `docs/05-standards/tutorials.md` of the tree.
+- `[[platforms]]`: `key`, `name`, `dialects`, `tagline`, `pitch`, `guides` (its documents by what the reader needs:
+  each a `title`, a `text` and its `pages`; the first group's first page is the onboarding's guide), and `[[platforms.levels]]` (`level`,
   `title`, `text`, `boxes` with a `kind` of person, system, container, component or external, `flows` written
   `A → B: what`).
 - `[[agent_onboarding]]`: the steps with an agent, the same for every platform (`title`, `text`, `command`, where

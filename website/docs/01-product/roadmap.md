@@ -33,6 +33,9 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
 
 ## Pending
 
+- **Nuclear University holds only its structure** (2026-12-23): every lesson of `[university]` in `site.toml` with no
+  `page` is to be written, as `docs/05-standards/tutorials.md` of the tree says; the lessons' commands are not replayed
+  by the build yet (only the onboardings' are).
 - **The app's addresses answer 404, and `/` is an empty `<div id="root">` to a crawler** (found 2026-11-20). Done
   in the site (ADR-website-0005): a plain copy of every page and screen under `/static/` with its meta, Open Graph
   and JSON-LD, a sitemap of the addresses that answer 200, `robots.txt` naming the AI crawlers. Left: the web

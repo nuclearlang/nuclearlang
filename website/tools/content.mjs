@@ -480,7 +480,7 @@ const platforms = config.platforms.map(p => {
   return {
   key: p.key, name: p.name, dialects: p.dialects.join(' · '), logos: p.dialects.map(d => logo(p.key, d)), tagline: p.tagline, pitch: p.pitch,
   levels: p.levels.map(l => ({ level: l.level, title: l.title, text: l.text, boxes: l.boxes, flows: l.flows.map(flowOf) })),
-  pages: pagesOf(p.key, p.pages),
+  guides: p.guides.map(g => ({ title: g.title, text: g.text, pages: pagesOf(p.key, g.pages) })),
   ...onboarding,
   summary: config.platform.summary,
   code: { ...onboarding.code, outputs: onboarding.code.outputs.map(withLogo) },
@@ -554,8 +554,10 @@ const interpreter = {
     files: x.files.map(f => soloFile.test(f.file) ? { title: f.title, path: `${download}/${f.file}` } : fail(`[interpreter] ${f.file} is not a file of a release`)),
   })),
 }
+// Nuclear University: its tracks and lessons; a lesson's page must be a page of the tree, one with none is to come
+const university = { ...config.university, tracks: config.university.tracks.map(t => ({ ...t, lessons: t.lessons.map(l => ({ title: l.title, text: l.text, path: l.page ? pagesOf('university', [l.page])[0].path : '' })) })) }
 writeTexts('site', {
-  title: config.site.title, url: site, org, footer: config.site.footer, top: config.top.map(t => ({ ...t, path: address(t.path) })), sections, ui: config.ui, interpreter,
+  title: config.site.title, url: site, org, footer: config.site.footer, top: config.top.map(t => ({ ...t, path: address(t.path) })), sections, ui: config.ui, interpreter, university,
 })
 
 const actions = list => list.map(a => ({ title: a.title, path: address(a.path), primary: !!a.primary }))
@@ -639,7 +641,7 @@ for (const l of translations) localize[l].close()
 // the plain pages: the documents, the home page, the tools and the platforms
 const homeData = JSON.parse(readFileSync(join(out, 'content', 'home.json'), 'utf8'))
 for (const d of plainDocs) plainRoutes.add(d.path)
-for (const r of ['/', '/tools', '/platforms', ...tools.map(t => `/tools/${t.key}`), ...platforms.flatMap(p => [`/platforms/${p.key}`, `/start/${p.key}`])]) plainRoutes.add(r)
+for (const r of ['/', '/tools', '/platforms', '/university', ...tools.map(t => `/tools/${t.key}`), ...platforms.flatMap(p => [`/platforms/${p.key}`, `/start/${p.key}`])]) plainRoutes.add(r)
 for (const d of plainDocs) plain(d.path, d.title, summaryOf(d.html), d.html, { ...article, headline: d.title })
 const pageLinks = pages => list(pages.map(x => `<li><a href="${x.path}">${esc(x.title)}</a></li>`))
 plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
@@ -666,9 +668,11 @@ for (const t of tools) plain(`/tools/${t.key}`, t.name, `${t.tagline} ${t.pitch}
   list(t.highlights.map(x => `<li><strong>${esc(x.title)}</strong>: ${esc(x.text)}</li>`)) + code(t.demo) + pageLinks(t.pages), { ...article, headline: t.name })
 plain('/platforms', 'Platforms', config.platform.summary ?? '', `<h1>Platforms</h1>` +
   list(platforms.map(p => `<li><a href="/platforms/${p.key}">${esc(p.name)}</a> (${esc(p.dialects)}): ${esc(p.tagline)}</li>`)), { ...article, headline: 'Platforms' })
+plain('/university', university.title, university.text, `<h1>${esc(university.title)}</h1><p>${esc(university.text)}</p>` +
+  university.tracks.map(t => `<h2>${esc(t.title)}</h2><p>${esc(t.text)}</p><ol>${t.lessons.map(l => `<li>${l.path ? `<a href="${l.path}">${esc(l.title)}</a>` : esc(l.title)}: ${esc(l.text)}</li>`).join('')}</ol>`).join(''), { ...article, headline: university.title })
 for (const p of platforms) {
   plain(`/platforms/${p.key}`, p.name, `${p.tagline} ${p.pitch}`.slice(0, 300), `<h1>${esc(p.name)}</h1><p>${esc(p.dialects)}</p><p><strong>${esc(p.tagline)}</strong></p><p>${esc(p.pitch)}</p>` +
-    p.levels.map(l => `<h2>${esc(l.level)}: ${esc(l.title)}</h2><p>${esc(l.text)}</p>`).join('') + `<h2>The code</h2>${code(p.code.html)}<p>${esc(p.stats ? finish(p).summary : '')}</p>` + pageLinks(p.pages) +
+    p.levels.map(l => `<h2>${esc(l.level)}: ${esc(l.title)}</h2><p>${esc(l.text)}</p>`).join('') + `<h2>The code</h2>${code(p.code.html)}<p>${esc(p.stats ? finish(p).summary : '')}</p>` + p.guides.map(g => `<h2>${esc(g.title)}</h2><p>${esc(g.text)}</p>${pageLinks(g.pages)}`).join('') +
     `<p><a href="/start/${p.key}">Start</a></p>`, { ...article, headline: p.name })
   plain(`/start/${p.key}`, `Start: ${p.name}`, p.steps.map(x => x.title).join(', '), `<h1>Start: ${esc(p.name)}</h1>` +
     p.steps.map(x => `<h2>${esc(x.title)}</h2><p>${esc(x.text)}</p><pre><code>$ ${esc(x.command)}</code></pre>`).join('') +
@@ -684,7 +688,7 @@ writeFileSync(join(out, 'llms.txt'), [
   `> ${config.site.tagline} Its syntax is not TypeScript, Dart nor Python: read the sheet of the dialect before`,
   '> writing. With the CLI: `nuclear spec --brief --dialect <d>`.',
   '', homeData.ai.text, '',
-  `The whole site, without JavaScript: [home](${plainUrl('/')}), [tools](${plainUrl('/tools')}), [platforms](${plainUrl('/platforms')}).`,
+  `The whole site, without JavaScript: [home](${plainUrl('/')}), [tools](${plainUrl('/tools')}), [platforms](${plainUrl('/platforms')}), [university](${plainUrl('/university')}).`,
   '', '## Sheets (read first)', '', ...briefs.map(link), '',
   '## Platforms', '', ...platforms.flatMap(p => [`- [${p.name}: ${p.tagline}](${plainUrl(`/platforms/${p.key}`)})`, `- [Start: ${p.name}](${plainUrl(`/start/${p.key}`)})`]), '',
   '## Tools', '', ...tools.map(t => `- [${t.name}: ${t.tagline}](${plainUrl(`/tools/${t.key}`)})`), '',
