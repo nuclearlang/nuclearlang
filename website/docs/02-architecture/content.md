@@ -33,7 +33,7 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 | `content/<key>.json` | one page: path, title, html, headings (levels 2 and 3), its source on GitHub; key = the path with `/` → `--` |
 | `content/site.json` | title, url, org, footer, the top links, the side menu, the texts of the interface (`ui`) |
 | `content/search.json` | title, headings and words of every page |
-| `content/home.json` | the home page: the install lines, the playground's samples with their outputs and what they printed, the architecture, the ideas and numbers, the agent's cycle and fix, the backend onboarding's steps, numbers and file per dialect, the platforms in short |
+| `content/home.json` | the home page: the install lines, the playground's layers with their outputs, the canvas, the layers of an app per platform, the ideas and numbers, the agent's cycle and fix, the backend onboarding's steps, numbers and file per dialect, the platforms in short |
 | `content/studio.json` | the extension's demonstration: its tools with their icons, the apps' files (highlighted, with the compiler's errors), the example data |
 | `content/{site,home,studio,tools,platforms}.es.json` | the same, in Spanish |
 | `content/tools.json` | every tool: key, name, group, tagline, pitch, highlights, icon, logos, the demonstration's tool it opens (`studio`), whether it is experimental, how it starts (highlighted), its project on GitHub, its pages |
@@ -56,8 +56,11 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
   right after the library: they are part of the language, so a reader finds them there and not under the framework.
 - `[ui]`: the texts of the buttons and labels; a `Label(of = "<key>")` with no key here fails the build.
 - The home page: `[[home.actions]]`, `[home.hero]`, `[home.install]` (`systems`: a tab each with its `logos` and its
-  `command`, `{{site}}` replaced by the url), `[home.playground]` (a sample with its `file` and `code`, whose `main()`
-  is run; or with a `platform`, whose onboarding's file it shows), `[home.architecture]` (`columns` of `nodes`, each with
+  `command`, `{{site}}` replaced by the url), `[home.playground]` (a sample is a layer of a platform's
+  onboarding: its `platform`, its `file` in the onboarding's app and its `text`; the build shows the file and what each
+  dialect of the platform writes from it), `[home.layers]` (per platform, where a call `enters`, what it `reaches` and
+  its `nodes` top to bottom, each a `kind`, a `file` of the onboarding's app, its `text` and the `rule` the compiler
+  checks; a file the onboarding does not make fails the build), `[home.architecture]` (`columns` of `nodes`, each with
   its `icon`, `logos`, `to` (the nodes it feeds) and `path`: the build places them on a canvas and draws the wires as
   SVG; a `to` that names no node fails it), `[home.extension]`, `[home.agents]` (`[[home.agents.items]]`: a kind,
   what it `solves`, its `text`, what it `offers`, its `flow`, its `setup`, `command` and the `request` that tries it, and
@@ -105,8 +108,9 @@ line. The build says which text has no line and which line has no text.
 
 With the installed `nuclear` (`NUCLEAR` overrides it), in a scratch folder:
 
-- each sample of the language: `nuclear build <file> --dialect <target>` for each target, then its `main()` in Python
-  (`python3`), whose output *Run* shows; each sample of a platform: `nuclear check --json` and `nuclear build .`;
+- each onboarding's app, once per dialect of its platform: `nuclear build .`; the files the home page shows (the
+  playground's layers, the architecture's nodes, the platform page's file) and what each dialect writes from them, at
+  the same path; *Run* shows `nuclear check --json` and `nuclear build .` of the app;
 - each file of the demonstration with a `mistake`: `nuclear check --json`, then `nuclear fix`, which must give the right
   file back;
 - the mistake: `nuclear check mistake.nuc --dialect <d> --json`, then `nuclear fix` (the build fails if the mistake

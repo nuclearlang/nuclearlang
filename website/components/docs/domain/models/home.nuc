@@ -11,6 +11,7 @@ Home
   install: Install
   playground: Playlist
   architecture: Architecture
+  layers: Layers
   extension: Extension
   ai: Agents
   libraries: Libraries
@@ -39,12 +40,15 @@ InstallSystem
 
 Playlist
   title: string
+  text: string
   note: string
   samples: Sample[]
 
-// A sample: its Nuclear, what each dialect writes from it (highlighted HTML) and what running it printed.
+// A sample: a layer of an onboarding's feature, what it does, its Nuclear, what each dialect writes from it
+// (highlighted HTML) and what the compiler says of the project.
 Sample
   title: string
+  text: string
   file: string
   nuclear: string
   outputs: Output[]
@@ -174,3 +178,30 @@ ToolList
   title: string
   text: string
   items: Tool[]
+
+// The architecture of an app: per platform, its layers from where a call enters to what it reaches.
+Layers
+  title: string
+  text: string
+  outside: string
+  outsideText: string
+  platforms: LayerPlatform[]
+
+LayerPlatform
+  platform: string
+  name: string
+  enters: string
+  reaches: string
+  logos: Logo[]
+  nodes: Layer[]
+
+// A layer: its kind, a file of the onboarding in its folder (with its code), what it does and the rule the compiler
+// checks.
+Layer
+  name: string
+  kind: string
+  file: string
+  folder: string
+  text: string
+  rule: string
+  code: string

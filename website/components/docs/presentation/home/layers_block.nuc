@@ -1,0 +1,79 @@
+// The architecture every app shares: a tab per platform, its layers from where a call enters down to what it reaches,
+// and beside them the layer picked: what it does, the rule the compiler checks and its file in the onboarding's app.
+stateful LayersBlock(layers: Layers)
+  platform: int = 0
+  picked: int = 0
+
+  build() Element
+    shown = layers.platforms[platform]
+    node = shown.nodes[picked < shown.nodes.length ? picked : 0]
+    section(
+      className = "block layers reveal",
+      children = [
+        BlockHead(title = layers.title, text = layers.text),
+        div(
+          className = "window",
+          children = [
+            div(
+              className = "window-bar",
+              children = [
+                span(className = "dot red"),
+                span(className = "dot amber"),
+                span(className = "dot green"),
+                Tabs(titles = layers.platforms.map((p) => p.name), selected = platform, onPick = (i) => choose(i)),
+                Logos(items = shown.logos),
+              ],
+            ),
+            div(
+              className = "layers-body",
+              children = [
+                div(
+                  className = "layers-stack",
+                  children = [
+                    span(className = "layers-end", children = shown.enters),
+                    ...shown.nodes.map((n, i) =>
+                      div(
+                        key = "${shown.platform}-${n.name}",
+                        className = "layers-row",
+                        children = [
+                          button(
+                            type = "button",
+                            className = i == picked ? "layers-node on" : "layers-node",
+                            onClick = () => pick(i),
+                            children = [strong(children = n.name), small(className = "mono", children = n.folder)],
+                          ),
+                          if n.kind == "appcomponent" span(className = "layers-outside", title = layers.outsideText, children = ["← ", layers.outside]),
+                        ],
+                      )
+                    ),
+                    span(className = "layers-end", children = shown.reaches),
+                  ],
+                ),
+                div(
+                  key = "${shown.platform}-${node.name}",
+                  className = "layers-detail fade",
+                  children = [
+                    div(className = "layers-title", children = [strong(children = node.name), span(className = "pill", children = node.kind)]),
+                    p(children = node.text),
+                    p(className = "layers-rule", children = node.rule),
+                    div(className = "layers-file mono", children = node.file),
+                    Code(html = node.code),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    )
+
+  choose(index: int) void
+    setState(() =>
+      platform = index
+      picked = 0
+    )
+
+  pick(index: int) void
+    setState(() =>
+      picked = index
+    )

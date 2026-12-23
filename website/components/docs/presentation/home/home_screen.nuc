@@ -1,7 +1,8 @@
 // The home page, the most important first: the lead with the install line; how the pieces fit, as a canvas; the
-// playground (the syntax, built to each language); why Nuclear; the extension, in a working copy of its interface;
-// any library of a target; each tool of the extension beside its panel; the tools around the language. Every text comes from site.toml (home.json), every output from the real compiler and the real commands when
-// the site was built; the extension's demonstration says it shows example data.
+// architecture every app shares, layer by layer; the playground (a feature's layers, built to each language); the
+// agents; the extension, in a working copy of its interface; any library of a target; each tool of the extension
+// beside its panel; the tools around the language. Every text comes from site.toml (home.json), every output from the
+// real compiler and the real commands when the site was built; the extension's demonstration says it shows example data.
 @screen(route = "/", providers = [HomeManager, StudioManager, SiteManager, SearchManager])
 stateless HomeScreen
   build() Element
@@ -19,7 +20,8 @@ stateless HomeBody(home: Home)
     fragment(
       Hero(home = home),
       ArchitectureBlock(plan = home.architecture),
-      div(className = "hero-visual reveal", children = Playground(playlist = home.playground)),
+      LayersBlock(layers = home.layers),
+      section(className = "block reveal", children = [BlockHead(title = home.playground.title, text = home.playground.text), Playground(playlist = home.playground)]),
       div(className = "hero-logos reveal", children = [home.targets, home.agents].map((r) => div(key = r.title, className = "targets", children = [small(children = r.title), Logos(items = r.logos)]))),
       AgentsBlock(agents = home.ai),
       ExtensionBlock(extension = home.extension),

@@ -95,7 +95,7 @@ for (const p of grammar.repository?.['doc-tag']?.patterns ?? []) if (p.contentNa
 const chernobyl = JSON.parse(readFileSync(join(tree, 'extensions/vscode/themes/chernobyl-color-theme.json'), 'utf8'))
 // the languages of the pages' code blocks (and of the sample's targets) that shiki knows
 const fences = new Set(pages.flatMap(p => [...read(p).matchAll(/^```(\w+)/gm)].map(m => m[1])))
-for (const t of [...config.home.playground.targets, 'json', 'shellscript', 'typescript', 'dart', 'python']) fences.add(t)
+for (const t of ['json', 'shellscript', 'typescript', 'dart', 'python']) fences.add(t)
 const languages = [...fences].filter(l => l in bundledLanguages)
 const highlighter = await createHighlighter({
   themes: [{ ...chernobyl, name: 'chernobyl' }, 'github-light'],
@@ -260,22 +260,6 @@ const withoutEcho = text => text.split('\n').filter(l => !l.startsWith('$ ')).jo
 const LANG = { '.ts': 'typescript', '.dart': 'dart', '.py': 'python' }
 const extOf = f => f.slice(f.lastIndexOf('.'))
 
-// the playground's samples of the language: each one built for each target, and its main() called for its output
-const CALL = 'import asyncio, inspect, runpy, sys\nr = runpy.run_path(sys.argv[1])["main"]()\nif inspect.iscoroutine(r): asyncio.run(r)'
-const samples = new Map(config.home.playground.samples.filter(s => s.code).map(s => {
-  writeFileSync(join(scratch, s.file), s.code.trim() + '\n')
-  const outputs = config.home.playground.targets.map(dialect => ({ dialect, code: must(scratch, `nuclear build ${s.file} --dialect ${dialect}`) }))
-  const program = join(scratch, s.file.replace('.nuc', '.py'))
-  writeFileSync(program, outputs.find(o => o.dialect === 'python').code + '\n')
-  const run = spawnSync('python3', ['-c', CALL, program], { encoding: 'utf8' })
-  if (run.status !== 0 || !run.stdout.trim()) fail(`the sample ${s.file} does not run:\n${run.stderr ?? run.error}`)
-  return [s.file, {
-    title: s.title, file: s.file, nuclear: highlight(s.code.trim(), 'nuclear'),
-    outputs: outputs.map(o => ({ dialect: o.dialect, html: highlight(o.code, o.dialect) })),
-    command: `nuclear build ${s.file} --dialect python   # then main()`, output: run.stdout.trim(),
-  }]
-}))
-
 // the files of a folder (relative paths), without what a build or a package manager writes
 const GENERATED_SKIP = new Set(['node_modules', '.venv', '.dart_tool', '.nuclear', '.git', '.claude', '.cursor', 'android', 'ios', 'macos', 'linux', 'windows', 'web'])
 const files = (base, dir = '') => existsSync(join(base, dir))
@@ -289,10 +273,17 @@ const nucOf = base => files(base).filter(f => f.endsWith('.nuc') && !f.startsWit
 const linesOf = (base, list) => list.reduce((n, f) => n + readFileSync(join(base, f), 'utf8').split('\n').filter(l => l.trim()).length, 0)
 // the file a dialect writes from `nuc` (same name, any separator): `todos_controller.nuc` → `todos.controller.ts`
 const norm = name => name.toLowerCase().replace(/[^a-z0-9]/g, '')
+// the same path first (`data/entities/todo.nuc` → `…/data/entities/todo.py`, never `todo_repository.py`)
 const outputOf = (build, nuc) => {
+  const code = files(build).filter(f => LANG[extOf(f)])
+  const same = nuc.replace(/\.nuc$/, '')
   const stem = norm(posix.basename(nuc, '.nuc'))
-  return files(build).find(f => LANG[extOf(f)] && norm(posix.basename(f, extOf(f))).startsWith(stem))
+  return code.find(f => f.slice(0, -extOf(f).length).endsWith(same)) ?? code.find(f => norm(posix.basename(f, extOf(f))).startsWith(stem))
 }
+// the files of a platform's onboarding the home page shows: the one of its page, the playground's, the architecture's
+const shownOf = o => [...new Set([o.show,
+  ...config.home.playground.samples.filter(s => s.platform === o.platform).map(s => s.file),
+  ...(config.home.layers.platforms.find(l => l.platform === o.platform)?.nodes ?? []).map(n => n.file)])]
 
 // the onboarding of each platform: its steps run again in a scratch folder; the .nuc they make must be the example
 // of the tree (UPDATE_EXAMPLES=1 writes the example from them)
@@ -328,7 +319,7 @@ const onboardings = new Map(config.onboarding.map(o => {
   const manifest = readFileSync(join(dir, 'config.nuc'), 'utf8')
   const own = manifest.match(/dialect = "([^"]+)"/)[1]
   let generated = { files: 0, lines: 0 }
-  const outputs = platform.dialects.map(dialect => {
+  const builds = platform.dialects.map(dialect => {
     const copy = join(scratch, `${o.platform}-${dialect}`)
     rmSync(copy, { recursive: true, force: true })
     mkdirSync(copy)
@@ -341,13 +332,17 @@ const onboardings = new Map(config.onboarding.map(o => {
     const build = join(copy, 'build')
     const code = files(build).filter(f => LANG[extOf(f)])
     if (dialect === own) generated = { files: code.length, lines: linesOf(build, code) }
-    const out = outputOf(build, o.show)
-    if (!out) {
-      console.error(`the ${dialect} build of ${o.example} writes no file for ${o.show}`)
-      process.exit(1)
-    }
-    return { dialect, path: `build/${out}`, html: highlight(readFileSync(join(build, out), 'utf8').trim(), LANG[extOf(out)]) }
+    return { dialect, build }
   })
+  // a file of the example, and what each dialect of the platform writes from it
+  const codeOf = file => {
+    if (!existsSync(join(dir, file))) fail(`${o.example} has no ${file}`)
+    return { path: file, html: highlight(readFileSync(join(dir, file), 'utf8').trim(), 'nuclear'), outputs: builds.map(({ dialect, build }) => {
+      const out = outputOf(build, file) ?? fail(`the ${dialect} build of ${o.example} writes no file for ${file}`)
+      return { dialect, path: `build/${out}`, html: highlight(readFileSync(join(build, out), 'utf8').trim(), LANG[extOf(out)]) }
+    }) }
+  }
+  const codes = new Map(shownOf(o).map(f => [f, codeOf(f)]))
   // the onboarding with an agent: shown, never run (it needs the reader's agent)
   const fill = text => fillSite(text.trim()).replaceAll('{{platform}}', o.platform)
     .replaceAll('{{app}}', posix.basename(o.example)).replaceAll('{{prompt}}', o.prompts[0])
@@ -359,7 +354,8 @@ const onboardings = new Map(config.onboarding.map(o => {
     prompts: o.prompts,
     example: `${org}/lang/tree/${branch}/${o.example}`,
     steps,
-    code: { path: o.show, html: highlight(readFileSync(join(dir, o.show), 'utf8').trim(), 'nuclear'), outputs },
+    code: codes.get(o.show),
+    codes,
     stats: { nucFiles: made.length, nucLines: linesOf(dir, made), outFiles: generated.files, outLines: generated.lines },
   }]
 }))
@@ -486,7 +482,7 @@ const tools = config.tools.map(t => ({
 writeTexts('tools', tools)
 
 const platforms = config.platforms.map(p => {
-  const { dir: _, ...onboarding } = onboardings.get(p.key)
+  const { dir: _, codes: __, ...onboarding } = onboardings.get(p.key)
   return {
   key: p.key, name: p.name, dialects: p.dialects.join(' · '), logos: p.dialects.map(d => logo(p.key, d)), tagline: p.tagline, pitch: p.pitch,
   levels: p.levels.map(l => ({ level: l.level, title: l.title, text: l.text, boxes: l.boxes, flows: l.flows.map(flowOf) })),
@@ -552,12 +548,17 @@ const showcased = x => {
   return { key: t.key, panel: panel.key, name: t.name, tagline: t.tagline, pitch: t.pitch, highlights: t.highlights, icon: t.icon, shortcut: panel.shortcut }
 }
 const actions = list => list.map(a => ({ title: a.title, path: address(a.path), primary: !!a.primary }))
-// a sample of a platform is the file its onboarding shows, checked and built in its project
+// a sample is a layer of a platform's onboarding: its file, checked and built in its project for each dialect
 const platformSample = s => {
-  const p = platforms.find(x => x.key === s.platform)
-  return { title: s.title, file: posix.basename(p.code.path), nuclear: p.code.html, outputs: p.code.outputs.map(({ dialect, html }) => ({ dialect, html })),
+  const c = onboardings.get(s.platform).codes.get(s.file)
+  return { title: s.title, text: s.text, file: posix.basename(c.path), nuclear: c.html, outputs: c.outputs.map(({ dialect, html }) => ({ dialect, html })),
     command: 'nuclear check --json && nuclear build .', output: answers.get(s.platform) }
 }
+// the architecture of an app per platform: its layers top to bottom, each a file of the onboarding and its folder
+const layersOf = l => ({ title: l.title, text: l.text, outside: l.outside, outsideText: l.outsideText,
+  platforms: l.platforms.map(x => ({ platform: x.platform, name: x.name, enters: x.enters, reaches: x.reaches,
+    logos: config.platforms.find(p => p.key === x.platform).dialects.map(d => logo(x.platform, d)),
+    nodes: x.nodes.map(n => ({ ...n, folder: posix.dirname(n.file), code: onboardings.get(x.platform).codes.get(n.file).html })) })) })
 writeTexts('home', {
   title: config.site.title,
   eyebrow: h.hero.eyebrow,
@@ -568,9 +569,10 @@ writeTexts('home', {
   agents: { title: h.hero.agentsTitle, logos: h.hero.agents.map(t => logo('home.hero', t)) },
   install: { title: h.install.title, text: h.install.text,
     systems: h.install.systems.map(x => ({ name: x.name, logos: x.logos.map(l => logo('home.install', l)), html: highlight(fillSite(x.command), 'shellscript') })) },
-  playground: { title: h.playground.title, note: h.playground.note,
-    samples: h.playground.samples.map(s => (s.code ? samples.get(s.file) : platformSample(s))).map(s => ({ ...s, outputs: s.outputs.map(withLogo) })) },
+  playground: { title: h.playground.title, text: h.playground.text, note: h.playground.note,
+    samples: h.playground.samples.map(platformSample).map(s => ({ ...s, outputs: s.outputs.map(withLogo) })) },
   architecture: canvasOf(h.architecture),
+  layers: layersOf(h.layers),
   extension: { title: h.extension.title, text: h.extension.text, editorsTitle: h.extension.editorsTitle,
     editors: h.extension.editors.map(e => ({ ...logo('home.extension', e.logo), path: `/tools/${e.tool}` })) },
   ai: { title: h.agents.title, text: h.agents.text, works: h.agents.works.map(w => logo('home.agents', w)),
@@ -644,7 +646,9 @@ plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
   section(homeData.architecture.title, homeData.architecture.text),
   section(homeData.ai.title, homeData.ai.text, homeData.ai.items.map(i => `<h3>${esc(i.name)}</h3><p><strong>${esc(i.solves)}</strong></p><p>${esc(i.text)}</p>` +
     list(i.offers.map(o => `<li>${esc(o)}</li>`)) + `<ol>${i.flow.map(f => `<li>${esc(f)}</li>`).join('')}</ol>` + i.files.map(f => `<h4>${esc(f.name)}</h4>${code(f.code)}`).join('') + (i.request ? code(i.request) : '')).join('')),
-  section(homeData.playground.title, '', homeData.playground.samples.map(x => `<h3>${esc(x.title)}</h3>${code(x.nuclear)}`).join('')),
+  section(homeData.layers.title, homeData.layers.text, homeData.layers.platforms.map(p => `<h3>${esc(p.name)}</h3>` +
+    `<ol>${p.nodes.map(n => `<li><strong>${esc(n.name)}</strong> (<code>${esc(n.folder)}</code>): ${esc(n.text)} ${esc(n.rule)}</li>`).join('')}</ol>`).join('')),
+  section(homeData.playground.title, homeData.playground.text, homeData.playground.samples.map(x => `<h3>${esc(x.title)}</h3><p>${esc(x.text)}</p>${code(x.nuclear)}`).join('')),
   section(homeData.extension.title, homeData.extension.text),
   section(homeData.libraries.title, homeData.libraries.text),
   section(homeData.tools.title, homeData.tools.text, list(tools.map(t => `<li><a href="/tools/${t.key}">${esc(t.name)}</a>: ${esc(t.tagline)}</li>`))),

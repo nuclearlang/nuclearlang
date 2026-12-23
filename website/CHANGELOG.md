@@ -4,6 +4,11 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- After the canvas, the architecture every app shares: per platform (backend, web, mobile) its layers from where a
+  call enters to what it reaches; a layer says what it does, the rule the compiler checks (N0301, N0302) and its file.
+- The playground shows one feature layer by layer (controller, AppComponent, use case, model, repository, entity, and
+  the web and mobile screens): the backend onboarding's real files and what FastAPI and NestJS write from them. The
+  language's samples are gone.
 - The agents' section explains each kind: what it solves, what you get and how it works step by step, the files of
   the example that make it (the agent with its tools and its controller; the graph with its state), the request that
   tries it and the three steps that build it.
