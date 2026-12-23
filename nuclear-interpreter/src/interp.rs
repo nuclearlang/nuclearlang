@@ -8,6 +8,7 @@ use indexmap::IndexMap;
 use nuclear_syntax::ast::*;
 use nuclear_syntax::token::NumberKind;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, RwLock};
 
@@ -56,6 +57,9 @@ struct Var {
     /// Declared `double`: an `int` assigned later becomes one.
     double: bool,
 }
+
+/// Set when the user asks to stop what runs (Ctrl-C at the console): the next loop or call ends with an error.
+pub static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 
 /// The variables of one block. A lambda keeps the scopes it captured alive by count.
 pub struct Scope {
@@ -237,7 +241,32 @@ impl Interp {
             statics: Arc::default(),
             app: Arc::default(),
         };
-        for class in program.classes.values().filter(|c| c.kind == ClassKind::Enum) {
+        it.prepare(None);
+        it
+    }
+
+    /// The same run over a program that grew (the console declares more at each entry): its variables stay, and
+    /// the classes named in `declared` start again.
+    pub fn grown(&self, program: &'static Program, declared: &[&str]) -> Interp {
+        let it = Interp { program, ..self.clone() };
+        // an enum that was not declared again keeps its items: a value of it kept in a variable is still the same
+        for class in program.classes.values() {
+            if let Some(before) = self.program.classes.get(class.name)
+                && std::ptr::eq(before.decl, class.decl)
+                && let Some(items) = before.items.get()
+            {
+                let _ = class.items.set(items.clone());
+            }
+        }
+        it.prepare(Some(declared));
+        it
+    }
+
+    /// The items of the enums and the static fields: of every class, or of the ones `declared` names and the ones
+    /// that have none yet.
+    fn prepare(&self, declared: Option<&[&str]>) {
+        let (it, program) = (self, self.program);
+        for class in program.classes.values().filter(|c| c.kind == ClassKind::Enum && c.items.get().is_none()) {
             let Body::Members(members) = &class.decl.body else { continue };
             let items = members
                 .iter()
@@ -257,6 +286,10 @@ impl Interp {
         }
         for class in program.classes.values() {
             for f in class.fields.iter().filter(|f| is_static(&f.words)) {
+                let key = (class.name, f.name.name.as_str());
+                if declared.is_some_and(|d| !d.contains(&class.name)) && it.statics.read().unwrap().contains_key(&key) {
+                    continue;
+                }
                 let value = match &f.default {
                     Some(d) => it.eval(d, &it.top_env()).unwrap_or(Value::Null),
                     None => Value::Null,
@@ -265,10 +298,32 @@ impl Interp {
                     Some(ty) => coerce(value, ty),
                     None => value,
                 };
-                it.statics.write().unwrap().insert((class.name, f.name.name.as_str()), value);
+                it.statics.write().unwrap().insert(key, value);
             }
         }
-        it
+    }
+
+    /// Runs lines given after the program was loaded (an entry of the console) and gives the value of the last
+    /// one when it is an expression.
+    pub fn lines(&self, lines: &[&'static Stmt]) -> Result<Option<Value>, Value> {
+        let env = self.top_env();
+        let mut last = None;
+        for line in lines {
+            match self.stmt(line, &env, false) {
+                Ok(value) => last = matches!(line, Stmt::Expr(_)).then_some(value),
+                Err(Flow::Throw(error)) => return Err(error),
+                Err(_) => return Ok(None),
+            }
+        }
+        Ok(last)
+    }
+
+    /// Ends what runs with an error when the user asked to stop it.
+    fn stopped(&self) -> R<()> {
+        if INTERRUPTED.load(Ordering::Relaxed) && INTERRUPTED.swap(false, Ordering::Relaxed) {
+            return Err(self.error("interrupted"));
+        }
+        Ok(())
     }
 
     fn top_env(&self) -> Env {
@@ -390,6 +445,7 @@ impl Interp {
         args: Args,
         awaited: bool,
     ) -> R {
+        self.stopped()?;
         // a facade's method is another kind's: `create() = CreateTask.exec`
         if let Some((target, method)) = synapsis::alias(self, class, decl) {
             let object = synapsis::inject(self, target)?;
@@ -700,6 +756,7 @@ impl Interp {
             Stmt::For(f) => self.for_(f, env).map(|_| Value::Null),
             Stmt::While { cond, body, .. } => {
                 while self.eval(cond, env)?.truthy() {
+                    self.stopped()?;
                     match self.block(body, env, false) {
                         Err(Flow::Break) => break,
                         Err(Flow::Continue) => continue,
@@ -804,6 +861,7 @@ impl Interp {
     fn for_(&self, f: &'static For, env: &Env) -> R<()> {
         let name = |i: usize| f.vars[i].name.as_str();
         let step = |values: &[Value]| -> R<bool> {
+            self.stopped()?;
             let inner = env.child();
             for (i, v) in values.iter().enumerate() {
                 inner.scope.declare(name(i), v.clone(), false);

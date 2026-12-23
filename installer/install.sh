@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # Installs NuclearLang from this repository: the `nuclear` command with its dialects, type
-# definitions, specs and the Synapsis runtime packages, the language server (nuclear-lsp, used by Zed), `nuclear-builder` (the
+# definitions, specs and the Synapsis runtime packages, the language server (nuclear-lsp, used by Zed), the interpreter (`nuc`:
+# alone it opens the interactive console, `nuc file.nuc` runs a program), `nuclear-builder` (the
 # Builder without the editor, ADR-platform-0003, with the set-up of the AI services: needs uv from source), plus the VS Code extension (which bundles its own copy of the LSP) and the Zed
 # extension. With --ai also the AI services, step by step (ADR-installer-0002): the MCP server and Nuclear Chat, profile
 # remote (the local models and Ollama are on standby, ADR-platform-0013; an older version's Smart Graph and Nuclear
@@ -46,7 +47,7 @@ for arg in "$@"; do
       [ -x "$BIN_DIR/nuclear-builder" ] && NUCLEAR_INSTALL="$HOME_DIR" NUCLEAR_BIN="$BIN_DIR" "$BIN_DIR/nuclear-builder" setup --remove >/dev/null 2>&1 || true
       command -v uv >/dev/null 2>&1 && uv tool uninstall nuclear-builder >/dev/null 2>&1 || true
       command -v uv >/dev/null 2>&1 && uv tool uninstall nuclear-chat-system >/dev/null 2>&1 || true
-      rm -f "$BIN_DIR/nuclear" "$BIN_DIR/nuclear-lsp" "$BIN_DIR/nuclear-builder" "$BIN_DIR/nuclear-chat"
+      rm -f "$BIN_DIR/nuclear" "$BIN_DIR/nuclear-lsp" "$BIN_DIR/nuc" "$BIN_DIR/nuclear-builder" "$BIN_DIR/nuclear-chat"
       command -v uv >/dev/null 2>&1 && uv tool uninstall nuclear-mcp >/dev/null 2>&1 || true
       rm -rf "${XDG_DATA_HOME:-$HOME/.local/share}/zed/extensions/installed/nuclearlang"
       [ -d "$HOME_DIR" ] && chmod -R u+w "$HOME_DIR"
@@ -57,7 +58,7 @@ for arg in "$@"; do
       command -v code >/dev/null 2>&1 && code --uninstall-extension nuclearlang.nuclearlang >/dev/null 2>&1 || true
       echo "NuclearLang uninstalled from $PREFIX"
       exit 0 ;;
-    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -65,15 +66,17 @@ done
 command -v cargo >/dev/null 2>&1 || { echo "cargo is required: https://rustup.rs" >&2; exit 1; }
 
 echo "building nuclear (release)..."
-cargo build --release --quiet --manifest-path "$REPO/Cargo.toml" -p nuclear-cli -p nuclear-lsp
+cargo build --release --quiet --manifest-path "$REPO/Cargo.toml" -p nuclear-cli -p nuclear-lsp -p nuclear-interpreter
 
 echo "installing into $HOME_DIR"
 mkdir -p "$BIN_DIR"
 EXE=""
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) EXE=".exe" ;; esac
-"$REPO/installer/release/stage.sh" "$HOME_DIR" "$REPO/target/release/nuclear$EXE" "$REPO/target/release/nuclear-lsp$EXE"
+"$REPO/installer/release/stage.sh" "$HOME_DIR" "$REPO/target/release/nuclear$EXE" "$REPO/target/release/nuclear-lsp$EXE" \
+  "$REPO/target/release/nuc$EXE"
 ln -sf "$HOME_DIR/bin/nuclear" "$BIN_DIR/nuclear"
 ln -sf "$HOME_DIR/bin/nuclear-lsp" "$BIN_DIR/nuclear-lsp"
+ln -sf "$HOME_DIR/bin/nuc" "$BIN_DIR/nuc"
 # the services installed from source run on NuclearLang's own Python too (ADR-platform-0018)
 UV_PYTHON="$HOME_DIR/toolchains/python/bin/python3"
 [ -n "$EXE" ] && UV_PYTHON="$HOME_DIR/toolchains/python/python.exe"

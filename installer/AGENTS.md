@@ -47,8 +47,8 @@ irm https://nuclearlang.github.io/install.ps1 | iex
 
 ## Folders
 
-- `install.sh`: the installer from the source tree (builds `nuclear` and `nuclear-lsp`, stages, links `nuclear`,
-  `nuclear-builder`, `nuclear-chat` and `nuclear-lsp`, installs the skill and the editor extensions).
+- `install.sh`: the installer from the source tree (builds `nuclear`, `nuclear-lsp` and the interpreter `nuc`, stages, links `nuclear`,
+  `nuc`, `nuclear-builder`, `nuclear-chat` and `nuclear-lsp`, installs the skill and the editor extensions).
 - `release/stage.sh`: assembles an installation in a folder: the layout the binaries expect. Used by `install.sh`
   and `package.sh`.
 - `release/runtimes.lock`, `release/runtimes.sh`: the exact Python and Node.js of every version, by SHA-256, and what

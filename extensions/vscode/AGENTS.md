@@ -2,7 +2,7 @@
 
 The NuclearLang extension for VS Code (`nuclearlang`, the platform's one version): the client of the language server, semantic
 highlighting, code metrics, the Nuclear workspace, run and debug of Synapsis projects of every platform, the
-Chernobyl themes, and it bundles the tools (HTTP Connections, Nuclear Monitor, Environments, the devices, and Nuclear Builder and Nuclear Atlas, experimental: shown with `nuclear.experimental`), whose code is
+Chernobyl themes, and it bundles the tools (HTTP Connections, Nuclear Monitor, Environments, Nuclear Playground, the devices, and Nuclear Builder and Nuclear Atlas, experimental: shown with `nuclear.experimental`), whose code is
 in `../tools/<tool>/src/`. Its `theme/` also generates the themes and icons of the JetBrains and Zed extensions. What
 the three extensions share: [`../AGENTS.md`](../AGENTS.md).
 
@@ -17,7 +17,7 @@ the three extensions share: [`../AGENTS.md`](../AGENTS.md).
 npm install
 npm run compile     # tsc --noEmit, then out/builder-flow.js, out/chat-embed.js (Nuclear Chat's UI, built in nuclear-chat/ui) and out/extension.js
 npm run watch       # out/extension.js on every change
-npm test            # ../tools/nuclear-builder/test/editors.test.ts, then ../tools/nuclear-http-connections/test/sockets.test.ts, ../tools/nuclear-monitor/test/monitor.test.ts, ../tools/nuclear-environments/test/environments.test.ts, test/chat.test.ts, test/notify.test.ts, test/toolchains.test.ts, test/scripts.test.ts, test/snapshot.test.ts, test/toolchainPage.test.ts, the devices' tests, test/workspaces.test.ts (the Nuclear workspaces: the CLI's JSON, the recent list, the projects opened by hand of before 0.84), test/onboarding.test.ts (the onboarding resumed, 0.84.0's flag), test/fresh-machine.test.ts, test/l10n.test.ts (Spanish for every text), test/no-local.test.ts (no local-model setting), test/assets.test.ts (the pages' files local first: no URL of the internet loaded, a missing file taken from the release, checked) and `npm run test:compat`, with node:test (the Builder's engine and set-up are tested in Nuclear: ../tools/nuclear-builder/tests)
+npm test            # ../tools/nuclear-builder/test/editors.test.ts, then ../tools/nuclear-http-connections/test/sockets.test.ts, ../tools/nuclear-monitor/test/monitor.test.ts, ../tools/nuclear-environments/test/environments.test.ts, ../tools/nuclear-playground/test/playground.test.ts, test/chat.test.ts, test/notify.test.ts, test/toolchains.test.ts, test/scripts.test.ts, test/snapshot.test.ts, test/toolchainPage.test.ts, the devices' tests, test/workspaces.test.ts (the Nuclear workspaces: the CLI's JSON, the recent list, the projects opened by hand of before 0.84), test/onboarding.test.ts (the onboarding resumed, 0.84.0's flag), test/fresh-machine.test.ts, test/l10n.test.ts (Spanish for every text), test/no-local.test.ts (no local-model setting), test/assets.test.ts (the pages' files local first: no URL of the internet loaded, a missing file taken from the release, checked) and `npm run test:compat`, with node:test (the Builder's engine and set-up are tested in Nuclear: ../tools/nuclear-builder/tests)
 npm run theme       # the themes and icons, also of ../jetbrains and ../zed
 npm run server      # builds nuclear-lsp and fills server/ (the binary, every dialect, the platform contracts)
 npm run package     # theme + compile + server + vsce → nuclearlang-<version>.vsix
@@ -65,7 +65,7 @@ To develop: open this folder in VS Code and press F5; then *Preferences: Color T
 | Colors, the Chernobyl themes, the icons, how to test a theme | [docs/02-architecture/theme.md](docs/02-architecture/theme.md) |
 | What the tests cover and how to try something without the editor | [docs/05-standards/testing.md](docs/05-standards/testing.md) |
 | The pending work of this extension | [docs/01-product/roadmap.md](docs/01-product/roadmap.md) |
-| Nuclear Builder, HTTP Connections, Nuclear Atlas, Nuclear Monitor, the devices | [`../tools/`](../AGENTS.md) |
+| Nuclear Builder, HTTP Connections, Nuclear Atlas, Nuclear Monitor, Nuclear Playground, the devices | [`../tools/`](../AGENTS.md) |
 | What a user reads: install, the commands, keys and settings, troubleshooting | [docs/08-guides/README.md](docs/08-guides/README.md) |
 | What a user reads about the strip, the actions, the file tree and the settings page | [docs/08-guides/workspace.md](docs/08-guides/workspace.md) |
 | What a user reads about the tasks, run, hot reload and `.nuc` debugging | [docs/08-guides/run-and-debug.md](docs/08-guides/run-and-debug.md) |

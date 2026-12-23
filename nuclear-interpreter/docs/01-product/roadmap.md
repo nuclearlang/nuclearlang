@@ -30,11 +30,17 @@ known inside and around them.
     `NUC_REDIS` is not set by `cargo test`: the cache is checked only by `db-check.sh`.
   - `tools`, `agent`, `graph`, `state` and `mcp` are phases 6 and 7.
   - A call nobody awaits inside `@transactional` runs on another thread and waits for the transaction to end.
+- **The console** ([console.md](../07-reference/console.md)). An entry that declares makes the program again and
+  the one before is never freed: a session of thousands of declarations grows. An entry has no completion of names
+  and no colours. Ctrl-C stops code at a loop turn or a call: a call that waits (`delay`, a socket) ends first.
+  An entry that starts with a class's name and a bracket (`Point(1, 2).sum()`) is a declaration by the language's
+  rule, as in a file: its value is asked with a variable or `print`.
 - **`use` of a file** loads it; a module of a library (`use path{ a }` of a type definition) is not run.
 
 ## Untested
 
-- macOS and Windows: only Linux x86_64 has run the tests.
+- macOS and Windows: only Linux x86_64 has run the tests and the console (`console-check.sh`); the workflow
+  `interpreter` builds `nuc` for the six systems of a release and runs a program and `store_api`'s tests there.
 - `DateTime` in a zone with a change of hour at the date tested: the programs avoid it.
 - The backend: `@oneToOne`, a key that is a generated `string`, `@updated`, `between`, `oneOf`, `like` and a
   second level of `relations` on `@manyToOne` are written and no example uses them. The checks of the platform that
@@ -49,8 +55,8 @@ known inside and around them.
 
 ## Pending
 
-- `nuclear run <file.nuc>` over `nuc` (decided, ADR-interpreter-0002): with phase 10, when the installer ships
-  the executable.
+- `nuclear run <file.nuc>` over `nuc` (decided, ADR-interpreter-0002): the installer ships the executable; the
+  command of the CLI is left.
 - `Http` in the language's reference (`library.md`) and in the dialects, or only here until they are replaced.
 
 - Speed: variables are found by name in each scope. Resolving each name to a slot once, when the program loads,

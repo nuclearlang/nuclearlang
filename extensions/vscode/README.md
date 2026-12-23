@@ -8,7 +8,7 @@ into the code an expert would write: Dart and Flutter, TypeScript, or Python. It
 three platforms written once: **mobile**, **backend** and **web**.
 
 This extension is the whole studio. It brings the language server, a workspace of your projects, run and debug for
-every platform, and the tools: Nuclear Builder, HTTP Connections, Nuclear Atlas, Nuclear Monitor and the devices.
+every platform, and the tools: Nuclear Builder, HTTP Connections, Nuclear Atlas, Nuclear Monitor, Nuclear Playground and the devices.
 
 > **Install NuclearLang first** (the compiler, the language server and the AI services):
 > `curl -fsSL https://nuclearlang.github.io/install.sh | sh` on Linux and macOS,
@@ -106,6 +106,11 @@ project's map and **Nuclear's manual**, the one the MCP server gives every agent
 ## Nuclear Monitor · `Ctrl+Alt+F`
 
 The running app, function by function: the time, calls, connections and memory of each Nuclear function, as bars.
+
+## Nuclear Playground · `Ctrl+Alt+I`
+
+Try Nuclear with no project and no build: write code on a page, press Run, read what it prints. The code runs in
+the interpreter that comes with NuclearLang (`nuc`); **Console** opens its interactive console in a terminal.
 
 ## Settings and the AI services · `Ctrl+Alt+S`
 
