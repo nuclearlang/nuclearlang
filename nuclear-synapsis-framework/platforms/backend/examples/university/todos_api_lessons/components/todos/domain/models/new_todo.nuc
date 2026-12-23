@@ -1,0 +1,7 @@
+// What it takes to add or change a todo.
+NewTodo
+  @minLength(1)
+  @maxLength(200)
+  title: string
+  completed: boolean
+  projectId?: int

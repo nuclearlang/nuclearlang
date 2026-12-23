@@ -1,0 +1,3 @@
+// The states of the screen: the form until it is sent, then the todo the API answered.
+NewTodoState
+  (done: Todo, error: TodoError, loading: boolean)

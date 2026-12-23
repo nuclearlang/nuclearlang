@@ -1,0 +1,16 @@
+// The todos, as a list.
+@screen(route = "/todos", providers = [TodosManager])
+stateless TodosScreen
+  build(context: BuildContext) Widget
+    Scaffold(
+      appBar = AppBar(title = Text("Todos"), actions = [TextButton(onPressed = () => TodosManager.showOpen(), child = Text("Only open"))]),
+      body = TodosStateBuilder<TodosManager>(
+        loading = () => Center(child = CircularProgressIndicator()),
+        full = (items) => ListView.builder(
+          itemCount = items.length,
+          itemBuilder = (context, index) => ListTile(title = Text(items[index].title), onTap = () => context.pushTo(TodoDetailScreen(id = items[index].id))),
+        ),
+        error = (e) => Center(child = Text(e.message)),
+      ),
+      floatingActionButton = FloatingActionButton(onPressed = () => context.pushTo(NewTodoScreen()), child = Icon(Icons.add)),
+    )

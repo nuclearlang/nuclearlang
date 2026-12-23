@@ -1,0 +1,9 @@
+// The local database: no mock here, the connection answers what each test says.
+OfflineTest
+  @test("the todos read once are there without network")
+  offline()
+    SynapsisTest.respondWith([{ "id": 1, "title": "Paint the door", "completed": false }])
+    ~ListTodos.exec()
+    SynapsisTest.respondWith({ "message": "down" }, status = 500)
+    result = ~ListTodos.exec()
+    expect(result, isOkWith([Todo(id = 1, title = "Paint the door", completed = false)]))

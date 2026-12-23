@@ -1,0 +1,6 @@
+// Only a member reads one todo.
+guard Member
+  (session: SessionManager)
+
+  canActivate() boolean
+    session.value<boolean>("member") == true

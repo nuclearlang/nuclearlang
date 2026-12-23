@@ -1,0 +1,6 @@
+// Removes a project; NotFound (404) when there is none.
+usecase DeleteProject(repository: ProjectRepository)
+  exec(id: int) Result<Error, boolean>
+    found = ~repository.find(id)
+    ~repository.remove(found.id)
+    Ok(true)

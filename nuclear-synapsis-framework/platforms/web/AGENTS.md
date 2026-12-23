@@ -48,7 +48,8 @@ npx tsc -p tsconfig.json && npx vitest run
   stream method listened to by a manager (made with `nuclear new` and `nuclear gen`).
 - `examples/onboarding/todos_web/`: the app of the onboarding, made only by `nuclear new` and `nuclear gen` (the
   website runs those commands again and fails if they do not give it).
-- `examples/expected/{characters,tasks_live,todos_web}/`: the golden output.
+- `examples/university/todos_web_lessons/`: the app the lessons of Nuclear University leave (`docs/08-guides/lesson-*.md`).
+- `examples/expected/{characters,tasks_live,todos_web,todos_web_lessons}/`: the golden output.
 - `checks/react-check/check.sh`: the check.
 - `docs/`: this project's documents (the table below). `CHANGELOG.md`: what changed for a user.
 
@@ -91,6 +92,7 @@ Outside this folder: the dialect (`nuclearlang/dialects/typescript/frameworks/re
 | [docs/07-reference/web.md](docs/07-reference/web.md) | You need the rules of the platform: the project, every kind, the architecture rules (`nuclear help web`) |
 | [docs/07-reference/brief/web.md](docs/07-reference/brief/web.md) | You want the short sheet an agent reads before writing a web app |
 | [docs/08-guides/onboarding-web.md](docs/08-guides/onboarding-web.md) | You need the first steps of a user: a todos list in four commands |
+| `docs/08-guides/lesson-*.md` | You change a lesson of Nuclear University's web track (how one is written: `docs/05-standards/tutorials.md` of the tree) |
 
 Elsewhere:
 

@@ -1,0 +1,19 @@
+// The form of a new todo: its rules, and what a valid one sends.
+@mock([TodoRepository])
+NewTodoTest
+  @test("a title shorter than three letters is refused")
+  rules()
+    form = inject<NewTodoFormManager>()
+    form.change("title", "ab")
+    expect(~form.submit((f) => null), isFalse)
+    form.change("title", "Paint the door")
+    expect(~form.submit((f) => null), isTrue)
+
+  @widget("a valid form adds the todo")
+  adds(tester: WidgetTester)
+    made = Todo(id = 201, title = "Paint the door", completed = false)
+    when(() => TodoRepository.create(Todo(id = 0, title = "Paint the door", completed = false))).thenReturnAsync(Ok(made))
+    ~tester.pumpScreen(NewTodoScreen())
+    ~tester.enterTextIn("Title", "Paint the door")
+    ~tester.tapText("Add")
+    expect(find.text("Added: Paint the door"), findsOneWidget)

@@ -1,0 +1,15 @@
+// The todos of the database: find, findAll, save and remove come with it.
+repository TodoRepository
+  page(page: int, size: int = 20) Page<Todo>
+    orderBy("id")
+    paginate(page, size)
+
+  ofProject(id: int) Todo[]
+    where({ "projectId": id })
+    orderBy("id")
+    getMany()
+
+  // completes the open todos of a project: how many
+  completeAll(id: int) int
+    where({ "projectId": id, "completed": false })
+    update({ "completed": true })

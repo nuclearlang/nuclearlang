@@ -98,4 +98,5 @@ covers: [docs/05-standards/testing.md](docs/05-standards/testing.md).
 | You need the short sheet an agent gets to write an app | [docs/07-reference/brief/mobile.md](docs/07-reference/brief/mobile.md) |
 | You use Genkit in an app | [docs/08-guides/genkit.md](docs/08-guides/genkit.md) |
 | You need the first steps of a user: a todos app in four commands | [docs/08-guides/onboarding-mobile.md](docs/08-guides/onboarding-mobile.md) |
+| You change a lesson of Nuclear University's mobile track (how one is written: `docs/05-standards/tutorials.md` of the tree); the app they leave is `examples/university/todos_app_lessons/` | `docs/08-guides/lesson-*.md` |
 | You need how a kind is written in the target, the generated files, the CLI or the editors | [the flutter reference](../../../nuclearlang/dialects/dart/docs/07-reference/flutter.md) |

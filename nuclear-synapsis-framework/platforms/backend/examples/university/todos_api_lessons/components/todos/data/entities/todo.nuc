@@ -1,0 +1,10 @@
+// What a todo is: a row of the table todos.
+@entity("todos")
+Todo()
+  @primary(generated = true)
+  id: int
+  title: string
+  completed: boolean
+  @manyToOne(inverse = "todos", onDelete = "cascade")
+  project?: Project
+  projectId?: int

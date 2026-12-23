@@ -1,0 +1,14 @@
+main() void
+  ~startSynapsis()
+  runApp(App())
+
+stateless App
+  build(context: BuildContext) Widget
+    MaterialApp.router(
+      title = "TodosApp",
+      locale = Translations.locale,
+      supportedLocales = Translations.supportedLocales,
+      localizationsDelegates = Translations.delegates,
+      routerConfig = appRouter,
+      builder = (context, child) => NetworkWrapper(child = child!),
+    )

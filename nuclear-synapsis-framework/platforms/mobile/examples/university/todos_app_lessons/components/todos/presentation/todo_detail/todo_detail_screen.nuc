@@ -1,0 +1,15 @@
+// One todo, at its own address.
+@screen(route = "/todos/:id", providers = [TodoDetailManager])
+stateful TodoDetailScreen(id: int)
+  initState() void
+    TodoDetailManager.load(id)
+
+  build(context: BuildContext) Widget
+    Scaffold(
+      appBar = AppBar(title = Text("Todo ${id}")),
+      body = TodoDetailStateBuilder<TodoDetailManager>(
+        loading = () => Center(child = CircularProgressIndicator()),
+        full = (todo) => ListTile(title = Text(todo.title), subtitle = Text(todo.completed ? "Completed" : "Open")),
+        error = (e) => Center(child = Text(e.message)),
+      ),
+    )

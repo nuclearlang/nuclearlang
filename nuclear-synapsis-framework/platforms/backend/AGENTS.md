@@ -60,7 +60,8 @@ installer/install.sh                         # the user runs the installed copy:
 - `examples/examples-nestjs/users.nuc`, `users.ts`: a one-file golden.
 - `examples/onboarding/todos_api/`: the app of the onboarding, made only by `nuclear new` and `nuclear gen` (the
   website runs those commands again and fails if they do not give it).
-- `examples/expected/{rick_api,store_api,tasks_api,todos_api}/`: the golden output of the projects.
+- `examples/university/todos_api_lessons/`: the app the lessons of Nuclear University leave (`docs/08-guides/lesson-*.md`).
+- `examples/expected/{rick_api,store_api,tasks_api,todos_api,todos_api_lessons}/`: the golden output of the projects.
 - `checks/fastapi-check/`, `checks/nestjs-check/`: `check.sh` and the live runs (`smoke.py`, `smoke_tasks.py`: the
   guards and the WebSocket of `tasks_api`; `smoke.mjs`).
 - `checks/database-check/`: `check.sh` (every dialect × every database, in Docker), `db.py` (the real schema, the
@@ -121,6 +122,7 @@ Outside this folder: the dialects (`nuclearlang/dialects/python/frameworks/fasta
 | [docs/07-reference/brief/backend.md](docs/07-reference/brief/backend.md) | You want the short sheet an agent reads before writing a backend |
 | [docs/08-guides/contracts.md](docs/08-guides/contracts.md) | You connect an app to a backend through its contract |
 | [docs/08-guides/onboarding-backend.md](docs/08-guides/onboarding-backend.md) | You need the first steps of a user: the todos API in four commands |
+| `docs/08-guides/lesson-*.md` | You change a lesson of Nuclear University's backend track (how one is written: `docs/05-standards/tutorials.md` of the tree) |
 
 Elsewhere:
 

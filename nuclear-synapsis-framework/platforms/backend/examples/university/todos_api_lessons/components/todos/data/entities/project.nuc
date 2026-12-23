@@ -1,0 +1,9 @@
+// What a project is: a row of the table projects.
+@entity("projects")
+Project()
+  @primary(generated = true)
+  id: int
+  name: string
+  closed: boolean = false
+  @oneToMany(inverse = "project")
+  todos?: Todo[]

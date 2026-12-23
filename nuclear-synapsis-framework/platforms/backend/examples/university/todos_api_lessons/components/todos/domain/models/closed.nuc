@@ -1,0 +1,3 @@
+// What closing a project answers: how many todos it completed.
+Closed
+  completed: int

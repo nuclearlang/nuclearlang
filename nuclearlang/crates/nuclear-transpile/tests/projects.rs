@@ -48,6 +48,10 @@ fn projects_match_expected_output() {
         "onboarding/todos_app",
         "onboarding/todos_api",
         "onboarding/todos_web",
+        // the apps the lessons of Nuclear University leave (docs/05-standards/tutorials.md)
+        "university/todos_app_lessons",
+        "university/todos_api_lessons",
+        "university/todos_web_lessons",
     ] {
         roots.push(tree(&format!("examples/{example}")));
     }

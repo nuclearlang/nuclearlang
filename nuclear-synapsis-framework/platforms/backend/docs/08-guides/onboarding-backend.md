@@ -76,6 +76,7 @@ files become a NestJS app. The Nuclear of a platform never changes with its dial
 
 ## Next
 
+- The next lesson of Nuclear University grows this API: [a second entity and a relation](lesson-relations.md).
 - A client of this API, generated from its contract: [contracts](contracts.md); the web and mobile onboardings
   build apps that list todos.
 - Every kind of the platform (relations, pagination, transactions, events, Kafka, Redis, AI agents):

@@ -1,0 +1,16 @@
+// What the rest of the app sees of todos: an alias for each of its use cases.
+appcomponent TodosAppComponent
+  listTodos() = ListTodos.exec
+  getTodo() = GetTodo.exec
+  createTodo() = CreateTodo.exec
+  updateTodo() = UpdateTodo.exec
+  deleteTodo() = DeleteTodo.exec
+  listProjects() = ListProjects.exec
+  getProject() = GetProject.exec
+  createProject() = CreateProject.exec
+  updateProject() = UpdateProject.exec
+  deleteProject() = DeleteProject.exec
+  projectTodos() = ProjectTodos.exec
+  completeTodo() = CompleteTodo.exec
+  pageTodos() = PageTodos.exec
+  closeProject() = CloseProject.exec

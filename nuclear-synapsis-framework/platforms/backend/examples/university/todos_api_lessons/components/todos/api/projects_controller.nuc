@@ -1,0 +1,30 @@
+// The routes of projects.
+@controller("projects")
+controller ProjectsController(app: TodosAppComponent)
+  @get
+  list(page: int = 1) Result<Error, Project[]>
+    ~app.listProjects(page)
+
+  @get("{id}")
+  one(id: int) Result<Error, Project>
+    ~app.getProject(id)
+
+  @post
+  create(input: NewProject) Result<Error, Project>
+    ~app.createProject(input)
+
+  @put("{id}")
+  update(id: int, input: NewProject) Result<Error, Project>
+    ~app.updateProject(id, input)
+
+  @delete("{id}")
+  remove(id: int) Result<Error, boolean>
+    ~app.deleteProject(id)
+
+  @get("{id}/todos")
+  projectTodos(id: int) Result<Error, Todo[]>
+    ~app.projectTodos(id)
+
+  @post("{id}/close")
+  closeProject(id: int) Result<Error, Closed>
+    ~app.closeProject(id)

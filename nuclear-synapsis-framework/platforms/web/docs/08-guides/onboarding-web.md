@@ -66,6 +66,7 @@ The screen shows the todos of the API. A new web project has no screen at `/` ye
 
 ## Next
 
+- The next lesson of Nuclear University grows this app: [state, a state manager](../../../../docs/08-guides/lesson-state.md).
 - A library of npm in Nuclear: `nuclear add <package>` installs it, writes it in `config.nuc` and generates its type
   definitions (this documentation site animates with `motion` that way).
 - Every kind of the platform: [the web reference](../07-reference/web.md). The same words on a phone: the mobile

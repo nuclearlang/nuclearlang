@@ -4,6 +4,9 @@ All notable changes to synapsis-backend are written here; versions follow [Seman
 
 ## Unreleased
 
+- **Nuclear University, the backend track**: six lessons that grow the onboarding's API (a relation, a rule in a use
+  case, a page and a transaction, tests, the same API in TypeScript, migrations), `docs/08-guides/lesson-*.md`; the
+  app they leave is `examples/university/todos_api_lessons`.
 - **Security: the app's guards check the MCP endpoint.** A `fastapi` backend with `guards` in its `appConfig`
   (`nuclear new --token` writes `[NoOrigin(), Token(...)]`) and an `mcp` answered at `/mcp` without the token: any
   process of the machine, or a web page, listed and called its tools. `/mcp` is now refused as every route is (401

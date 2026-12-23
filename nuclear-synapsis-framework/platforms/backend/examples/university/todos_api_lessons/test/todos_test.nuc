@@ -1,0 +1,50 @@
+// The tests of todos: the database is in memory and empty in each test.
+tests TodosTest
+  @test("adds a todo and finds it")
+  addsAndFinds() void
+    app = inject<TodosAppComponent>()
+    made = ~app.createTodo(NewTodo(title = "Ana Lee", completed = true))
+    expect(made.isOk)
+    found = ~app.getTodo(made.value.id)
+    expect(found.isOk)
+
+  @test("lists the todos")
+  lists() void
+    app = inject<TodosAppComponent>()
+    ~app.createTodo(NewTodo(title = "Ana Lee", completed = true))
+    ~app.createTodo(NewTodo(title = "Ben Cole", completed = true))
+    all = ~app.listTodos(1)
+    expect(all.isOk)
+    expect(all.value.length == 2)
+
+  @test("a todo's data can be changed")
+  updates() void
+    app = inject<TodosAppComponent>()
+    made = ~app.createTodo(NewTodo(title = "Ana Lee", completed = true))
+    changed = ~app.updateTodo(made.value.id, NewTodo(title = "Ben Cole", completed = true))
+    expect(changed.isOk)
+    expect(changed.value.title == "Ben Cole")
+
+  @test("a todo can be removed")
+  removes() void
+    app = inject<TodosAppComponent>()
+    made = ~app.createTodo(NewTodo(title = "Ana Lee", completed = true))
+    gone = ~app.deleteTodo(made.value.id)
+    expect(gone.isOk)
+    found = ~app.getTodo(made.value.id)
+    expect(found.error.status == 404)
+
+  @test("a missing todo is not found")
+  missing() void
+    app = inject<TodosAppComponent>()
+    found = ~app.getTodo(999)
+    expect(found.error.status == 404)
+
+  @test("a todo is completed once")
+  completesOnce() void
+    app = inject<TodosAppComponent>()
+    made = ~app.createTodo(NewTodo(title = "Paint the door", completed = false))
+    done = ~app.completeTodo(made.value.id)
+    expect(done.value.completed)
+    again = ~app.completeTodo(made.value.id)
+    expect(again.error.status == 409)
