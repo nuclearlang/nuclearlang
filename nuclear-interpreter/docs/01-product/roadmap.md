@@ -39,8 +39,10 @@ known inside and around them.
 
 ## Untested
 
-- macOS and Windows: only Linux x86_64 has run the tests and the console (`console-check.sh`); the workflow
-  `interpreter` builds `nuc` for the six systems of a release and runs a program and `store_api`'s tests there.
+- macOS and Windows: only Linux x86_64 has run the tests and the console (`console-check.sh`). The workflow
+  `interpreter` builds `nuc` for the six systems of a release; on five (Linux x86_64 and ARM64, macOS Intel and
+  Apple silicon, Windows x64) it runs a program and `store_api`'s tests. The console's keys on Windows and macOS
+  have not been tried.
 - `DateTime` in a zone with a change of hour at the date tested: the programs avoid it.
 - The backend: `@oneToOne`, a key that is a generated `string`, `@updated`, `between`, `oneOf`, `like` and a
   second level of `relations` on `@manyToOne` are written and no example uses them. The checks of the platform that
