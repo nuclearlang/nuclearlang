@@ -2,7 +2,7 @@
   "name": "nuclearlang",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.107.0",
+  "version": "0.107.1",
   "publisher": "nuclearlang",
   "license": "Apache-2.0",
   "icon": "icons/icon.png",
@@ -2090,16 +2090,6 @@
         "args": "builder",
         "key": "ctrl+alt+p",
         "when": "config.nuclear.experimental"
-      },
-      {
-        "command": "nuclear.workspace.tool",
-        "args": "designer",
-        "key": "ctrl+alt+d"
-      },
-      {
-        "command": "nuclear.workspace.tool",
-        "args": "docs",
-        "key": "ctrl+alt+m"
       },
       {
         "command": "nuclear.workspace.tool",

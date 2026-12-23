@@ -60,6 +60,4 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
 - **Nuclear Playground has no panel in the demonstration** nor a page in `/tools`: the extension has the tool since
   0.106.0 (a tutorial with tests since 0.107.0). To add: a `[[tools]]` entry, its panel in `studio/` with example data
   (a lesson, its code, its tests), its row in `[home.showcase]`.
-- **The extension still shows on its strip two tools that are not built** (UI designer, AI documenter), faint. The
-  demonstration no longer shows them (the user, 2026-12-23); whether the extension keeps them is the extension's.
 

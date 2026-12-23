@@ -21,7 +21,7 @@ The words of the editors, as the code and the documents use them.
 | Strip | The vertical row of tabs of the workspace: projects on top, tools at the bottom | `workspace.ts` |
 | Pane | What the workspace view shows beside the strip; it depends on the active tab | `workspace.ts` |
 | Tab | A project or a tool of the strip; each is a workspace of its own | `activeKey()`: a project root or `tool:<id>` |
-| Tool | A full-screen feature of the strip: `http-connections`, `devices`, `builder`, `designer`, `docs`, `atlas`, `settings` | `TOOLS` in `workspace.ts`; `tools/` |
+| Tool | A full-screen feature of the strip: `http-connections`, `devices`, `builder`, `atlas`, `playground`, `settings` | `TOOLS` in `workspace.ts`; `tools/` |
 | Template page | The page of a tool that is not built: it says what the tool will do | `ToolPanel` in `workspace.ts` |
 | Action | A button of a project's platform in the editor title bar (run, debug, reload, device, build, test, check, api, serve) | `PLATFORM_ACTIONS`, commands `nuclear.action.<id>` |
 | Synapsis device | A mobile app running inside VS Code, like an emulator | `tools/nuclear-device-manager/src/mobile-device.ts` |

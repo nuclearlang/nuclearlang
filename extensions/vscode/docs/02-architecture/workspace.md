@@ -48,8 +48,6 @@ theirs is deleted: the teams, the specs, the runs and the settings are there whe
 | `monitor` | Nuclear Monitor | MONITOR | `Ctrl+Alt+F` | built: `command` `nuclear.monitor.open` with the selected project (`showTool`); the page's hooks `MonitorPanel.projects/selected/select/runMobile` are set in `activateWorkspace` | [`nuclear-monitor`](../../../tools/nuclear-monitor/AGENTS.md) |
 | `environments` | Environments | ENV | `Ctrl+Alt+Y` | built: `command` `nuclear.environments.open`, given the last project | [`nuclear-environments`](../../../tools/nuclear-environments/AGENTS.md) (spec 021) |
 | `playground` | Nuclear Playground | PLAY | `Ctrl+Alt+I` | built: `command` `nuclear.playground.open` | [`nuclear-playground`](../../../tools/nuclear-playground/AGENTS.md) |
-| `designer` | UI designer | UI | `Ctrl+Alt+D` | a template page | [`nuclear-ui-designer`](../../../tools/nuclear-ui-designer/AGENTS.md) |
-| `docs` | AI documenter | DOCS | `Ctrl+Alt+M` | a template page | [`nuclear-documentor`](../../../tools/nuclear-documentor/AGENTS.md) |
 | `settings` | Settings and integrations | SETUP | `Ctrl+Alt+S` | built | [ai-services.md](ai-services.md) |
 
 A tool with a `planned` list is a template: `ToolPanel` opens its page, which says what the tool will do. A tool
@@ -60,7 +58,7 @@ mounted once and kept across the column's redraws.
 Each tool is drawn as its icon over its word (`short`, translated). The icons are `TOOL_ICONS` of `workspace.ts`: a
 24 px grid, a 1.6 line with round joins (the HUD's line), one meaning each (a factory for the Builder, three people
 for the company, a bar chart with a coin for the reports, a chat bubble with a spark for Atlas, a plug with its signal both ways for HTTP Connections, a
-phone for the devices, a gauge for the Monitor, three layers for the environments, a terminal's prompt in its window for the playground, a pen's nib for the designer, a page for the documenter, a gear for
+phone for the devices, a gauge for the Monitor, three layers for the environments, a terminal's prompt in its window for the playground, a gear for
 the settings), in its colour (`--tc`: the theme's `nuclearHttpConnections.*` colours, VS Code's `charts.*` when the
 theme has none). A template's icon is dashed and faint. The open tool has a HUD frame (two corner brackets), a
 glowing bar on its left and its word in its colour. Hovering or focusing a tool shows its card beside the strip

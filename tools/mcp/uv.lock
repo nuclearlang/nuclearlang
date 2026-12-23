@@ -916,7 +916,7 @@ wheels = [
 
 [[package]]
 name = "nuclear-mcp"
-version = "0.107.0"
+version = "0.107.1"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -1611,7 +1611,7 @@ wheels = [
 
 [[package]]
 name = "synapsis-py"
-version = "0.107.0"
+version = "0.107.1"
 source = { directory = "../../nuclear-synapsis-framework/platforms/backend/packages/synapsis-py" }
 dependencies = [
     { name = "alembic" },
