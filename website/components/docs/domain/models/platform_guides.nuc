@@ -1,0 +1,5 @@
+// The documents of a platform a reader needs for one thing (to learn, to do a task, to look up, to understand).
+PlatformGuides
+  title: string
+  text: string
+  pages: PlatformPages[]

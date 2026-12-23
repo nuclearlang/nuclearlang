@@ -55,7 +55,18 @@ stateless PlatformPage(platforms: Platform[], name: string)
           className = "block reveal",
           children = [
             h2(children = Label(of = "read")),
-            ul(className = "doc-index", children = platform.pages.map((d) => li(key = d.path, children = a(href = d.path, children = d.title)))),
+            ...platform.guides.map((g) =>
+              div(
+                key = g.title,
+                className = "guides",
+                children = [
+                  h3(children = g.title),
+                  p(className = "muted", children = g.text),
+                  ul(className = "doc-index", children = g.pages.map((d) => li(key = d.path, children = a(href = d.path, children = d.title)))),
+                ],
+              )
+            ),
+            a(className = "button", href = "/university#${name}", children = Label(of = "university.track")),
           ],
         ),
       )

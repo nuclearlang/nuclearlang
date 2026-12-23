@@ -28,6 +28,7 @@ components/docs/
   presentation/tools/            ToolsScreen "/tools", ToolScreen "/tools/:name" + ToolsManager
   presentation/platforms/        PlatformsScreen "/platforms", PlatformScreen "/platforms/:name",
                                  StartScreen "/start/:name" (the onboarding) + PlatformsManager
+  presentation/university/       UniversityScreen "/university": the tracks and their lessons, from the site's data
   presentation/doc/              DocScreen "/:area/:name", DocGroupScreen "/:area/:group/:name", NotFoundScreen
   presentation/layout/           Layout (with the side menu), Frame (without), TopBar, Footer, SearchBox, and the
                                  views the pages share: Reveal, CodeTabs, Terminal, Diagram, Logos, Icon, Copyable, Label;

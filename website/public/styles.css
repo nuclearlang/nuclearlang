@@ -953,3 +953,14 @@ button.vsc-action:hover, .vsc-action.on { background: var(--surface-2); color: v
   .layers-stack { border-right: 0; border-bottom: 1px solid var(--border); }
   .layers-outside, .layers .window-bar .logos { display: none; }
 }
+
+/* a platform's documents by what the reader needs; the university's lessons, in order */
+.guides h3 { margin: 28px 0 2px; }
+.guides .muted { margin: 0 0 12px; }
+.lessons { display: grid; gap: 8px; max-width: 820px; margin: 18px 0 0; padding: 0; list-style: none; counter-reset: lesson; }
+.lesson { display: block; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--fg); }
+.lesson::before { counter-increment: lesson; content: counter(lesson) ' · '; color: var(--primary); font: 700 13px var(--mono); }
+.lesson p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.lesson .badge { margin-left: 8px; }
+a.lesson:hover { border-color: var(--primary); text-decoration: none; }
+div.lesson { border-style: dashed; background: none; }

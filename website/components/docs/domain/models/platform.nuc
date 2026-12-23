@@ -9,7 +9,7 @@ Platform
   levels: PlatformLevels[]
   logos: Logo[]
   name: string
-  pages: PlatformPages[]
+  guides: PlatformGuides[]
   pitch: string
   prompts: string[]
   stats: PlatformStats

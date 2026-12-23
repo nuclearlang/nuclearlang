@@ -123,7 +123,7 @@ platform() Platform
     tagline = "APIs from the same .nuc.",
     pitch = "Controllers and entities.",
     levels = [PlatformLevels(level = "1 · Context", title = "Your API and its clients", text = "Text.", boxes = [PlatformBoxes(name = "Your API", kind = "system", text = "in Nuclear")], flows = [PlatformFlows(source = "Clients", target = "Your API", text = "HTTP")])],
-    pages = [PlatformPages(title = "The backend", path = "/backend/reference/backend")],
+    guides = [PlatformGuides(title = "Look it up", text = "Every word.", pages = [PlatformPages(title = "The backend", path = "/backend/reference/backend")])],
     app = "todos_api",
     agentSteps = [step("nuclear new todos_api -p backend", ""), step("claude \"A todos API\"", "")],
     prompts = ["A todos API on SQLite."],
@@ -148,6 +148,7 @@ DocsTest
           top = [Link(title = "Guide", path = "/nuclearlang/guide/README")],
           sections = [NavSection(title = "Reference", items = [Link(title = "Base", path = "/nuclearlang/reference/nuclear-base")])],
           interpreter = Interpreter(label = "Try the interpreter", title = "Nuclear, with nothing installed", text = "One file.", hint = "Or download it", note = "The installer brings it too.", systems = [InterpreterSystem(name = "Linux", logos = [], html = "<pre>curl nuc-linux | tar -xz</pre>", files = [Link(title = "x86_64", path = "https://example.org/nuc-linux-x86_64.tar.gz")])]),
+          university = University(title = "Nuclear University", text = "Tutorials.", tracks = [Track(key = "backend", title = "Backend", text = "An API.", lessons = [Lesson(title = "Your first API", text = "Four commands.", path = "/backend/guide/onboarding-backend"), Lesson(title = "Relations", text = "Two entities.", path = "")])]),
           ui = { "run": "Run", "runFix": "Run nuclear fix", "send": "Send", "quickFix": "Quick fix", "mcp.connect": "Connect", "mcp.list": "List", "mcp.run": "Run tool", "docsInEnglish": "The documentation is in English." },
         ),
       ),
@@ -306,6 +307,15 @@ DocsTest
     ~screen.findByText("Your API and its clients")
     ~screen.findByText("level.code")
     ~screen.findByText("build/app/todos_controller.py")
+    ~screen.findByText("Look it up")
+    ~screen.findByText("The backend")
+
+  @widget("the university shows each track's lessons: a written one is a link, one to come is not")
+  showsUniversity()
+    renderScreen(UniversityScreen())
+    expect((~screen.findByText("Your first API")).closest("a")).not.toBeNull()
+    expect((~screen.findByText("Relations")).closest("a")).toBeNull()
+    ~screen.findByText("soon")
 
   @widget("the onboarding of a platform shows its first step and its real output")
   showsOnboarding()

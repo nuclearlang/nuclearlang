@@ -60,6 +60,10 @@ title = "Tools"
 path = "/tools"
 
 [[top]]
+title = "University"
+path = "/university"
+
+[[top]]
 title = "Guide"
 path = "/nuclearlang/docs/08-guides/README"
 
@@ -135,6 +139,8 @@ startAgain = "Start again"
 howItWorks = "How it works"
 start = "Start"
 read = "Read"
+soon = "Soon"
+"university.track" = "Its lessons in Nuclear University"
 experimental = "Experimental"
 experimentalNote = "Hidden until you turn on Experimental in the header of Settings and integrations (Ctrl+Alt+S)."
 everyTool = "Every tool"
@@ -824,6 +830,66 @@ installer/install.sh                 # builds and installs it when Zed is instal
 project = "extensions/zed"
 pages = ["extensions/zed/docs/08-guides/README"]
 
+# --- Nuclear University (/university): the tutorials, by track, in the order they are followed. A lesson is a `title`,
+# what it builds (`text`) and its `page` (a document of the tree); with no `page` it is shown as coming. A track's
+# `key` that is a platform's is where that platform's page sends its reader. How a lesson is written:
+# docs/05-standards/tutorials.md ---
+[university]
+title = "Nuclear University"
+text = "Tutorials that take you from nothing to a finished app. Each lesson builds one thing you can run, on the app of the lesson before."
+
+[[university.tracks]]
+key = "language"
+title = "The language"
+text = "Nuclear itself: enough to read and write any .nuc file."
+lessons = [
+  { title = "Run Nuclear with nothing installed", text = "The interpreter, one file: a first program, the console, a script." },
+  { title = "The language, step by step", text = "Syntax, variables, types, functions, modules, errors and results: fourteen short chapters.", page = "nuclearlang/docs/08-guides/README" },
+]
+
+[[university.tracks]]
+key = "backend"
+title = "Backend: an API from scratch"
+text = "One API, grown a lesson at a time: from four commands to relations, rules, tests, a second dialect and AI."
+lessons = [
+  { title = "Your first API in four commands", text = "A todos API on SQLite, every file written by the tools.", page = "nuclear-synapsis-framework/platforms/backend/docs/08-guides/onboarding-backend" },
+  { title = "A second entity and a relation", text = "Customers and their orders: two entities, a relation and the migration of the database." },
+  { title = "A business rule in a use case", text = "A rule of your own, its error, and what a client gets when it fails." },
+  { title = "Lists and transactions", text = "A paginated list, and placing an order in one transaction." },
+  { title = "Test it", text = "Tests written in Nuclear, with the repository mocked." },
+  { title = "The same API in TypeScript", text = "Change one word of config.nuc: the fastapi dialect becomes nestjs, the Nuclear stays." },
+  { title = "Give it to your apps", text = "Publish the contract of the API: an app gets its models and its calls generated." },
+  { title = "Add an AI agent", text = "An endpoint where an agent answers with the data of the API, tested without a model." },
+]
+
+[[university.tracks]]
+key = "mobile"
+title = "Mobile: an app from scratch"
+text = "One app, grown a lesson at a time: from four commands to screens, state, a form, data on the phone and AI."
+lessons = [
+  { title = "Your first app in four commands", text = "A todos list read from an API, every file written by the tools.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/onboarding-mobile" },
+  { title = "An app written piece by piece", text = "The workspace, the generators and the business logic of an app, with its tests.", page = "nuclear-synapsis-framework/docs/08-guides/tutorial" },
+  { title = "Screens and navigation", text = "A list, its detail screen and the way from one to the other." },
+  { title = "State: a state manager", text = "Loading, full and error: the states of a screen and who changes them." },
+  { title = "A form", text = "Fields, their validation and what happens when it is sent." },
+  { title = "Keep the data on the phone", text = "A local database: the app works without network." },
+  { title = "Test it and run it on a device", text = "The tests of the app, and the app in a phone window." },
+  { title = "An AI assistant", text = "A chat with a model through the Genkit plugin." },
+]
+
+[[university.tracks]]
+key = "web"
+title = "Web: an app from scratch"
+text = "One web app, grown a lesson at a time: from four commands to routes, state, a guarded page and a library of npm."
+lessons = [
+  { title = "Your first web app in four commands", text = "A todos list read from an API, every file written by the tools.", page = "nuclear-synapsis-framework/platforms/web/docs/08-guides/onboarding-web" },
+  { title = "Screens and routes", text = "A list, the page of one item and the router between them." },
+  { title = "State: a state manager", text = "Loading, full and error: the states of a page and who changes them." },
+  { title = "A page only for some: guards", text = "A guard, the session and where a visitor is sent." },
+  { title = "A library of npm", text = "nuclear add installs it and writes its type definitions: use it from Nuclear." },
+  { title = "Test it", text = "The tests of a screen, with the repository mocked." },
+]
+
 # --- the platforms: one page each (/platforms/<key>, its levels from the hook to the code) and an onboarding
 # (/start/<key>): the commands that make its example app, run again when the site is built ---
 
@@ -833,7 +899,13 @@ name = "Mobile"
 dialects = ["flutter"]
 tagline = "Apps for Android, iOS, desktop and the web, from .nuc."
 pitch = "Screens, state managers, forms, a local database, events, sessions and Genkit AI, written as the business logic only. The dialect writes a complete Flutter app on the Synapsis runtime."
-pages = ["nuclear-synapsis-framework/platforms/mobile/docs/08-guides/onboarding-mobile", "nuclear-synapsis-framework/platforms/mobile/docs/07-reference/mobile", "nuclearlang/dialects/dart/docs/07-reference/flutter", "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/genkit"]
+# its documents by what the reader needs (Diátaxis): a tutorial, a guide for a task, the reference, an explanation
+guides = [
+  { title = "Learn", text = "A tutorial: follow it from start to end, and you have an app that runs.", pages = ["nuclear-synapsis-framework/platforms/mobile/docs/08-guides/onboarding-mobile", "nuclear-synapsis-framework/docs/08-guides/tutorial"] },
+  { title = "Do a task", text = "A guide for one job, when you already know the basics.", pages = ["nuclear-synapsis-framework/docs/08-guides/generators", "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/genkit"] },
+  { title = "Look it up", text = "The reference: every word of the platform and of its dialects, exact.", pages = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/mobile", "nuclear-synapsis-framework/platforms/mobile/docs/07-reference/synapsis", "nuclearlang/dialects/dart/docs/07-reference/flutter"] },
+  { title = "Understand", text = "Why Synapsis is made this way: its architecture and its kinds.", pages = ["nuclear-synapsis-framework/docs/08-guides/README", "nuclear-synapsis-framework/docs/08-guides/kinds"] },
+]
 
 [[platforms.levels]]
 level = "1 · Context"
@@ -878,7 +950,13 @@ name = "Backend"
 dialects = ["fastapi", "nestjs"]
 tagline = "APIs in Python or TypeScript, from the same .nuc."
 pitch = "Controllers, entities with relations, migrations, pagination, transactions, events, Kafka and Redis, and AI agents and graphs, written once. The fastapi dialect writes Python, the nestjs dialect TypeScript; the Nuclear does not change."
-pages = ["nuclear-synapsis-framework/platforms/backend/docs/08-guides/onboarding-backend", "nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend", "nuclearlang/dialects/python/docs/07-reference/fastapi", "nuclearlang/dialects/typescript/docs/07-reference/nestjs", "nuclear-synapsis-framework/platforms/backend/docs/08-guides/contracts"]
+# its documents by what the reader needs (Diátaxis): a tutorial, a guide for a task, the reference, an explanation
+guides = [
+  { title = "Learn", text = "A tutorial: follow it from start to end, and you have an app that runs.", pages = ["nuclear-synapsis-framework/platforms/backend/docs/08-guides/onboarding-backend"] },
+  { title = "Do a task", text = "A guide for one job, when you already know the basics.", pages = ["nuclear-synapsis-framework/docs/08-guides/generators", "nuclear-synapsis-framework/platforms/backend/docs/08-guides/contracts", "nuclear-synapsis-framework/platforms/backend/docs/08-guides/agents-and-graphs", "nuclear-synapsis-framework/platforms/backend/docs/08-guides/mcp-servers"] },
+  { title = "Look it up", text = "The reference: every word of the platform and of its dialects, exact.", pages = ["nuclear-synapsis-framework/platforms/backend/docs/07-reference/backend", "nuclearlang/dialects/python/docs/07-reference/fastapi", "nuclearlang/dialects/typescript/docs/07-reference/nestjs"] },
+  { title = "Understand", text = "Why Synapsis is made this way: its architecture and its kinds.", pages = ["nuclear-synapsis-framework/docs/08-guides/README", "nuclear-synapsis-framework/docs/08-guides/kinds"] },
+]
 
 [[platforms.levels]]
 level = "1 · Context"
@@ -923,7 +1001,13 @@ name = "Web"
 dialects = ["react"]
 tagline = "The mobile platform, in a browser."
 pitch = "The same words as the mobile platform (screens, state managers, repositories, events, guards), so an app's domain reads the same on a phone and on the web. The react dialect writes React without JSX, React Router and Vite. This site is one."
-pages = ["nuclear-synapsis-framework/platforms/web/docs/08-guides/onboarding-web", "nuclear-synapsis-framework/platforms/web/docs/07-reference/web", "nuclearlang/dialects/typescript/docs/07-reference/react"]
+# its documents by what the reader needs (Diátaxis): a tutorial, a guide for a task, the reference, an explanation
+guides = [
+  { title = "Learn", text = "A tutorial: follow it from start to end, and you have an app that runs.", pages = ["nuclear-synapsis-framework/platforms/web/docs/08-guides/onboarding-web"] },
+  { title = "Do a task", text = "A guide for one job, when you already know the basics.", pages = ["nuclear-synapsis-framework/docs/08-guides/generators"] },
+  { title = "Look it up", text = "The reference: every word of the platform and of its dialects, exact.", pages = ["nuclear-synapsis-framework/platforms/web/docs/07-reference/web", "nuclearlang/dialects/typescript/docs/07-reference/react"] },
+  { title = "Understand", text = "Why Synapsis is made this way: its architecture and its kinds.", pages = ["nuclear-synapsis-framework/docs/08-guides/README", "nuclear-synapsis-framework/docs/08-guides/kinds"] },
+]
 
 [[platforms.levels]]
 level = "1 · Context"

@@ -4,6 +4,9 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- Nuclear University (`/university`, a link of the top bar): a track for the language and one per platform, each
+  the lessons of one app in order; only its structure, a lesson not written yet is shown as "Soon".
+- A platform's page lists its documents by what the reader needs: Learn, Do a task, Look it up, Understand.
 - After the canvas, the architecture every app shares: per platform (backend, web, mobile) its layers from where a
   call enters to what it reaches; a layer says what it does, the rule the compiler checks (N0301, N0302) and its file.
 - The playground is removed: the architecture's layers show each layer's real file.

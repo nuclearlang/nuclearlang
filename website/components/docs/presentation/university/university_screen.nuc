@@ -1,0 +1,44 @@
+// Nuclear University (/university): the tutorials by track, a lesson after another. A lesson with no page yet is
+// shown as coming, never as a link.
+@screen(route = "/university", providers = [SiteManager, SearchManager])
+stateless UniversityScreen
+  build() Element
+    Frame(
+      current = "/university",
+      content = SiteStateBuilder(
+        loading = () => p(className = "muted center", children = Label(of = "loading")),
+        full = (site) => UniversityPage(university = site.university),
+        error = (e) => p(className = "error center", children = e.message),
+      ),
+    )
+
+stateless UniversityPage(university: University)
+  build() Element
+    fragment(
+      section(
+        className = "page-hero",
+        children = [
+          h1(className = "rise", children = university.title),
+          p(className = "lead rise", children = university.text),
+        ],
+      ),
+      ...university.tracks.map((t) =>
+        section(
+          key = t.key,
+          id = t.key,
+          className = "block reveal",
+          children = [
+            h2(children = t.title),
+            p(className = "tagline", children = t.text),
+            ol(className = "lessons", children = t.lessons.map((l) => li(key = l.title, children = LessonCard(lesson = l)))),
+          ],
+        )
+      ),
+    )
+
+stateless LessonCard(lesson: Lesson)
+  build() Element
+    if lesson.path == ""
+      div(className = "lesson", children = [strong(children = lesson.title), span(className = "badge", children = Label(of = "soon")), p(children = lesson.text)])
+    else
+      a(className = "lesson", href = lesson.path, children = [strong(children = lesson.title), p(children = lesson.text)])
