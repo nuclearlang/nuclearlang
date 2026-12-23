@@ -49,8 +49,9 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
 - **The home page** sells the most important first, a block each its own view: `Hero` (a line over the title, the
   tagline, `InstallLine` with a tab per system, and under them the `Playground`: a sample, its Nuclear beside a target,
   and *Run*, which shows what it printed when the site was built), the logos it builds to and works with,
-  `AgentsBlock` (a tab per kind of a backend's AI: tools, agent, graph, MCP server; its plugin, its `nuclear make` and
-  its code in an example), `ExtensionBlock` (the demonstration and the editors),
+  `AgentsBlock` (a tab per kind of a backend's AI: tools, agent, graph, MCP server; what it solves, what it
+  gives and how it works; the files of an example that make it, as tabs, with the request that tries it; its plugin and
+  its `nuclear make`), `ExtensionBlock` (the demonstration and the editors),
   `LibrariesBlock` (a tab per package: `nuclear add`, and a declaration of the tree that calls it), `ShowcaseBlock` (a
   tool of the extension a section, its texts beside its panel in a `ToolShot`, the sides taking turns),
   `ArchitectureBlock` (a canvas of nodes and wires, as n8n draws a workflow: a dot runs along every wire, picking a node

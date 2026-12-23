@@ -4,6 +4,9 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The agents' section explains each kind: what it solves, what you get and how it works step by step, the files of
+  the example that make it (the agent with its tools and its controller; the graph with its state), the request that
+  tries it and the three steps that build it.
 - The home page no longer ends with "Yours, and complete": it said nothing the rest of the page does not.
 - Gemini CLI is among the agents: the lead's logos, the canvas, the agents' section, the MCP server's page and the
   demonstration's MCP clients (the set-up writes it in `~/.gemini/settings.json`).

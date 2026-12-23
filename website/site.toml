@@ -200,6 +200,11 @@ willNotStart = "The app will not start here. Missing:"
 "mcp.structured" = "structured content"
 "mcp.pressConnect" = "Run the backend, then Connect: the inspector speaks to its MCP server over Streamable HTTP."
 "agents.turnOn" = "Turn it on in config.nuc"
+"agents.solves" = "What it solves"
+"agents.offers" = "What you get"
+"agents.flow" = "How it works"
+"agents.try" = "Try it"
+"agents.build" = "Build it in three steps"
 "agents.make" = "Make its file"
 "agents.write" = "Write only what it does, as in"
 nuclearView = "Nuclear: Workspace"
@@ -418,11 +423,104 @@ editors = [
 title = "Made for agents and MCP servers"
 text = "Nuclear is optimized for building AI: tools a model may call, an agent that talks and a graph of steps are kinds of its framework, built on LangChain and LangGraph, and an MCP server for Claude Code, Cursor, Codex or Gemini CLI is a kind built on FastMCP. Turn one on with a plugin, make its file with nuclear make and write only what it does: the model, the schemas and the protocol come from the framework. The code is from this repository's examples, read when the site was built."
 works = ["langchain", "langgraph", "fastmcp", "ollama", "claudecode", "cursor", "codex", "gemini"]
-items = [
-  { name = "Tools", icon = "wrench", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/task_tools.nuc", from = "tools TaskTools", setup = "plugins(ollama = true)", command = "nuclear make tools assistant TaskTools", text = "What a model may do. A method with a comment is a tool: the comment is what the model reads to decide, the parameters are its schema. It goes through the component, so the model follows the same rules as any client." },
-  { name = "Agent", icon = "bot", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/assistant_agent.nuc", from = "agent AssistantAgent", setup = "plugins(ollama = true)", command = "nuclear make agent assistant AssistantAgent", text = "A model with its tools, a prompt and a memory per conversation. A controller answers with ~agent.ask(message, thread), and each thread keeps its own history." },
-  { name = "Graph", icon = "workflow", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/planner.nuc", from = "graph Planner", setup = "plugins(ollama = true)", command = "nuclear make graph assistant Planner", text = "Steps you decide, over a state. Each method is a node that returns only what changes; @start and @next give the order, and the model works only the step that needs language." },
-  { name = "MCP server", icon = "plug", file = "nuclear-synapsis-framework/platforms/backend/examples/examples-fastapi/mcp_tools/components/calculator/mcp/calculator_server.nuc", from = "mcp CalculatorServer", setup = "plugins(mcp = true)", command = "nuclear make mcp calculator CalculatorServer", text = "Tools, resources and prompts for any AI client, on FastMCP (with the fastapi dialect). The comment of a method is what the client reads; the backend serves it beside its API, and HTTP Connections opens it in its MCP inspector." },
+[[home.agents.items]]
+name = "Tools"
+icon = "wrench"
+setup = "plugins(ollama = true)"
+command = "nuclear make tools assistant TaskTools"
+request = ""
+solves = "A model can only talk. Tools let it act on your app: read the data, create a record, close a task, with the rules your app already has."
+text = "What a model may do. A method with a comment is a tool: the comment is what the model reads to decide, the parameters are its schema. It goes through the component, so the model follows the same rules as any client."
+offers = [
+  "A method with a comment is a tool: the comment is what the model reads to choose it.",
+  "Its parameters become the schema the model fills, checked by the compiler.",
+  "It goes through your component, so the model meets the same validation and errors as any client.",
+  "One set of tools serves an agent, a graph or an MCP server.",
+]
+flow = [
+  "The model reads each tool's comment and parameters",
+  "It calls addTask(\"Buy milk\", 1)",
+  "The method creates the task through TasksAppComponent",
+  "Its answer goes back to the model",
+]
+files = [
+  { file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/task_tools.nuc", from = "tools TaskTools" },
+]
+
+[[home.agents.items]]
+name = "Agent"
+icon = "bot"
+setup = "plugins(ollama = true)"
+command = "nuclear make agent assistant AssistantAgent"
+request = "curl -X POST http://localhost:8000/assistant/chat -H 'Content-Type: application/json' -d '{\"message\": \"What is pending? Mark the first one done.\", \"thread\": \"ana\"}'"
+solves = "A chat that does things: your users ask in their own words (\"what is pending?\", \"add buy milk, high priority\") and the agent answers with your app's real data."
+text = "A model with its tools, a prompt and a memory per conversation. A controller answers with ~agent.ask(message, thread), and each thread keeps its own history."
+offers = [
+  "A model on your machine through Ollama, with a prompt and its tools.",
+  "A memory per conversation: the thread keeps what was said.",
+  "The agent decides which tools to call, and in which order, until it can answer.",
+  "~agent.ask(message, thread) from any controller serves it over HTTP.",
+]
+flow = [
+  "POST /assistant/chat with a message and a thread",
+  "The agent reads its prompt, the conversation and its tools",
+  "It calls pendingTasks(), then completeTask(id)",
+  "It answers briefly, in the user's language",
+]
+files = [
+  { file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/assistant_agent.nuc", from = "agent AssistantAgent" },
+  { file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/task_tools.nuc", from = "tools TaskTools" },
+  { file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/api/assistant_controller.nuc", from = "controller AssistantController" },
+]
+
+[[home.agents.items]]
+name = "Graph"
+icon = "workflow"
+setup = "plugins(ollama = true)"
+command = "nuclear make graph assistant Planner"
+request = "curl -X POST http://localhost:8000/assistant/plan -H 'Content-Type: application/json' -d '{\"goal\": \"Launch the website\"}'"
+solves = "Some work should not be left to the model's judgment: a graph runs the steps you decide, in your order, and uses the model only where it helps."
+text = "Steps you decide, over a state. Each method is a node that returns only what changes; @start and @next give the order, and the model works only the step that needs language."
+offers = [
+  "Each method is a node that returns only what changes in the state.",
+  "@start and @next give the order; LangGraph runs it.",
+  "A typed state travels from node to node.",
+  "Model calls and plain code mix: the model splits a goal, the code creates the tasks and reports what failed.",
+]
+flow = [
+  "POST /assistant/plan with a goal",
+  "split: the model turns the goal into at most five tasks",
+  "save: each one is created through the component",
+  "The reply says what was created and what failed",
+]
+files = [
+  { file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/planner.nuc", from = "graph Planner" },
+  { file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/ai/states/plan_state.nuc", from = "PlanState" },
+  { file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/assistant/api/assistant_controller.nuc", from = "controller AssistantController" },
+]
+
+[[home.agents.items]]
+name = "MCP server"
+icon = "plug"
+setup = "plugins(mcp = true)"
+command = "nuclear make mcp calculator CalculatorServer"
+request = "claude mcp add --transport http calculator http://localhost:8000/mcp"
+solves = "Give Claude Code, Cursor, Codex or Gemini CLI your own tools: your backend serves them over MCP, beside its API."
+text = "Tools, resources and prompts for any AI client, on FastMCP (with the fastapi dialect). The comment of a method is what the client reads; the backend serves it beside its API, and HTTP Connections opens it in its MCP inspector."
+offers = [
+  "Tools, resources, prompts and middleware, each a method with a decorator.",
+  "The comment is what the client reads; the types become the schema.",
+  "nuclear run serves it over Streamable HTTP at /mcp, behind the same guards as the API.",
+  "HTTP Connections opens it in its MCP inspector to run every tool.",
+]
+flow = [
+  "nuclear run serves the server at /mcp",
+  "The client lists its tools: add_numbers, multiply…",
+  "It calls multiply(6, 7) and reads the log line",
+  "It gets 42 back",
+]
+files = [
+  { file = "nuclear-synapsis-framework/platforms/backend/examples/examples-fastapi/mcp_tools/components/calculator/mcp/calculator_server.nuc", from = "mcp CalculatorServer" },
 ]
 
 # a library of the target, as projects of this tree use it: `nuclear add <name>`, and the declaration of `file` that

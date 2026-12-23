@@ -575,8 +575,10 @@ writeTexts('home', {
     editors: h.extension.editors.map(e => ({ ...logo('home.extension', e.logo), path: `/tools/${e.tool}` })) },
   ai: { title: h.agents.title, text: h.agents.text, works: h.agents.works.map(w => logo('home.agents', w)),
     // the file from its example's folder: the example names it, the rest of the path does not help
-    items: h.agents.items.map(i => ({ name: i.name, text: i.text, file: i.file.replace(/^.*\/examples\/[^/]+\//, ''), icon: icon(`[home.agents] ${i.name}`, i.icon),
-      setup: highlight(i.setup, 'nuclear'), command: highlight(i.command, 'shellscript'), code: highlight(declaration(i.file, i.from), 'nuclear') })) },
+    items: h.agents.items.map(i => ({ name: i.name, solves: i.solves, text: i.text, offers: i.offers, flow: i.flow,
+      file: i.files[0].file.replace(/^.*\/examples\/[^/]+\//, ''), icon: icon(`[home.agents] ${i.name}`, i.icon),
+      setup: highlight(i.setup, 'nuclear'), command: highlight(i.command, 'shellscript'), request: i.request ? highlight(i.request, 'shellscript') : '',
+      files: i.files.map(f => ({ name: posix.basename(f.file), code: highlight(declaration(f.file, f.from), 'nuclear') })) })) },
   libraries: { title: h.libraries.title, text: h.libraries.text, registries: h.libraries.registries.map(r => logo('home.libraries', r)),
     items: h.libraries.items.map(i => ({ name: i.name, text: i.text, file: i.file, registry: logo('home.libraries', i.logo),
       command: highlight(`nuclear add ${i.name}`, 'shellscript'), code: highlight(declaration(i.file, i.from), 'nuclear') })) },
@@ -640,7 +642,8 @@ plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
   `<h1>${esc(config.site.lead)}</h1><p>${esc(config.site.tagline)}</p>`,
   section(homeData.install.title, homeData.install.text, homeData.install.systems.map(x => `<h3>${esc(x.name)}</h3>${code(x.html)}`).join('')),
   section(homeData.architecture.title, homeData.architecture.text),
-  section(homeData.ai.title, homeData.ai.text, homeData.ai.items.map(i => `<h3>${esc(i.name)}</h3><p>${esc(i.text)}</p>${code(i.code)}`).join('')),
+  section(homeData.ai.title, homeData.ai.text, homeData.ai.items.map(i => `<h3>${esc(i.name)}</h3><p><strong>${esc(i.solves)}</strong></p><p>${esc(i.text)}</p>` +
+    list(i.offers.map(o => `<li>${esc(o)}</li>`)) + `<ol>${i.flow.map(f => `<li>${esc(f)}</li>`).join('')}</ol>` + i.files.map(f => `<h4>${esc(f.name)}</h4>${code(f.code)}`).join('') + (i.request ? code(i.request) : '')).join('')),
   section(homeData.playground.title, '', homeData.playground.samples.map(x => `<h3>${esc(x.title)}</h3>${code(x.nuclear)}`).join('')),
   section(homeData.extension.title, homeData.extension.text),
   section(homeData.libraries.title, homeData.libraries.text),

@@ -859,21 +859,41 @@ button.vsc-action:hover, .vsc-action.on { background: var(--surface-2); color: v
 .studio-status { overflow: hidden; white-space: nowrap; } @media (max-width: 640px) { .studio-status span:nth-child(2) { display: none; } }
 /* agents and MCP servers: how a kind is turned on and made, beside its code */
 .agents .logos { margin: -14px 0 30px; }
-.agents-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); min-height: 440px; }
+.agents-pitch { padding: 22px 26px 18px; border-bottom: 1px solid var(--border); background: linear-gradient(180deg, rgb(167 255 0 / 5%), transparent); }
+.agents-label { display: block; margin: 0 0 8px; color: var(--primary); font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.agents-solves { max-width: 900px; margin: 0 0 8px; color: var(--fg); font-size: clamp(17px, 1.6vw, 20px); font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+.agents-text { max-width: 900px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+.agents-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); min-height: 420px; }
 .agents-how { padding: 22px 24px; border-right: 1px solid var(--border); background: rgb(255 255 255 / 1.5%); }
-.agents-text { margin: 0 0 22px; color: var(--fg); font-size: 15px; line-height: 1.6; }
-.agents-how ol { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.agents-how li { counter-increment: step; }
+.agents-offers { display: grid; gap: 9px; margin: 0 0 24px; padding: 0; list-style: none; }
+.agents-offers li { position: relative; padding-left: 22px; font-size: 14.5px; line-height: 1.5; }
+.agents-offers li::before { content: '✓'; position: absolute; left: 0; color: var(--primary); font-weight: 700; }
+.agents-flow { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; counter-reset: flow; }
+.agents-flow li { position: relative; padding: 0 0 14px 34px; counter-increment: flow; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.agents-flow li::before { content: counter(flow); position: absolute; left: 0; top: -1px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgb(167 255 0 / 12%); color: var(--primary); font: 700 11px var(--mono); }
+.agents-flow li:not(:last-child)::after { content: ''; position: absolute; left: 10.5px; top: 23px; bottom: 1px; width: 1px; background: var(--border-strong); }
+.agents-files { display: flex; flex-direction: column; min-width: 0; }
+.agents-file-tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.agents .agents-file-tabs button { padding: 7px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: 12.5px var(--mono); white-space: nowrap; cursor: pointer; }
+.agents .agents-file-tabs button.on { border-color: var(--primary); color: var(--fg); }
+.agents-code { flex: 1; min-height: 0; }
+.agents-code .shiki code { white-space: pre-wrap; }
+.agents-code .shiki .line { display: inline-block; padding-left: 2ch; text-indent: -2ch; }
+.agents-code .shiki { max-height: 460px; height: 100%; margin: 0; border: 0; border-radius: 0; background: none !important; }
+.agents-try { padding: 14px 18px 18px; border-top: 1px solid var(--border); background: var(--bg-deep); }
+.agents-try .shiki, .agents-build .shiki { margin: 0; padding: 9px 12px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agents-try .shiki .line, .agents-build .shiki .line { overflow-wrap: normal; }
+.agents-try .copy, .agents-build .copy { display: none; }
+.agents-build { padding: 18px 24px 22px; border-top: 1px solid var(--border); }
+.agents-build ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.agents-build li { counter-increment: step; min-width: 0; }
 .agents-step { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .agents-step::before { content: counter(step); display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--primary); border-radius: 50%; color: var(--primary); font: 700 11.5px var(--mono); }
-.agents-how .shiki { margin: 0; padding: 9px 12px; font-size: 13px; }
-.agents-how .copy { display: none; }
-.agents-code .shiki { max-height: 520px; height: 100%; margin: 0; border: 0; border-radius: 0; background: none !important; }
-@media (max-width: 860px) {
-  .agents-body { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .agents-body, .agents-build ol { grid-template-columns: minmax(0, 1fr); }
   .agents-how { border-right: 0; border-bottom: 1px solid var(--border); }
 }
-.agents-how .library-file { display: block; line-height: 1.5; }
+.agents-build .library-file { display: block; line-height: 1.5; word-break: break-all; }
 .v-MCP { color: #ff6ac1; }
 /* the MCP inspector of HTTP Connections */
 .mcp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
