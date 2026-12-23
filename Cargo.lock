@@ -1522,7 +1522,7 @@ dependencies = [
 
 [[package]]
 name = "nuclear-cli"
-version = "0.106.0"
+version = "0.107.0"
 dependencies = [
  "base64 0.22.1",
  "crossterm",
@@ -1542,7 +1542,7 @@ dependencies = [
 
 [[package]]
 name = "nuclear-codegen"
-version = "0.106.0"
+version = "0.107.0"
 dependencies = [
  "nuclear-diag",
  "nuclear-dialect",
@@ -1553,7 +1553,7 @@ dependencies = [
 
 [[package]]
 name = "nuclear-devices"
-version = "0.106.0"
+version = "0.107.0"
 dependencies = [
  "base64 0.22.1",
  "crossterm",
@@ -1564,14 +1564,14 @@ dependencies = [
 
 [[package]]
 name = "nuclear-diag"
-version = "0.106.0"
+version = "0.107.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "nuclear-dialect"
-version = "0.106.0"
+version = "0.107.0"
 dependencies = [
  "nuclear-diag",
  "nuclear-syntax",
@@ -1583,7 +1583,7 @@ dependencies = [
 
 [[package]]
 name = "nuclear-interpreter"
-version = "0.106.0"
+version = "0.107.0"
 dependencies = [
  "chrono",
  "ctrlc",
@@ -1615,7 +1615,7 @@ dependencies = [
 
 [[package]]
 name = "nuclear-lsp"
-version = "0.106.0"
+version = "0.107.0"
 dependencies = [
  "nuclear-diag",
  "nuclear-dialect",
@@ -1626,7 +1626,7 @@ dependencies = [
 
 [[package]]
 name = "nuclear-syntax"
-version = "0.106.0"
+version = "0.107.0"
 dependencies = [
  "nuclear-diag",
  "toml",
@@ -1634,7 +1634,7 @@ dependencies = [
 
 [[package]]
 name = "nuclear-transpile"
-version = "0.106.0"
+version = "0.107.0"
 dependencies = [
  "nuclear-diag",
  "nuclear-dialect",

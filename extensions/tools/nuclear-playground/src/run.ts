@@ -96,6 +96,75 @@ ages["Eva"] = 44
 for name, age in ages
   print("\${name} is \${age}")
 `,
+  texts: `// A text: its methods, a value inside it, its words.
+title = "  the quick brown fox  "
+clean = title.trim()
+print(clean.upper())
+print("\${clean.length} characters, \${clean.split(" ").length} words")
+print(clean.split(" ").map((w) => w[0].upper() + w.substring(1)).join(" "))
+print(clean.replaceAll("quick", "slow"), "fox" in clean)
+`,
+  functions: `// Functions: one line with =, a default, a named argument, a function as a value.
+area(width: int, height: int = 1) int = width * height
+
+apply(f: (n: int) => int, times: int, start: int) int
+  value = start
+  for i in 0..times
+    value = f(value)
+  value
+
+print(area(4), area(4, height = 3))
+print(apply((n) => n * 2, 10, 1))
+`,
+  match: `// An enum (a block of names) and match, which is a value.
+Level
+  low
+  medium
+  high
+
+level(score: int) Level
+  if score < 40
+    Level.low
+  else if score < 80
+    Level.medium
+  else
+    Level.high
+
+for score in [12, 55, 97]
+  advice = match level(score)
+    Level.low -> "keep going"
+    Level.medium -> "almost there"
+    _ -> "well done"
+  print("\${score}: \${level(score)}, \${advice}")
+`,
+  interfaces: `// An interface (a block of signatures): one list holds every class that takes it.
+Shape
+  area() double
+  name() string
+
+Circle(radius: double) > Shape
+  area() double = 3.14159 * radius * radius
+  name() string = "circle"
+
+Rectangle(width: double, height: double) > Shape
+  area() double = width * height
+  name() string = "rectangle"
+
+shapes: Shape[] = [Circle(1.0), Rectangle(2.0, 3.0)]
+for shape in shapes
+  print("\${shape.name()}: \${shape.area()}")
+print("total:", shapes.map((s) => s.area()).sum())
+`,
+  nulls: `// A value that may be missing: T?, ?. and ??.
+phones = {"Ana": "555-0101"}
+
+contact(name: string) string
+  phone: string? = phones[name]
+  "\${name}: \${phone ?? "no phone"} (\${phone?.length ?? 0} characters)"
+
+print(contact("Ana"))
+print(contact("Luis"))
+`,
   classes: `// A class: its fields in the brackets, its methods below.
 Account(owner: string, balance: double = 0.0)
   deposit(amount: double) void
