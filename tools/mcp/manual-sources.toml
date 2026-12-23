@@ -152,4 +152,4 @@ sha256 = "515fd7822a6bb715ef503c6f2b4c0cd96dc88774a31bdcea0544dccbe124d928"
 
 ["interpreter"]
 sources = ["nuclear-interpreter/docs/07-reference/console.md"]
-sha256 = "8aea6cf322bff0a92df7dd412a2b2b42c4ec0acb60ef7b1631c2c2aa4c2cb80b"
+sha256 = "1b25192d11d857018a16a63ac2573334c9f8bb0c26a4b5d173535978d2a27d3a"
