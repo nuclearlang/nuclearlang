@@ -24,7 +24,7 @@ program was not read (a file that is not there, a line the parser refuses: `<fil
 
 ```
 $ nuc
-nuc 0.106.0 (NuclearLang)
+nuc <version> (NuclearLang)
 Type help for how the console works; exit or Ctrl-D leaves it.
 >>> total = 20
 >>> total + 1
