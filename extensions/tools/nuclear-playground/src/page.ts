@@ -128,6 +128,8 @@ export function playPageHtml(): string {
   const I = ICONS;
   const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   const examples = (Object.keys(EXAMPLES) as (keyof typeof EXAMPLES)[]).map((id) => `<option value="${id}">${L[`example.${id}`]}</option>`).join('');
+  // each example under its comment, in the page's language
+  const noted = Object.fromEntries((Object.keys(EXAMPLES) as (keyof typeof EXAMPLES)[]).map((id) => [id, `// ${L[`note.${id}`]}\n${EXAMPLES[id]}`]));
   const l = lang();
   const topics = TOPICS.map((t) => ({
     title: t.title[l],
@@ -195,7 +197,7 @@ export function playPageHtml(): string {
 <footer><span id="status" class="status" role="status"></span><span id="keys"></span></footer>
 <script nonce="${nonce}">
 ${pageI18n(PLAY)}
-(${playPage.toString()})({ t, vscode }, { highlight: ${highlight.toString()} }, ${json(EXAMPLES)}, ${json(topics)}, ${json({ ok: I.ok, bad: I.bad })}, ${LIMIT});
+(${playPage.toString()})({ t, vscode }, { highlight: ${highlight.toString()} }, ${json(noted)}, ${json(topics)}, ${json({ ok: I.ok, bad: I.bad })}, ${LIMIT});
 </script>
 </body>
 </html>`;
