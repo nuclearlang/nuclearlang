@@ -4,6 +4,8 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- The VS Code extension: switching tabs in the Nuclear workspace no longer closes another extension's page, a terminal, a diff or a notebook; only the text files it reopens and Nuclear's own pages.
+
 - The VS Code extension no longer shows the two tools that are not built (UI designer, AI documenter).
 
 - **`nuc` from any terminal, and alone.** The installer writes the PATH line in every file a shell of yours reads

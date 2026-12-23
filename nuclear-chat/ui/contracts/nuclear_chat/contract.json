@@ -1901,6 +1901,6 @@
   },
   "platform": "backend",
   "repositories": {},
-  "version": "0.107.1",
+  "version": "0.107.2",
   "webSocket": "/ws"
 }

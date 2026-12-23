@@ -197,8 +197,10 @@ page again (`showTool`), which no switch would do:
 
 1. the open `TabInputText` tabs of the tab left go to `workspaceState` `nuclear.workspace.tabs` (path, column,
    active); leaving the HTTP Connections tool keeps the keys of its open component panels (`model.reopen`);
-2. every tab is closed (`tabGroups.close`) except the device webviews (`viewType` ends with `synapsisDevice`), the welcome (`nuclear.welcome`: an app added from it opens while the user goes on there) and
-   the unsaved editors, which stay open until saved;
+2. the tab's own tabs are closed (`tabGroups.close`): the text files and this extension's pages (`ownPage`), except
+   the device webviews (`viewType` ends with `synapsisDevice`), the welcome (`nuclear.welcome`: an app added from it
+   opens while the user goes on there) and the unsaved editors, which stay open until saved. A tab of anything else
+   (another extension's page, a terminal, a diff, a notebook) is never closed;
 3. the devices are parked (`nuclear.parkDevices`), always before anything is reopened;
 4. the tab entered comes back: a project's text files, or a tool's page (`ComponentPanel.restore` for HTTP Connections,
    Nuclear Builder, the settings and Nuclear Atlas panels, the template page of a tool that is not built);
