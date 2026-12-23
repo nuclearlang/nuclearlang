@@ -135,22 +135,6 @@ export function tools(): Tool[] {
       command: 'nuclear.playground.open',
     },
     {
-      id: 'designer',
-      label: l10n.t('UI designer'),
-      short: 'UI',
-      key: 'Ctrl+Alt+D',
-      about: l10n.t('Screens and widgets of a mobile or web project drawn and edited visually, written back as Nuclear.'),
-      planned: [l10n.t('a canvas of the active screen built from its `.nuc`'), l10n.t('drag of widgets from the platform kinds'), l10n.t('two-way: the code changes, the canvas follows')],
-    },
-    {
-      id: 'docs',
-      label: l10n.t('AI documenter'),
-      short: 'DOCS',
-      key: 'Ctrl+Alt+M',
-      about: l10n.t('Documentation of the active project generated from its declarations, contracts and doc comments.'),
-      planned: [l10n.t('a page per component with its use cases, repositories and screens'), l10n.t('the API reference from `.nuclear/openapi.json`'), l10n.t('a model explaining each declaration on demand')],
-    },
-    {
       id: 'settings',
       label: l10n.t('Settings and integrations'),
       short: l10n.t('SETUP'),
@@ -1465,9 +1449,7 @@ const TOOL_ICONS: Record<string, string> = {
   // a terminal's prompt in its window: code typed and run
   playground: '<rect x="3" y="4" width="18" height="16" rx="2.2"/><path d="M7 9.5l3.2 2.5L7 14.5M12.5 15h4.5"/>',
   // a pen's nib
-  designer: '<path d="M12 2.5l5.5 7-2.8 8H9.3l-2.8-8z"/><path d="M12 2.5v8"/><circle cx="12" cy="11.8" r="1.4"/><path d="M8.5 21h7"/>',
   // a page with its lines
-  docs: '<path d="M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z"/><path d="M14 2.5v5h5M8.5 12.5h7M8.5 16.5h4.5"/>',
   // a gear
   settings: '<path d="M18.8 9.34L21.32 10.15L21.32 13.85L18.8 14.66L18.69 14.93L19.9 17.28L17.28 19.9L14.93 18.69L14.66 18.8L13.85 21.32L10.15 21.32L9.34 18.8L9.07 18.69L6.72 19.9L4.1 17.28L5.31 14.93L5.2 14.66L2.68 13.85L2.68 10.15L5.2 9.34L5.31 9.07L4.1 6.72L6.72 4.1L9.07 5.31L9.34 5.2L10.15 2.68L13.85 2.68L14.66 5.2L14.93 5.31L17.28 4.1L19.9 6.72L18.69 9.07Z"/><circle cx="12" cy="12" r="3.2"/>',
 };
@@ -1531,8 +1513,6 @@ export function stripHtml(webview: vscode.Webview, extension: vscode.Uri): strin
   .t-monitor { --tc: var(--vscode-nuclearHttpConnections-delete, var(--vscode-charts-red, #f14c4c)); }
   .t-environments { --tc: var(--vscode-nuclearHttpConnections-component, var(--vscode-charts-purple, #b180d7)); }
   .t-playground { --tc: var(--vscode-nuclearHttpConnections-post, var(--vscode-charts-green, #89d185)); }
-  .t-designer { --tc: var(--vscode-nuclearHttpConnections-patch, var(--vscode-charts-orange, #d18616)); }
-  .t-docs { --tc: var(--vscode-nuclearHttpConnections-project, var(--vscode-charts-yellow, #cca700)); }
   .t-settings { --tc: var(--vscode-foreground); }
   .tip { position: fixed; z-index: 3; left: 46px; padding: 6px 9px; border-radius: 4px; font-size: 12px; line-height: 1.35; max-width: 220px; background: var(--vscode-editorHoverWidget-background, var(--vscode-notifications-background)); color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-widget-border, #8886)); border-left: 2px solid var(--tc); box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; opacity: 0; transition: opacity .1s; }
   .tip.on { opacity: 1; } .tip b { display: block; } .tip kbd { font-family: var(--vscode-editor-font-family); font-size: 11px; opacity: .8; } .tip small { display: block; opacity: .7; margin-top: 2px; }

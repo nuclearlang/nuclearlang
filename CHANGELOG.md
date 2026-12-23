@@ -4,6 +4,8 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- The VS Code extension no longer shows the two tools that are not built (UI designer, AI documenter).
+
 - **`nuc` from any terminal, and alone.** The installer writes the PATH line in every file a shell of yours reads
   (bash's terminal and login files, zsh, sh, csh and tcsh, fish), also when the installing terminal already finds the
   commands, so a new terminal of any shell runs `nuc` and `nuclear` by their name; the uninstall takes each line
