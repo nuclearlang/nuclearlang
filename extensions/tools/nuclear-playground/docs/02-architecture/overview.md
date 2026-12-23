@@ -1,17 +1,17 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-12-22
-related: [../../AGENTS.md, ../../../../../nuclear-interpreter/docs/07-reference/console.md]
+updated: 2026-12-23
+related: [../../AGENTS.md, tutorial.md, ../../../../../nuclear-interpreter/docs/07-reference/console.md]
 ---
 # How the code reaches the interpreter
 
 ```
 the strip's PLAY tool / nuclear.playground.open
         ▼
-PlaygroundPanel.show ──► the page: ready ──► state { code, running, folder }
+PlaygroundPanel.show ──► the page: ready ──► state { code, running, folder, at, progress }
         │
-   Run (Ctrl+Enter): { run, code }
+   Run (Ctrl+Enter in free play, Ctrl+Shift+Enter in a lesson): { run, code }
         ▼
 start(code, folder, on)            run.ts: spawn `nuc -`, the code on its standard input
         │  stdout / stderr, as they come  ──► { out, stream, text }  ──► the output, stderr in the error colour
@@ -19,12 +19,14 @@ start(code, folder, on)            run.ts: spawn `nuc -`, the code on its standa
 done { code, ms, stopped, truncated, missing }  ──► the status line
 ```
 
-- **The code** is kept in the extension's global state (`nuclear.playground.code`) at each change, so it is there
+The tutorial (the list of lessons, **Test**, the verdicts) is in [tutorial.md](tutorial.md).
+
+- **The code** of free play is kept in the extension's global state (`nuclear.playground.code`) at each change, so it is there
   in the next session and in another window. The first time it is the example `hello`.
 - **The folder** a run starts in is the last project's root, else the first folder of the window, else the home:
   a `use "file"` reads from there. The page shows it.
 - **A run belongs to the extension**, not to the page: hiding the page leaves it running, a page drawn again
-  (the language changed) gets what was printed so far; closing the page stops it. One run at a time.
+  (the language changed) gets what was printed so far; closing the page stops it. One run or one judging at a time.
 - **Stop** kills the process. A run that prints more than `MAX_OUTPUT` (1,000,000 characters) is stopped and the
   page says so: a loop that prints for ever does not fill the editor's memory.
 - **No interpreter** (`spawn` fails with `ENOENT`): `done.missing`, and the page says to run `nuclear update`.
@@ -40,6 +42,7 @@ keeps the line's indentation; Escape then Tab leaves the editor. What a program 
 
 ## The examples
 
-`EXAMPLES` of `run.ts`: short programs, one idea each (values and functions, lists and maps, a class, errors as
-values, asynchronous code). Their names are texts of the page (`example.<id>` of `l10n.ts`); the test runs each in
+`EXAMPLES` of `run.ts`, offered in free play: short programs, one idea each (values and functions, lists and maps,
+texts, functions as values, enums and `match`, interfaces, values that may be missing, a class, errors as values,
+asynchronous code). Their names are texts of the page (`example.<id>` of `l10n.ts`); the test runs each in
 the interpreter and compares what it prints.

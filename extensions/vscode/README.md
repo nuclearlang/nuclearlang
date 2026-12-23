@@ -109,8 +109,15 @@ The running app, function by function: the time, calls, connections and memory o
 
 ## Nuclear Playground · `Ctrl+Alt+I`
 
-Try Nuclear with no project and no build: write code on a page, press Run, read what it prints. The code runs in
-the interpreter that comes with NuclearLang (`nuc`); **Console** opens its interactive console in a terminal.
+Learn and try Nuclear with no project and no build.
+
+- **A tutorial of 27 exercises**, from `print` to classes, errors as values and asynchronous code: each explains one
+  rule, gives code to complete and is solved when its tests pass. **Test** (`Ctrl+Enter`) shows each test's input,
+  the expected result and yours; a hint and a solution are one click away, and what you solved is kept.
+- **Free play**: any code and ten examples; press Run and read what it prints.
+
+The code runs in the interpreter that comes with NuclearLang (`nuc`); **Console** opens its interactive console in a
+terminal.
 
 ## Settings and the AI services · `Ctrl+Alt+S`
 

@@ -84,7 +84,7 @@ The details are in each editor's guide.
 | [Android Studio / IntelliJ](../../jetbrains/docs/08-guides/README.md) | install the plugin and use it on a Synapsis project |
 | [Zed](../../zed/docs/08-guides/README.md) | install the extension, turn on its features, use the tasks |
 | [HTTP Connections](../../tools/nuclear-http-connections/docs/08-guides/README.md) | call the endpoints of your projects, environments, OpenAPI |
-| [Nuclear Playground](../../tools/nuclear-playground/docs/08-guides/README.md) | try Nuclear with no project: write code, run it in the interpreter, open its interactive console |
+| [Nuclear Playground](../../tools/nuclear-playground/docs/08-guides/README.md) | learn Nuclear with a tutorial of exercises and their tests, try code with no project, open the interpreter's interactive console |
 | [Environments](../../tools/nuclear-environments/docs/08-guides/README.md) | edit a project's variables by environment (`.env` files, secrets in the keyring) without opening a file |
 | [Devices](../../tools/nuclear-device-manager/docs/08-guides/README.md) | run a mobile app or a web app inside VS Code |
 | [Nuclear Atlas](../../tools/nuclear-atlas/docs/08-guides/README.md) | ask about your project and give orders to the local agents |

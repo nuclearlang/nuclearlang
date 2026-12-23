@@ -33,4 +33,4 @@ of `check` first, so an error `check` would name appears there only when its lin
 Each entry runs at Enter and an expression shows its value. A line that opens a block (a function, `if`, `for`)
 waits for its indented lines and an empty line. What an entry declares stays for the next ones. `help`, `exit`.
 It needs a terminal: an agent runs a file or the standard input instead. In VS Code, the tool **Nuclear
-Playground** (`Ctrl+Alt+I`) runs code on a page and opens the console.
+Playground** (`Ctrl+Alt+I`) teaches the language with exercises and tests, runs code on a page and opens the console.

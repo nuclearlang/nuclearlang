@@ -4,6 +4,10 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Nuclear Playground teaches the language** (VS Code, `Ctrl+Alt+I`): a tutorial of 27 exercises in order, each
+  with its lesson, code to complete and tests run in the interpreter that show the input, the expected result and
+  yours; a hint, a solution, the progress kept. Free play has ten examples.
+
 - **`nuc`, the interpreter, comes with NuclearLang**: one executable that reads `.nuc` and runs it, with the
   language and its standard library built in: no project, no dialect, no build. `nuc file.nuc` runs a file,
   `echo 'print(6 * 7)' | nuc` (or `nuc -`) the program of the standard input, and **`nuc` alone opens the
