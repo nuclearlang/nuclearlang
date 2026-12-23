@@ -23,8 +23,6 @@ logo() Logo
 diagnostic() Diagnostic
   Diagnostic(code = "N0116", line = 6, col = 23, message = "did you mean 'completed'?", fix = "")
 
-ideas() Idea[]
-  [Idea(title = "Only the logic", text = "The compiler writes the rest.", icon = "/brand/logic.svg")]
 
 measures() Measure[]
   [Measure(value = "99", label = "lines of Nuclear")]
@@ -98,7 +96,6 @@ home() Home
     libraries = Libraries(title = "Any library of the target", text = "nuclear add.", registries = [logo()], items = [LibraryUse(name = "motion", text = "Fades the blocks in.", file = "website/reveal.nuc", registry = logo(), command = "<pre>nuclear add motion</pre>", code = "<pre>animate</pre>"), LibraryUse(name = "httpx", text = "Asks Ollama.", file = "builder/adapter_local.nuc", registry = logo(), command = "<pre>nuclear add httpx</pre>", code = "<pre>client.get</pre>")]),
     showcase = [Showcased(key = "monitor", panel = "monitor", name = "Monitor", tagline = "What your app is doing.", pitch = "Each request.", highlights = [ToolHighlights(title = "Straight to the line", text = "An error opens the .nuc.")], icon = "/icons/activity.svg", shortcut = "Ctrl+Alt+F")],
     tools = ToolList(title = "Everything around the language", text = "Each one has its page.", items = [tool()]),
-    open = OpenSource(title = "Yours", text = "Text.", points = ideas(), actions = [action()]),
   )
 
 tool() Tool

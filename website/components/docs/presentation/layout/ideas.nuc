@@ -1,8 +1,0 @@
-// Points with their icon, and measured numbers with what they measure.
-stateless Ideas(ideas: Idea[])
-  build() Element
-    div(className = "ideas", children = ideas.map((i) => article(key = i.title, children = [Icon(src = i.icon), h3(children = i.title), p(children = i.text)])))
-
-stateless Numbers(numbers: Measure[])
-  build() Element
-    div(className = "numbers", children = numbers.map((n) => div(key = n.label, className = "number", children = [strong(children = n.value), span(children = n.label)])))

@@ -450,12 +450,7 @@ a.card:hover, .card:hover { border-color: var(--primary); text-decoration: none;
 @keyframes fade { from { opacity: 0; } }
 
 /* the ideas: text, not boxes */
-.ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px 48px; margin: 36px 0 44px; }
-.ideas h3 { margin: 0 0 6px; font-size: 19px; }
-.ideas p { margin: 0; color: var(--muted); font-size: 16px; }
-.ideas .icon { width: 44px; height: 44px; padding: 5px; }
 
-.open .actions { justify-content: flex-start; }
 
 /* the extension's demonstration: always the editor's own dark theme (Chernobyl Soft), whatever the page's */
 .studio-block { margin: 0 0 8px; }

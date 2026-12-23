@@ -65,7 +65,7 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
   package, its registry's logo, and the declaration of a `file` of the tree whose line starts with `from`, read when the
   site is built: a line that is not there fails it), `[home.showcase]` (`items`: a `tool` of `[[tools]]` and the
   `panel` of `studio.toml` beside it; an experimental one fails the build), `[home.tools]` (the tools that are not
-  experimental, the editors as the one card of the extension), `[home.open]`.
+  experimental, the editors as the one card of the extension).
 - `[logos]`: name → a `simple-icons` slug, or `{ simple, name }` to rename one, `{ devicon = "<folder>/<file>", name }`
   for a brand simple-icons leaves out (VS Code, IntelliJ IDEA, Windows: copied as they are), `{ lucide, name }` for a
   product with no free logo (Codex). A logo goes next to a name (chips, tabs, cards), never inside a text.

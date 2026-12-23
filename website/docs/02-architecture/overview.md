@@ -54,7 +54,7 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
   `LibrariesBlock` (a tab per package: `nuclear add`, and a declaration of the tree that calls it), `ShowcaseBlock` (a
   tool of the extension a section, its texts beside its panel in a `ToolShot`, the sides taking turns),
   `ArchitectureBlock` (a canvas of nodes and wires, as n8n draws a workflow: a dot runs along every wire, picking a node
-  lights its wires and says what it is), `ToolsBlock` (the tools everyone has) and `OpenBlock`. No block repeats the
+  lights its wires and says what it is), and `ToolsBlock` (the tools everyone has). No block repeats the
   code the playground shows.
 - **The extension's demonstration** (`StudioDemo(open = "<tool>")`) is VS Code as it shows the extension, drawn from
   screenshots of it with Chernobyl Soft: the title bar, the activity bar with the Nuclear container open, its side bar
