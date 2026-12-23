@@ -10,12 +10,11 @@ The pending work of the installers, the release and the set-up of the AI service
 
 ## Half done
 
-- **The interpreter in the archives** (`nuc`, built by `package.sh`, linked by the installers). Installed from
-  source on Linux x86_64; the workflow `interpreter` builds it for the six systems of a release, and it runs a
-  program and a backend's tests on five (Windows ARM64 is only built). Left: a release made with it (the archives
-  themselves, `install.ps1` on a real Windows, an update from the release before); the static archive on this
+- **The interpreter in the archives** (`nuc`). Released in 0.106.0: the six archives carry it and the Linux one
+  runs a program. Left: `install.ps1`'s `nuc.exe` tried by hand on a real Windows; the static archive on this
   machine (`package.sh x86_64-unknown-linux-musl`, which `tests/distros.sh` needs) asks for `musl-gcc` since `nuc`
-  compiles C code (SQLite, the TLS library); and `nuclear run <file.nuc>` over it ([the interpreter's roadmap](../../../nuclear-interpreter/docs/01-product/roadmap.md)).
+  compiles C code (SQLite, the TLS library); and `nuclear run <file.nuc>` over it
+  ([the interpreter's roadmap](../../../nuclear-interpreter/docs/01-product/roadmap.md)).
 
 - **An interrupted install goes on** (the step log, overview § The public installers). Done in `install.sh`, tried
   with a download cut by Ctrl+C and with a run cut after its first steps. Left: the same in `install.ps1` (its state in
