@@ -10,6 +10,8 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   back. Checked on six distributions and, after every release, on a real macOS, Linux and Windows. Every release
   also has the interpreter alone, one file per system (`nuc-<os>-<arch>`), and the website has a badge on every page
   that downloads and opens it.
+- `nuc` skips a byte order mark at the start of a program on its standard input: Windows PowerShell puts one before
+  what it pipes (`'print(1)' | nuc`).
 - **The website**: the extension's tools are explained as a mailbox (a row for each, the picked one open beside its
   panel); the demonstration no longer shows the two tools that are not built.
 

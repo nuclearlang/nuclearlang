@@ -59,6 +59,8 @@ fn a_program_on_the_standard_input_runs() {
     assert_eq!(piped(&["-"], source), (Some(0), "42\n".into(), String::new()));
     // with no file and no terminal, the standard input is the program
     assert_eq!(piped(&[], source), (Some(0), "42\n".into(), String::new()));
+    // a byte order mark a shell puts before what it pipes, and its line ends, are not the program's
+    assert_eq!(piped(&[], "\u{feff}print(6 * 7)\r\n"), (Some(0), "42\n".into(), String::new()));
     // it uses a file of the folder it was started in
     let dir = std::env::temp_dir().join(format!("nuc-cli-{}-used", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
