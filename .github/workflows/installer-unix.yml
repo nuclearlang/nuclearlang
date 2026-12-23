@@ -38,10 +38,11 @@ jobs:
       WANTED: ${{ inputs.version || github.event.workflow_run.head_branch }}
     steps:
       - uses: actions/checkout@v7
+      # macOS has zsh, bash, sh and tcsh of its own; fish is tried where a package of it installs in seconds (Linux: on
+      # an Intel Mac, Homebrew builds it from its source for more than half an hour)
       - name: The other shells
-        run: |
-          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -qq && sudo apt-get install -y -qq zsh fish tcsh > /dev/null
-          else brew install --quiet fish tcsh; fi
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh fish tcsh > /dev/null
       # a new account: none of the files the install may make, and the user's own shell in SHELL
       - name: Install
         run: |
@@ -65,7 +66,7 @@ jobs:
           esac
           try "bash (a login)" bash -lc
           try "sh (a login)" sh -lc
-          try fish fish -c
+          if command -v fish > /dev/null; then try fish fish -c; fi
           try tcsh tcsh -c
           [ -z "$failed" ] || { echo "nuc is not found or does not run from:$failed"; exit 1; }
           env -i HOME="$HOME" PATH=/usr/bin:/bin ${{ matrix.own }} -ic 'nuc --version'
