@@ -52,9 +52,6 @@ stateful Studio(content: StudioContent, open: string)
                     ...tools.filter((t) => t.key != "workspace").map((t) =>
                       button(key = t.key, type = "button", title = t.name, className = t.key == current.key ? "strip-tool t-${t.key} on" : "strip-tool t-${t.key}", onClick = () => openTool(t.key), children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": t.icon }), small(children = t.word), span(className = "hidden", children = t.name)])
                     ),
-                    ...content.planned.map((t) =>
-                      span(key = t.key, title = "${t.name} · ${t.shortcut}", className = "strip-tool soon t-${t.key}", children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": t.icon }), small(children = t.word)])
-                    ),
                     span(key = "language", className = "strip-tool strip-language", children = [span(className = "strip-glyph", dangerouslySetInnerHTML = { "__html": content.chrome.language }), small(children = Label(of = "languageCode"))]),
                   ],
                 ),

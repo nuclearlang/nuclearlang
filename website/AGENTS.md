@@ -1,7 +1,7 @@
 # AGENTS.md — the website
 
 The site of NuclearLang, written in Nuclear with the web platform of Synapsis (dialect `react`). It sells the idea
-(a home page with the architecture of an app and the extension's demonstration, a page per tool, a page per platform from the context down to the code, an onboarding per
+(a home page with the architecture of an app, the extension's demonstration and its tools as a mailbox, a badge on every page to download and try the interpreter, a page per tool, a page per platform from the context down to the code, an onboarding per
 platform) and publishes the documentation: the reference (`docs/07-reference/`) and the guides (`docs/08-guides/`)
 of every project of the tree. The app only reads JSON, written by a build script that also runs the compiler and
 the onboardings' commands. ADR key: `website`.
@@ -69,7 +69,8 @@ nuclear run                      # vite dev, http://localhost:5173
 - **Every text has its Spanish** ([ADR-website-0004](docs/03-adr/0004-two-languages-and-a-demonstration-of-the-extension.md)):
   a new or changed text of `site.toml` or `studio.toml` changes its line in `site.es.toml`, or the build fails. The
   documentation stays in English.
-- **The demonstration shows what the extension has**: a tool changes there, its panel changes here. Its example data is
+- **The demonstration shows what the extension has built**: a tool changes there, its panel changes here; a tool the
+  extension only announces (faint on its strip) is not shown. Its example data is
   marked as that; its code and errors are the compiler's.
 - A page's address is `/<project>/<reference|guide>/<name>` (`route` in `tools/content.mjs`): renaming or moving a
   published document changes its address. An address must keep three parts: the app's screens route no deeper.

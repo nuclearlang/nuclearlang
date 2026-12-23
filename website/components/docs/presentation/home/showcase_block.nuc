@@ -1,27 +1,63 @@
-// The tools of the extension, a section each: what it is and does on one side, its panel of the demonstration on the
-// other, the sides taking turns.
-stateless ShowcaseBlock(items: Showcased[])
+// The tools of the extension as a mailbox shows its messages: a row for each on the left (its name, its key, what it
+// is in a line), and the open one on the right: what it does, its panel of the demonstration to try, its features.
+stateful ShowcaseBlock(showcase: Showcase)
+  picked: int = 0
+
   build() Element
-    div(
-      className = "showcase",
-      children = items.map((t, i) =>
-        section(
-          key = t.key,
-          className = i % 2 == 1 ? "feature-row flip reveal" : "feature-row reveal",
+    open = showcase.items[picked]
+    section(
+      className = "block reveal",
+      children = [
+        BlockHead(title = showcase.title, text = showcase.text),
+        div(
+          className = "inbox",
           children = [
             div(
-              className = "feature-copy",
+              className = "inbox-list",
+              role = "tablist",
+              children = showcase.items.map((t, i) =>
+                button(
+                  key = t.key,
+                  type = "button",
+                  role = "tab",
+                  className = i == picked ? "inbox-row on" : "inbox-row",
+                  onClick = () => pick(i),
+                  children = [
+                    Icon(src = t.icon, className = "inbox-icon"),
+                    strong(children = t.name),
+                    span(className = "kbd", children = t.shortcut),
+                    span(className = "inbox-subject", children = t.tagline),
+                    span(className = "inbox-snippet", children = t.pitch),
+                  ],
+                )
+              ),
+            ),
+            article(
+              key = open.key,
+              className = "inbox-open",
+              role = "tabpanel",
               children = [
-                div(className = "feature-name", children = [Icon(src = t.icon, className = "feature-icon"), strong(children = t.name), span(className = "kbd", children = t.shortcut)]),
-                h2(children = t.tagline),
-                p(className = "feature-pitch", children = t.pitch),
-                small(className = "feature-label", children = Label(of = "features")),
-                ul(className = "feature-list", children = t.highlights.map((x) => li(key = x.title, children = [strong(children = x.title), span(children = x.text)]))),
-                a(className = "more", href = "/tools/${t.key}", children = [Label(of = "readMore"), " →"]),
+                header(
+                  className = "inbox-head",
+                  children = [
+                    Icon(src = open.icon, className = "feature-icon"),
+                    div(children = [strong(children = open.name), small(children = showcase.caption)]),
+                    span(className = "kbd", children = open.shortcut),
+                  ],
+                ),
+                h3(children = open.tagline),
+                p(className = "inbox-pitch", children = open.pitch),
+                ToolShot(key = open.panel, tool = open.panel),
+                ul(className = "inbox-features", children = open.highlights.map((x) => li(key = x.title, children = [strong(children = x.title), span(children = x.text)]))),
+                a(className = "more", href = "/tools/${open.key}", children = [Label(of = "readMore"), " →"]),
               ],
             ),
-            ToolShot(tool = t.panel),
           ],
-        )
-      ),
+        ),
+      ],
+    )
+
+  pick(index: int) void
+    setState(() =>
+      picked = index
     )

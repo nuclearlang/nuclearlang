@@ -53,8 +53,9 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
   `AgentsBlock` (a tab per kind of a backend's AI: tools, agent, graph, MCP server; what it solves, what it
   gives and how it works; the files of an example that make it, as tabs, with the request that tries it; its plugin and
   its `nuclear make`), `ExtensionBlock` (the demonstration and the editors),
-  `LibrariesBlock` (a tab per package: `nuclear add`, and a declaration of the tree that calls it), `ShowcaseBlock` (a
-  tool of the extension a section, its texts beside its panel in a `ToolShot`, the sides taking turns),
+  `LibrariesBlock` (a tab per package: `nuclear add`, and a declaration of the tree that calls it), `ShowcaseBlock` (the
+  tools of the extension as a mailbox: a row for each on the left with its name, its key and what it is in a line; the
+  picked one open on the right with its texts, its panel in a `ToolShot` and its features; a row of tabs on a phone),
   `ArchitectureBlock` (a canvas of nodes and wires, as n8n draws a workflow: a dot runs along every wire, picking a node
   lights its wires and says what it is), and `ToolsBlock` (the tools everyone has).
 - **The extension's demonstration** (`StudioDemo(open = "<tool>")`) is VS Code as it shows the extension, drawn from
@@ -72,6 +73,9 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
 - **The languages**: `Languages` gives the file to read (`home`, `home.es`). `LanguageSwitch` keeps the choice and its
   link loads the page again. A text of the interface is `Label(of = "<key>")`, a key of `[ui]`: no text is written in a
   view. The platform has no translations nor `aria-label`; a name only for a screen reader has the class `hidden`.
+- **The interpreter's badge** (`InterpreterBadge`, in `Frame` and `Layout`, so on every page): a button fixed in the
+  bottom right corner that opens a card with a tab per system: the line that downloads the interpreter alone and
+  opens its console, ready to copy, and the files to download by hand. Its data is `site.json`'s `interpreter`.
 - **Copy**: every block of code brings its button; `Copyable`, the root of `Frame` and `Layout`, answers all of them. A
   `Terminal` copies the command, without its `$` (drawn by the stylesheet) nor its output.
 - **A tool** and **a platform** are read from the list their manager loads (`find` by key); an unknown key shows

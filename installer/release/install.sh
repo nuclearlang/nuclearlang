@@ -50,6 +50,26 @@ PROFILE=${NUCLEAR_AI_PROFILE:-}
 SKILL_DIRS="$HOME/.claude/skills $HOME/.agents/skills $HOME/.codex/skills"
 MARK="# added by the NuclearLang installer"
 
+# The files a shell of this user reads when it starts, one per line, with the syntax of each: `sh` or `csh`.
+# bash reads .bashrc (a terminal) or the first of .bash_profile, .bash_login and .profile (a login); zsh reads .zshrc;
+# sh, dash, ash and ksh read .profile at login; csh and tcsh read .cshrc or .tcshrc. A file that is there is used; a
+# file that is not is made only for the user's own shell ($SHELL: a new account on macOS has zsh and no .zshrc) and
+# .profile always, so every shell that follows the standard finds the commands.
+shell_files() {
+  own=$(basename "${SHELL:-sh}")
+  for f in .bashrc .bash_profile .bash_login .zshrc .profile .cshrc .tcshrc; do
+    kind=sh; wanted=0
+    case $f in
+      .profile) wanted=1 ;;
+      .bashrc) [ "$own" = bash ] && wanted=1 ;;
+      .zshrc) [ "$own" = zsh ] && wanted=1 ;;
+      .cshrc) kind=csh; [ "$own" = csh ] && wanted=1 ;;
+      .tcshrc) kind=csh; [ "$own" = tcsh ] && [ ! -f "$HOME/.cshrc" ] && wanted=1 ;;
+    esac
+    if [ -f "$HOME/$f" ] || [ "$wanted" = 1 ]; then echo "$kind $HOME/$f"; fi
+  done
+}
+
 
 say() { printf '%s\n' "$*" >&2; }
 
@@ -327,9 +347,9 @@ if [ "$UNINSTALL" = 1 ]; then
     # the compiler's cache of type definitions and the folder of the machine's choices
     rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/nuclearlang" "${XDG_CONFIG_HOME:-$HOME/.config}/nuclearlang" \
       "${XDG_STATE_HOME:-$HOME/.local/state}/nuclearlang"
-    # the PATH line goes with the empty line written before it; a file left with nothing (the .profile the install
-    # made) goes too, and fish's file is the install's own
-    for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
+    # the PATH line goes with the empty line written before it; a file left with nothing (one the install made) goes
+    # too, and fish's file is the install's own
+    for rc in "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.zshrc" "$HOME/.profile" "$HOME/.cshrc" "$HOME/.tcshrc"; do
       if [ -f "$rc" ] && grep -q "$MARK" "$rc"; then
         awk -v m="$MARK" 'index($0, m) { held = 0; next } { if (held) { print ""; held = 0 } } /^$/ { held = 1; next } { print } END { if (held) print "" }' "$rc" > "$rc.nuclear" && mv "$rc.nuclear" "$rc"
         if ! grep -q '[^[:space:]]' "$rc"; then rm -f "$rc"; fi
@@ -523,22 +543,26 @@ if [ "$AGENT" = 1 ]; then
 fi
 
 # --- the PATH ---
+# Written in every file a shell of this user reads (shell_files), also when this terminal already finds the commands:
+# another shell of the same user may not (a terminal that is not a login, zsh beside bash, a new account on macOS).
+# The line adds the folder only where it is missing, so a shell started from another does not repeat it.
 case ":$PATH:" in
   *":$BIN:"*) on_path=1 ;;
   *) on_path=0 ;;
 esac
-if [ "$on_path" = 0 ] && [ "$MODIFY_PATH" = 1 ]; then
-  line="export PATH=\"$BIN:\$PATH\" $MARK"
-  for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
-    if [ -f "$rc" ] || [ "$rc" = "$HOME/.profile" ]; then
-      grep -q "$MARK" "$rc" 2>/dev/null || printf '\n%s\n' "$line" >> "$rc"
-    fi
+if [ "$MODIFY_PATH" = 1 ]; then
+  shell_files | while read -r kind rc; do
+    grep -q "$MARK" "$rc" 2>/dev/null && continue
+    if [ "$kind" = csh ]; then line="if (\":\${PATH}:\" !~ *\":$BIN:\"*) setenv PATH \"$BIN:\${PATH}\" $MARK"
+    else line="case \":\$PATH:\" in *\":$BIN:\"*) ;; *) export PATH=\"$BIN:\$PATH\" ;; esac $MARK"; fi
+    printf '\n%s\n' "$line" >> "$rc"
   done
-  if command -v fish >/dev/null 2>&1; then
+  if command -v fish >/dev/null 2>&1 || [ -d "$HOME/.config/fish" ]; then
     mkdir -p "$HOME/.config/fish/conf.d"
     echo "fish_add_path $BIN $MARK" > "$HOME/.config/fish/conf.d/nuclearlang.fish"
   fi
-  ok "$(short "$BIN") in the PATH of your shells ${DIM}(a new terminal sees it)${OFF}"
+  if [ "$on_path" = 1 ]; then ok "$(short "$BIN") in the PATH of your shells"
+  else ok "$(short "$BIN") in the PATH of your shells ${DIM}(a new terminal sees it)${OFF}"; fi
 fi
 
 # --- the editors ---

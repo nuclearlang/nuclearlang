@@ -123,6 +123,27 @@ D13() {  # uninstall, then install again
   check 'nuclear_runs' "and a new install works"
 }
 
+PATH1() {  # the commands are found by every shell of the user, and the uninstall takes the lines back
+  machine PATH1; printf '# mine\n' > "$H/.bash_profile"
+  ENVS="SHELL=/bin/zsh" install_with --no-vscode
+  mark="added by the NuclearLang installer"
+  # a new shell of that user: nothing of this terminal's environment
+  fresh() { echo "print(6 * 7)" | env -i HOME="$H" PATH=/usr/bin:/bin TERM=dumb "$@" 2>/dev/null; }
+  check 'grep -q "$mark" "$H/.bash_profile" && [ "$(fresh bash -lc nuc)" = 42 ]' "a login bash that has its own .bash_profile finds nuc"
+  check 'grep -q "$mark" "$H/.profile" && [ "$(fresh sh -lc nuc)" = 42 ]' "a login sh finds it (.profile)"
+  if command -v zsh > /dev/null 2>&1; then
+    check 'grep -q "$mark" "$H/.zshrc" && [ "$(fresh zsh -ic nuc)" = 42 ]' "zsh, the shell of the user, finds it in a .zshrc the install made"
+  fi
+  check '[ ! -e "$H/.bashrc" ] && [ ! -e "$H/.cshrc" ]' "no file is made for a shell that is not the one of the user"
+  check '[ "$(env -i HOME="$H" PATH=/usr/bin:/bin bash -lc "bash -lc \"echo \\\$PATH\"" 2>/dev/null | tr ":" "\n" | grep -c "^$H/.local/bin\$")" = 1 ]' "a shell started from another does not repeat the folder"
+  install_with --no-vscode --reinstall
+  check '[ "$(grep -c "$mark" "$H/.bash_profile")" = 1 ] && [ "$(grep -c "$mark" "$H/.profile")" = 1 ]' "a second install does not write the line twice"
+  env -i PATH="$PATH" HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_CACHE_HOME="$H/.cache" XDG_STATE_HOME="$H/.local/state" \
+    XDG_DATA_HOME="$H/.local/share" NO_COLOR=1 sh "$INSTALLER" --uninstall > "$H/out" 2>&1 < /dev/null
+  check '[ "$(cat "$H/.bash_profile")" = "# mine" ] && [ ! -e "$H/.profile" ] && [ ! -e "$H/.zshrc" ]' \
+    "the uninstall leaves the file of the user as it was and removes the ones the install made"
+}
+
 P1() {  # the local profiles are on standby (ADR-platform-0013): asked or remembered, they become remote, silently
   machine P1; mkdir -p "$H/.config/nuclearlang"; printf 'NUCLEAR_AI_PROFILE=hard\n' > "$H/.config/nuclearlang/ai.env"
   install
@@ -308,7 +329,7 @@ PS1() {  # install.ps1 parses (PowerShell in one small container; skipped withou
   check '[ "$code" = 0 ]' "install.ps1 has no syntax errors"
 }
 
-ALL="D1 D2 E4 LOCK I1 D6 D7 D13 P1 OUT1 UPD1 PRJ1 ALONE FLU1 PS1"
+ALL="D1 D2 E4 LOCK I1 D6 D7 D13 PATH1 P1 OUT1 UPD1 PRJ1 ALONE FLU1 PS1"
 for CASE in ${*:-$ALL}; do
   echo "$CASE"
   "$CASE"

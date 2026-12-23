@@ -65,9 +65,14 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
   its `files`: each the declaration of a file of the tree whose line starts with `from`, with its comments and
   decorators), `[home.libraries]` (`items`: a
   package, its registry's logo, and the declaration of a `file` of the tree whose line starts with `from`, read when the
-  site is built: a line that is not there fails it), `[home.showcase]` (`items`: a `tool` of `[[tools]]` and the
-  `panel` of `studio.toml` beside it; an experimental one fails the build), `[home.tools]` (the tools that are not
+  site is built: a line that is not there fails it), `[home.showcase]` (its `title`, `text` and `caption`, the line under the open tool's name; `items`: a `tool` of
+  `[[tools]]` and the `panel` of `studio.toml` it opens with; an experimental one fails the build), `[home.tools]` (the tools that are not
   experimental, the editors as the one card of the extension).
+- `[interpreter]`: the badge of every page. `label` (the button), `title`, `text`, `hint` (before the files), `note`,
+  and `systems`: a `name`, its `logos`, the `command` that downloads and runs the interpreter (`{{download}}` is
+  `[site] download`: the latest release's download address) and its `files` (`title`, `file`). A file is
+  `nuc-<os>-<arch>.tar.gz` or `.zip`, what `installer/release/package.sh` writes in every release with no version in
+  its name: another name fails the build, and so does a `package.sh` that no longer writes them.
 - `[logos]`: name → a `simple-icons` slug, or `{ simple, name }` to rename one, `{ devicon = "<folder>/<file>", name }`
   for a brand simple-icons leaves out (VS Code, IntelliJ IDEA, Windows: copied as they are), `{ lucide, name }` for a
   product with no free logo (Codex). A logo goes next to a name (chips, tabs, cards), never inside a text.
@@ -92,7 +97,8 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 `studio.toml` holds the demonstration of the extension: `tools` (the strip, in its order: `key`, the entry of
 `TOOL_ICONS` in `extensions/vscode/src/workspace.ts` its icon is read from; `word`, `shortcut`, `more`: a `/tools/<key>`,
 or the build fails; `about`: what the extension's side bar says of a tool with a page of its own, which must be the
-extension's own text, or the build fails), `planned` (the tools the strip shows that are not built yet), `menus` and
+extension's own text, or the build fails; a tool the extension shows faint because it is not built yet is not
+here), `menus` and
 `http` (VS Code's menus; the environment and the address of `{{baseUrl}}`), `mcp` (the MCP inspector's server and
   its tools, each with its form and what running it answers), `apps` (an onboarding and the files it
 shows) and the example data of each tool. The build adds `chrome`: VS Code's logo, the extension's icon and the icons of

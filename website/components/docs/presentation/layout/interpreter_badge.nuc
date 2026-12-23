@@ -1,0 +1,49 @@
+// The badge in the corner of every page: it opens a card to download and try the interpreter (`nuc`) alone, with the
+// line of each system, ready to copy, and its files.
+stateless InterpreterBadge
+  build() Element
+    SiteStateBuilder(
+      full = (site) => InterpreterCard(interpreter = site.interpreter),
+      orElse = () => span(),
+    )
+
+stateful InterpreterCard(interpreter: Interpreter)
+  open: boolean = false
+  selected: int = 0
+
+  build() Element
+    system = interpreter.systems[selected]
+    aside(
+      className = open ? "nuc-badge open" : "nuc-badge",
+      children = [
+        if open div(
+          className = "nuc-card",
+          role = "dialog",
+          children = [
+            strong(className = "nuc-title", children = interpreter.title),
+            p(children = interpreter.text),
+            div(
+              className = "install-systems",
+              role = "tablist",
+              children = interpreter.systems.map((s, i) =>
+                button(key = s.name, type = "button", role = "tab", className = i == selected ? "active" : "", onClick = () => select(i), children = [...s.logos.map((l) => img(key = l.name, src = l.src, alt = "", width = 14, height = 14)), span(children = s.name)])
+              ),
+            ),
+            Code(className = "install-code", html = system.html),
+            div(className = "nuc-files", children = [small(children = interpreter.hint), ...system.files.map((f) => a(key = f.path, className = "pill", href = f.path, children = f.title))]),
+            p(className = "nuc-note", children = interpreter.note),
+          ],
+        ),
+        button(type = "button", className = "nuc-toggle", onClick = () => toggle(), children = [span(className = "nuc-prompt", children = ">>>"), span(children = interpreter.label), span(className = "nuc-close", children = open ? "×" : "")]),
+      ],
+    )
+
+  toggle() void
+    setState(() =>
+      open = not open
+    )
+
+  select(index: int) void
+    setState(() =>
+      selected = index
+    )

@@ -1,6 +1,6 @@
 // The home page, the most important first: the lead with the install line; how the pieces fit, as a canvas; the
-// architecture every app shares, layer by layer; the agents; the extension, in a working copy of its interface; any library of a target; each tool of the extension
-// beside its panel; the tools around the language. Every text comes from site.toml (home.json), every output from the
+// architecture every app shares, layer by layer; the agents; the extension, in a working copy of its interface; any library of a target; the tools of the extension
+// as a mailbox, one open beside its panel; the tools around the language. Every text comes from site.toml (home.json), every output from the
 // real compiler and the real commands when the site was built; the extension's demonstration says it shows example data.
 @screen(route = "/", providers = [HomeManager, StudioManager, SiteManager, SearchManager])
 stateless HomeScreen
@@ -24,7 +24,7 @@ stateless HomeBody(home: Home)
       AgentsBlock(agents = home.ai),
       ExtensionBlock(extension = home.extension),
       LibrariesBlock(libraries = home.libraries),
-      ShowcaseBlock(items = home.showcase),
+      ShowcaseBlock(showcase = home.showcase),
       ToolsBlock(tools = home.tools),
     )
 

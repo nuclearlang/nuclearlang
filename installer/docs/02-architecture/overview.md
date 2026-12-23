@@ -107,7 +107,7 @@ replace the installation, link or put `bin` on the PATH, check `nuclear dialect 
 |---|---|---|
 | The installation | `~/.local/share/nuclearlang` (`NUCLEAR_INSTALL`) | `%LOCALAPPDATA%\nuclearlang` (`NUCLEAR_INSTALL`) |
 | The commands | links in `~/.local/bin` (`NUCLEAR_BIN`) | the installation's `bin` |
-| The PATH | a marked line in `.bashrc`, `.zshrc`, `.profile`; a `conf.d` file for fish | the user's `Path` |
+| The PATH | a marked line in every file a shell of the user reads (below); a `conf.d` file for fish | the user's `Path` |
 | Options | `--version <v>`, `--no-modify-path`, `--no-vscode`, `--no-agent`, `--no-ai`, `--profile <id>`, `--uninstall` | `-Version`, `-NoModifyPath`, `-NoVSCode`, `-NoAgent`, `-NoAi`, `-AiProfile`, `-Uninstall` |
 
 Variables of both: `NUCLEAR_VERSION`, `NUCLEAR_INSTALL`, `NUCLEAR_REPO` (owner/name, default `nuclearlang/nuclearlang`),
@@ -141,12 +141,22 @@ box and exit code 1 (NuclearLang stays installed; the step log and the cache are
 extension is a task whose failure is a warning. The profile is always `remote`: the local models are on standby
 (ADR-platform-0013), and a local profile asked or kept becomes `remote` with a note. Windows on ARM downloads the x64 AI archive.
 `install.ps1` ends with `Quit`: `exit` when run as a file, `break` under `irm | iex` (so the user's window stays). Both installers write `<installation>/.version` and
+**The PATH on Linux and macOS.** The commands must be found by their name from any terminal, so the line is written
+in every file a shell of the user reads when it starts, also when the installing terminal already finds them (another
+shell of the same user may not): `.bashrc` (a terminal of bash), `.bash_profile` and `.bash_login` (a login of bash,
+which then skips `.profile`), `.zshrc`, `.profile` (a login of sh, dash, ash, ksh), `.cshrc` and `.tcshrc`, and
+`~/.config/fish/conf.d/nuclearlang.fish`. A file that exists gets the line; a file that does not is made only for the
+user's own shell (`$SHELL`: a new account on macOS has zsh and no `.zshrc`) and `.profile` always; fish's when fish is
+installed. The line adds the folder only where it is missing, so a shell started from another does not repeat it, and
+a second install does not write it twice. On Windows the user's `Path` in the registry is what cmd, both PowerShells,
+Windows Terminal and Git Bash start with.
+
 `<installation>/ai/.version`: a run of the same version keeps what is there (nothing downloaded), `--reinstall`
 (`-Reinstall`) replaces it; a new core keeps the `ai/` already there (a new AI archive replaces it later). On
 Windows the processes running from a folder are stopped before it is replaced (`Stop-Under`). The final box lists
 *Required*, *Added when possible* and *Each platform's own*: the toolchains `nuclear doctor --json` finds, or where
 to get each; no toolchain is installed by the installers. `--uninstall` also removes the empty line written before
-each PATH line, a `.profile` left empty, the folders the install made when nothing else is in them, and the
+each PATH line, a file the install made and left empty (`.profile`, `.zshrc`), the folders the install made when nothing else is in them, and the
 extension's folder an editor only marked removed (Cursor deletes it at its next start).
 
 **An interrupted install goes on** (`install.sh`). Each finished step (`downloaded`, `verified`, `installed`,

@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-12-22
+updated: 2026-12-23
 related: [../02-architecture/overview.md, ../02-architecture/content.md]
 ---
 # Roadmap
@@ -21,6 +21,10 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
   read and write", saved as the secret `SITE_DISPATCH_TOKEN` of `nuclearlang/nuclearlang`.
 
 ## Untested
+
+- **The interpreter's badge downloads from the latest release**: its files (`nuc-<os>-<arch>`) exist from 0.107.0 on.
+  `installer/release/after-release.sh` downloads, checks and runs the one of the machine it runs on; the macOS and
+  Windows lines of the badge were never pasted in a real terminal of those systems.
 
 - **The Cursor page** says the VS Code extension runs in Cursor, as the user states; no Cursor was at hand to open it.
 - The animations on Safari and Firefox: checked only in a Chromium browser (Brave, headless, desktop and phone
@@ -53,3 +57,9 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
 - **Old links break.** Every page has a new address (`/<project>/<reference|guide>/<name>`, e.g.
   `/nuclearlang/guide/README`); links to the old addresses (`/docs/language/...`, `/spec/...`) lead nowhere.
   TODO(human): redirects from the old addresses, or accept the break?
+- **Nuclear Playground has no panel in the demonstration** nor a page in `/tools`: the extension has the tool since
+  0.106.0 (a tutorial with tests since 0.107.0). To add: a `[[tools]]` entry, its panel in `studio/` with example data
+  (a lesson, its code, its tests), its row in `[home.showcase]`.
+- **The extension still shows on its strip two tools that are not built** (UI designer, AI documenter), faint. The
+  demonstration no longer shows them (the user, 2026-12-23); whether the extension keeps them is the extension's.
+
