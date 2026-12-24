@@ -59,6 +59,7 @@ The extensions read files; they do not assume a path, a port or a command of a d
 | `.nuclear/lines.json`; `build/app/.dart_tool/nuclear_lines.json` for a mobile app | every `nuclear build` of a project; `nuclear build` | `.nuc` debugging |
 | `build/<name>.code-workspace` (the tasks and the dialect's debug launch) | `nuclear build` (`tools/cli/src/framework/vscode.rs`) | run and debug in VS Code and JetBrains |
 | `.nuclear/map.md` (every declaration with its kind, description and members) | the transpiler | Nuclear Atlas and Nuclear Builder's agents |
+| `.nuclear/diagram.nucd` (the project as a diagram; [its format](../../../nuclearlang/docs/07-reference/diagram.md)) | the transpiler, next to the card | Nuclear Diagrams |
 
 The JetBrains and Zed clients do not show the project card yet (the JetBrains tool windows read it only to find
 the projects); the server is the same, so their diagnostics are right.

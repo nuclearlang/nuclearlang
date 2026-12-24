@@ -1,4 +1,6 @@
 {
+  "DIAGRAM": "DIAGR",
+  "The code as a diagram that moves with you: the screens of an app and how one opens another; the architecture as C4, from the whole down to the code. A click on a file locates it. Read only: the compiler draws it from your code.": "El código como un diagrama que se mueve contigo: las pantallas de una app y cómo una abre otra; la arquitectura como C4, desde el conjunto hasta el código. Un clic en un archivo lo ubica. Solo lectura: el compilador lo dibuja a partir de tu código.",
   "$(add) New environment…": "$(add) Nuevo entorno…",
   "(no answer)": "(sin respuesta)",
   "**Why it failed** (local diagnoser):\n\n{0}": "**Por qué falló** (diagnosticador local):\n\n{0}",

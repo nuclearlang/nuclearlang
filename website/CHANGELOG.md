@@ -4,6 +4,8 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The home page shows the code as a diagram, before the extension's section: a mobile app, a backend and a web app of
+  the tree in the extension's own viewer (Nuclear Diagrams), to click and zoom, in English and Spanish.
 - Nuclear University (`/university`, a link of the top bar): a track for the language and one per platform, each
   the lessons of one app in order; a lesson not written yet is shown as "Soon". Every lesson of the three
   platforms has its page; the lesson on state is one page for mobile and web.

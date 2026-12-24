@@ -1,5 +1,5 @@
 // The home page, the most important first: the lead with the install line; how the pieces fit, as a canvas; the
-// architecture every app shares, layer by layer; the agents; the extension, in a working copy of its interface; any library of a target; the tools of the extension
+// architecture every app shares, layer by layer; the agents; the code as a diagram, in the extension's own viewer; the extension, in a working copy of its interface; any library of a target; the tools of the extension
 // as a mailbox, one open beside its panel; the tools around the language. Every text comes from site.toml (home.json), every output from the
 // real compiler and the real commands when the site was built; the extension's demonstration says it shows example data.
 @screen(route = "/", providers = [HomeManager, StudioManager, SiteManager, SearchManager])
@@ -22,6 +22,7 @@ stateless HomeBody(home: Home)
       LayersBlock(layers = home.layers),
       div(className = "hero-logos reveal", children = [home.targets, home.agents].map((r) => div(key = r.title, className = "targets", children = [small(children = r.title), Logos(items = r.logos)]))),
       AgentsBlock(agents = home.ai),
+      DiagramsBlock(diagrams = home.diagrams),
       ExtensionBlock(extension = home.extension),
       LibrariesBlock(libraries = home.libraries),
       ShowcaseBlock(showcase = home.showcase),

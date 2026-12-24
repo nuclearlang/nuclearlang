@@ -34,6 +34,7 @@ Use these terms in the code, the documents and the conversations.
 | Brief | The short sheet for agents of the base language or a dialect; `nuclear spec --brief --dialect <d>` prints the base's plus the chain's (at most 4k tokens with `flutter`) | `docs/07-reference/brief/`, `dialects/<language>/docs/07-reference/brief/` |
 | Project | Several `.nuc` files built together: a folder with `nuclear.toml`, with a `config.nuc` that names its platform and dialect, or with the dialect's marker | `crates/nuclear-transpile/src/project.rs` |
 | Project card | `.nuclear/project.json`: name, platform, dialect, language, output folder, plugins and where each kind comes from | `project::metadata`, `METADATA_FILE` |
+| Project diagram | `.nuclear/diagram.nucd`: the project as a text a tool draws: its declarations, what each screen draws, the systems outside and every link | `crates/nuclear-transpile/src/diagram.rs` |
 | Project map | `.nuclear/map.md`: every declaration of a project with its kind, description and members, grouped by component | `crates/nuclear-transpile/src/map.rs` |
 | Line map | For each generated file, the pairs (output line, `.nuc` line): what a debugger reads | `Output::lines`, `project::line_map` |
 | Home | Where NuclearLang's files are: an install (`$NUCLEAR_HOME`) or the source tree; both have `dialects/` and `platforms/` | `nuclear_dialect::Home` |

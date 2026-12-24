@@ -19,6 +19,7 @@ import { SQUAD } from '../../tools/nuclear-builder/src/teams/l10n';
 import { REPORTS } from '../../tools/nuclear-builder/src/reports/l10n';
 import { MOBILE_DEVICE, WEB_DEVICE } from '../../tools/nuclear-device-manager/src/l10n';
 import { ENV } from '../../tools/nuclear-environments/src/l10n';
+import { DIAGRAMS } from '../../tools/nuclear-diagrams/src/l10n';
 import { PLAY } from '../../tools/nuclear-playground/src/l10n';
 import { HTTP, MCP, WS } from '../../tools/nuclear-http-connections/src/l10n';
 import { TEXTS as MONITOR } from '../../tools/nuclear-monitor/src/monitor';
@@ -76,7 +77,7 @@ function missingIn(en: unknown, es: unknown, at = ''): string[] {
 }
 
 const DICTIONARIES: Record<string, { en: unknown; es: unknown }> = {
-  LANGUAGE, WELCOME, SETTINGS, SETUP, STRIP, TC_TEXTS, RUN_TEXTS, WHY_TEXTS, ATLAS, TEMPLATES, BUILDER, SQUAD, REPORTS, MOBILE_DEVICE, WEB_DEVICE, ENV, PLAY, HTTP, WS, MCP, MONITOR,
+  LANGUAGE, WELCOME, SETTINGS, SETUP, STRIP, TC_TEXTS, RUN_TEXTS, WHY_TEXTS, ATLAS, TEMPLATES, BUILDER, SQUAD, REPORTS, MOBILE_DEVICE, WEB_DEVICE, ENV, DIAGRAMS, PLAY, HTTP, WS, MCP, MONITOR,
 };
 
 test("every page's dictionary has every key in Spanish", () => {
@@ -88,7 +89,7 @@ test("every page's dictionary has every key in Spanish", () => {
 
 test('no dictionary of a page is left out of this test', () => {
   // a file with a dictionary (`dictionary({` or an `es: {` beside an `en: {`) is one of those imported above
-  const known = ['i18n.ts', 'welcomeL10n.ts', 'settingsL10n.ts', 'setupL10n.ts', 'workspaceL10n.ts', 'toolchainHost.ts', 'chatHost.ts', 'nuclear-atlas/src/l10n.ts', 'nuclear-atlas/src/chat.ts', 'nuclear-builder/src/l10n.ts', 'nuclear-builder/src/teams/l10n.ts', 'nuclear-builder/src/reports/l10n.ts', 'nuclear-device-manager/src/l10n.ts', 'nuclear-environments/src/l10n.ts', 'nuclear-playground/src/l10n.ts', 'nuclear-http-connections/src/l10n.ts', 'nuclear-monitor/src/monitor.ts'];
+  const known = ['i18n.ts', 'welcomeL10n.ts', 'settingsL10n.ts', 'setupL10n.ts', 'workspaceL10n.ts', 'toolchainHost.ts', 'chatHost.ts', 'nuclear-atlas/src/l10n.ts', 'nuclear-atlas/src/chat.ts', 'nuclear-builder/src/l10n.ts', 'nuclear-builder/src/teams/l10n.ts', 'nuclear-builder/src/reports/l10n.ts', 'nuclear-device-manager/src/l10n.ts', 'nuclear-environments/src/l10n.ts', 'nuclear-diagrams/src/l10n.ts', 'nuclear-playground/src/l10n.ts', 'nuclear-http-connections/src/l10n.ts', 'nuclear-monitor/src/monitor.ts'];
   const withDictionary = ALL.filter((f) => /\bdictionary\(\{|^\s*es: \{|[{,]\s*es: \{/m.test(fs.readFileSync(f, 'utf8')));
   const unknown = withDictionary.filter((f) => !known.some((k) => f.endsWith(path.sep + k.split('/').join(path.sep))));
   assert.deepEqual(unknown.map(rel), [], 'add these dictionaries to DICTIONARIES above');

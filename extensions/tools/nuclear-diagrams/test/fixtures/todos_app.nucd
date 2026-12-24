@@ -1,0 +1,211 @@
+diagram 1
+app todos_app platform=mobile
+
+component home
+  node HelloHomeUseCase kind=usecase file=components/home/domain/usecases/hello_home_usecase.nuc line=1 end=3
+    method exec line=2 end=3 sign="() Result<string, string[]>"
+  node HomeComponent kind=appcomponent file=components/home/home_component.nuc line=2 end=3 "Facade of the home component: the only part other components can use."
+    method hello line=3 end=3 sign=()
+  node HomeScreen kind=stateless file=components/home/presentation/home/home_screen.nuc line=1 end=11 route=/
+    method build line=3 end=11 sign="(context: BuildContext) Widget"
+      view Scaffold
+        view AppBar slot=appBar
+          view Text slot=title "Home"
+        view HomeStateBuilder slot=body
+          view Center slot=loading
+            view CircularProgressIndicator
+          view ListView slot=items
+            view ListTile
+              view Text slot=title "{i}"
+          view Center slot=error
+            view Text "{message}"
+  node HomeManager kind=statemanager file=components/home/presentation/home/managers/home_manager.nuc line=1 end=14
+    param component type=HomeComponent
+    method loading line=6 end=10 sign=()
+    method load line=11 end=14 sign="() Result<string, string[]>" "the screen's data: call a use case of the component here (`component.<alias>()`); a component made by `gen resource` has no `hello`, so the skeleton assumes none"
+  node HomeState kind=statemodel file=components/home/presentation/home/state_models/home_state.nuc line=2 end=3 "Each field is a state of the screen; a boolean state carries no data."
+    field items type=string[]
+    field error type=string
+    field loading type=boolean
+
+component todos
+  node TodoRepository kind=repository file=components/todos/data/todo_repository.nuc line=2 end=11 "The todos of the API (todos): each method is an http call."
+    method all line=4 end=5 sign="() Result<TodoError, Todo[]>" route="GET /todos"
+    method one line=7 end=8 sign="(id: int) Result<TodoError, Todo>" route="GET /todos/:id"
+    method create line=10 end=11 sign="(input: Todo) Result<TodoError, Todo>" route="POST /todos"
+  node Todo kind=model file=components/todos/domain/models/todo.nuc line=2 end=6 "Todo, as the API answers it."
+    field id line=3 type=int
+    field title line=5 type=string
+    field completed line=6 type=boolean
+  node TodoError kind=model file=components/todos/domain/models/todo_error.nuc line=2 end=3 "What failed with todos: Synapsis builds it with the failure's message."
+    field message line=3 type=string
+  node CreateTodo kind=usecase file=components/todos/domain/usecases/create_todo.nuc line=2 end=4 "Adds a todo."
+    param repository type=TodoRepository
+    method exec line=3 end=4 sign="(input: Todo) Result<TodoError, Todo>"
+  node GetTodo kind=usecase file=components/todos/domain/usecases/get_todo.nuc line=2 end=4 "One todo by its id."
+    param repository type=TodoRepository
+    method exec line=3 end=4 sign="(id: int) Result<TodoError, Todo>"
+  node ListTodos kind=usecase file=components/todos/domain/usecases/list_todos.nuc line=2 end=7 "Every todo: from the API, or the ones the phone keeps when the API does not answer."
+    param repository type=TodoRepository
+    method exec line=3 end=7 sign="() Result<TodoError, Todo[]>"
+  node OpenTodos kind=usecase file=components/todos/domain/usecases/open_todos.nuc line=2 end=5 "The todos that are not completed yet."
+    param repository type=TodoRepository
+    method exec line=3 end=5 sign="() Result<TodoError, Todo[]>"
+  node NewTodoForm kind=form file=components/todos/presentation/new_todo/forms/new_todo_form.nuc line=2 end=5 "The form of a new todo: its fields and their rules."
+    field title line=3 type=string
+  node NewTodoFormManager kind=formmanager file=components/todos/presentation/new_todo/managers/new_todo_form_manager.nuc line=2 end=3 "The state of the form: its values and the errors of its rules."
+  node NewTodoManager kind=statemanager file=components/todos/presentation/new_todo/managers/new_todo_manager.nuc line=2 end=12 "Sends a valid form to the component."
+    param todos type=TodosComponent
+    method loading line=6 end=7 sign=()
+    method add line=9 end=12 sign="(form: NewTodoForm) Result<TodoError, Todo>"
+  node NewTodoScreen kind=stateless file=components/todos/presentation/new_todo/new_todo_screen.nuc line=2 end=20 route=/new-todo "A form for one todo: SynapsisForm binds each field to NewTodoForm by its name."
+    method build line=4 end=20 sign="(context: BuildContext) Widget"
+      view Scaffold
+        view AppBar slot=appBar
+          view Text slot=title "New todo"
+        view NewTodoStateBuilder slot=body
+          view Padding slot=initial
+            view SynapsisForm on=onSubmit calls=NewTodoManager.add
+              view Column
+                view FormTextField "title"
+                view SizedBox
+                view FormSubmit
+                  view Text "Add"
+          view Center slot=loading
+            view CircularProgressIndicator
+          view Center slot=done
+            view Text "Added: {todo.title}"
+          view Center slot=error
+            view Text "{e.message}"
+  node NewTodoState kind=statemodel file=components/todos/presentation/new_todo/state_models/new_todo_state.nuc line=2 end=3 "The states of the screen: the form until it is sent, then the todo the API answered."
+    field done type=Todo
+    field error type=TodoError
+    field loading type=boolean
+  node TodoDetailManager kind=statemanager file=components/todos/presentation/todo_detail/managers/todo_detail_manager.nuc line=2 end=12 "The state of the detail screen: the screen asks for the todo of its address."
+    param todos type=TodosComponent
+    method loading line=6 end=7 sign=()
+    method load line=9 end=12 sign="(id: int) Result<TodoError, Todo>"
+  node TodoDetailState kind=statemodel file=components/todos/presentation/todo_detail/state_models/todo_detail_state.nuc line=2 end=3 "The states of the detail screen: each field is one."
+    field full type=Todo
+    field error type=TodoError
+    field loading type=boolean
+  node TodoDetailScreen kind=stateful file=components/todos/presentation/todo_detail/todo_detail_screen.nuc line=2 end=15 route=/todos/:id "One todo, at its own address."
+    param id type=int
+    method initState line=4 end=5 sign="() void"
+    method build line=7 end=15 sign="(context: BuildContext) Widget"
+      view Scaffold
+        view AppBar slot=appBar
+          view Text slot=title "Todo {id}"
+        view TodoDetailStateBuilder slot=body
+          view Center slot=loading
+            view CircularProgressIndicator
+          view ListTile slot=full
+            view Text slot=title "{todo.title}"
+            view Text slot=subtitle "Completed"
+          view Center slot=error
+            view Text "{e.message}"
+  node TodosManager kind=statemanager file=components/todos/presentation/todos/managers/todos_manager.nuc line=2 end=18 "The state of the todos screen: it loads the first page when it is created."
+    param todos type=TodosComponent
+    method loading line=7 end=8 sign=()
+    method load line=10 end=13 sign="() Result<TodoError, Todo[]>"
+    method showOpen line=15 end=18 sign="() Result<TodoError, Todo[]>"
+  node TodosState kind=statemodel file=components/todos/presentation/todos/state_models/todos_state.nuc line=2 end=3 "The states of the todos screen: each field is one."
+    field full type=Todo[]
+    field error type=TodoError
+    field loading type=boolean
+  node TodosScreen kind=stateless file=components/todos/presentation/todos/todos_screen.nuc line=2 end=16 route=/todos "The todos, as a list."
+    method build line=4 end=16 sign="(context: BuildContext) Widget"
+      view Scaffold
+        view AppBar slot=appBar
+          view Text slot=title "Todos"
+          view TextButton slot=actions on=onPressed calls=TodosManager.showOpen
+            view Text "Only open"
+        view TodosStateBuilder slot=body
+          view Center slot=loading
+            view CircularProgressIndicator
+          view ListView.builder slot=full
+            view ListTile slot=itemBuilder on=onTap opens=TodoDetailScreen
+              view Text slot=title "{items[index].title}"
+          view Center slot=error
+            view Text "{e.message}"
+        view FloatingActionButton slot=floatingActionButton on=onPressed opens=NewTodoScreen
+          view Icon "{Icons.add}"
+  node TodosComponent kind=appcomponent file=components/todos/todos_component.nuc line=2 end=6 "What the screens and the other components see of todos: an alias for each of its use cases."
+    method listTodos line=3 end=3 sign=()
+    method getTodo line=4 end=4 sign=()
+    method openTodos line=5 end=5 sign=()
+    method createTodo line=6 end=6 sign=()
+
+folder .
+  node main kind=function file=main.nuc line=1 end=3
+  node App kind=stateless file=main.nuc line=5 end=14
+    method build line=6 end=14 sign="(context: BuildContext) Widget"
+      view MaterialApp.router "TodosApp"
+        view NetworkWrapper slot=builder
+
+folder config
+  node ProjectConfig kind=appConfig file=config/project_config.nuc line=2 end=18 "Global configuration: the connections and the services of the whole app."
+    field connections line=3 type=Connection[]
+    field globals line=12 type=Global[]
+
+system user kind=person "Who uses the app"
+system Http:todos kind=api at=https://jsonplaceholder.typicode.com
+system Http kind=api at=https://api.example.com
+system device kind=database "What the app keeps on the device"
+
+link HomeComponent.hello -> HelloHomeUseCase.exec calls
+link HomeScreen -> HomeManager uses
+link HomeManager -> HomeState data
+link HomeManager -> HomeComponent uses
+link TodoRepository -> TodoError data
+link TodoRepository -> Todo data
+link CreateTodo.exec -> TodoRepository.create calls
+link CreateTodo -> Todo data
+link CreateTodo -> TodoError data
+link GetTodo.exec -> TodoRepository.one calls
+link GetTodo -> TodoError data
+link GetTodo -> Todo data
+link ListTodos.exec -> TodoRepository.all calls
+link ListTodos.exec -> TodoRepository.allAsLocal calls
+link ListTodos -> TodoError data
+link ListTodos -> Todo data
+link OpenTodos.exec -> TodoRepository.all calls
+link OpenTodos -> TodoError data
+link OpenTodos -> Todo data
+link NewTodoFormManager -> NewTodoForm data
+link NewTodoManager -> NewTodoState data
+link NewTodoManager.add -> TodosComponent.createTodo calls
+link NewTodoManager -> Todo data
+link NewTodoManager -> NewTodoForm data
+link NewTodoManager -> TodoError data
+link NewTodoScreen -> NewTodoFormManager uses
+link NewTodoScreen.build -> NewTodoManager.add calls
+link NewTodoState -> Todo data
+link NewTodoState -> TodoError data
+link TodoDetailManager -> TodoDetailState data
+link TodoDetailManager.load -> TodosComponent.getTodo calls
+link TodoDetailManager -> TodoError data
+link TodoDetailManager -> Todo data
+link TodoDetailState -> Todo data
+link TodoDetailState -> TodoError data
+link TodoDetailScreen.initState -> TodoDetailManager.load calls
+link TodosManager -> TodosState data
+link TodosManager.load -> TodosComponent.listTodos calls
+link TodosManager.showOpen -> TodosComponent.openTodos calls
+link TodosManager -> TodoError data
+link TodosManager -> Todo data
+link TodosState -> Todo data
+link TodosState -> TodoError data
+link TodosScreen.build -> TodosManager.showOpen calls
+link TodosScreen.build -> TodoDetailScreen opens
+link TodosScreen.build -> NewTodoScreen opens
+link TodosComponent.listTodos -> ListTodos.exec calls
+link TodosComponent.getTodo -> GetTodo.exec calls
+link TodosComponent.openTodos -> OpenTodos.exec calls
+link TodosComponent.createTodo -> CreateTodo.exec calls
+link main -> App uses
+link user -> HomeScreen opens
+link ProjectConfig -> Http:todos configures
+link ProjectConfig -> Http configures
+link TodoRepository -> Http:todos requests
+link TodoRepository -> device stores

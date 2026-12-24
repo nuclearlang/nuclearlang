@@ -86,6 +86,9 @@ grouped by component, with its kind, its description (its doc comment) and its m
 `list() = ListTasks.exec`, decorators as written). It is what an agent reads before it writes — the business of each
 component without opening every file — and it is the same for every dialect of the platform.
 
+They also write `.nuclear/diagram.nucd`, the **project diagram**: the declarations, what each screen draws and every link
+between them, as a text a tool draws. Its format is [diagram.md](diagram.md).
+
 ### 1.2 The contract: `.nuclear/contract.json` and `contracts(...)`
 
 The same call also writes `.nuclear/contract.json` (ADR-synapsis-0006): what the project exposes or calls, in Nuclear's

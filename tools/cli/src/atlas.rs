@@ -74,6 +74,7 @@ pub const TOPICS: &[Topic] = &[
     topic!("keywords", "language", "spec: reserved words", "nuclearlang/docs/07-reference/reserved-words.md"),
     topic!("diagnostics", "language", "spec: every error code (N0001...)", "nuclearlang/docs/07-reference/diagnostics.md"),
     topic!("projects", "language", "spec: projects of several files", "nuclearlang/docs/07-reference/projects.md"),
+    topic!("diagram", "language", "spec: the project diagram a tool draws (.nuclear/diagram.nucd)", "nuclearlang/docs/07-reference/diagram.md"),
     topic!(
         "library",
         "library",
@@ -107,6 +108,7 @@ pub const TOPICS: &[Topic] = &[
     topic!("ask-the-team", "tools", "Nuclear Builder: asking the team", "extensions/tools/nuclear-builder/docs/08-guides/ask-the-team.md"),
     topic!("nuclear-atlas", "tools", "Nuclear Atlas: the general agent's chat in the editor", "extensions/tools/nuclear-atlas/docs/08-guides/README.md"),
     topic!("monitor", "tools", "Nuclear Monitor: each function's time, calls, connections and memory", "extensions/tools/nuclear-monitor/docs/08-guides/README.md"),
+    topic!("diagrams", "tools", "Nuclear Diagrams: the code as a diagram in the editor, the screens and the architecture", "extensions/tools/nuclear-diagrams/docs/08-guides/README.md"),
     topic!("device-manager", "tools", "the device manager of the editor", "extensions/tools/nuclear-device-manager/docs/08-guides/README.md"),
     topic!("http-connections", "tools", "HTTP Connections: the requests of a project in the editor", "extensions/tools/nuclear-http-connections/docs/08-guides/README.md"),
     topic!("chat", "tools", "Nuclear Chat: connecting a host", "nuclear-chat/docs/08-guides/connect-a-host.md"),

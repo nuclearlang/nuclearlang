@@ -9,6 +9,7 @@ mod emit;
 pub mod helpers;
 pub mod naming;
 pub mod contract;
+pub mod diagram;
 pub mod map;
 pub mod project;
 

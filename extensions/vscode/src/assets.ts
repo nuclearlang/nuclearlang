@@ -12,7 +12,7 @@ export const RELEASES = 'https://github.com/nuclearlang/nuclearlang/releases/dow
 export const vsixUrl = (version: string) => `${RELEASES}/v${version}/nuclearlang-${version}.vsix`;
 
 /** What the pages load from the extension's folder: taken together when one is missing. A folder ends in `/`. */
-export const PAGE_ASSETS = ['out/chat-embed.js', 'out/builder-flow.js', 'out/builder-flow.css', 'icons/', 'icon-themes/'];
+export const PAGE_ASSETS = ['out/chat-embed.js', 'out/builder-flow.js', 'out/builder-flow.css', 'out/diagrams.js', 'out/diagrams.css', 'icons/', 'icon-themes/'];
 
 /** One download: its status and bytes, and the length the server announced. */
 export type Fetch = (url: string) => Promise<{ status: number; bytes: Buffer; length?: number }>;

@@ -1305,6 +1305,101 @@ fn the_project_map_describes_each_component() {
     assert!(!map.contains("def ") && !map.contains("async "), "only Nuclear: {map}");
 }
 
+/// The diagram a tool draws: every line is `keyword name key=value "text"`, every link joins two things it declares, and
+/// no dialect changes it.
+#[test]
+fn the_project_diagram_says_every_piece_and_link() {
+    let of = |root: &std::path::Path, dialect: &str| {
+        let manifest = Manifest::read(root).unwrap();
+        nuclear_transpile::diagram::diagram(root, &manifest, &loader(None).load(dialect).0.unwrap())
+    };
+    let backend = of(&tree("examples/examples-backend/tasks_api"), "nestjs");
+    for line in [
+        "diagram 1",
+        "app tasks_api platform=backend",
+        "component tasks",
+        "    method one line=13 end=15 sign=\"(id: int) Result<Error, Task>\" route=\"GET /tasks/{id}\"",
+        "    field label line=6 type=string",
+        "system SQLite kind=database",
+        "system Http kind=api at=https://date.nager.at",
+        "link client -> TasksController calls",
+        "link TasksController.all -> TasksAppComponent.list calls",
+        "link TasksAppComponent.list -> ListTasks.exec calls",
+        "link CreateTask.exec -> TaskEvents.onCreated publishes \"tasks.created\"",
+        "link CreateTask -> NewTask data",
+        "link TaskRepository -> SQLite stores",
+        "link HolidayRepository -> Http requests",
+        "link AssistantAgent -> Ollama asks",
+    ] {
+        assert!(backend.lines().any(|l| l == line), "missing {line:?} in\n{backend}");
+    }
+    assert!(!backend.contains("TasksAppComponent -> ListTasks uses"), "a call already says it: {backend}");
+    assert!(!backend.contains("TASKS_TOKEN\""), "no value of the configuration: {backend}");
+    assert_eq!(backend, of(&tree("examples/examples-backend/tasks_api"), "fastapi"), "no dialect changes the diagram");
+
+    let app = of(&tree("examples/university/todos_app_lessons"), "flutter");
+    for line in [
+        "            view ListTile slot=itemBuilder on=onTap opens=TodoDetailScreen",
+        "          view TextButton slot=actions on=onPressed calls=TodosManager.showOpen",
+        "          view Text slot=title \"Todos\"",
+        "link TodosScreen.build -> TodoDetailScreen opens",
+        "link TodoRepository -> Http:todos requests",
+        "link TodoRepository -> device stores",
+        "link user -> HomeScreen opens",
+    ] {
+        assert!(app.lines().any(|l| l == line), "missing {line:?} in\n{app}");
+    }
+    let web = of(&tree("examples/university/todos_web_lessons"), "react");
+    // an address by its screen, one written in a decorator, and the visitor's: never one that needs a parameter
+    for line in ["            view li on=onClick opens=TodoDetail \"{item.title}\"", "link TodoDetail -> Login opens", "link user -> TodosScreen opens"] {
+        assert!(web.lines().any(|l| l == line), "missing {line:?} in\n{web}");
+    }
+    assert!(!web.contains("link user -> TodoDetail opens"), "{web}");
+
+    // every end of a link is a node (or a member of one) or a system of the same text
+    for text in [&backend, &app, &web] {
+        let names: Vec<&str> =
+            text.lines().filter_map(|l| l.trim_start().strip_prefix("node ").or(l.strip_prefix("system "))?.split(' ').next()).collect();
+        for l in text.lines().filter_map(|l| l.strip_prefix("link ")) {
+            let (from, rest) = l.split_once(" -> ").unwrap();
+            for end in [from, rest.split(' ').next().unwrap()] {
+                assert!(names.contains(&end) || end.rsplit_once('.').is_some_and(|(n, _)| names.contains(&n)), "{end} of {l:?} is not declared");
+            }
+        }
+    }
+}
+
+/// Two declarations with one name are told apart, a closer address wins, and the user, the password and the query of an
+/// address are never written.
+#[test]
+fn the_project_diagram_tells_names_and_addresses_apart() {
+    let root = std::env::temp_dir().join(format!("nuclear-diagram-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let files = [
+        ("config.nuc", "synapsis(platform = \"web\", dialect = \"react\")\napp(name = \"shop\", description = \"\", version = \"0.1.0\")\n"),
+        ("config/project_config.nuc", "appConfig ProjectConfig\n  connections: Connection[] = [Http(baseUrl = \"https://ana:secret@api.example.com/v1?key=hidden\")]\n"),
+        ("components/a/domain/models/item.nuc", "Item\n  id: int\n"),
+        ("components/b/domain/models/item.nuc", "Item\n  id: int\n"),
+        ("components/b/domain/usecases/get_item.nuc", "usecase GetItem\n  exec() Item\n    Item(id = 1)\n"),
+        ("components/a/presentation/any/any.nuc", "@screen(route = \"/:area/:name\")\nstateless Any(area: string, name: string)\n  build() Element\n    p(children = \"a \\\"b\\\"\")\n"),
+        ("components/a/presentation/one/one.nuc", "@screen(route = \"/items/:name\")\nstateless One(name: string)\n  build() Element\n    a(href = \"/items/${name}\", children = name)\n"),
+        ("components/a/presentation/home/home.nuc", "@screen(route = \"/\")\nstateless Home\n  build() Element\n    a(href = \"/items/${1}\", children = \"Go\")\n"),
+    ];
+    for (rel, text) in files {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let manifest = Manifest::read_synapsis(&root).unwrap();
+    let text = nuclear_transpile::diagram::diagram(&root, &manifest, &loader(None).load("react").0.unwrap());
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(text.contains("link GetItem -> components/b/domain/models/item:Item data"), "{text}");
+    assert!(text.contains("link Home.build -> One opens"), "{text}");
+    assert!(text.contains("view p \"a \\\"b\\\"\""), "{text}");
+    assert!(text.contains("system Http kind=api at=https://api.example.com\n"), "{text}");
+    assert!(!text.contains("secret") && !text.contains("hidden"), "{text}");
+}
+
 /// A library is imported by its own name: `[project] package` of `nuclear.toml` is the folder its files go to and
 /// the name they import each other by, instead of the dialect's `app`.
 #[test]

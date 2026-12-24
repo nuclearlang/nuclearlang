@@ -23,6 +23,7 @@ generator wrote); `build/` is not.
 | An app's models and repositories from its backend | `project_new {backend}` (mobile), or `contracts(api = "../x_api")` in `config.nuc` and `contracts_update` |
 | A mobile app's screens, use cases and tests from its backend's contract | `gen_resource {source: "contract", screen}`, `gen_connection` |
 | A project's README and the map in its docs, from its code | `docs_update` |
+| What a project is made of and calls what | its `.nuclear/diagram.nucd`, written by every check |
 | A package of the target | `install_dependency` (never edit pubspec, package.json, pyproject) |
 | The errors and their fixes | `check`, `fix` |
 | Tests | `test {project}`; a mobile app on a device: `test {project, integration: true, device}` |

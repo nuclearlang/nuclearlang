@@ -66,6 +66,7 @@ Each stage knows only the previous one. Diagnostics accumulate in all of them (t
 | `crates/nuclear-transpile/src/project.rs` | projects of several files → [projects.md](projects.md) |
 | `crates/nuclear-transpile/src/contract.rs` | the contract of a project (`.nuclear/contract.json`), its OpenAPI document, and the Nuclear a client generates from the contracts its manifest declares → [integrations.md](integrations.md) |
 | `crates/nuclear-transpile/src/map.rs` | the project map (`.nuclear/map.md`), `inventory`, `shape` → [integrations.md](integrations.md) |
+| `crates/nuclear-transpile/src/diagram.rs` | the project diagram (`.nuclear/diagram.nucd`): nodes, views, systems and links, read from the parsed files with no dialect → [integrations.md](integrations.md), format in [diagram.md](../07-reference/diagram.md) |
 | `base/nuclear.toml`, `base/docs.toml` | the reserved words of the base (the only ones the lexer knows; a test checks they match `token.rs`); their editor documentation |
 | `examples/stdlib/` | one program per area (math, physics, bits, strings, regex, collections, types, bytes, dates, async) with its expected output `<area>.out`, the same for every target |
 | `tools/stdlib-check.sh` | runs `examples/stdlib/` in TypeScript, Dart and Python; the three must print `<area>.out` |

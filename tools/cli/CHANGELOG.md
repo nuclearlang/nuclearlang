@@ -4,6 +4,8 @@ All notable changes to the `nuclear` command (its framework commands too) are wr
 
 ## Unreleased
 
+- `nuclear help diagram` (the text `.nuclear/diagram.nucd` that every build and check writes) and `nuclear help diagrams`
+  (Nuclear Diagrams, the editor's tool that draws it): two topics of the atlas.
 - Fix: `nuclear test` (and every command but `run` and `install`) of a backend project installed by an earlier release ran the new generated code against the old runtime: a fastapi project of 0.102 failed with `Database.__init__() got an unexpected keyword argument 'file'`. Such a project is installed again first, as `run` already did.
 - `nuclear new` writes the oracle's rule into a project's `docs/README.md` and `AGENTS.md` (Nuclear is the MCP server's, the architecture the project's); `nuclear agent init` adds it to an older project's `docs/README.md`, what the user wrote kept (spec 025).
 - Fix: a mobile app whose packages an earlier release fetched failed with `Couldn't resolve the package 'decimal'` (the `synapsis` runtime of 0.100 needs it, and `pub get` ran again only when the app's own pubspec changed): `nuclear build` runs `pub get` again when another version of the platform made the last one.

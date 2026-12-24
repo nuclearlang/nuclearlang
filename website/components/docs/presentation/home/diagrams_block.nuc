@@ -1,0 +1,33 @@
+// The code as a diagram: a tab per app and, in its window, the viewer of the extension on what the compiler wrote of it.
+stateful DiagramsBlock(diagrams: Diagrams)
+  picked: int = 0
+
+  build() Element
+    shown = diagrams.items[picked]
+    section(
+      className = "block diagrams reveal",
+      children = [
+        BlockHead(title = diagrams.title, text = diagrams.text),
+        div(
+          className = "window",
+          children = [
+            div(
+              className = "window-bar",
+              children = [
+                span(className = "dot red"),
+                span(className = "dot amber"),
+                span(className = "dot green"),
+                Tabs(titles = diagrams.items.map((x) => x.name), selected = picked, onPick = (i) => pick(i)),
+              ],
+            ),
+            createElement("iframe", key = shown.key, className = "diagrams-frame", src = shown.src, title = shown.name, loading = "lazy"),
+          ],
+        ),
+        p(className = "center", children = a(href = diagrams.path, children = diagrams.label)),
+      ],
+    )
+
+  pick(index: int) void
+    setState(() =>
+      picked = index
+    )

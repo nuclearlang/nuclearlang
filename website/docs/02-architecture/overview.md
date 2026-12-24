@@ -54,6 +54,8 @@ stack and the grids drop to two columns, under 640 px to one, and the rows of ta
   `AgentsBlock` (a tab per kind of a backend's AI: tools, agent, graph, MCP server; what it solves, what it
   gives and how it works; the files of an example that make it, as tabs, with the request that tries it; its plugin and
   its `nuclear make`), `ExtensionBlock` (the demonstration and the editors),
+  `DiagramsBlock` (before it: the code as a diagram, a tab per app, each an `iframe` of `/static/diagram/<app>.html` with the
+  extension's own viewer; written as `createElement("iframe", …)`: the web platform has no `iframe` tag),
   `LibrariesBlock` (a tab per package: `nuclear add`, and a declaration of the tree that calls it), `ShowcaseBlock` (the
   tools of the extension as a mailbox: a row for each on the left with its name, its key and what it is in a line; the
   picked one open on the right with its texts, its panel in a `ToolShot` and its features; a row of tabs on a phone),

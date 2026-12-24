@@ -109,7 +109,7 @@ The `nuclear` command (`build`, `check`, `fmt`, `spec`, `defs`, `help`..., and t
 | A feature with a plan (dialects created by agents, the language to 1.0) | [docs/04-specs/README.md](docs/04-specs/README.md) |
 | The rules to write code and documentation here | [docs/05-standards/coding.md](docs/05-standards/coding.md) |
 | Which test to add, where a golden file lives, checking against the real target | [docs/05-standards/testing.md](docs/05-standards/testing.md) |
-| The rules of the language (normative) | `docs/07-reference/`: `nuclear-base.md`, `grammar.ebnf`, `library.md`, `dialects.md`, `definitions.md`, `projects.md`, `diagnostics.md`, `reserved-words.md`, `brief/` |
+| The rules of the language (normative) | `docs/07-reference/`: `nuclear-base.md`, `grammar.ebnf`, `library.md`, `dialects.md`, `definitions.md`, `projects.md`, `diagram.md`, `diagnostics.md`, `reserved-words.md`, `brief/` |
 | The guide a user reads | [docs/08-guides/README.md](docs/08-guides/README.md) |
 | What the server does, as a user sees it; code metrics | [crates/nuclear-lsp/README.md](crates/nuclear-lsp/README.md) |
 | The type definitions generators | [tools/defs/README.md](tools/defs/README.md) |

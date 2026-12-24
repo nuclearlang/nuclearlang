@@ -4,6 +4,8 @@ All notable changes to nuclear-vscode are written here; versions follow [Semanti
 
 ## Unreleased
 
+- **Nuclear Diagrams, a new tool** (`DIAGRAM` in the strip, `Ctrl+Alt+D`): the project as a diagram, read only. A mobile or web app shows its **screens** as wireframes with an arrow from the very button or row that opens the next one; every project shows its **architecture** as C4 levels, from the context to the code, and only the ones it needs: zoom into a box to go inside, zoom out to go back. A click on a file of the column, or a file opened in the editor, goes to its piece and lights what it touches; *Show This File in the Diagram* in the title of a `.nuc` opens it beside the code. The compiler writes what it draws each time you save. It needs this version of NuclearLang: on an older one the page says to run `nuclear update`.
+
 - **Switching tabs in the Nuclear workspace no longer closes what is not Nuclear's.** Entering a project or a tool closed every open tab, also another extension's page (a chat lost its session), a terminal in the editor, a diff or a notebook. Now it closes only the text files it reopens when you come back and Nuclear's own pages.
 
 - The strip no longer shows **UI designer** and **AI documenter**, the two tools that are not built, nor their keys (`Ctrl+Alt+D`, `Ctrl+Alt+M`).

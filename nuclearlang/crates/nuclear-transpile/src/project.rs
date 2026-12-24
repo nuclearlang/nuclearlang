@@ -400,6 +400,8 @@ pub fn write_metadata(root: &Path, manifest: &Manifest, dialect: &Dialect) -> st
     crate::contract::write(root, manifest, dialect)?;
     // what an agent reads before it writes: every declaration with its description (ADR-platform-0003)
     crate::map::write(root, manifest, dialect)?;
+    // the same as a diagram an editor draws: the pieces, their code, the screens and every link between them
+    crate::diagram::write(root, manifest, dialect)?;
     let text = serde_json::to_string_pretty(&metadata(root, manifest, dialect))? + "\n";
     let path = root.join(METADATA_FILE);
     if std::fs::read_to_string(&path).ok().as_deref() == Some(text.as_str()) {

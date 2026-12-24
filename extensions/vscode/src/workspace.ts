@@ -32,6 +32,7 @@ import { lang, langButton, localize, onDidChangeLang, pageI18n, texts, l10n } fr
 import { STRIP } from './workspaceL10n';
 import { WELCOME as WELCOME_TEXTS } from './welcomeL10n';
 import { activateEnvironments } from '../../tools/nuclear-environments/src/panel';
+import { activateDiagrams, DiagramsPanel } from '../../tools/nuclear-diagrams/src/panel';
 import { activatePlayground } from '../../tools/nuclear-playground/src/panel';
 import { afterReload, alive, ownPage, appFolder, dialectsOf, emptyState, markerOf, parseDialects, savedHere, PLATFORMS, RECENT, Recent, remember, shownProjects, WorkspaceInfo, workspaceCli, editorWorkspaceOf } from './workspaces';
 import { nuclearCommand } from './toolchains';
@@ -90,6 +91,15 @@ export function tools(): Tool[] {
       key: 'Ctrl+Alt+A',
       about: l10n.t("The general agent: a chat about the active project, answered by the agent or provider you pick (nuclear.builder.chat) from its map and Nuclear's manual, the one the agents also read through the MCP; orders with /task run by the project's team, templates from the project, sessions kept in .nuclear/chat."),
       planned: [],
+    },
+    {
+      id: 'diagrams',
+      label: 'Nuclear Diagrams',
+      short: l10n.t('DIAGRAM'),
+      key: 'Ctrl+Alt+D',
+      about: l10n.t('The code as a diagram that moves with you: the screens of an app and how one opens another; the architecture as C4, from the whole down to the code. A click on a file locates it. Read only: the compiler draws it from your code.'),
+      planned: [],
+      command: 'nuclear.diagrams.open',
     },
     {
       id: 'http-connections',
@@ -304,6 +314,13 @@ export function activateWorkspace(context: vscode.ExtensionContext, http: HttpMo
   http.extraRoots = () => ws.projects().map((p) => p.root);
   // the Environments page (spec 021): the workspace's projects, the last one first
   activateEnvironments(context, () => ws.projects(), () => context.workspaceState.get<string>(LAST_PROJECT));
+  // Nuclear Diagrams: a project chosen on its page is the column's; the piece chosen is selected in the tree
+  activateDiagrams(context, {
+    projects: () => ws.projects(),
+    last: () => context.workspaceState.get<string>(LAST_PROJECT),
+    onProject: (root) => void context.workspaceState.update(LAST_PROJECT, root).then(() => ws.refresh()),
+    onSelect: (file) => ws.reveal(vscode.Uri.file(file)),
+  });
   // Nuclear Playground: its code runs in the last project's folder (a `use` reads its files from there)
   activatePlayground(context, () => context.workspaceState.get<string>(LAST_PROJECT));
   http.refresh();
@@ -842,7 +859,7 @@ class Workspace implements vscode.WebviewViewProvider {
       // move the conversation; without one it follows the last project, as before
       else if (tool.id === 'atlas') AtlasPanel.setSplit(!!this.view?.visible), AtlasPanel.show(this.context, () => this.projects(), this.workspace() ? undefined : this.context.workspaceState.get<string>(LAST_PROJECT));
       else if (tool.id === 'monitor') await vscode.commands.executeCommand(tool.command!, this.active()?.root);
-      else if (tool.id === 'environments') await vscode.commands.executeCommand(tool.command!, this.context.workspaceState.get<string>(LAST_PROJECT));
+      else if (tool.id === 'environments' || tool.id === 'diagrams') await vscode.commands.executeCommand(tool.command!, this.context.workspaceState.get<string>(LAST_PROJECT));
       else if (tool.command) await vscode.commands.executeCommand(tool.command);
       else if (tool.planned.length) ToolPanel.show(this.context, tool);
       return true;
@@ -1074,11 +1091,13 @@ class Workspace implements vscode.WebviewViewProvider {
     const unread = notices.unread();
     this.view.badge = unread ? { value: unread, tooltip: unread === 1 ? l10n.t('1 notification of the agents') : l10n.t('{0} notifications of the agents', unread) } : undefined;
     const webview = this.view.webview;
-    this.watchFiles(active?.root);
+    // Nuclear Diagrams has the project's files in the column: a click locates the file in the diagram
+    const files = key === TOOL_PREFIX + 'diagrams' ? this.active() : active;
+    this.watchFiles(files?.root);
     const tool = tools().find((t) => TOOL_PREFIX + t.id === key);
     const envs = this.http.environments();
-    const pane = !tool
-      ? { kind: 'files', project: active && { ctx: JSON.stringify(contextFor(active.platform, active.root, active.root, true)), root: active.root, name: active.name, platform: active.platform, dialect: active.dialect, actions: (platformActions()[active.platform ?? ''] ?? []).map((x) => (x.id === 'run' && serves ? action('stop', l10n.t('■ Stop'), l10n.t('ends the running server (its terminal: {0} · run)', active.name)) : x)) } }
+    const pane = !tool || tool.id === 'diagrams'
+      ? { kind: 'files', project: files && { ctx: JSON.stringify(contextFor(files.platform, files.root, files.root, true)), root: files.root, name: files.name, platform: files.platform, dialect: files.dialect, actions: (tool ? [] : platformActions()[files.platform ?? ''] ?? []).map((x) => (x.id === 'run' && serves ? action('stop', l10n.t('■ Stop'), l10n.t('ends the running server (its terminal: {0} · run)', files.name)) : x)) } }
       : tool.id === 'http-connections'
         ? { kind: 'tree', nodes: this.http.tree(), environment: envs.active }
         : tool.id === 'devices'
@@ -1165,7 +1184,7 @@ class Workspace implements vscode.WebviewViewProvider {
   }
 
   /** The active editor's file is selected in the tree, its folders opened, as the explorer does. */
-  private reveal(uri: vscode.Uri | undefined): void {
+  reveal(uri: vscode.Uri | undefined): void {
     const root = this.active()?.root;
     if (!root || !uri || uri.scheme !== 'file') return;
     const rel = path.relative(root, uri.fsPath);
@@ -1212,7 +1231,7 @@ class Workspace implements vscode.WebviewViewProvider {
           }
           break;
         case 'open':
-          if (m.path) void openInMain(vscode.Uri.file(m.path));
+          if (m.path && !(this.activeKey() === TOOL_PREFIX + 'diagrams' && DiagramsPanel.go(m.path))) void openInMain(vscode.Uri.file(m.path));
           break;
         case 'project':
           if (m.root) void this.go(m.root);
@@ -1440,6 +1459,8 @@ const TOOL_ICONS: Record<string, string> = {
   reports: '<path d="M3 20.5h18M5.5 20.5v-6M10 20.5V9.5M14.5 20.5v-4"/><circle cx="17.5" cy="7" r="3.5"/><path d="M17.5 5.3v3.4"/>',
   // a chat bubble with the agent's spark
   atlas: '<path d="M4.5 4h15A1.5 1.5 0 0 1 21 5.5v10a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h-1A1.5 1.5 0 0 1 3 15.5v-10A1.5 1.5 0 0 1 4.5 4z"/><path d="M12 6.8l1.1 2.8 2.8 1.1-2.8 1.1-1.1 2.8-1.1-2.8-2.8-1.1 2.8-1.1z"/>',
+  // three boxes and the links between them
+  diagrams: '<rect x="3" y="4" width="7" height="6" rx="1.4"/><rect x="14" y="4" width="7" height="6" rx="1.4"/><rect x="8.5" y="15" width="7" height="6" rx="1.4"/><path d="M10 7h4M6.5 10v2.5h11V10M12 12.5V15"/>',
   // a plug, its signal both ways (REST and WebSockets)
   'http-connections': '<path d="M9.5 3v4M14.5 3v4M7 7h10v3.5a5 5 0 0 1-10 0zM12 15.5V21"/><path d="M19.6 4.2a5 5 0 0 1 0 6.6M4.4 4.2a5 5 0 0 0 0 6.6"/>',
   // a phone
@@ -1513,6 +1534,7 @@ export function stripHtml(webview: vscode.Webview, extension: vscode.Uri): strin
   .t-http-connections { --tc: var(--vscode-nuclearHttpConnections-get, var(--vscode-charts-blue, #75beff)); }
   .t-devices { --tc: var(--vscode-nuclearHttpConnections-platform, var(--vscode-charts-green, #89d185)); }
   .t-monitor { --tc: var(--vscode-nuclearHttpConnections-delete, var(--vscode-charts-red, #f14c4c)); }
+  .t-diagrams { --tc: var(--vscode-nuclearHttpConnections-patch, var(--vscode-charts-blue, #75beff)); }
   .t-environments { --tc: var(--vscode-nuclearHttpConnections-component, var(--vscode-charts-purple, #b180d7)); }
   .t-playground { --tc: var(--vscode-nuclearHttpConnections-post, var(--vscode-charts-green, #89d185)); }
   .t-settings { --tc: var(--vscode-foreground); }
@@ -2168,7 +2190,7 @@ function page(webview: vscode.Webview, title: string, body: string, nonce: strin
 }
 
 /** The tour of the welcome: one card per tool, what it is and how to open it (`tour.<id>` of welcomeL10n.ts). */
-const TOUR = ['workspace', 'http-connections', 'environments', 'playground', 'builder', 'atlas', 'devices', 'monitor', 'reports', 'settings'] as const;
+const TOUR = ['workspace', 'diagrams', 'http-connections', 'environments', 'playground', 'builder', 'atlas', 'devices', 'monitor', 'reports', 'settings'] as const;
 
 /**
  * The welcome (spec 022 requirement 5), three short steps: (1) create the workspace, (2) add its apps, (3) a tour of
