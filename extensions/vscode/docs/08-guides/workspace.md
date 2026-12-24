@@ -117,7 +117,7 @@ hides them again; their teams, specs, runs and settings are kept while hidden.
 | Your software company | three people | `Ctrl+Alt+E` | built: the teams, their members and the new-team wizard | [Make a team](../../../tools/nuclear-builder/docs/08-guides/make-a-team.md) |
 | Reports | a bar chart with a coin | `Ctrl+Alt+K` | built: the bill of tokens and money and the reports of the factory's work | [Read the reports](../../../tools/nuclear-builder/docs/08-guides/read-the-reports.md) |
 | Nuclear Atlas | a chat bubble | `Ctrl+Alt+A` | built | [Nuclear Atlas](../../../tools/nuclear-atlas/docs/08-guides/README.md) |
-| Nuclear Diagrams | three linked boxes | `Ctrl+Alt+D` | built: the project as a diagram; a click on a file of the column goes to its piece | [Nuclear Diagrams](../../../tools/nuclear-diagrams/docs/08-guides/README.md) |
+| Nuclear Diagrams | three linked boxes | `Ctrl+Alt+D` | built: the project as a diagram, its screens as the app shows them; a click on a file of the column goes to its piece; *Export* keeps it as PNG, PDF, slides or HTML | [Nuclear Diagrams](../../../tools/nuclear-diagrams/docs/08-guides/README.md) |
 | HTTP Connections | a plug | `Ctrl+Alt+H` | built | [HTTP Connections](../../../tools/nuclear-http-connections/docs/08-guides/README.md) |
 | Devices | a phone | `Ctrl+Alt+V` | built | [Devices](../../../tools/nuclear-device-manager/docs/08-guides/README.md) |
 | Nuclear Monitor | a gauge | `Ctrl+Alt+F` | built | [Nuclear Monitor](../../../tools/nuclear-monitor/AGENTS.md) |

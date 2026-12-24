@@ -48,7 +48,7 @@ The order is always this one: `app`, the groups with their nodes, the systems, t
 | `app` | — | the project | `platform` (`backend`, `mobile`, `web`; absent without one) |
 | `component` | — | a component of the app: a folder of `components/` | |
 | `folder` | — | any other folder of the project (`config`, `shared`); `.` is the project's own | |
-| `node` | a group | a declaration: a module, an enum, a function | `kind`, `file`, `line`, `end`, `route` (a screen's address) |
+| `node` | a group | a declaration: a module, an enum, a function | `kind`, `file`, `line`, `end`, `route` (a screen's address), `shell` and `tab` (the node that frames the screen, and which of its tabs it is) |
 | `param` | a node | what its constructor receives | `type` |
 | `field` | a node | an attribute | `line`, `type` |
 | `method` | a node | a method, or an alias (`sign=()`) | `line`, `end`, `sign`, `route` (`VERB /path`: what it answers, or what it asks in an HTTP repository) |
@@ -77,6 +77,26 @@ between braces (`"{todo.title}"`).
 | `on` | the events it answers (`onTap`, `onClick`) |
 | `opens` | the screens it opens, separated by commas |
 | `calls` | the methods it calls: `TodosManager.showOpen` |
+
+`look` is how the view is seen: `name:value` pairs separated by `;`, in the order they are written
+(`look="color:#A3F400;fontSize:36;padding:16 40"`). What a value is made of is told by its own names: `style =
+TextStyle(fontSize = 36)` is `fontSize:36`.
+
+| Value | How it is written |
+|---|---|
+| a number, `true`, a text | as it is |
+| a colour | `#RRGGBB`, with two more digits when it is seen through; `rgba(…)`; a name of a set or of the theme (`indigo`, `grey600`, `primary`), with `/0.5` when it is made transparent |
+| a margin, a padding, a radius | pixels: `16`, `16 40` (vertical, horizontal), `0 8 0 8` (top, right, bottom, left) |
+| a gradient | `gradient:` and its colours, separated by commas; `begin` and `end` |
+| a name of a set | its last word: `MainAxisAlignment.center` is `center`; a text style of the theme is `style:titleLarge` |
+| what the view was given | its name between braces: `width:{size}` |
+
+The parts of a border, a shadow and an app bar's theme carry its name: `borderColor`, `shadowColor`,
+`appBarBackgroundColor`. A constant is told by its value. A value only the running app has (`color = todo.color`) is not
+written, nor are the styles of a web app's `className`. A piece that paints itself has the first colour of its `paint`.
+
+A text of the app's translations (`"home.title".tr()`) is the text itself, in English when the app has it, else in its
+first language.
 
 ## 4. The links
 

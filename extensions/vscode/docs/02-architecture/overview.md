@@ -7,7 +7,7 @@ related: [client.md, debugging.md, workspace.md, ai-services.md, theme.md, ../..
 # The VS Code extension: its files
 
 One bundle, `out/extension.js` (entry `src/extension.ts`), and the Builder's diagram bundled apart for its page
-(`out/builder-flow.js` and `.css`, entry `../tools/nuclear-builder/src/flow.tsx`; Nuclear Diagrams' the same way: `out/diagrams.js` and `.css`, entry `../tools/nuclear-diagrams/src/viewer.tsx`); the Builder's runs are processes of
+(`out/builder-flow.js` and `.css`, entry `../tools/nuclear-builder/src/flow.tsx`; Nuclear Diagrams' the same way: `out/diagrams.js` and `.css`, entry `../tools/nuclear-diagrams/src/viewer.tsx`, with `html-to-image` and `pptxgenjs` inside for its export); the Builder's runs are processes of
 `nuclear-builder` (Nuclear), not code of the bundle. It activates on a `.nuc` file, on a workspace that contains one, and when startup
 finishes (`onStartupFinished`).
 

@@ -572,15 +572,22 @@ const layersOf = l => ({ title: l.title, text: l.text, outside: l.outside, outsi
 const diagramFolder = join(out, 'static/diagram')
 mkdirSync(diagramFolder, { recursive: true })
 const viewer = join(tree, 'extensions/tools/nuclear-diagrams/src')
+const bundled = { bundle: true, target: 'es2022', jsx: 'automatic', minify: true, define: { 'process.env.NODE_ENV': '"production"' }, nodePaths: [join(project, 'tools/node_modules')], logLevel: 'error' }
+// the page: what makes its files (slides, PDF) is a part of its own, read when it is asked
 buildSync({
   stdin: { resolveDir: viewer, contents: `import { render } from './viewer'
 import { TEXTS } from './texts'
+const read = name => fetch(name).then(r => r.ok ? r.text() : Promise.reject(new Error(name)))
+const colors = Object.fromEntries([...document.documentElement.style].filter(k => k.startsWith('--vscode-')).map(k => [k, document.documentElement.style.getPropertyValue(k)]))
+const page = async () => ({ colors, js: await read('alone.js'), css: await read('viewer.css'), data: { ...D, texts: T } })
 const D = JSON.parse(document.getElementById('data').textContent), T = TEXTS[document.documentElement.lang]
 const t = (key, ...args) => (T[key] ?? key).replace(/\\{(\\d+)\\}/g, (_, i) => String(args[i] ?? ''))
-render(document.getElementById('diagram'), { text: D.text, t, codeOf: async file => D.code[file] ?? null, embedded: true, files: true })` },
-  outfile: join(diagramFolder, 'viewer.js'), bundle: true, format: 'iife', target: 'es2022', jsx: 'automatic', minify: true,
-  define: { 'process.env.NODE_ENV': '"production"' }, nodePaths: [join(project, 'tools/node_modules')], logLevel: 'error',
+render(document.getElementById('diagram'), { text: D.text, t, codeOf: async file => D.code[file] ?? null, embedded: true, files: true, page })` },
+  outdir: diagramFolder, entryNames: 'viewer', chunkNames: '[name]-[hash]', splitting: true, format: 'esm', ...bundled,
 })
+// the viewer of an exported page: one file, nothing read after it
+buildSync({ entryPoints: [join(viewer, 'viewer.tsx')], outfile: join(diagramFolder, 'alone.js'), format: 'iife', ...bundled })
+rmSync(join(diagramFolder, 'alone.css'))
 // the editors' palette (.studio of styles.css), by the names the viewer asks the editor for
 const diagramColors = { 'editor-background': '#151d1a', 'sideBar-background': '#1d2723', foreground: '#dfe6e1', descriptionForeground: '#93a59b', focusBorder: '#e0a526', 'button-background': '#e0a526', 'button-foreground': '#151d1a',
   'charts-orange': '#ff9e5e', 'charts-blue': '#6cb8ff', 'charts-purple': '#c39bff', 'charts-green': '#7ddb8f', 'charts-yellow': '#ffd600', 'charts-red': '#ff7668' }
@@ -597,7 +604,7 @@ const diagramOf = item => {
   const code = Object.fromEntries([...new Set([...text.matchAll(/ file=(\S+)/g)].map(m => m[1]))].map(f => [f, readFileSync(join(copy, f), 'utf8')]))
   const data = JSON.stringify({ text, code }).replace(/</g, '\\u003c')
   for (const lang of ['en', ...translations])
-    writeFileSync(join(diagramFolder, `${item.key}${lang === 'en' ? '' : `.${lang}`}.html`), `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>${esc(item.name)}</title><link rel="stylesheet" href="viewer.css"><style>html,body{margin:0;height:100%}:root{color-scheme:dark;${Object.entries(diagramColors).map(([k, v]) => `--vscode-${k}:${v}`).join(';')}}</style></head><body><div id="diagram"></div><script type="application/json" id="data">${data}</script><script src="viewer.js"></script></body></html>\n`)
+    writeFileSync(join(diagramFolder, `${item.key}${lang === 'en' ? '' : `.${lang}`}.html`), `<!doctype html><html lang="${lang}" style="${Object.entries(diagramColors).map(([k, v]) => `--vscode-${k}:${v}`).join(';')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>${esc(item.name)}</title><link rel="stylesheet" href="viewer.css"><style>html,body{margin:0;height:100%}:root{color-scheme:dark}</style></head><body><div id="diagram"></div><script type="application/json" id="data">${data}</script><script type="module" src="viewer.js"></script></body></html>\n`)
   return { key: item.key, name: item.name, src: `/static/diagram/${item.key}{{lang}}.html` }
 }
 writeTexts('home', {

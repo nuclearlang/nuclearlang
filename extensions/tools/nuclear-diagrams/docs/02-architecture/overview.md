@@ -34,14 +34,30 @@ not a box of the `app` level. Each level is a scene of boxes and wires:
 
 | Level | Boxes | Wires |
 |---|---|---|
-| `screens` | each screen's wireframe, the user | from the view that opens the other screen; dashed when the screen or its manager opens it by itself |
+| `screens` | each screen in its device, the user | from the view that opens the other screen; dashed when the screen or its manager opens it by itself |
 | `context` | the app, the systems | all the links, joined |
 | `app` | the groups, the systems they use | the links between groups, joined |
 | `group` | its pieces (models only when asked or chosen), what they touch outside, dashed | the links, joined by pair, with the members called |
 | `code` | the code of a piece, who comes to it, what it goes to | each on the line that names it |
 
-A piece most screens draw (the layout of a site) shows only its name in a wireframe, so each screen shows what is its
+A piece most screens draw (the layout of a site) shows only its name in a screen, so each screen shows what is its
 own (`sharedOf`).
+
+## A screen
+
+`drawn` opens the app's own widgets in place and picks a state of each builder; the frame shows the switches over the
+device. `Wire` (`screen.tsx`) draws each view by what its name says it is, `cssOf` (`look.tsx`) with the look the
+compiler wrote, `themeOf` with the theme of `MaterialApp` (Material 3's when it has none). It is laid out at the real
+size of the phone (393 × 852, the frame of Nuclear Device) and made smaller with CSS `zoom`; it grows when the screen is
+longer. A list whose only row reads a value is drawn six times. `sample` gives an example for each value of the code:
+by the type of its field in the models, else by its name.
+
+## The export
+
+`Canvas.save` copies the level that is seen, whole, with `html-to-image`. PNG is that; PDF and slides go through the
+screens (a page each: what it is, where it goes) or through the levels of the architecture, and come back. HTML is
+`pageOf`: the viewer's own bundle, the text, the code and the colours in one file, drawn by `NuclearDiagram.boot()`.
+The page gives what it is made of (`page`) and keeps the file (`onSave`: VS Code asks where; a browser downloads it).
 
 ## The layout and the zoom
 

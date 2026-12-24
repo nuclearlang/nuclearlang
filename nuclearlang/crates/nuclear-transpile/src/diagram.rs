@@ -25,6 +25,14 @@ const TEXTS: [&str; 16] = [
     "", "children", "child", "title", "subtitle", "label", "labelText", "text", "content", "placeholder", "hint", "hintText", "message", "caption",
     "alt", "value",
 ];
+/// The arguments `look` says: how a view is seen, its values as written (nested ones by their own name).
+const SEEN: [&str; 44] = [
+    "style", "padding", "margin", "decoration", "shape", "border", "borderRadius", "constraints", "alignment", "color", "backgroundColor",
+    "foregroundColor", "gradient", "boxShadow", "gridDelegate", "width", "height", "size", "radius", "mainAxisAlignment", "crossAxisAlignment",
+    "mainAxisSize", "textAlign", "elevation", "spacing", "runSpacing", "flex", "scrollDirection", "centerTitle", "obscureText", "maxLines",
+    "fit", "thickness", "itemCount", "crossAxisCount", "selectedIndex", "value", "theme", "label", "labelText", "hint", "hintText", "placeholder",
+    "type",
+];
 /// The arguments whose text is an address of the app.
 const ADDRESSES: [&str; 6] = ["href", "to", "path", "route", "forward", "redirect"];
 
@@ -56,6 +64,21 @@ struct Ref {
 struct Project<'a> {
     nodes: Vec<Node<'a>>,
     by_name: HashMap<&'a str, Vec<usize>>,
+    /// The app's texts by component (`"characters.list.title".tr()`), in English when it has it, else its first language.
+    texts: serde_json::Map<String, serde_json::Value>,
+}
+
+/// `assets/i18n/<language>/<component>.json`.
+fn translations(root: &Path) -> serde_json::Map<String, serde_json::Value> {
+    let files = |dir: &Path| {
+        let mut all: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
+        all.sort();
+        all
+    };
+    let languages = files(&root.join("assets/i18n"));
+    let Some(dir) = languages.iter().find(|d| d.ends_with("en")).or(languages.first()) else { return Default::default() };
+    let read = |f: &Path| Some((f.file_stem()?.to_str()?.to_string(), serde_json::from_str(&std::fs::read_to_string(f).ok()?).ok()?));
+    files(dir).iter().filter_map(|f| read(f)).collect()
 }
 
 /// The names in sight of a member and the type of each: the parameters, the fields, the constructor's.
@@ -76,7 +99,9 @@ pub fn diagram(root: &Path, manifest: &Manifest, dialect: &Dialect) -> String {
         let file = nuclear_syntax::parse(&text).file;
         sources.push(Source { rel: rel_text, text, file });
     }
-    let project = Project::new(&sources, dialect);
+    let mut project = Project::new(&sources, dialect);
+    project.texts = translations(root);
+    let project = project;
     let mut out = String::from("diagram 1\n");
     let _ = write!(out, "app {}", word(&manifest.name));
     if let Some(p) = &manifest.platform {
@@ -168,7 +193,7 @@ impl<'a> Project<'a> {
                 n.id = format!("{}:{}", n.src.rel.trim_end_matches(".nuc"), n.id);
             }
         }
-        Project { nodes, by_name }
+        Project { nodes, by_name, texts: Default::default() }
     }
 
     /// The node a name means from `group`: the one of the same group when several share it.
@@ -188,6 +213,21 @@ impl<'a> Project<'a> {
         let _ = write!(out, "  node {} kind={} file={}{}", word(&n.id), word(&n.kind), word(&n.src.rel), span(d.span));
         if let Some(route) = &n.route {
             let _ = write!(out, " route={}", word(route));
+        }
+        // the piece that frames the screen (its tabs) and the place it has there: `shell = { widget: MainShell, tab: 0 }`
+        for a in d.decorators.iter().filter(|x| x.name == "screen").flat_map(|x| x.args.iter().flatten()) {
+            let ExprKind::Object(all) = &a.value.kind else { continue };
+            for (key, value) in all.iter().filter_map(pair).filter(|_| a.name.as_ref().is_some_and(|n| n.name == "shell")) {
+                match (&value.kind, key) {
+                    (ExprKind::Name(w), "widget") => {
+                        if let Some(i) = self.find(w, &n.group) {
+                            let _ = write!(out, " shell={}", word(&self.nodes[i].id));
+                        }
+                    }
+                    (ExprKind::Number(_), "tab") => _ = write!(out, " tab={}", &source[value.span.start..value.span.end]),
+                    _ => {}
+                }
+            }
         }
         let _ = writeln!(out, "{}", text(d.span.start));
 
@@ -584,7 +624,7 @@ impl<'s> Views<'_, '_, 's> {
                 }
                 // what it does when it is used: the screens it opens and the methods it calls
                 let (mut on, mut opens, mut calls) = (Vec::new(), BTreeSet::new(), BTreeSet::new());
-                let mut text = None;
+                let (mut text, mut look) = (None, Vec::new());
                 for a in args {
                     let arg = a.name.as_ref().map(|n| n.name.as_str()).unwrap_or("");
                     let event = is_event(arg);
@@ -613,14 +653,35 @@ impl<'s> Views<'_, '_, 's> {
                                 calls.insert(format!("{}.{c}", n.id));
                             }
                         });
-                    } else if text.is_none() && TEXTS.contains(&arg) {
-                        text = self.text_of(&a.value, arg);
+                    } else {
+                        let own = if text.is_none() && TEXTS.contains(&arg) { self.text_of(&a.value, arg) } else { None };
+                        if own.is_some() {
+                            text = own;
+                        } else if SEEN.contains(&arg) {
+                            self.look(arg, &a.value, &mut look, 0);
+                        }
                     }
+                }
+                // a piece that paints itself: the first colour of its `paint`
+                if let Some(Body::Members(ms)) = own.map(|n| &n.decl.body)
+                    && let Some(paint) = ms.iter().find_map(|m| if let Member::Method(x) = m { (x.name.name == "paint").then_some(x) } else { None })
+                {
+                    let mut ink = None;
+                    walk_decl(paint, &mut |x| {
+                        if ink.is_none() && callee(x) == Some("Color") {
+                            ink = self.value(x, 0);
+                        }
+                    });
+                    look.extend(ink.map(|v| ("color".to_string(), v)));
                 }
                 for (key, all) in [("on", on.join(",")), ("opens", join(&opens)), ("calls", join(&calls))] {
                     if !all.is_empty() {
                         let _ = write!(rest, " {key}={}", word(&all));
                     }
+                }
+                if !look.is_empty() {
+                    let all: Vec<String> = look.iter().map(|(k, v)| format!("{k}:{v}")).collect();
+                    let _ = write!(rest, " look={}", word(&all.join(";")));
                 }
                 let before = self.out.len();
                 self.line(&name, slot, &rest, text.as_deref(), depth);
@@ -632,7 +693,7 @@ impl<'s> Views<'_, '_, 's> {
                     }
                 }
                 // `EdgeInsets.all(8)`, `Colors.of(context)`: a value, not a view
-                if name.contains('.') && self.out.len() == own_line && text.is_none() && rest.is_empty() {
+                if self.out.len() == own_line && text.is_none() && (is_value(&name) || (name.contains('.') && rest.is_empty())) {
                     self.out.truncate(before);
                 }
             }
@@ -683,14 +744,191 @@ impl<'s> Views<'_, '_, 's> {
                         StrPiece::Interp(x) => format!("{{{}}}", self.source(x)),
                     })
                     .collect();
-                (!t.trim().is_empty()).then(|| short(&t))
+                (!t.trim().is_empty()).then(|| cut(&t, 160))
             }
+            // `"characters.list.title".tr()`: the app's own text, the key when it has none
+            ExprKind::Call { callee: c, .. } => match &c.kind {
+                ExprKind::Member { object, name, .. } if name.name == "tr" => {
+                    let key = self.text_of(object, arg)?;
+                    let mut at = self.project.texts.get(key.split('.').next()?);
+                    for k in key.split('.').skip(1) {
+                        at = at.and_then(|v| v.get(k));
+                    }
+                    Some(at.and_then(|v| v.as_str()).map_or(key.clone(), |t| cut(t, 160)))
+                }
+                _ => None,
+            },
             ExprKind::Name(n) if (arg.is_empty() || arg == "children") && !self.locals.contains_key(n.as_str()) && !n.starts_with(char::is_uppercase) => {
                 Some(format!("{{{n}}}"))
             }
             ExprKind::Member { .. } | ExprKind::Index { .. } if arg.is_empty() || arg == "children" => Some(format!("{{{}}}", self.source(e))),
             ExprKind::Ternary { then, otherwise, .. } if arg.is_empty() || arg == "children" => {
                 self.text_of(then, arg).or_else(|| self.text_of(otherwise, arg))
+            }
+            _ => None,
+        }
+    }
+
+    /// How an argument is seen, as `name:value` pairs: a value under the argument's name, and what a value is made of
+    /// (`TextStyle(fontSize = 36)`) under its own (`fontSize:36`). What only the running app knows is left out.
+    fn look(&self, key: &str, e: &Expr, out: &mut Vec<(String, String)>, depth: usize) {
+        // a constant that names itself, or a value made of too many, ends here
+        if depth > 8 || out.len() > 24 {
+            return;
+        }
+        if let Some(v) = self.value(e, depth) {
+            if !out.iter().any(|(k, _)| k == key) {
+                out.push((key.to_string(), v));
+            }
+            return;
+        }
+        match &e.kind {
+            ExprKind::Name(_) | ExprKind::Member { .. } => {
+                if let Some(x) = self.constant(e) {
+                    self.look(key, x, out, depth + 1);
+                }
+            }
+            ExprKind::List(items) => {
+                // one shadow says there is one; the colours of a gradient are a value
+                items.first().into_iter().for_each(|x| self.look(key, x, out, depth + 1));
+            }
+            ExprKind::Object(all) => all.iter().filter_map(pair).for_each(|(k, v)| self.look(k, v, out, depth + 1)),
+            ExprKind::Ternary { then, .. } => self.look(key, then, out, depth + 1),
+            ExprKind::NonNull(x) | ExprKind::Cast { expr: x, .. } => self.look(key, x, out, depth + 1),
+            ExprKind::Call { callee: c, args, .. } => {
+                let name = match &c.kind {
+                    ExprKind::Name(n) => n.as_str(),
+                    ExprKind::Member { object, name, .. } => {
+                        // `textTheme.titleLarge.copyWith(color = ...)`: the style it starts from too
+                        if name.name == "copyWith" {
+                            self.look(key, object, out, depth + 1);
+                        }
+                        match (&object.kind, name.name.as_str()) {
+                            (ExprKind::Name(o), _) if o == "Border" => "Border",
+                            (ExprKind::Name(o), "dark") if o == "ThemeData" || o == "ColorScheme" => "dark",
+                            _ => "",
+                        }
+                    }
+                    _ => "",
+                };
+                match name {
+                    "OutlineInputBorder" | "UnderlineInputBorder" | "StadiumBorder" | "CircleBorder" => out.push((key.into(), name.into())),
+                    "dark" => out.push(("brightness".into(), "dark".into())),
+                    _ => {}
+                }
+                // the parts of these are told from the view's own colour and width
+                let of = match name {
+                    "Border" | "BorderSide" | "OutlineInputBorder" => "border",
+                    "BoxShadow" => "shadow",
+                    "AppBarTheme" | "AppBarThemeData" => "appBar",
+                    _ => "",
+                };
+                for a in args {
+                    let own = a.name.as_ref().map(|n| n.name.as_str());
+                    match own {
+                        None => self.look(key, &a.value, out, depth + 1),
+                        // the styles of what is around a text are not the text's; the colours of a gradient are it
+                        Some(x) if is_event(x) || (x.ends_with("Style") && x != "textStyle") || (x.ends_with("Theme") && x != "appBarTheme") => {}
+                        Some("colors") => self.look("gradient", &a.value, out, depth + 1),
+                        Some(x) if of.is_empty() || x.starts_with(of) => self.look(x, &a.value, out, depth + 1),
+                        Some("side") => self.look("border", &a.value, out, depth + 1),
+                        Some(x) => {
+                            let part = format!("{of}{}{}", x[..1].to_uppercase(), &x[1..]);
+                            self.look(&part, &a.value, out, depth + 1);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// What a name written once stands for: a view's local, or a field of a module (`AppColors.lime`).
+    fn constant(&self, e: &Expr) -> Option<&Expr> {
+        match &e.kind {
+            ExprKind::Name(n) => self.locals.get(n.as_str()).copied(),
+            ExprKind::Member { object, name, .. } => {
+                let ExprKind::Name(o) = &object.kind else { return None };
+                let i = self.project.find(o, &self.node.group)?;
+                let decl = self.project.nodes[i].decl;
+                let Body::Members(ms) = &decl.body else { return None };
+                ms.iter().find_map(|m| if let Member::Field(f) = m { f.default.as_ref().filter(|_| f.name.name == name.name) } else { None })
+            }
+            _ => None,
+        }
+    }
+
+    /// A value a reader can draw: a number, a text, a colour (`#A3F400`), the sides of a margin, a name of a set
+    /// (`Colors.indigo` → `indigo`), or what the view was given (`{size}`).
+    fn value(&self, e: &Expr, depth: usize) -> Option<String> {
+        if depth > 8 {
+            return None;
+        }
+        let inner = |x: &Expr| self.value(x, depth + 1);
+        let clean = |t: String| cut(&t.replace([';', '\n'], " "), 80);
+        match &e.kind {
+            // by what they hold, never by their place: a constant may be of another file
+            ExprKind::Number(n) => Some(n.text.clone()),
+            ExprKind::Bool(b) => Some(b.to_string()),
+            ExprKind::Unary { op: UnaryOp::Neg, expr } if matches!(expr.kind, ExprKind::Number(_)) => Some(format!("-{}", inner(expr)?)),
+            ExprKind::Str(all) if depth > 0 && all.iter().any(|p| matches!(p, StrPiece::Interp(_))) => None,
+            ExprKind::Str(_) => self.text_of(e, "").map(clean),
+            ExprKind::SelfField(n) => Some(format!("{{{n}}}")),
+            ExprKind::Name(n) => match self.locals.get(n.as_str()) {
+                Some(x) => inner(x),
+                None => (self.scope.contains_key(n) && !n.starts_with(char::is_uppercase)).then(|| format!("{{{n}}}")),
+            },
+            ExprKind::NonNull(x) => inner(x),
+            ExprKind::Index { object, index } => Some(inner(object)? + &inner(index)?),
+            ExprKind::List(all) if !all.is_empty() => all.iter().map(inner).collect::<Option<Vec<_>>>().map(|v| v.join(",")),
+            ExprKind::Member { object, name, .. } => {
+                if let Some(x) = self.constant(e) {
+                    return inner(x);
+                }
+                if let Some(shade) = name.name.strip_prefix("shade") {
+                    return Some(inner(object)? + shade);
+                }
+                // `Colors.indigo`, `Theme.of(context).colorScheme.primary`; never a value of the app's data
+                let mut root = object;
+                loop {
+                    root = match &root.kind {
+                        ExprKind::Member { object, .. } | ExprKind::Index { object, .. } | ExprKind::NonNull(object) => object,
+                        ExprKind::Call { callee, .. } => callee,
+                        ExprKind::Name(n) if n.starts_with(char::is_uppercase) => return Some(name.name.clone()),
+                        _ => return None,
+                    }
+                }
+            }
+            ExprKind::Call { callee: c, args, .. } => {
+                let (of, name) = match &c.kind {
+                    ExprKind::Name(n) => ("", n.as_str()),
+                    ExprKind::Member { object, name, .. } => (if let ExprKind::Name(o) = &object.kind { o.as_str() } else { "" }, name.name.as_str()),
+                    _ => return None,
+                };
+                let at = |i: usize| args.iter().filter(|a| a.name.is_none()).nth(i).and_then(|a| inner(&a.value));
+                let named = |n: &str| args.iter().find(|a| a.name.as_ref().is_some_and(|x| x.name == n)).and_then(|a| inner(&a.value));
+                let side = |n: &[&str]| n.iter().find_map(|n| named(n)).unwrap_or_else(|| "0".into());
+                match (of, name) {
+                    ("", "Color") => hex(&at(0)?),
+                    ("Color", "fromARGB") => Some(format!("rgba({},{},{},{:.2})", at(1)?, at(2)?, at(3)?, at(0)?.parse::<f64>().ok()? / 255.0)),
+                    ("Color", "fromRGBO") => Some(format!("rgba({},{},{},{})", at(0)?, at(1)?, at(2)?, at(3)?)),
+                    ("EdgeInsets" | "BorderRadius" | "Radius", "all" | "circular") => at(0),
+                    ("EdgeInsets", "symmetric") => Some(format!("{} {}", side(&["vertical"]), side(&["horizontal"]))),
+                    ("EdgeInsets", "only") => Some(format!("{} {} {} {}", side(&["top"]), side(&["right"]), side(&["bottom"]), side(&["left"]))),
+                    ("EdgeInsets", "fromLTRB") => Some(format!("{} {} {} {}", at(1)?, at(2)?, at(3)?, at(0)?)),
+                    ("Size", "fromHeight") => at(0),
+                    // the same colour, seen through: `Colors.black.withOpacity(0.5)`
+                    (_, "withOpacity") => {
+                        let ExprKind::Member { object, .. } = &c.kind else { return None };
+                        Some(format!("{}/{}", inner(object)?, at(0)?))
+                    }
+                    (_, "withValues") => {
+                        let ExprKind::Member { object, .. } = &c.kind else { return None };
+                        Some(format!("{}/{}", inner(object)?, named("alpha")?))
+                    }
+                    (_, "tr") => self.text_of(e, "").map(clean),
+                    _ => None,
+                }
             }
             _ => None,
         }
@@ -704,6 +942,28 @@ impl<'s> Views<'_, '_, 's> {
 /// `onTap`, `onPressed`: what a view does when it is used.
 fn is_event(arg: &str) -> bool {
     arg.strip_prefix("on").is_some_and(|r| r.starts_with(char::is_uppercase))
+}
+
+/// `EdgeInsets.all`, `Theme.of`: a value written where a view goes, never one.
+fn is_value(name: &str) -> bool {
+    let of = name.split('.').next().unwrap_or_default();
+    matches!(of, "EdgeInsets" | "BorderRadius" | "Radius" | "Border" | "Theme" | "ThemeData" | "ColorScheme" | "Color" | "Colors" | "Size" | "Duration")
+}
+
+/// `0xFFA3F400` as the web writes it: `#A3F400`, with its transparency at the end when it has one.
+fn hex(number: &str) -> Option<String> {
+    let digits = number.strip_prefix("0x").or(number.strip_prefix("0X"))?.replace('_', "");
+    let ok = digits.len() == 8 && digits.bytes().all(|b| b.is_ascii_hexdigit());
+    ok.then(|| format!("#{}{}", &digits[2..], if digits[..2].eq_ignore_ascii_case("ff") { "" } else { &digits[..2] }))
+}
+
+/// A pair of an object by its key: `{ widget: MainShell }`.
+fn pair(e: &ObjEntry) -> Option<(&str, &Expr)> {
+    let ObjEntry::Pair { key, value } = e else { return None };
+    match key {
+        ObjKey::Ident(n) => Some((&n.name, value)),
+        ObjKey::Str(n) => Some((n, value)),
+    }
 }
 
 /// The kinds that hold data and do nothing: a link to one says what is carried.
@@ -775,8 +1035,13 @@ fn join(all: &BTreeSet<String>) -> String {
 
 /// One line of at most 60 letters.
 fn short(text: &str) -> String {
+    cut(text, 60)
+}
+
+/// One line of at most `max` letters.
+fn cut(text: &str, max: usize) -> String {
     let one = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    match one.char_indices().nth(60) {
+    match one.char_indices().nth(max) {
         Some((at, _)) => format!("{}…", &one[..at]),
         None => one,
     }

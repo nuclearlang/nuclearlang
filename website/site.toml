@@ -383,7 +383,7 @@ nodes = [
 # their `.nuclear/diagram.nucd` written by `nuclear check` when the site is built
 [home.diagrams]
 title = "Your code draws itself"
-text = "Each time you save, the compiler writes what your project is made of, and VS Code draws it: the screens of an app and the button that opens each one, and the architecture as C4, from the whole down to the code. Nobody keeps a diagram up to date. Click a file, or zoom into a box."
+text = "Each time you save, the compiler writes what your project is made of, and VS Code draws it: the screens of an app and the button that opens each one, and the architecture as C4, from the whole down to the code. Nobody keeps a diagram up to date. Click a file, zoom into a box, or export it: PNG, PDF, slides or a web page."
 label = "How to read it"
 path = "extensions/tools/nuclear-diagrams/docs/08-guides/README"
 items = [
