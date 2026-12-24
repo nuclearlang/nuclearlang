@@ -8,7 +8,7 @@ into the code an expert would write: Dart and Flutter, TypeScript, or Python. It
 three platforms written once: **mobile**, **backend** and **web**.
 
 This extension is the whole studio. It brings the language server, a workspace of your projects, run and debug for
-every platform, and the tools: Nuclear Builder, HTTP Connections, Nuclear Atlas, Nuclear Monitor, Nuclear Playground and the devices.
+every platform, and the tools: Nuclear Diagrams, Nuclear Builder, HTTP Connections, Nuclear Atlas, Nuclear Monitor, Nuclear Playground and the devices.
 
 > **Install NuclearLang first** (the compiler, the language server and the AI services):
 > `curl -fsSL https://nuclearlang.github.io/install.sh | sh` on Linux and macOS,
@@ -66,6 +66,14 @@ Your app inside the editor, beside its code, with no emulator to install.
 
 - **Mobile**: the Synapsis device, with iPhone, Pixel and tablet frames, hot reload, and debug.
 - **Web**: the web device, with desktop, tablet and phone sizes, its console and its network.
+
+## Nuclear Diagrams · `Ctrl+Alt+D`
+
+Your code as a diagram the compiler keeps up to date:
+
+- **The screens of an app** as wireframes, with an arrow from the button that opens the next one.
+- **The architecture, as C4**: zoom from the whole into a component, a piece and its code.
+- **Click a file** and the diagram goes to it. Read only.
 
 ## HTTP Connections · `Ctrl+Alt+H`
 

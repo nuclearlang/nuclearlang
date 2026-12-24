@@ -33,7 +33,8 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 | `content/<key>.json` | one page: path, title, html, headings (levels 2 and 3), its source on GitHub; key = the path with `/` → `--` |
 | `content/site.json` | title, url, org, footer, the top links, the side menu, the texts of the interface (`ui`), Nuclear University (its tracks and lessons) |
 | `content/search.json` | title, headings and words of every page |
-| `content/home.json` | the home page: the install lines, the canvas, the layers of an app per platform, the ideas and numbers, the agent's cycle and fix, the backend onboarding's steps, numbers and file per dialect, the platforms in short |
+| `content/home.json` | the home page: the install lines, the canvas, the layers of an app per platform, the examples drawn as diagrams, the ideas and numbers, the agent's cycle and fix, the backend onboarding's steps, numbers and file per dialect, the platforms in short |
+| `static/diagram/` | the code as a diagram (`[home.diagrams]`): the extension's viewer (`extensions/tools/nuclear-diagrams/src/viewer.tsx`, bundled with esbuild) and a page per example and language with its `.nuclear/diagram.nucd`, written by `nuclear check`, and its files; an example is never copied by hand. The `nuclear` that builds the site must write that file (0.108.0 or later) |
 | `content/studio.json` | the extension's demonstration: its tools with their icons, the apps' files (highlighted, with the compiler's errors), the example data |
 | `content/{site,home,studio,tools,platforms}.es.json` | the same, in Spanish |
 | `content/tools.json` | every tool: key, name, group, tagline, pitch, highlights, icon, logos, the demonstration's tool it opens (`studio`), whether it is experimental, how it starts (highlighted), its project on GitHub, its pages |

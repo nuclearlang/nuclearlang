@@ -41,13 +41,15 @@ The extensions talk to the server only through LSP and these requests.
 |---|---|---|
 | `.nuclear/project.json` (the project card) | `project::write_metadata` (`METADATA_FILE`) | the editors (the VS Code status bar) |
 | `.nuclear/map.md` (the project map) | `map::write`, with the card | an agent before it writes |
+| `.nuclear/diagram.nucd` (the project diagram) | `diagram::write`, with the card | Nuclear Diagrams of VS Code (`extensions/tools/nuclear-diagrams/`), the website's landing |
 | `.nuclear/contract.json` | `contract::write` (`CONTRACT_FILE`), under the project and its output folder | a client project that declares it in `contracts(...)`; the HTTP Connections of the editors |
 | `.nuclear/openapi.json` | `contract::write`, only for a `backend` project | any OpenAPI tool |
 | `contracts/<name>/` | `contract::sync`, at the start of `project::build` | the client project's own build |
 | `<output>/.nuclear/lines.json` (the line map) | the command line tools, from `project::line_map` (`LINE_MAP_FILE`) | the editors' debuggers |
 | `<output>/<sources>/nuclear/monitor.<ext>` (`Manifest.monitor`, `--monitor`; `monitor_web.<ext>` from `monitor_runtime_web`) | `project::build`, from the dialect's `monitor_runtime` | the generated files that measure; it writes `<project>/.nuclear/monitor/report.json`, or posts it to the collector of `Manifest.monitor_url` from a browser (`nuclear monitor`, the editors, the MCP server) |
 
-The formats are normative: `docs/07-reference/projects.md` §1.1 (the card and the map) and §1.2 (the contract).
+The formats are normative: `docs/07-reference/projects.md` §1.1 (the card and the map) and §1.2 (the contract), and
+`docs/07-reference/diagram.md` (the diagram).
 
 A project that runs with no dialect (the interpreter, `nuc`) has the same contract from `contract::of_platform`
 (`crates/nuclear-transpile/src/contract/platform.rs`): the platform's name, its kinds and where a folder's kind

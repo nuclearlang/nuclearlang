@@ -43,6 +43,7 @@ theirs is deleted: the teams, the specs, the runs and the settings are there whe
 | `teams` | Your software company | TEAMS | `Ctrl+Alt+E` | built: `command` `nuclear.builder.teams` | [`nuclear-builder`](../../../tools/nuclear-builder/AGENTS.md) (the company screen) |
 | `reports` | Reports | REPORTS | `Ctrl+Alt+K` | built: `command` `nuclear.builder.reports` | [`nuclear-builder`](../../../tools/nuclear-builder/docs/02-architecture/reports.md) (the Reports page, spec 017) |
 | `atlas` | Nuclear Atlas | ATLAS | `Ctrl+Alt+A` | built | [`nuclear-atlas`](../../../tools/nuclear-atlas/AGENTS.md) |
+| `diagrams` | Nuclear Diagrams | DIAGRAM | `Ctrl+Alt+D` | built: `command` `nuclear.diagrams.open`, given the last project; its pane is the project's file tree with no actions (`pane.kind: 'files'`), a click goes to `DiagramsPanel.go` | [`nuclear-diagrams`](../../../tools/nuclear-diagrams/AGENTS.md) |
 | `http-connections` | HTTP Connections | HTTP | `Ctrl+Alt+H` | built | [`nuclear-http-connections`](../../../tools/nuclear-http-connections/AGENTS.md) |
 | `devices` | Devices | DEVICE | `Ctrl+Alt+V` | built | [`nuclear-device-manager`](../../../tools/nuclear-device-manager/AGENTS.md) |
 | `monitor` | Nuclear Monitor | MONITOR | `Ctrl+Alt+F` | built: `command` `nuclear.monitor.open` with the selected project (`showTool`); the page's hooks `MonitorPanel.projects/selected/select/runMobile` are set in `activateWorkspace` | [`nuclear-monitor`](../../../tools/nuclear-monitor/AGENTS.md) |
@@ -57,7 +58,7 @@ mounted once and kept across the column's redraws.
 
 Each tool is drawn as its icon over its word (`short`, translated). The icons are `TOOL_ICONS` of `workspace.ts`: a
 24 px grid, a 1.6 line with round joins (the HUD's line), one meaning each (a factory for the Builder, three people
-for the company, a bar chart with a coin for the reports, a chat bubble with a spark for Atlas, a plug with its signal both ways for HTTP Connections, a
+for the company, a bar chart with a coin for the reports, a chat bubble with a spark for Atlas, three linked boxes for the diagrams, a plug with its signal both ways for HTTP Connections, a
 phone for the devices, a gauge for the Monitor, three layers for the environments, a terminal's prompt in its window for the playground, a gear for
 the settings), in its colour (`--tc`: the theme's `nuclearHttpConnections.*` colours, VS Code's `charts.*` when the
 theme has none). A template's icon is dashed and faint. The open tool has a HUD frame (two corner brackets), a
@@ -218,7 +219,7 @@ Commands `nuclear.workspace.{show,project,openProject,tool,action,welcome,addToV
 `WelcomePanel` is a singleton in column one: the welcome of spec 022 in three short steps, each with *Do it with me
 by chat*: (1) *Create your workspace* (what a workspace and its marker are, the parent folder and the name, or open
 one, or a recent one), (2) *Add your apps* (the workspace's apps listed, a platform, its dialect and a name), (3) a tour,
-one card per tool (`TOUR`: the workspace, HTTP Connections, Environments, the Builder and the teams, Atlas and Nuclear
+one card per tool (`TOUR`: the workspace, Nuclear Diagrams, HTTP Connections, Environments, the Builder and the teams, Atlas and Nuclear
 Chat, the devices, Monitor, Reports, the settings), each with its key and *open it*; then a link to the AI services'
 set-up (`nuclear.ai.setup`, unchanged), the shortcuts folded, the startup switch. Its texts are `welcomeL10n.ts`; it is
 drawn again only when what it shows changed and keeps what the user typed (`vscode.setState`). The first run starts

@@ -60,6 +60,7 @@ Each extension has its own; they are in its `AGENTS.md`.
 | [tools/nuclear-http-connections/](tools/nuclear-http-connections/AGENTS.md) | HTTP Connections: the tool like Postman (HTTP/REST and WebSockets) |
 | [tools/nuclear-atlas/](tools/nuclear-atlas/AGENTS.md) | Nuclear Atlas: the general agent (a chat answered by the agent or provider you pick, from Nuclear's manual through the MCP server) |
 | [tools/nuclear-monitor/](tools/nuclear-monitor/AGENTS.md) | Nuclear Monitor: each Nuclear function's time, calls, connections and memory as an accordion of bars (VS Code) |
+| [tools/nuclear-diagrams/](tools/nuclear-diagrams/AGENTS.md) | Nuclear Diagrams: a project as a diagram, read only (the screens and their flows, the architecture as C4 down to the code), drawn in React from `.nuclear/diagram.nucd` (VS Code; the website uses its viewer) |
 | [tools/nuclear-environments/](tools/nuclear-environments/AGENTS.md) | Environments: a project's variables by environment (`.env` files, the keyring), edited through `nuclear env` (VS Code, spec 021) |
 | [tools/nuclear-playground/](tools/nuclear-playground/AGENTS.md) | Nuclear Playground: a tutorial of exercises judged by tests, Nuclear code written on a page and run in the interpreter (`nuc`), and its interactive console in a terminal (VS Code) |
 | [tools/nuclear-device-manager/](tools/nuclear-device-manager/AGENTS.md) | the devices inside the editor: the Synapsis device and the web device |

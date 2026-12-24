@@ -21,7 +21,7 @@ pub const CONTRACTS_SECTION: &str = "contracts";
 /// Where a client keeps what it generated from each contract.
 pub const CONTRACTS_DIR: &str = "contracts";
 
-const VERBS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
+pub(crate) const VERBS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 const RULES: [&str; 8] = ["required", "email", "url", "minLength", "maxLength", "min", "max", "pattern"];
 const PRIMITIVES: [&str; 13] = [
     "string", "int", "double", "number", "boolean", "bool", "void", "any", "dynamic", "DateTime", "Duration", "bigint", "bigdouble",
@@ -245,7 +245,7 @@ pub fn env_uses(file: &nuclear_syntax::ast::File) -> (Vec<EnvUse>, Vec<Diagnosti
 }
 
 /// Calls `f` on every expression of a declaration: decorators, parameter defaults, fields, methods, constructors.
-fn walk_decl<'a>(d: &'a Decl, f: &mut dyn FnMut(&'a Expr)) {
+pub(crate) fn walk_decl<'a>(d: &'a Decl, f: &mut dyn FnMut(&'a Expr)) {
     use crate::analysis::{walk_expr, walk_stmt_exprs};
     let decorators = |ds: &'a [nuclear_syntax::ast::Decorator], f: &mut dyn FnMut(&'a Expr)| {
         ds.iter().flat_map(|x| x.args.iter().flatten()).for_each(|a| walk_expr(&a.value, f))
@@ -297,7 +297,7 @@ fn config_lists(d: &Decl) -> Vec<(String, &[Expr])> {
         .collect()
 }
 
-fn callee(e: &Expr) -> Option<&str> {
+pub(crate) fn callee(e: &Expr) -> Option<&str> {
     match &e.kind {
         ExprKind::Call { callee, .. } => match &callee.kind {
             ExprKind::Name(n) => Some(n.as_str()),
@@ -308,7 +308,7 @@ fn callee(e: &Expr) -> Option<&str> {
     }
 }
 
-fn call_args(e: &Expr) -> Option<&[Arg]> {
+pub(crate) fn call_args(e: &Expr) -> Option<&[Arg]> {
     match &e.kind {
         ExprKind::Call { args, .. } => Some(args.as_slice()),
         _ => None,
@@ -597,7 +597,7 @@ fn exact_literal(e: &Expr, exact: Option<&str>) -> Option<Value> {
     Some(Value::String(if neg { format!("-{text}") } else { text }))
 }
 
-fn literal(e: &Expr) -> Option<Value> {
+pub(crate) fn literal(e: &Expr) -> Option<Value> {
     match &e.kind {
         ExprKind::Str(pieces) => {
             let mut s = String::new();
@@ -633,11 +633,11 @@ fn literal(e: &Expr) -> Option<Value> {
     }
 }
 
-fn first_str(args: Option<&[Arg]>) -> Option<String> {
+pub(crate) fn first_str(args: Option<&[Arg]>) -> Option<String> {
     args?.iter().find(|a| a.name.is_none()).and_then(|a| literal(&a.value)).and_then(|v| v.as_str().map(String::from))
 }
 
-fn named_str(args: Option<&[Arg]>, name: &str) -> Option<String> {
+pub(crate) fn named_str(args: Option<&[Arg]>, name: &str) -> Option<String> {
     args?
         .iter()
         .find(|a| a.name.as_ref().is_some_and(|n| n.name == name))
@@ -645,7 +645,7 @@ fn named_str(args: Option<&[Arg]>, name: &str) -> Option<String> {
         .and_then(|v| v.as_str().map(String::from))
 }
 
-fn named_or_first(args: Option<&[Arg]>, name: &str) -> Option<String> {
+pub(crate) fn named_or_first(args: Option<&[Arg]>, name: &str) -> Option<String> {
     named_str(args, name).or_else(|| first_str(args))
 }
 
@@ -662,7 +662,7 @@ impl<'a> Lines<'a> {
         Lines { starts, comments }
     }
 
-    fn line(&self, pos: usize) -> usize {
+    pub(crate) fn line(&self, pos: usize) -> usize {
         self.starts.partition_point(|&s| s <= pos)
     }
 

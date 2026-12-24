@@ -113,7 +113,7 @@ pages = ["tools/cli/docs/08-guides/README", "tools/cli/docs/08-guides/commands",
 
 [[sidebar]]
 title = "Editors"
-pages = ["extensions/docs/08-guides/README", "extensions/vscode/docs/08-guides/README", "extensions/vscode/docs/08-guides/*", "extensions/jetbrains/docs/08-guides/README", "extensions/zed/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/*", "extensions/tools/nuclear-http-connections/docs/08-guides/README", "extensions/tools/nuclear-device-manager/docs/08-guides/README", "extensions/tools/nuclear-monitor/docs/08-guides/README", "extensions/tools/nuclear-environments/docs/08-guides/README", "extensions/tools/nuclear-atlas/docs/08-guides/README"]
+pages = ["extensions/docs/08-guides/README", "extensions/vscode/docs/08-guides/README", "extensions/vscode/docs/08-guides/*", "extensions/jetbrains/docs/08-guides/README", "extensions/zed/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/*", "extensions/tools/nuclear-http-connections/docs/08-guides/README", "extensions/tools/nuclear-device-manager/docs/08-guides/README", "extensions/tools/nuclear-monitor/docs/08-guides/README", "extensions/tools/nuclear-environments/docs/08-guides/README", "extensions/tools/nuclear-diagrams/docs/08-guides/README", "extensions/tools/nuclear-atlas/docs/08-guides/README"]
 
 [[sidebar]]
 title = "Internals"
@@ -377,6 +377,19 @@ nodes = [
   { name = "Component", kind = "appcomponent", file = "components/todos/todos_component.nuc", text = "The door of the component: an alias for each of its use cases.", rule = "Another component sees only this and its models (N0302)." },
   { name = "Use cases", kind = "usecase", file = "components/todos/domain/usecases/list_todos.nuc", text = "One action each, answering Result<TodoError, T>.", rule = "Only its component calls it (N0301)." },
   { name = "Repository", kind = "repository", file = "components/todos/data/todo_repository.nuc", text = "Each method is an HTTP call to the API, typed by its models.", rule = "Only use cases and aggregates use it (N0301)." },
+]
+
+# the code as a diagram: the viewer of the extension (extensions/tools/nuclear-diagrams) on the examples of the tree,
+# their `.nuclear/diagram.nucd` written by `nuclear check` when the site is built
+[home.diagrams]
+title = "Your code draws itself"
+text = "Each time you save, the compiler writes what your project is made of, and VS Code draws it: the screens of an app and the button that opens each one, and the architecture as C4, from the whole down to the code. Nobody keeps a diagram up to date. Click a file, or zoom into a box."
+label = "How to read it"
+path = "extensions/tools/nuclear-diagrams/docs/08-guides/README"
+items = [
+  { key = "mobile", name = "A mobile app", example = "nuclear-synapsis-framework/platforms/mobile/examples/university/todos_app_lessons" },
+  { key = "backend", name = "A backend", example = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api" },
+  { key = "web", name = "A web app", example = "nuclear-synapsis-framework/platforms/web/examples/university/todos_web_lessons" },
 ]
 
 [home.extension]

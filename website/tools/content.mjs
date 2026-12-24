@@ -18,6 +18,7 @@
 // The .md files of the repositories are the only source of the pages; site.toml holds the rest (texts, menus, links,
 // addresses). NUCLEAR_TREE overrides its source tree, SITE_URL its address.
 import { spawnSync } from 'node:child_process'
+import { buildSync } from 'esbuild'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, posix, resolve } from 'node:path'
@@ -151,11 +152,11 @@ md.renderer.rules.link_open = (tokens, i, options, env, self) => {
   }
   return linkOpen(tokens, i, options, env, self)
 }
-// a file of the app's texts, once per language
+// a file of the app's texts, once per language; `{{lang}}` in an address is its language's suffix
 const localize = Object.fromEntries(translations.map(l => [l, localizer(join(project, `site.${l}.toml`))]))
 const writeTexts = (name, make) => {
-  writeFileSync(join(out, 'content', `${name}.json`), JSON.stringify(finish(make)))
-  for (const l of translations) writeFileSync(join(out, 'content', `${name}.${l}.json`), JSON.stringify(finish(localize[l].texts(make))))
+  writeFileSync(join(out, 'content', `${name}.json`), JSON.stringify(finish(make)).replaceAll('{{lang}}', ''))
+  for (const l of translations) writeFileSync(join(out, 'content', `${name}.${l}.json`), JSON.stringify(finish(localize[l].texts(make))).replaceAll('{{lang}}', `.${l}`))
 }
 // the measured numbers inside a text, once it is translated: `{{nucLines}}` from the object's own `stats`
 const finish = value => {
@@ -566,6 +567,39 @@ const layersOf = l => ({ title: l.title, text: l.text, outside: l.outside, outsi
   platforms: l.platforms.map(x => ({ platform: x.platform, name: x.name, enters: x.enters, reaches: x.reaches,
     logos: config.platforms.find(p => p.key === x.platform).dialects.map(d => logo(x.platform, d)),
     nodes: x.nodes.map(n => ({ ...n, folder: posix.dirname(n.file), code: onboardings.get(x.platform).codes.get(n.file).html })) })) })
+// the code as a diagram: the extension's own viewer (extensions/tools/nuclear-diagrams), a page per example and language
+// with what the compiler writes of it (`nuclear check`) and its files, so nothing is asked to a server
+const diagramFolder = join(out, 'static/diagram')
+mkdirSync(diagramFolder, { recursive: true })
+const viewer = join(tree, 'extensions/tools/nuclear-diagrams/src')
+buildSync({
+  stdin: { resolveDir: viewer, contents: `import { render } from './viewer'
+import { TEXTS } from './texts'
+const D = JSON.parse(document.getElementById('data').textContent), T = TEXTS[document.documentElement.lang]
+const t = (key, ...args) => (T[key] ?? key).replace(/\\{(\\d+)\\}/g, (_, i) => String(args[i] ?? ''))
+render(document.getElementById('diagram'), { text: D.text, t, codeOf: async file => D.code[file] ?? null, embedded: true, files: true })` },
+  outfile: join(diagramFolder, 'viewer.js'), bundle: true, format: 'iife', target: 'es2022', jsx: 'automatic', minify: true,
+  define: { 'process.env.NODE_ENV': '"production"' }, nodePaths: [join(project, 'tools/node_modules')], logLevel: 'error',
+})
+// the editors' palette (.studio of styles.css), by the names the viewer asks the editor for
+const diagramColors = { 'editor-background': '#151d1a', 'sideBar-background': '#1d2723', foreground: '#dfe6e1', descriptionForeground: '#93a59b', focusBorder: '#e0a526', 'button-background': '#e0a526', 'button-foreground': '#151d1a',
+  'charts-orange': '#ff9e5e', 'charts-blue': '#6cb8ff', 'charts-purple': '#c39bff', 'charts-green': '#7ddb8f', 'charts-yellow': '#ffd600', 'charts-red': '#ff7668' }
+const diagramOf = item => {
+  const copy = join(scratch, `diagram-${item.key}`), example = join(tree, item.example)
+  for (const f of nucOf(example)) {
+    mkdirSync(dirname(join(copy, f)), { recursive: true })
+    copyFileSync(join(example, f), join(copy, f))
+  }
+  must(copy, 'nuclear check .')
+  const file = join(copy, '.nuclear/diagram.nucd')
+  if (!existsSync(file)) fail(`[home.diagrams] ${nuclear} writes no diagram of ${item.example}: update it`)
+  const text = readFileSync(file, 'utf8')
+  const code = Object.fromEntries([...new Set([...text.matchAll(/ file=(\S+)/g)].map(m => m[1]))].map(f => [f, readFileSync(join(copy, f), 'utf8')]))
+  const data = JSON.stringify({ text, code }).replace(/</g, '\\u003c')
+  for (const lang of ['en', ...translations])
+    writeFileSync(join(diagramFolder, `${item.key}${lang === 'en' ? '' : `.${lang}`}.html`), `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>${esc(item.name)}</title><link rel="stylesheet" href="viewer.css"><style>html,body{margin:0;height:100%}:root{color-scheme:dark;${Object.entries(diagramColors).map(([k, v]) => `--vscode-${k}:${v}`).join(';')}}</style></head><body><div id="diagram"></div><script type="application/json" id="data">${data}</script><script src="viewer.js"></script></body></html>\n`)
+  return { key: item.key, name: item.name, src: `/static/diagram/${item.key}{{lang}}.html` }
+}
 writeTexts('home', {
   title: config.site.title,
   eyebrow: h.hero.eyebrow,
@@ -578,6 +612,7 @@ writeTexts('home', {
     systems: h.install.systems.map(x => ({ name: x.name, logos: x.logos.map(l => logo('home.install', l)), html: highlight(fillSite(x.command), 'shellscript') })) },
   architecture: canvasOf(h.architecture),
   layers: layersOf(h.layers),
+  diagrams: { title: h.diagrams.title, text: h.diagrams.text, label: h.diagrams.label, path: pagesOf('home.diagrams', [h.diagrams.path])[0].path, items: h.diagrams.items.map(diagramOf) },
   extension: { title: h.extension.title, text: h.extension.text, editorsTitle: h.extension.editorsTitle,
     editors: h.extension.editors.map(e => ({ ...logo('home.extension', e.logo), path: `/tools/${e.tool}` })) },
   ai: { title: h.agents.title, text: h.agents.text, works: h.agents.works.map(w => logo('home.agents', w)),
@@ -652,6 +687,7 @@ plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
     list(i.offers.map(o => `<li>${esc(o)}</li>`)) + `<ol>${i.flow.map(f => `<li>${esc(f)}</li>`).join('')}</ol>` + i.files.map(f => `<h4>${esc(f.name)}</h4>${code(f.code)}`).join('') + (i.request ? code(i.request) : '')).join('')),
   section(homeData.layers.title, homeData.layers.text, homeData.layers.platforms.map(p => `<h3>${esc(p.name)}</h3>` +
     `<ol>${p.nodes.map(n => `<li><strong>${esc(n.name)}</strong> (<code>${esc(n.folder)}</code>): ${esc(n.text)} ${esc(n.rule)}</li>`).join('')}</ol>`).join('')),
+  section(homeData.diagrams.title, homeData.diagrams.text, `<p><a href="${homeData.diagrams.path}">${esc(homeData.diagrams.label)}</a></p>`),
   section(homeData.extension.title, homeData.extension.text),
   section(homeData.libraries.title, homeData.libraries.text),
   section(homeData.showcase.title, homeData.showcase.text, list(homeData.showcase.items.map(t => `<li><a href="/tools/${t.key}">${esc(t.name)}</a> (${esc(t.shortcut)}): ${esc(t.tagline)} ${esc(t.pitch)}</li>`))),

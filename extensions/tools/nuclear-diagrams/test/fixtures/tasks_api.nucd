@@ -1,0 +1,236 @@
+diagram 1
+app tasks_api platform=backend
+
+component assistant
+  node AssistantAgent kind=agent file=components/assistant/ai/assistant_agent.nuc line=2 end=3 "A task assistant: it reads, adds and completes tasks with its tools."
+    param tools type=TaskTools
+    field prompt line=3 type=string
+  node Planner kind=graph file=components/assistant/ai/planner.nuc line=2 end=25 "Turns a goal into tasks: the model splits it, then each step becomes a task."
+    param tasks type=TasksAppComponent
+    method split line=4 end=13 sign="(state: PlanState) <string, any>"
+    method save line=15 end=25 sign="(state: PlanState) <string, any>"
+  node PlanState kind=state file=components/assistant/ai/states/plan_state.nuc line=2 end=7 "The state of the planner graph."
+    field goal line=3 type=string
+    field titles line=4 type=string[]
+    field created line=5 type=int
+    field failed line=7 type=string[] "each step that could not become a task, with why"
+  node TaskTools kind=tools file=components/assistant/ai/task_tools.nuc line=2 end=24 "The tools the assistant uses to read and change the tasks (through the tasks component)."
+    param tasks type=TasksAppComponent
+    method pendingTasks line=4 end=9 sign="() string" "Lists the pending tasks, one per line: id, priority (1 high, 2 normal, 3 low) and title."
+    method addTask line=10 end=15 sign="(title: string, priority: int) string" "Creates a task with a title and a priority (1 high, 2 normal, 3 low)."
+    method completeTask line=16 end=19 sign="(id: int) string" "Marks the task with that id as done."
+    method describe line=21 end=24 sign="(found: Task[]) string"
+  node AssistantController kind=controller file=components/assistant/api/assistant_controller.nuc line=2 end=13 "The assistant over HTTP: POST /assistant/chat and POST /assistant/plan."
+    param agent type=AssistantAgent
+    param planner type=Planner
+    method chat line=4 end=7 sign="(input: ChatRequest) ChatReply" route="POST /assistant/chat"
+    method plan line=9 end=13 sign="(input: PlanRequest) PlanReply" route="POST /assistant/plan"
+  node ChatRequest kind=model file=components/assistant/domain/models/assistant_models.nuc line=2 end=5 "A message for the assistant; `thread` keeps one conversation."
+    field message line=3 type=string
+    field thread line=5 type=string
+  node ChatReply kind=model file=components/assistant/domain/models/assistant_models.nuc line=7 end=10
+    field answer line=8 type=string
+  node PlanRequest kind=model file=components/assistant/domain/models/assistant_models.nuc line=11 end=13 "A goal for the planner."
+    field goal line=12 type=string
+  node PlanReply kind=model file=components/assistant/domain/models/assistant_models.nuc line=15 end=18
+    field titles line=16 type=string[]
+    field created line=17 type=int
+    field failed line=18 type=string[]
+
+component tasks
+  node ProjectsController kind=controller file=components/tasks/api/projects_controller.nuc line=3 end=16 "Projects: POST /projects, GET /projects/:id (with its tasks and their tags), POST /projects/:id/close/:into. Besides the app's guards, the owner's token (OWNER_TOKEN, as `Authorization: Bearer <token>`)."
+    param tasks type=TasksAppComponent
+    method create line=5 end=7 sign="(input: NewProject) Result<Error, Project>" route="POST /projects"
+    method one line=9 end=11 sign="(id: int) Result<Error, Project>" route="GET /projects/{id}"
+    method close line=13 end=16 sign="(id: int, into: int) Result<Error, Moved>" route="POST /projects/{id}/close/{into}"
+  node TasksController kind=controller file=components/tasks/api/tasks_controller.nuc line=3 end=27 "The CRUD of tasks: GET /tasks?done=false, GET /tasks/page?page=1&size=20, GET /tasks/:id, POST /tasks, PATCH /tasks/:id, DELETE /tasks/:id."
+    param tasks type=TasksAppComponent
+    method all line=5 end=7 sign="(done?: boolean) Result<Error, Task[]>" route="GET /tasks"
+    method paged line=9 end=11 sign="(page: int, size: int) Result<Error, Page<Task>>" route="GET /tasks/page"
+    method one line=13 end=15 sign="(id: int) Result<Error, Task>" route="GET /tasks/{id}"
+    method create line=17 end=19 sign="(input: NewTask) Result<Error, Task>" route="POST /tasks"
+    method change line=21 end=23 sign="(id: int, changes: TaskChanges) Result<Error, Task>" route="PATCH /tasks/{id}"
+    method remove line=25 end=27 sign="(id: int) Result<Error, Removed>" route="DELETE /tasks/{id}"
+  node Project kind=entity file=components/tasks/data/entities/project.nuc line=2 end=9 "A project groups tasks (table projects); removing it removes its tasks."
+    field id line=4 type=int
+    field name line=6 type=string
+    field tasks line=8 type=Task[]?
+  node Tag kind=entity file=components/tasks/data/entities/tag.nuc line=2 end=9 "A label of tasks (table tags); a task has many tags and a tag many tasks (table tasks_tags)."
+    field id line=4 type=int
+    field label line=6 type=string
+    field tasks line=8 type=Task[]?
+  node Task kind=entity file=components/tasks/data/entities/task.nuc line=2 end=19 "A task (table tasks), maybe in a project and with tags."
+    field id line=4 type=int
+    field title line=6 type=string
+    field done line=8 type=boolean
+    field priority line=10 type=int "1 high, 2 normal, 3 low"
+    field createdAt line=11 type=DateTime?
+    field project line=14 type=Project? "its project, loaded with relations(\"project\"); projectId is its column"
+    field projectId line=16 type=int?
+    field tags line=17 type=Tag[]?
+  node HolidayRepository kind=repository file=components/tasks/data/repositories/holiday_repository.nuc line=2 end=5 "The public holidays of a country (an HTTP repository: another API, ADR-codegen-0001), to warn when a task is due on one."
+    method of line=4 end=5 sign="(year: int, country: string) Result<Error, Holiday[]>" route="GET /PublicHolidays/:year/:country"
+  node ProjectRepository kind=repository file=components/tasks/data/repositories/project_repository.nuc line=2 end=7 "The projects table."
+    method withTasks line=4 end=7 sign="(id: int) Result<Error, Project>" "A project with its tasks and their tags."
+  node TaskRepository kind=repository file=components/tasks/data/repositories/task_repository.nuc line=2 end=20 "The tasks table: find, findAll, save and remove come with the kind."
+    method byState line=3 end=6 sign="(done: boolean) Task[]"
+    method byTitle line=8 end=12 sign="(title: string) Result<Error, Task>"
+    method page line=13 end=17 sign="(page: int, size: int) Page<Task>" "One page of every task, the newest last."
+    method move line=18 end=20 sign="(source: int, target: int) int" "Moves the tasks of one project to another; the number moved."
+  node Holiday kind=model file=components/tasks/domain/models/holiday.nuc line=2 end=4 "A public holiday, as the holidays API answers it."
+    field date line=3 type=string
+    field name line=4 type=string
+  node NewTask kind=model file=components/tasks/domain/models/task_models.nuc line=2 end=11 "What the API receives to create a task."
+    field title line=3 type=string
+    field priority line=6 type=int
+    field projectId line=9 type=int?
+  node TaskChanges kind=model file=components/tasks/domain/models/task_models.nuc line=12 end=20 "The changes of a task: only the fields that come are changed."
+    field title line=13 type=string?
+    field done line=15 type=boolean?
+    field priority line=16 type=int?
+  node Removed kind=model file=components/tasks/domain/models/task_models.nuc line=21 end=24 "The answer of a delete."
+    field id line=22 type=int
+  node NewProject kind=model file=components/tasks/domain/models/task_models.nuc line=25 end=30 "What the API receives to create a project."
+    field name line=26 type=string
+  node Moved kind=model file=components/tasks/domain/models/task_models.nuc line=31 end=32 "How many tasks a close moved."
+    field count line=32 type=int
+  node CloseProject kind=usecase file=components/tasks/domain/usecases/close_project.nuc line=2 end=10 "Closes a project: its tasks move to another one and it is removed, all in one transaction."
+    param tasks type=TaskRepository
+    param projects type=ProjectRepository
+    method exec line=3 end=10 sign="(id: int, into: int) Result<Error, Moved>"
+  node CreateProject kind=usecase file=components/tasks/domain/usecases/create_project.nuc line=1 end=3
+    param projects type=ProjectRepository
+    method exec line=2 end=3 sign="(input: NewProject) Result<Error, Project>"
+  node CreateTask kind=usecase file=components/tasks/domain/usecases/create_task.nuc line=2 end=9 "Creates a task; two tasks cannot have the same title. Every new task is published on \"tasks.created\"."
+    param tasks type=TaskRepository
+    method exec line=3 end=9 sign="(input: NewTask) Result<Error, Task>"
+  node DeleteTask kind=usecase file=components/tasks/domain/usecases/delete_task.nuc line=1 end=6
+    param tasks type=TaskRepository
+    method exec line=2 end=6 sign="(id: int) Result<Error, Removed>"
+  node GetProject kind=usecase file=components/tasks/domain/usecases/get_project.nuc line=2 end=4 "A project with its tasks and their tags."
+    param projects type=ProjectRepository
+    method exec line=3 end=4 sign="(id: int) Result<Error, Project>"
+  node GetTask kind=usecase file=components/tasks/domain/usecases/get_task.nuc line=1 end=3
+    param tasks type=TaskRepository
+    method exec line=2 end=3 sign="(id: int) Result<Error, Task>"
+  node ListTasks kind=usecase file=components/tasks/domain/usecases/list_tasks.nuc line=2 end=6 "Every task, or only the pending (done = false) or finished ones."
+    param tasks type=TaskRepository
+    method exec line=3 end=6 sign="(done?: boolean) Result<Error, Task[]>"
+  node PageTasks kind=usecase file=components/tasks/domain/usecases/page_tasks.nuc line=2 end=4 "One page of the tasks (page from 1)."
+    param tasks type=TaskRepository
+    method exec line=3 end=4 sign="(page: int, size: int) Result<Error, Page<Task>>"
+  node UpdateTask kind=usecase file=components/tasks/domain/usecases/update_task.nuc line=2 end=11 "Changes the fields that come in `changes`."
+    param tasks type=TaskRepository
+    method exec line=3 end=11 sign="(id: int, changes: TaskChanges) Result<Error, Task>"
+  node TaskEvents kind=listener file=components/tasks/events/task_events.nuc line=2 end=7 "Listens to the new tasks (Kafka when it is configured; in this process otherwise)."
+    field created line=3 type=string[]
+    method onCreated line=5 end=7 sign="(event: <string, any>) void"
+  node TasksAppComponent kind=appcomponent file=components/tasks/tasks_appcomponent.nuc line=2 end=11 "What the rest of the app (the API and the assistant) sees of tasks."
+    method list line=3 end=3 sign=()
+    method page line=4 end=4 sign=()
+    method task line=5 end=5 sign=()
+    method create line=6 end=6 sign=()
+    method update line=7 end=7 sign=()
+    method remove line=8 end=8 sign=()
+    method project line=9 end=9 sign=()
+    method addProject line=10 end=10 sign=()
+    method close line=11 end=11 sign=()
+
+folder config
+  node ProjectConfig kind=appConfig file=config/project_config.nuc line=3 end=11 "The connections of the app: the tasks database, the local Ollama model, the public holidays API and the app's WebSocket at /ws (the same routes, and the events it publishes to the clients subscribed to them)."
+    field connections line=4 type=Connection[]
+    field guards line=11 type=Guard[] "Every route and the WebSocket: no request from a web page, and the token of TASKS_TOKEN in X-Tasks-Token."
+
+system client kind=person "Who calls the API"
+system SQLite kind=database
+system Ollama kind=model at=http://localhost:11434
+system Http kind=api at=https://date.nager.at
+system WebSocketServer kind=socket
+
+link AssistantAgent -> TaskTools uses
+link Planner -> PlanState data
+link Planner.save -> TasksAppComponent.create calls
+link Planner -> NewTask data
+link TaskTools.pendingTasks -> TasksAppComponent.list calls
+link TaskTools.addTask -> TasksAppComponent.create calls
+link TaskTools -> NewTask data
+link TaskTools.completeTask -> TasksAppComponent.update calls
+link TaskTools -> TaskChanges data
+link TaskTools -> Task data
+link AssistantController -> ChatReply data
+link AssistantController.chat -> AssistantAgent.ask calls
+link AssistantController -> ChatRequest data
+link AssistantController.plan -> Planner.run calls
+link AssistantController -> PlanRequest data
+link AssistantController -> PlanReply data
+link ProjectsController.create -> TasksAppComponent.addProject calls
+link ProjectsController.one -> TasksAppComponent.project calls
+link ProjectsController.close -> TasksAppComponent.close calls
+link ProjectsController -> NewProject data
+link ProjectsController -> Project data
+link ProjectsController -> Moved data
+link TasksController.all -> TasksAppComponent.list calls
+link TasksController.paged -> TasksAppComponent.page calls
+link TasksController.one -> TasksAppComponent.task calls
+link TasksController.create -> TasksAppComponent.create calls
+link TasksController.change -> TasksAppComponent.update calls
+link TasksController.remove -> TasksAppComponent.remove calls
+link TasksController -> Task data
+link TasksController -> NewTask data
+link TasksController -> TaskChanges data
+link TasksController -> Removed data
+link Project -> Task data
+link Tag -> Task data
+link Task -> Project data
+link Task -> Tag data
+link HolidayRepository -> Holiday data
+link ProjectRepository -> Project data
+link TaskRepository -> Task data
+link CloseProject.exec -> ProjectRepository.find calls
+link CloseProject.exec -> TaskRepository.move calls
+link CloseProject.exec -> ProjectRepository.remove calls
+link CloseProject -> Moved data
+link CreateProject.exec -> ProjectRepository.save calls
+link CreateProject -> Project data
+link CreateProject -> NewProject data
+link CreateTask.exec -> TaskRepository.where calls
+link CreateTask -> NewTask data
+link CreateTask.exec -> TaskRepository.save calls
+link CreateTask -> Task data
+link CreateTask.exec -> TaskEvents.onCreated publishes "tasks.created"
+link DeleteTask.exec -> TaskRepository.remove calls
+link DeleteTask -> Removed data
+link GetProject.exec -> ProjectRepository.withTasks calls
+link GetProject -> Project data
+link GetTask.exec -> TaskRepository.find calls
+link GetTask -> Task data
+link ListTasks.exec -> TaskRepository.findAll calls
+link ListTasks.exec -> TaskRepository.byState calls
+link ListTasks -> Task data
+link PageTasks.exec -> TaskRepository.page calls
+link PageTasks -> Task data
+link UpdateTask.exec -> TaskRepository.find calls
+link UpdateTask -> TaskChanges data
+link UpdateTask.exec -> TaskRepository.save calls
+link UpdateTask -> Task data
+link TasksAppComponent.list -> ListTasks.exec calls
+link TasksAppComponent.page -> PageTasks.exec calls
+link TasksAppComponent.task -> GetTask.exec calls
+link TasksAppComponent.create -> CreateTask.exec calls
+link TasksAppComponent.update -> UpdateTask.exec calls
+link TasksAppComponent.remove -> DeleteTask.exec calls
+link TasksAppComponent.project -> GetProject.exec calls
+link TasksAppComponent.addProject -> CreateProject.exec calls
+link TasksAppComponent.close -> CloseProject.exec calls
+link client -> AssistantController calls
+link client -> ProjectsController calls
+link client -> TasksController calls
+link ProjectConfig -> SQLite configures
+link ProjectConfig -> Ollama configures
+link ProjectConfig -> Http configures
+link ProjectConfig -> WebSocketServer configures
+link AssistantAgent -> Ollama asks
+link Planner -> Ollama asks
+link HolidayRepository -> Http requests
+link ProjectRepository -> SQLite stores
+link TaskRepository -> SQLite stores

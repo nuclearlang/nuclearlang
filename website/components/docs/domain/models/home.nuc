@@ -11,6 +11,7 @@ Home
   install: Install
   architecture: Architecture
   layers: Layers
+  diagrams: Diagrams
   extension: Extension
   ai: Agents
   libraries: Libraries
@@ -71,6 +72,19 @@ CanvasWire
   fromId: string
   toId: string
   svg: string
+
+// The code as a diagram: an app per tab, each `src` a page with the extension's viewer on what the compiler wrote of it.
+Diagrams
+  title: string
+  text: string
+  label: string
+  path: string
+  items: DiagramApp[]
+
+DiagramApp
+  key: string
+  name: string
+  src: string
 
 Extension
   title: string

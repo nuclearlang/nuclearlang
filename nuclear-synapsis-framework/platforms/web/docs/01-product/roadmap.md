@@ -15,6 +15,7 @@ in how the `react` dialect writes its target is in the TypeScript dialect's proj
 - **The web platform** (step 5 of the competitiveness plan: the `react` dialect, so "three platforms" is true). The
   first version is in place ([ADR-web-0001](../03-adr/0001-web-platform.md)). Left: forms, converters, translations,
   the local database, plugins / AI, the CLI's web commands, a run in a browser.
+  An `iframe` tag: today it is `createElement("iframe", …)` (the website's `DiagramsBlock`).
 
 - **Real time and the embedded mode** (ADR-synapsis-0008, ADR-synapsis-0009). Done for `react`: the `WebSocket`
   connection, the adapter, `@on` → `Stream<T>`, `listen`, `mount(element, host)` with the bridge. Left: the mobile

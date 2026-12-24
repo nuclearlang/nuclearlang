@@ -753,7 +753,7 @@ dependencies = [
 
 [[package]]
 name = "zed-nuclearlang"
-version = "0.107.2"
+version = "0.108.0"
 dependencies = [
  "zed_extension_api",
 ]

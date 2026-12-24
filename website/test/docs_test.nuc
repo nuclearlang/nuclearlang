@@ -90,6 +90,7 @@ home() Home
     install = Install(title = "Install", text = "Into your folders.", systems = [InstallSystem(name = "Linux", logos = [logo()], html = "<div class='copyable'><button class='copy'>Copy</button><pre>curl install.sh</pre></div>"), InstallSystem(name = "Windows", logos = [logo()], html = "<pre>irm install.ps1</pre>")]),
     layers = Layers(title = "The same architecture in every app", text = "Pick a layer.", outside = "Another component", outsideText = "Through its door.", platforms = [LayerPlatform(platform = "backend", name = "Backend", enters = "A request", reaches = "The database", logos = [], nodes = [Layer(name = "Controller", kind = "controller", file = "components/todos/api/todos_controller.nuc", folder = "components/todos/api", text = "The HTTP routes.", rule = "It cannot call a use case.", code = "<pre>controller TodosController</pre>"), Layer(name = "AppComponent", kind = "appcomponent", file = "components/todos/todos_appcomponent.nuc", folder = "components/todos", text = "The door of the component.", rule = "Another component sees only this.", code = "<pre>appcomponent TodosAppComponent</pre>")])]),
     architecture = Architecture(title = "How it fits together", text = "Pick a node.", ratio = "1180 / 460", columns = [CanvasColumn(title = "You get", left = 80.0, width = 16.0)], nodes = [canvasNode("nuc", "Your .nuc files", "Only the logic."), canvasNode("react", "React app", "Built with Vite.")], wires = [CanvasWire(fromId = "nuc", toId = "react", svg = "<svg></svg>")]),
+    diagrams = Diagrams(title = "Your code draws itself", text = "Zoom into a box.", label = "How to read it", path = "/nuclear-diagrams/guide/README", items = [DiagramApp(key = "mobile", name = "A mobile app", src = "/static/diagram/mobile.html"), DiagramApp(key = "backend", name = "A backend", src = "/static/diagram/backend.html")]),
     extension = Extension(title = "Your whole studio", text = "Click around.", editorsTitle = "One extension for", editors = [EditorLink(name = "Zed", src = "/logos/zed.svg", path = "/tools/zed")]),
     ai = Agents(title = "Agents and MCP servers", text = "Text.", works = [], items = [AgentKind(name = "Agent", solves = "A chat that does things.", text = "Talks with its tools.", offers = ["A memory per conversation."], flow = ["It calls a tool"], file = "assistant_agent.nuc", icon = "/icons/bot.svg", setup = "<pre>plugins(ollama = true)</pre>", command = "<pre>nuclear make agent</pre>", request = "<pre>curl</pre>", files = [AgentFile(name = "assistant_agent.nuc", code = "<pre>agent AssistantAgent</pre>"), AgentFile(name = "task_tools.nuc", code = "<pre>tools TaskTools</pre>")]), AgentKind(name = "Server of tools", solves = "Your tools in any client.", text = "Serves AI clients.", offers = ["Over MCP."], flow = ["It lists the tools"], file = "calculator_server.nuc", icon = "/icons/plug.svg", setup = "<pre>plugins(mcp = true)</pre>", command = "<pre>nuclear make mcp</pre>", request = "", files = [AgentFile(name = "calculator_server.nuc", code = "<pre>mcp CalculatorServer</pre>")])]),
     libraries = Libraries(title = "Any library of the target", text = "nuclear add.", registries = [logo()], items = [LibraryUse(name = "motion", text = "Fades the blocks in.", file = "website/reveal.nuc", registry = logo(), command = "<pre>nuclear add motion</pre>", code = "<pre>animate</pre>"), LibraryUse(name = "httpx", text = "Asks Ollama.", file = "builder/adapter_local.nuc", registry = logo(), command = "<pre>nuclear add httpx</pre>", code = "<pre>client.get</pre>")]),
@@ -183,18 +184,26 @@ DocsTest
     ~screen.findByText("Base")
     ~screen.findByText("Guide")
 
-  @widget("the home page shows its blocks, in order: the lead, the agents, the extension, the libraries, a tool, the canvas, the tools")
+  @widget("the home page shows its blocks, in order: the lead, the agents, the code as a diagram, the extension, the libraries, a tool, the canvas, the tools")
   showsHome()
     renderScreen(HomeScreen())
     ~screen.findByText("Write only the logic.")
     ~screen.findByText("Open source")
     ~screen.findByText("Agents and MCP servers")
+    ~screen.findByText("Your code draws itself")
     ~screen.findByText("Your whole studio")
     ~screen.findByText("Any library of the target")
     ~screen.findByText("Every tool, explained")
     ~screen.findByText("How it fits together")
     ~screen.findByText("Everything around the language")
     ~screen.findByText("Zed")
+
+  @widget("the code as a diagram shows an app and, picked, another")
+  picksDiagram()
+    renderScreen(HomeScreen())
+    ~screen.findByTitle("A mobile app")
+    fireEvent.click(~screen.findByText("A backend"))
+    ~screen.findByTitle("A backend")
 
   @widget("a library's tab shows what it does in this tree")
   picksLibrary()
