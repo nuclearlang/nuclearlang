@@ -71,7 +71,7 @@ Your app inside the editor, beside its code, with no emulator to install.
 
 Your code as a diagram the compiler keeps up to date:
 
-- **The screens of an app** as wireframes, with an arrow from the button that opens the next one.
+- **The screens of an app** in their phone, as the app shows them, with an arrow from the button that opens the next one.
 - **The architecture, as C4**: zoom from the whole into a component, a piece and its code.
 - **Click a file** and the diagram goes to it. Read only.
 

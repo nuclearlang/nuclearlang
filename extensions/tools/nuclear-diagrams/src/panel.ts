@@ -9,6 +9,7 @@ import { assetUrl } from '../../../vscode/src/assetsPage';
 import { langButton, lang, localize, pageI18n, texts } from '../../../vscode/src/i18n';
 import { failureOf, nuclearRunner, Runner } from '../../nuclear-environments/src/env';
 import { DIAGRAMS } from './l10n';
+import { parse } from './model';
 
 export interface DiagramProject {
   root: string;
@@ -28,7 +29,9 @@ type Message =
   | { type: 'project'; root: string }
   | { type: 'code'; file: string }
   | { type: 'open'; file: string; line: number }
-  | { type: 'select'; file: string };
+  | { type: 'select'; file: string }
+  | { type: 'save'; name: string; data: string }
+  | { type: 'page' };
 
 const FILE = path.join('.nuclear', 'diagram.nucd');
 const inside = (root: string, file: string) => file.startsWith(root + path.sep);
@@ -41,8 +44,10 @@ export class DiagramsPanel {
   private error = '';
   private busy = false;
   private watcher?: vscode.Disposable;
+  private readonly extension: vscode.Uri;
 
   private constructor(private readonly panel: vscode.WebviewPanel, context: vscode.ExtensionContext, private readonly host: DiagramHost, private readonly run: Runner) {
+    this.extension = context.extensionUri;
     const localized = localize(panel.webview, () => pageHtml(panel.webview, context.extensionUri));
     // the editor moves: its file is located, as long as the page is seen
     const follow = vscode.window.onDidChangeActiveTextEditor((e) => {
@@ -144,6 +149,32 @@ export class DiagramsPanel {
     });
   }
 
+  /** A file the page made (a picture, slides), kept where the reader says. */
+  private async save(name: string, data: string): Promise<void> {
+    const T = texts(DIAGRAMS), kind = path.extname(name).slice(1);
+    const to = await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.file(path.join(this.project, path.basename(name))), filters: { [kind.toUpperCase()]: [kind] } });
+    if (!to) return;
+    try {
+      await vscode.workspace.fs.writeFile(to, Buffer.from(data, 'base64'));
+    } catch (e) {
+      return void vscode.window.showErrorMessage(T.notSaved.replace('{0}', e instanceof Error ? e.message : String(e)));
+    }
+    if ((await vscode.window.showInformationMessage(T.saved.replace('{0}', path.basename(to.fsPath)), T.openFile)) === T.openFile) await vscode.env.openExternal(to);
+  }
+
+  /** What a page that works alone needs: the viewer, its styles and the code of every piece. */
+  private async page(): Promise<void> {
+    const root = this.project, text = this.text() ?? '';
+    const read = (f: string) => fs.promises.readFile(f, 'utf8').catch(() => '');
+    const code: Record<string, string> = {};
+    for (const p of parse(text)?.pieces.values() ?? []) {
+      const file = path.resolve(root, p.file);
+      if (inside(root, file)) code[p.file] ??= await read(file);
+    }
+    const out = (f: string) => read(vscode.Uri.joinPath(this.extension, 'out', f).fsPath);
+    await this.panel.webview.postMessage({ type: 'page', js: await out('diagrams.js'), css: await out('diagrams.css'), data: { text, code, texts: texts(DIAGRAMS) } });
+  }
+
   private async receive(m: Message): Promise<void> {
     const root = this.project;
     switch (m.type) {
@@ -155,6 +186,10 @@ export class DiagramsPanel {
         return this.host.onProject(m.root);
       case 'make':
         return this.make();
+      case 'save':
+        return this.save(m.name, m.data);
+      case 'page':
+        return this.page();
     }
     const file = path.resolve(root, m.file);
     if (!root || !inside(root, file)) return;
@@ -200,10 +235,23 @@ const waiting = new Map();
 const codeOf = (file) => new Promise((done) => { waiting.set(file, [...(waiting.get(file) || []), done]); vscode.postMessage({ type: 'code', file }); });
 const onOpen = (file, line) => vscode.postMessage({ type: 'open', file, line });
 const onSelect = (file) => vscode.postMessage({ type: 'select', file });
+const onSave = (name, bytes) => {
+  const read = new FileReader();
+  read.onload = () => vscode.postMessage({ type: 'save', name, data: String(read.result).split(',')[1] });
+  read.readAsDataURL(new Blob([bytes]));
+};
+let pageDone;
+const page = () => new Promise((done) => { pageDone = done; vscode.postMessage({ type: 'page' }); });
+// the editor's colours, which only this page has
+function partsOf(m) {
+  const own = document.documentElement.style, colors = {};
+  for (const k of own) if (k.startsWith('--vscode-') && m.css.includes(k)) colors[k] = own.getPropertyValue(k);
+  return { colors, css: m.css, js: m.js, data: m.data };
+}
 function draw() {
   const has = S.text !== null;
   $('diagram').hidden = !has; $('none').hidden = has;
-  if (has) return NuclearDiagram.render($('diagram'), { text: S.text, t, focus, codeOf, onOpen, onSelect }, S.project);
+  if (has) return NuclearDiagram.render($('diagram'), { text: S.text, t, focus, codeOf, onOpen, onSelect, onSave, page }, S.project);
   $('why').textContent = t(S.project ? 'noDiagram' : 'noProject');
   $('error').textContent = S.error;
   $('make').hidden = !S.project; $('make').disabled = S.busy; $('make').textContent = t(S.busy ? 'making' : 'make');
@@ -216,6 +264,7 @@ addEventListener('message', ({ data: m }) => {
     $('project').hidden = m.projects.length < 2;
     draw();
   } else if (m.type === 'focus') { focus = m.focus; if (S) draw(); }
+  else if (m.type === 'page' && pageDone) { pageDone(partsOf(m)); pageDone = undefined; }
   else if (m.type === 'code' && S && m.project === S.project) { (waiting.get(m.file) || []).forEach((f) => f(m.text)); waiting.delete(m.file); }
 });
 $('project').addEventListener('change', (e) => vscode.postMessage({ type: 'project', root: e.target.value }));

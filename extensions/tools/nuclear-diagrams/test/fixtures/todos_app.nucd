@@ -64,11 +64,11 @@ component todos
         view AppBar slot=appBar
           view Text slot=title "New todo"
         view NewTodoStateBuilder slot=body
-          view Padding slot=initial
+          view Padding slot=initial look=padding:24
             view SynapsisForm on=onSubmit calls=NewTodoManager.add
               view Column
-                view FormTextField "title"
-                view SizedBox
+                view FormTextField look=label:Title "title"
+                view SizedBox look=height:24
                 view FormSubmit
                   view Text "Add"
           view Center slot=loading

@@ -7,7 +7,8 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 - **The code as a diagram.** Every build and check of a project writes `.nuclear/diagram.nucd`, a text that says what
   the project is made of: its declarations, what each screen draws, the systems outside and every link between them
   (`nuclear help diagram`). **Nuclear Diagrams**, a new tool of the VS Code extension (`Ctrl+Alt+D`), draws it: the
-  screens of an app with their flows, and the architecture as C4 levels you zoom into down to the code. Read only. The
+  screens of an app in the device's frame, with their colours, forms and flows, and the architecture as C4 levels you
+  zoom into down to the code. Any diagram is exported as PNG, PDF, slides or an interactive HTML page. Read only. The
   website's home page shows it with three apps of the examples.
 
 - The VS Code extension: switching tabs in the Nuclear workspace no longer closes another extension's page, a terminal, a diff or a notebook; only the text files it reopens and Nuclear's own pages.

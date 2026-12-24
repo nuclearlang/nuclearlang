@@ -12,7 +12,9 @@ import '@xyflow/react/dist/style.css';
 import './viewer.css';
 import { highlight } from '../../nuclear-playground/src/highlight';
 import { around, Diagram, Drawn, drawn, home, isData, layout, levelsOf, Link, locate, opensOf, parse, Piece, Place, roleOf, sceneOf, screensOf, shownGroups, Size, System, up } from './model';
-import { Screen, Wire as Wireframe } from './screen';
+import type { Page, Parts } from './export';
+import { themeOf } from './look';
+import { lookOf, Screen, Tabs, Wire as Wireframe } from './screen';
 
 export interface DiagramProps {
   /** The text of `.nuclear/diagram.nucd`. */
@@ -28,6 +30,10 @@ export interface DiagramProps {
   embedded?: boolean;
   /** Its own list of the project's files (where there is no explorer beside it). */
   files?: boolean;
+  /** Keeps a file made here (a picture, slides); without it the browser downloads it. */
+  onSave?: (name: string, data: Uint8Array) => void;
+  /** What a page that works alone is made of; without it that format is not offered. */
+  page?: () => Promise<Parts>;
 }
 
 /** What the boxes ask of the diagram. */
@@ -157,18 +163,42 @@ const CodeBox = memo(({ data }: NodeProps<Node<Data<{ id: string; code: string |
   );
 });
 
+/** Every state builder of a screen with more than one state: the switches over it. */
+const statesOf = (tree: Drawn[]): Drawn[] => tree.flatMap((n) => [...(n.states.length > 1 ? [n] : []), ...statesOf(n.children)]);
+
 const Frame = memo(({ data }: NodeProps<Node<Data<{ id: string; tree: Drawn[]; pick: (at: string, s: string) => void }>>>) => {
-  const { hands } = data;
-  const p = hands.d.pieces.get(data.id)!;
-  const ctx = useMemo(() => ({ d: hands.d, go: (screen: string) => hands.go({ level: 'screens', piece: screen }), pick: data.pick }), [hands, data.pick]);
-  const web = hands.d.platform === 'web';
+  const { hands } = data, { d } = hands;
+  const p = d.pieces.get(data.id)!;
+  const go = useCallback((screen: string) => hands.go({ level: 'screens', piece: screen }), [hands]);
+  const back = !p.shell && p.route !== '/' && d.links.some((l) => l.kind === 'opens' && l.to === p.id && l.from !== 'user');
+  const ctx = useMemo(() => ({ d, screen: p, back, go }), [d, p, back, go]);
+  const theme = useMemo(() => themeOf(d), [d]);
+  // the tabs of the piece that frames it, each one the screen it opens
+  const shell = d.pieces.get(p.shell);
+  const bar = useMemo(() => {
+    const find = (all: Drawn[]): Drawn | undefined => all.find((n) => lookOf(n.view.name) === 'tabs') ?? all.map((n) => find(n.children)).find(Boolean);
+    return shell && find(drawn(d, shell));
+  }, [d, shell]);
+  const web = d.platform === 'web';
   return (
     <div className={cls('nd-screen' + (web ? ' web' : ''), data)}>
       <div className="nd-screen-head"><b>{p.name}</b><code>{p.route}</code><Inside id={data.id} hands={hands} /></div>
+      {statesOf(data.tree).map((n) => (
+        <div key={n.at} className="nd-states nodrag" role="group" aria-label={hands.t('states')}>
+          {n.states.map((s) => <button key={s} className={s === n.state ? 'on' : ''} aria-pressed={s === n.state} onClick={(e) => { e.stopPropagation(); data.pick(n.at, s); }}>{s}</button>)}
+        </div>
+      ))}
       <div className="nd-frame">
         <Ends />
-        <div className="nd-frame-top">{web ? <><i /><i /><i /><span>{p.route}</span></> : <span className="nd-notch" />}</div>
-        <Screen.Provider value={ctx}><div className="nd-frame-in">{data.tree.length ? data.tree.map((n) => <Wireframe key={n.at} n={n} />) : <span className="wf-name">{p.name}</span>}</div></Screen.Provider>
+        <div className="nd-device">
+          {web ? <div className="nd-address"><i /><i /><i /><span>{p.route}</span></div> : null}
+          <Screen.Provider value={ctx}>
+            <div className="nd-app-in" style={theme}>
+              {data.tree.length ? data.tree.map((n) => <Wireframe key={n.at} n={n} fill={!web} />) : <span className="wf-name">{p.name}</span>}
+              {bar ? <Tabs n={bar} on={p.tab} go={(i) => { const to = screensOf(d).find((x) => x.shell === p.shell && x.tab === i); if (to) go(to.id); }} /> : null}
+            </div>
+          </Screen.Provider>
+        </div>
       </div>
     </div>
   );
@@ -223,7 +253,10 @@ function viaOf(from: string, to: string, spots: Map<string, { x: number; y: numb
 }
 
 /** A box's size until React Flow has measured it. */
-const guess = (type: string): Size => (type === 'screen' ? { w: 240, h: 420 } : type === 'code' ? { w: 560, h: 300 } : type === 'system' ? { w: 150, h: 110 } : { w: 230, h: 110 });
+const guess = (type: string): Size => (type === 'screen' ? { w: 262, h: 600 } : type === 'code' ? { w: 560, h: 300 } : type === 'system' ? { w: 150, h: 110 } : { w: 230, h: 110 });
+
+/** What tells a level from another: the same one is not framed again. */
+const levelKey = (p: Place) => `${p.level}|${p.level === 'group' ? p.group : p.level === 'code' ? p.piece : ''}`;
 
 interface Drawing { nodes: { id: string; type: keyof typeof nodeTypes; data: Record<string, unknown> }[]; wires: { id: string; from: string; to: string; out?: string; into?: string; kind: string; label: string; count: number }[] }
 
@@ -340,6 +373,35 @@ function About({ p, hands, close }: { p: Piece; hands: Hands; close: () => void 
   );
 }
 
+/** A colour of the theme as `#rrggbb`, whatever way it is written. */
+function hexOf(color: string): string {
+  const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = color.trim();
+  g.fillRect(0, 0, 1, 1);
+  return '#' + [...g.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((n) => n.toString(16).padStart(2, '0')).join('');
+}
+
+type Maker = typeof import('./export');
+const FORMATS = ['png', 'pdf', 'pptx', 'html'] as const;
+function Export({ t, making, page, save }: { t: DiagramProps['t']; making: boolean; page: boolean; save: (as: (typeof FORMATS)[number]) => void }) {
+  const [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: Event) => { if (!box.current?.contains(e.target as globalThis.Node)) setOpen(false); };
+    // before the diagram's own Escape, which goes up a level
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') e.stopImmediatePropagation(), setOpen(false); };
+    addEventListener('pointerdown', out, true);
+    addEventListener('keydown', esc, true);
+    return () => { removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc, true); };
+  }, [open]);
+  return (
+    <div className="nd-export" ref={box}>
+      <button className="nd-toggle" aria-expanded={open} disabled={making} onClick={() => setOpen(!open)}>{t(making ? 'exporting' : 'export')}</button>
+      {open ? <div className="nd-menu">{FORMATS.filter((f) => f !== 'html' || page).map((f) => <button key={f} onClick={() => { setOpen(false); save(f); }}><b>{t('as.' + f)}</b><small>{t('about.' + f)}</small></button>)}</div> : null}
+    </div>
+  );
+}
+
 function Canvas(props: DiagramProps & { d: Diagram }) {
   const { d, t, focus, codeOf, onOpen, onSelect, embedded } = props;
   const flow = useReactFlow();
@@ -351,6 +413,8 @@ function Canvas(props: DiagramProps & { d: Diagram }) {
   const [code, setCode] = useState<{ file: string; text: string | null }>();
   const [live, setLive] = useState(!embedded);
   const [missing, setMissing] = useState('');
+  const [making, setMaking] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
   const seen = useRef(focus?.seq);
 
   const go = useCallback((to: Place, how: 'in' | 'out' | '' = '') => {
@@ -367,8 +431,8 @@ function Canvas(props: DiagramProps & { d: Diagram }) {
     const to = locate(d, focus.file, focus.line);
     setWay('');
     if (to) setPlace(to), setMissing('');
-    else setMissing(focus.file);
-  }, [focus, d]);
+    else setMissing(t('notHere', focus.file));
+  }, [focus, d, t]);
   // the project changed under the diagram: a place that is gone goes to the nearest one that is there
   const here: Place = useMemo(() => {
     if (place.piece && !d.pieces.has(place.piece)) return place.group && d.groups.some((g) => g.name === place.group) ? { level: 'group', group: place.group } : home(d);
@@ -406,7 +470,7 @@ function Canvas(props: DiagramProps & { d: Diagram }) {
     };
   }, [d, here, piece, picked, pick, withData, code]);
 
-  const level = `${here.level}|${here.level === 'group' ? here.group : here.level === 'code' ? here.piece : ''}`;
+  const level = levelKey(here);
   const key = (id: string) => level + '#' + id;
   const selected = here.level === 'code' ? undefined : here.level === 'app' && here.group ? 'group:' + here.group : here.piece;
   const { spots, vias } = useMemo(
@@ -470,6 +534,64 @@ function Canvas(props: DiagramProps & { d: Diagram }) {
     }));
   }, [ready, target, flow]);
 
+  // ---- the diagram as a file ----
+  const tops = levelsOf(d), blocks = tops.filter((l) => l !== 'screens');
+  const nameOf = (p: Place) => (p.level === 'code' ? d.pieces.get(p.piece!)!.name : p.level === 'group' ? (p.group === '.' ? t('level.root') : p.group!) : p.level === 'app' ? d.app : t(p.level === 'screens' ? 'screens' : 'level.context'));
+  /** The level that is seen, whole, whatever part of it the reader looks at. */
+  const whole = (picture: Maker['picture'], back: string) => {
+    const b = flow.getNodesBounds(flow.getNodes()), edge = 70;
+    return picture(stage.current!.querySelector<HTMLElement>('.react-flow__viewport')!, Math.ceil(b.width + 2 * edge), Math.ceil(b.height + 2 * edge), back, `translate(${edge - b.x}px, ${edge - b.y}px) scale(1)`);
+  };
+  /** Goes to a level and waits until it is framed. */
+  const seenAt = async (p: Place) => {
+    go(p);
+    for (let i = 0; i < 100; i++) {
+      await new Promise((f) => setTimeout(f, 60));
+      if (framed.current === `${levelKey(p)}||${narrow}` && !still.current) return;
+    }
+    throw new Error(nameOf(p));
+  };
+  const save = async (as: 'png' | 'pdf' | 'pptx' | 'html') => {
+    const css = getComputedStyle(stage.current!), paper = { back: hexOf(css.getPropertyValue('--nd-bg')), ink: hexOf(css.getPropertyValue('--nd-fg')), muted: hexOf(css.getPropertyValue('--nd-muted')) };
+    const give = (data: Uint8Array) => {
+      const name = `${d.app}${as === 'png' ? '-' + nameOf(here) : as === 'html' ? '' : here.level === 'screens' ? '-screens' : here.level === 'code' ? '-' + nameOf(here) : '-architecture'}.${as}`.replace(/[^\w.-]+/g, '-');
+      if (props.onSave) return props.onSave(name, data);
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([data as BlobPart])), download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    };
+    setMaking(true);
+    setMissing('');
+    const from = here;
+    let failed = '';
+    try {
+      // read only when it is asked: the slides' library is as big as the diagram
+      const { bytesOf, pageOf, pdfOf, picture, slidesOf } = await import('./export');
+      if (as === 'html') return give(new TextEncoder().encode(pageOf(d.app, document.documentElement.lang, await props.page!())));
+      if (as === 'png') return give(bytesOf((await whole(picture, paper.back)).toDataURL('image/png')));
+      const pages: Page[] = [], page = async (p: Place) => pages.push({ title: nameOf(p), at: p.level === 'app' ? d.platform : d.app, text: '', list: [], picture: await whole(picture, paper.back), side: false });
+      if (here.level === 'code') await page(here);
+      else if (here.level === 'screens') {
+        // the map of the app, then each screen with what it is and where it goes
+        await seenAt({ level: 'screens' });
+        await page({ level: 'screens' });
+        const { wires } = screensDrawing(d, picked, pick);
+        for (const s of screensOf(d)) {
+          const el = stage.current!.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(s.id)}"]`)!;
+          const to = [...new Set(wires.filter((w) => w.from === s.id).map((w) => '→ ' + d.pieces.get(w.to)!.name))];
+          pages.push({ title: s.name, at: s.route, text: s.text, list: to, picture: await picture(el, el.offsetWidth + 24, el.offsetHeight + 24, paper.back, 'translate(12px, 12px)'), side: d.platform !== 'web' });
+        }
+      } else for (const p of [...blocks.map((l): Place => ({ level: l })), ...shownGroups(d).map((g): Place => ({ level: 'group', group: g.name }))]) await seenAt(p), await page(p);
+      give(as === 'pdf' ? pdfOf(pages, paper) : await slidesOf(pages, paper, d.app));
+    } catch (e) {
+      failed = t('notSaved', e instanceof Error ? e.message : String(e));
+    } finally {
+      if (levelKey(from) !== levelKey(place) || as === 'pdf' || as === 'pptx') setPlace(from);
+      setMaking(false);
+      setMissing(failed);
+    }
+  };
+
   // zooming into a box goes inside it; zooming out past the whole goes up
   const over = useRef<string | undefined>(undefined);
   const parent = up(d, here);
@@ -491,12 +613,11 @@ function Canvas(props: DiagramProps & { d: Diagram }) {
     return () => removeEventListener('keydown', esc);
   });
 
-  const tops = levelsOf(d), blocks = tops.filter((l) => l !== 'screens');
   const crumb = (label: string, to: Place, on: boolean) => <button key={label + to.level} className={on ? 'here' : ''} aria-current={on} onClick={() => go(to, 'out')}>{label}</button>;
   const inGroup = here.level === 'group' || here.level === 'code';
   const group = here.group ?? d.groups[0]?.name ?? '';
   return (
-    <div className={'nd-stage' + (way ? ' go-' + way : '')} onWheelCapture={(e) => { if (still.current) e.stopPropagation(); }} onPointerDown={() => setLive(true)} onPointerLeave={() => embedded && setLive(false)}>
+    <div ref={stage} className={'nd-stage' + (way ? ' go-' + way : '')} onWheelCapture={(e) => { if (still.current) e.stopPropagation(); }} onPointerDown={() => setLive(true)} onPointerLeave={() => embedded && setLive(false)}>
       <div className="nd-bar">
         {tops.includes('screens') ? (
           <div className="nd-tabs" role="tablist">
@@ -514,8 +635,9 @@ function Canvas(props: DiagramProps & { d: Diagram }) {
         ) : null}
         <span className="nd-says">{t('says.' + here.level)}</span>
         {here.level === 'group' ? <button className={'nd-toggle' + (withData ? ' on' : '')} aria-pressed={withData} onClick={() => setWithData(!withData)}>{t('data')}</button> : null}
+        <Export t={t} making={making} page={!!props.page} save={(as) => void save(as)} />
       </div>
-      {missing ? <div className="nd-missing" role="status">{t('notHere', missing)}</div> : null}
+      {missing ? <div className="nd-missing" role="status">{missing}</div> : null}
       <div className="nd-canvas" key={level}>
         <ReactFlow
           nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange}
@@ -567,4 +689,11 @@ export function render(el: HTMLElement, props: DiagramProps, key = ''): void {
   root.render(<Viewer key={key} {...props} />);
 }
 
-(window as unknown as { NuclearDiagram: { render: typeof render } }).NuclearDiagram = { render };
+/** Draws the diagram an exported page carries. */
+function boot(): void {
+  const D = JSON.parse(document.getElementById('data')!.textContent!) as { text: string; code: Record<string, string>; texts: Record<string, string> };
+  const t = (key: string, ...args: unknown[]) => (D.texts[key] ?? key).replace(/\{(\d+)\}/g, (_, i) => String(args[i] ?? ''));
+  render(document.getElementById('diagram')!, { text: D.text, t, codeOf: async (file) => D.code[file] ?? null, files: true });
+}
+
+(window as unknown as { NuclearDiagram: object }).NuclearDiagram = { render, boot };

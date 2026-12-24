@@ -1342,6 +1342,7 @@ fn the_project_diagram_says_every_piece_and_link() {
         "            view ListTile slot=itemBuilder on=onTap opens=TodoDetailScreen",
         "          view TextButton slot=actions on=onPressed calls=TodosManager.showOpen",
         "          view Text slot=title \"Todos\"",
+        "                view SizedBox look=height:24",
         "link TodosScreen.build -> TodoDetailScreen opens",
         "link TodoRepository -> Http:todos requests",
         "link TodoRepository -> device stores",
@@ -1366,6 +1367,65 @@ fn the_project_diagram_says_every_piece_and_link() {
                 assert!(names.contains(&end) || end.rsplit_once('.').is_some_and(|(n, _)| names.contains(&n)), "{end} of {l:?} is not declared");
             }
         }
+    }
+}
+
+/// A view says how it is seen: its colours, sizes and margins, a constant by its value, the app's own texts, the piece
+/// that frames the screen; never what only the running app knows.
+#[test]
+fn the_project_diagram_says_how_a_view_looks() {
+    let root = std::env::temp_dir().join(format!("nuclear-diagram-look-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let screen = r#"@screen(route = "/", shell = { widget: MainShell, tab: 1 })
+stateless Home(size: double)
+  build(context: BuildContext) Widget
+    big = TextStyle(fontSize = 36, color = AppColors.lime)
+    Column(
+      mainAxisAlignment = MainAxisAlignment.center,
+      children = [
+        Text("home.title".tr(), style = big),
+        Text("home.gone".tr(), style = Theme.of(context).textTheme.titleLarge.copyWith(color = Colors.grey.shade600)),
+        Container(
+          width = size,
+          padding = EdgeInsets.symmetric(horizontal = 40, vertical = 16),
+          decoration = BoxDecoration(
+            color = Colors.black.withOpacity(0.5),
+            border = Border.all(color = Color(0x80FF0000), width = 2),
+            borderRadius = BorderRadius.circular(12),
+            gradient = LinearGradient(colors = [Color(0xFF060A07), Colors.indigo]),
+          ),
+        ),
+        Icon(Icons.star, color = state.color),
+        TextField(decoration = InputDecoration(labelText = "Email", border = OutlineInputBorder())),
+      ],
+    )
+"#;
+    let files = [
+        ("config.nuc", "synapsis(platform = \"mobile\", dialect = \"flutter\")\napp(name = \"look\", description = \"\", version = \"0.1.0\")\n"),
+        ("components/home/presentation/home/home.nuc", screen),
+        ("shared/colors.nuc", "AppColors\n  static lime: Color = Color(0xFFA3F400)\n"),
+        ("shared/main_shell.nuc", "stateless MainShell\n  build(context: BuildContext) Widget\n    Text(\"x\")\n"),
+        ("assets/i18n/en/home.json", "{ \"title\": \"Welcome\" }"),
+        ("assets/i18n/de/home.json", "{ \"title\": \"Willkommen\" }"),
+    ];
+    for (rel, text) in files {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let manifest = Manifest::read_synapsis(&root).unwrap();
+    let text = nuclear_transpile::diagram::diagram(&root, &manifest, &loader(None).load("flutter").0.unwrap());
+    let _ = std::fs::remove_dir_all(&root);
+    for part in [
+        "route=/ shell=MainShell tab=1",
+        "view Column look=mainAxisAlignment:center",
+        "view Text look=fontSize:36;color:#A3F400 \"Welcome\"",
+        "view Text look=style:titleLarge;color:grey600 \"home.gone\"",
+        "view Container look=\"width:{size};padding:16 40;color:black/0.5;borderColor:#FF000080;borderWidth:2;borderRadius:12;gradient:#060A07,indigo\"",
+        "view Icon \"{Icons.star}\"",
+        "view TextField look=labelText:Email;border:OutlineInputBorder",
+    ] {
+        assert!(text.contains(part), "missing {part:?} in\n{text}");
     }
 }
 

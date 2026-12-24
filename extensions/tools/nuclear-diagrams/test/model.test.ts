@@ -4,7 +4,8 @@ import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { around, drawn, home, layout, levelsOf, locate, opensOf, parse, sceneOf, screensOf, shownGroups, up } from '../src/model';
+import { around, drawn, home, layout, levelsOf, locate, opensOf, parse, sample, sceneOf, screensOf, shownGroups, up } from '../src/model';
+import { pdf } from '../src/pdf';
 import { TEXTS } from '../src/texts';
 
 const read = (name: string) => parse(fs.readFileSync(path.join(__dirname, '../../../tools/nuclear-diagrams/test/fixtures', name + '.nucd'), 'utf8'))!;
@@ -73,6 +74,35 @@ test('a screen draws its richest state, and a view knows the screen it opens', (
   assert.deepEqual([states.states, states.state], [['loading', 'full', 'error'], 'full']);
   assert.ok(all({ [states.at]: 'loading' }).some((n) => n.view.name === 'CircularProgressIndicator'));
   assert.deepEqual(all().flatMap((n) => opensOf(app, n.view)), ['TodoDetailScreen', 'NewTodoScreen']);
+});
+
+test('a text of the code is seen with an example, by the type of its field', () => {
+  const screen = (id: string) => screensOf(app).find((s) => s.id === id)!;
+  const todos = screen('TodosScreen');
+  assert.deepEqual([0, 1].map((row) => sample(app, todos, '{items[index].title}', row)), ['Todo 1', 'Todo 2']);
+  assert.equal(sample(app, todos, '{e.message}'), 'Something went wrong');
+  assert.equal(sample(app, screen('TodoDetailScreen'), 'Todo {id}: {todo.title}, {todo.completed}'), 'Todo 1: Todo 1, Yes');
+  assert.equal(sample(app, todos, '{auth.name}, {i}, {items.length}'), 'Ana Torres, Item 1, 3');
+  // nothing of the code is left to be read
+  for (const s of screensOf(app)) {
+    const walk = (all: ReturnType<typeof drawn>): void => all.forEach((n) => (assert.ok(!/[{}]/.test(sample(app, s, n.view.text)), n.view.text), walk(n.children)));
+    walk(drawn(app, s));
+  }
+});
+
+test('a view says how it looks, and a screen the piece that frames it', () => {
+  const d = parse('diagram 1\napp x platform=mobile\ncomponent a\n  node Home kind=stateless file=a.nuc line=1 end=9 route=/ shell=Main tab=1\n    method build line=2 end=9 sign=()\n      view Text look="color:#A3F400;padding:16 40" "Hi"\n')!;
+  const home = d.pieces.get('Home')!;
+  assert.deepEqual([home.shell, home.tab, home.methods[0].views[0].look], ['Main', 1, { color: '#A3F400', padding: '16 40' }]);
+});
+
+test('a PDF says where each of its objects is', () => {
+  const file = pdf([{ width: 4, height: 3, jpeg: Uint8Array.of(255, 216, 255) }, { width: 4, height: 3, jpeg: Uint8Array.of(255) }]);
+  const text = Buffer.from(file).toString('latin1'), table = Number(/startxref\n(\d+)/.exec(text)![1]);
+  assert.ok(text.startsWith('%PDF-1.4') && text.startsWith('xref', table));
+  const at = [...text.slice(table).matchAll(/^(\d{10}) 00000 n $/gm)].map((m) => Number(m[1]));
+  assert.equal(at.length, 8);
+  at.forEach((o, i) => assert.ok(text.startsWith(`${i + 1} 0 obj`, o)));
 });
 
 test('the layout goes left to right, with no two boxes one over another, a cycle included', () => {

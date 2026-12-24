@@ -2,7 +2,7 @@
 // nuclearlang/docs/07-reference/diagram.md) as pieces and links, the C4 levels a project needs, and what each level
 // shows. No `vscode`, no DOM: the page, the website and the tests use the same.
 
-export interface View { name: string; slot: string; text: string; node: string; on: string; opens: string[]; calls: string[]; children: View[] }
+export interface View { name: string; slot: string; text: string; node: string; on: string; opens: string[]; calls: string[]; look: Record<string, string>; children: View[] }
 export interface Method { name: string; line: number; end: number; sign: string; route: string; text: string; views: View[] }
 export interface Field { name: string; type: string; line: number; text: string; param: boolean }
 export interface Piece {
@@ -15,6 +15,9 @@ export interface Piece {
   line: number;
   end: number;
   route: string;
+  /** The piece that frames the screen (its tabs), and the tab the screen is. */
+  shell: string;
+  tab: number;
   text: string;
   fields: Field[];
   methods: Method[];
@@ -36,6 +39,9 @@ const plain = (w: string) => {
     return w;
   }
 };
+
+/** `color:#A3F400;fontSize:36`. */
+const pairs = (look = '') => Object.fromEntries(look.split(';').filter(Boolean).map((p) => [p.slice(0, p.indexOf(':')), p.slice(p.indexOf(':') + 1)]));
 
 /** Reads the text. A keyword or a key it does not know is skipped, so a newer compiler's file still draws; a text that
  * is not a diagram gives `null`. */
@@ -71,7 +77,7 @@ export function parse(source: string): Diagram | null {
         break;
       case 'node':
         if (!group) break;
-        piece = { id: name, name: name.slice(name.lastIndexOf(':') + 1), kind: at.kind ?? '', group: group.name, file: at.file ?? '', line: num('line'), end: num('end'), route: at.route ?? '', text, fields: [], methods: [] };
+        piece = { id: name, name: name.slice(name.lastIndexOf(':') + 1), kind: at.kind ?? '', group: group.name, file: at.file ?? '', line: num('line'), end: num('end'), route: at.route ?? '', shell: at.shell ?? '', tab: num('tab'), text, fields: [], methods: [] };
         group.pieces.push(piece);
         d.pieces.set(name, piece);
         break;
@@ -84,7 +90,7 @@ export function parse(source: string): Diagram | null {
         open = [];
         break;
       case 'view': {
-        const view: View = { name, slot: at.slot ?? '', text, node: at.node ?? '', on: at.on ?? '', opens: list('opens'), calls: list('calls'), children: [] };
+        const view: View = { name, slot: at.slot ?? '', text, node: at.node ?? '', on: at.on ?? '', opens: list('opens'), calls: list('calls'), look: pairs(at.look), children: [] };
         while (open.length && open[open.length - 1].depth >= depth) open.pop();
         (open.length ? open[open.length - 1].view.children : method?.views)?.push(view);
         open.push({ depth, view });
@@ -276,9 +282,10 @@ export function drawn(d: Diagram, piece: Piece, picked: Record<string, string> =
       left--;
       const at = path + '/' + i;
       const own = view.node && !seen.includes(view.node) && !sharedOf(d).has(view.node) ? d.pieces.get(view.node) : undefined;
-      let children = view.children;
+      // what comes after a splash is a screen of its own
+      let children = view.name === 'SplashScreen' ? view.children.filter((c) => c.slot !== 'next') : view.children;
       let states: string[] = [], state = '';
-      if (/StateBuilder$|^BlocBuilder$/.test(view.name)) {
+      if (/StateBuilder$|^BlocBuilder$|^GlobalEvents$/.test(view.name)) {
         states = [...new Set(children.map((c) => c.slot).filter(Boolean))];
         const weight = (s: string) => (s === 'loading' || s === 'error' ? 0 : 100) + children.filter((c) => c.slot === s).reduce((n, c) => n + size(c), 0);
         state = states.includes(picked[at]) ? picked[at] : [...states].sort((a, b) => weight(b) - weight(a))[0] ?? '';
@@ -288,6 +295,44 @@ export function drawn(d: Diagram, piece: Piece, picked: Record<string, string> =
     });
   return walk(inside(piece), '', [piece.id]);
 }
+
+// ---------- the values only the running app knows ----------
+
+const PEOPLE = ['Ana Torres', 'Luis Rojas', 'Marta Gil', 'Juan Vega', 'Sara Paz', 'Leo Cruz'];
+const spaced = (name: string) => name.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase();
+const titled = (name: string) => spaced(name).replace(/^./, (c) => c.toUpperCase());
+
+/** An example of what `expr` gives in the row `row` of `screen` (`items[index].name` → `Character 1`): by the type of
+ * its field in the models of the screen's component, else by its name. */
+function example(d: Diagram, screen: Piece, expr: string, row: number): string {
+  const quoted = /["']([^"']+)["']/.exec(expr);
+  if (quoted) return quoted[1];
+  const path = expr.replace(/\[[^\]]*\]|\([^)]*\)|[!?]/g, '').split('.').map((x) => x.trim());
+  const name = path[path.length - 1], owner = path[path.length - 2] ?? '', n = row + 1;
+  if (!/^\w+$/.test(name)) return '…';
+  if (name === 'length') return '3';
+  const models = [...d.pieces.values()].filter((p) => ['model', 'entity', 'form'].includes(p.kind) && p.fields.some((f) => f.name === name));
+  // `todo.title` by its name; `items[index].title` by what the screen's component keeps in its states
+  const kept = [...d.pieces.values()].filter((p) => p.kind === 'statemodel' && p.group === screen.group).flatMap((p) => p.fields.map((f) => f.type.replace(/\W+$/, '')));
+  const model = owner ? (models.find((p) => p.name.toLowerCase() === owner.toLowerCase()) ?? models.find((p) => kept.includes(p.name)) ?? models.find((p) => p.group === screen.group)) : undefined;
+  const type = (model?.fields.find((f) => f.name === name)?.type ?? '').replace('?', '');
+  const options = [...d.pieces.values()].find((p) => p.name === type && p.kind === 'enum')?.fields;
+  if (options?.length) return titled(options[row % options.length].name);
+  if (/^bool/.test(type)) return row % 2 ? 'No' : 'Yes';
+  if (/message|error/i.test(name)) return 'Something went wrong';
+  if (/mail/i.test(name)) return 'ana@example.com';
+  if (/phone/i.test(name)) return '555 010 20' + n;
+  if (/price|total|amount|cost|balance/i.test(name)) return (n * 12 + 0.9).toFixed(2);
+  if (/date|time$|[a-z]At$/.test(name) || /date/i.test(type)) return `${n + 11} Dec`;
+  if (/^(int|double|float|number|decimal)/.test(type) || /^(id|page|index|count|quantity|priority|number|age|stock)$|Id$|Count$/.test(name)) return String(n);
+  if (/url|link|image|avatar|photo/i.test(name)) return 'example.com';
+  if (/description|body|content|summary|text/i.test(name)) return 'A few words about it, as the app shows them.';
+  if (/^(auth|user|session|profile|member|author|customer|person|contact|account|me)$/i.test(owner) && /name/i.test(name)) return PEOPLE[row % PEOPLE.length];
+  if (/^(name|title|label)$/i.test(name)) return `${model ? titled(model.name) : owner.length > 2 ? titled(owner.replace(/s$/, '')) : 'Item'} ${n}`;
+  return name.length < 3 ? `Item ${n}` : titled(name);
+}
+/** A text of a view as its reader would see it: the values of the code (`{todo.title}`) given an example. */
+export const sample = (d: Diagram, screen: Piece, text: string, row = 0) => text.replace(/\{([^{}]+)\}/g, (_, e: string) => example(d, screen, e, row));
 
 /** The screens a view opens, its own or by a method it calls (`onClick = () => enter()`, `enter` opens Home). */
 export function opensOf(d: Diagram, v: View): string[] {
