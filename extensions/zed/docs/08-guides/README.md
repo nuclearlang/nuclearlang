@@ -19,9 +19,6 @@ and icons, and the Synapsis tasks. What the three editors share: [the extensions
 - Zed has no bundled server. It uses the installed `nuclear-lsp` (`~/.local/bin/nuclear-lsp`), which finds its
   dialects and type definitions in the installation.
 
-TODO(human): is the extension published in Zed's extension registry, or is installing it as a dev extension
-(*zed: install dev extension* on `extensions/zed/`) a supported way? Neither is documented today.
-
 Then pick the theme (*theme selector: toggle*) and the icon theme (*icon theme selector: toggle*): **Chernobyl**
 or **Chernobyl Soft**, and **Chernobyl Icons** or **Chernobyl Soft Icons**.
 

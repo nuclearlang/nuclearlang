@@ -38,6 +38,3 @@ What the platform must do as a whole. Each project's own requirements and their 
 | NFR-05 | Every diagnostic code is documented; every dialect word is documented for the editor |
 | NFR-06 | Errors over magic: no inferred parameters, no hoisting; explicit beats implicit when in doubt |
 | NFR-07 | A local model has at most 3B parameters (`ADR-platform-0003`) |
-
-## Open questions
-- TODO(human): which metrics say the platform reached its goals (tokens saved, tasks an agent completes)?

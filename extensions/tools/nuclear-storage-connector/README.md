@@ -2,8 +2,6 @@
 
 **Not built.** A viewer of databases, inside VS Code. No code, no spec yet.
 
-`TODO(human): which databases, and does it only read them or also edit them?`
-
 ## How it will be made
 
 Nothing is built until its spec exists in `docs/04-specs/`. It will be a tool of the Nuclear workspace

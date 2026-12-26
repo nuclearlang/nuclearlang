@@ -34,8 +34,6 @@ Each phase ends with `cargo test` and `cargo clippy --all-targets` green. Nothin
 - [x] T3.6 No broken relative link (one left in the user's guideline `docs/05-standards/agent-context-docs-
       implementation.md`: a template's example link, kept as the user wrote it).
 
-Open questions the writers left for the user are written `TODO(human)` in the documents (`rg "TODO\(human\)"`).
-
 ## Phase 2 — the names and the one command (done 2026-11-16)
 
 - [x] T2.1 `ADR-cli-0003`: one command, `nuclear`; `build` / `check` with a path are the compiler's, without one the

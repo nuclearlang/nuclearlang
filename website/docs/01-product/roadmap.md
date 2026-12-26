@@ -16,9 +16,7 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
 - **The site is published from the `nuclearlang.github.io` repository**, whose only file of substance is a workflow
   that checks out this tree's `main`, builds `website/` and deploys it: by hand, every day, or on a
   `repository_dispatch` of type `website`. The tree's CI (`.github/workflows/website.yml`) sends that dispatch after a
-  green push to `main` with the secret `SITE_DISPATCH_TOKEN`, and skips it while the secret is not set. TODO(human):
-  create it (decided 2026-11-18): a fine-grained token, owner `nuclearlang`, only `nuclearlang.github.io`, "Contents:
-  read and write", saved as the secret `SITE_DISPATCH_TOKEN` of `nuclearlang/nuclearlang`.
+  green push to `main` with the secret `SITE_DISPATCH_TOKEN`, and skips it while the secret is not set.
 
 ## Untested
 
@@ -60,8 +58,6 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
   cannot name today; it needs a way in the generator or the web platform to give the build's version to a path.
 - **Old links break.** Every page has a new address (`/<project>/<reference|guide>/<name>`, e.g.
   `/nuclearlang/guide/README`); links to the old addresses (`/docs/language/...`, `/spec/...`) lead nowhere.
-  TODO(human): redirects from the old addresses, or accept the break?
 - **Nuclear Playground has no panel in the demonstration** nor a page in `/tools`: the extension has the tool since
   0.106.0 (a tutorial with tests since 0.107.0). To add: a `[[tools]]` entry, its panel in `studio/` with example data
   (a lesson, its code, its tests), its row in `[home.showcase]`.
-

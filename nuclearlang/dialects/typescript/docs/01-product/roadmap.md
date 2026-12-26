@@ -49,8 +49,6 @@ themselves (their kinds, their runtime packages, their commands) is in each plat
   file gets no automatic imports from TypeScript's library; `typescript@5.9.3` arrives only through `react` and
   `nestjs`. Adding it changes the goldens of `typescript`: a change of its own, with its diff reviewed.
 - **Vector stores (Chroma) for LangChain.js**, like the `Chroma` connection of the `fastapi` dialect.
-  TODO(human): `frameworks/nestjs/dialect.toml` already has the plugin `chroma` (`chromadb`) and imports `Chroma`
-  and `vectorStore` from `synapsis-nest/ai`. What is still missing, or can this item be deleted?
 - **Every `nuclear migrate` of a nestjs project compiles the whole project again** (`npx tsc -p tsconfig.json` in
   each `migrate*` line of `[toolchain]`): the database check's 87 migrations take 9–10 minutes per database with
   nestjs, 5–7 with fastapi (2026-11-24). Wanted: `tsc --incremental` (a `.tsbuildinfo` in `build/`), with every

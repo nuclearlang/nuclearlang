@@ -79,8 +79,9 @@ short enough to read in a minute (about 60 lines; the detail is in the guides it
 - **English** (the chat with the user is in Spanish).
 - **Front-matter** on every document: `status` (`draft`, `accepted`, `deprecated`, `superseded`), `owner`,
   `updated` (a date), `related` (paths).
-- **Nothing invented.** What cannot be read from the code or the existing documents is written
-  `TODO(human): <the question>`.
+- **Nothing invented, no internal note.** What cannot be read from the code or the existing documents is asked to the
+  user in the chat and left out: the tree is public, and no document holds a question or a note to its author (the CI
+  refuses the marker).
 - **Pending work** of a project is `docs/01-product/roadmap.md` of that project, with the sections it needs of:
   *Half done*, *Untested*, *To decide with the user*, *Pending*. A done item is deleted. No file lists the pending
   work of the whole platform.

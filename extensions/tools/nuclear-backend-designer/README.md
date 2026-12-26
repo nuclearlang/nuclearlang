@@ -2,8 +2,6 @@
 
 **Not built.** A viewer of the backend API, inside VS Code. No code, no spec yet.
 
-`TODO(human): what must the backend designer show and do that HTTP Connections does not?`
-
 ## How it will be made
 
 Nothing is built until its spec exists in `docs/04-specs/`. It will be a tool of the Nuclear workspace

@@ -2,8 +2,6 @@
 
 **Not built.** Screens and widgets drawn visually in VS Code and written back as Nuclear. Today only a template tab, *UI designer* (`Ctrl+Alt+D`).
 
-`TODO(human): the template page says "a mobile or web project"; is the tool for the mobile platform only?`
-
 ## How it will be made
 
 Nothing is built until its spec exists in `docs/04-specs/`. It will be a tool of the Nuclear workspace
