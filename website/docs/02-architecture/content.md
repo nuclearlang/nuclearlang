@@ -30,7 +30,7 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 
 | File | Holds |
 |---|---|
-| `content/<key>.json` | one page: path, title, html, headings (levels 2 and 3), its source on GitHub; key = the path with `/` → `--` |
+| `content/<key>.json` | one page: path, title, html, headings (levels 2 and 3), its source on GitHub, without the document's own header (status, owner, updated); key = the path with `/` → `--` |
 | `content/site.json` | title, url, org, footer, the top links, the side menu, the texts of the interface (`ui`), Nuclear University (its tracks and lessons) |
 | `content/search.json` | title, headings and words of every page |
 | `content/home.json` | the home page: the install lines, the canvas, the layers of an app per platform, the examples drawn as diagrams, the ideas and numbers, the agent's cycle and fix, the backend onboarding's steps, numbers and file per dialect, the platforms in short |

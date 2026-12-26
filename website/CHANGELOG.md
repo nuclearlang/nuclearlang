@@ -4,6 +4,8 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- A page no longer starts with its document's own header (status, owner, updated): it was shown as text in 53 pages,
+  their side index and the search.
 - The home page shows the code as a diagram, before the extension's section: a mobile app, a backend and a web app of
   the tree in the extension's own viewer (Nuclear Diagrams), to click, zoom and export, in English and Spanish.
 - Nuclear University (`/university`, a link of the top bar): a track for the language and one per platform, each
