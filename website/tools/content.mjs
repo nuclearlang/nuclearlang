@@ -85,7 +85,8 @@ const address = path => (path.startsWith('/') && sourceOf.has(`${path.slice(1)}.
 const read = path => path === `${GRAMMAR}.md`
   ? `# Formal grammar\n\nThe grammar of the base language in EBNF. The parser implements it ` +
     `(\`nuclearlang/crates/nuclear-syntax/src/parser.rs\`).\n\n\`\`\`txt\n${readFileSync(join(tree, `${GRAMMAR}.ebnf`), 'utf8')}\`\`\`\n`
-  : readFileSync(join(sourceOf.get(path), path), 'utf8')
+  // without the document's own header (status, owner, updated): it is for who writes it, not for who reads the page
+  : readFileSync(join(sourceOf.get(path), path), 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')
 sourceOf.set(`${GRAMMAR}.md`, tree)
 const pages = [...sourceOf.keys()].sort()
 const titleOf = path => (read(path).match(/^# (.+)$/m)?.[1] ?? path).replace(/`/g, '').replace(/^NuclearLang — /, '')
@@ -205,6 +206,7 @@ const index = []
 for (const path of pages) {
   current = { path, base: sourceOf.get(path), headings: [] }
   const html = md.render(read(path))
+  if (/^\s*<hr>/.test(html)) fail(`${path}: its page starts with the document's header`)
   const title = titleOf(path)
   const source = path === `${GRAMMAR}.md`
     ? `${org}/lang/blob/${branch}/${GRAMMAR}.ebnf`
