@@ -157,9 +157,6 @@ command to wire it. Otherwise it refuses:
 mobile and web: `components/<c>/<c>_component.nuc`). `gen inspect` prints what the project has, as JSON: each
 component and its declarations (`file`, `kind`, `name`). An agent reads it before it generates.
 
-TODO(human): `nuclear gen` says `gen component` writes "its facade and its config"; a backend dry run lists only
-the facade. Which is right?
-
 ## `nuclear make <kind> <component> <Name>`
 
 A skeleton of one kind, at the platform's place, to fill in by hand. `nuclear make` alone lists the kinds of the

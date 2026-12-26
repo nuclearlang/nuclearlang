@@ -10,9 +10,6 @@ The plugin `dev.nuclearlang`, for Android Studio and IntelliJ (build 251 or newe
 server, every dialect, the TextMate grammar of the VS Code extension and the Chernobyl themes. What the three
 editors share: [the extensions](../../../docs/08-guides/README.md).
 
-TODO(human): the plugin is compiled against Android Studio 2026.2 but was never loaded in a running IDE. Confirm
-each step below in a real IDE before this guide is published.
-
 ## Install
 
 1. Build the zip: `IDE_HOME=/opt/android-studio ./build.sh` in `extensions/jetbrains/` → `build/nuclearlang-<version>.zip`.

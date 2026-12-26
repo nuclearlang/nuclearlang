@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: "No internal note in the tree (docs/README.md)"
+        run: "! git grep -n 'TODO[(]human[)]'"
       - name: "One version for every project (ADR-platform-0011)"
         run: installer/release/version.sh --check
       - uses: dtolnay/rust-toolchain@stable

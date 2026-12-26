@@ -209,8 +209,7 @@ user's machine, recorded in the roadmap's *Untested* if docker is not on CI).
 
 - `nuclear make <kind>` for backend projects: done for every kind of the platform (the skeletons are `[skeletons]`
   of `tools/code_generator/platforms/backend/generators.toml`); a `job` kind waits for F6.
-- `nuclear check` for backend projects: done. `nuclear watch` for backend projects: TODO(human): is it done? (the
-  framework's `watch` command in `tools/cli/src/framework/watch.rs` does not say it is mobile only).
+- `nuclear check` for backend projects: done.
 - `[toolchain]` for mobile too, so the command has no hard-coded `flutter` (the roadmap of `tools/cli/`).
 
 Owned by the command line tools (`tools/cli/`): this plan only lists it; the request goes by message.

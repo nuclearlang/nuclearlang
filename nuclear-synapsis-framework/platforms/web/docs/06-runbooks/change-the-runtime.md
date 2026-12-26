@@ -47,10 +47,6 @@ The arguments each of the five packages was generated with can be read back from
 `synapsis-web/testing`, depends `typescript@<v>,react@<v>`. `nuclearlang/tools/defs/typescript/generate.sh`
 regenerates the TypeScript standard library and the backend's packages only.
 
-TODO(human): the five `gen.js` commands of the web packages (`react`, `react_router`, `vitest`,
-`testing_library_react`, `synapsis-web`) are in no script; should they be added to
-`nuclearlang/tools/defs/typescript/generate.sh`?
-
 If a version changed, update the `defs` list of `nuclearlang/dialects/typescript/frameworks/react/dialect.toml`.
 Then `cargo test`.
 

@@ -9,8 +9,6 @@ or web project drawn and edited visually, written back as Nuclear") and lists as
 screen built from its `.nuc`, the drag of widgets from the platform's kinds, and two-way editing (the code changes,
 the canvas follows).
 
-`TODO(human): the template page says "a mobile or web project"; is the tool for the mobile platform only?`
-
 ## Rules
 - Nothing is built here until its spec exists in `docs/04-specs/` of this folder.
 - A tool of the strip is a workspace of its own, full screen, with a shortcut

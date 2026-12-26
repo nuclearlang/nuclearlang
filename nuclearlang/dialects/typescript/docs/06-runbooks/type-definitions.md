@@ -35,9 +35,6 @@ build, copied in by the web platform's `react` check). Regenerate `synapsis-web`
 the web platform's side of that procedure is
 `nuclear-synapsis-framework/platforms/web/docs/06-runbooks/change-the-runtime.md`.
 
-TODO(human): the five `gen.js` calls for the `react` packages (modules, `--depends`, descriptions) are recorded
-nowhere in the tree. Should they be added to `generate.sh`?
-
 ## One package
 
 `gen.js` writes one package (`nuclearlang/tools/defs/typescript/gen.js`):

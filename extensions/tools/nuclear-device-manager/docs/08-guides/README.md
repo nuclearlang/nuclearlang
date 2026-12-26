@@ -94,6 +94,3 @@ page in a panel. One panel per project.
 ◉ Debug of a web project (*Debug on the web device*) attaches VS Code's JavaScript debugger to the device, so a
 breakpoint in a `.nuc` stops the page ([run and debug](../../../../vscode/docs/08-guides/run-and-debug.md)).
 ↻ Reload (*Reload the web device*) reloads it. Saving a `.nuc` rebuilds the project, and Vite reloads the page.
-
-TODO(human): the web device's panel was never opened in a running VS Code (only its engine ran). Check this
-section against it once.

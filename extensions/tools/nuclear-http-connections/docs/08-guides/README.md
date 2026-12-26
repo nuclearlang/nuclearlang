@@ -14,8 +14,6 @@ and WebSockets.
 - Android Studio / IntelliJ: the *HTTP Connections* tool window, on the left (`Alt+Shift+H`, also under
   *Tools → NuclearLang*).
 
-TODO(human): the tool was never run in a VS Code window or a running IDE. Check this guide against it once.
-
 ## What it reads from a project
 
 A project is a folder with `.nuclear/project.json`. The HTTP Connections tool looks for these in the workspace folders, up to

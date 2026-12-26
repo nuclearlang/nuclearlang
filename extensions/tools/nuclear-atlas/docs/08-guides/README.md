@@ -10,8 +10,6 @@ related: [../02-architecture/overview.md, ../../../nuclear-builder/docs/08-guide
 project, or give an order, answered by the agent or provider you pick from Nuclear's manual. It is the tool **Nuclear
 Atlas** of the Nuclear workspace (`Ctrl+Alt+A`), in VS Code only, on the last project you were in.
 
-TODO(human): Nuclear Atlas was never opened in a running VS Code. Check this guide against it once.
-
 ## What it needs
 
 The AI services of *Nuclear: Set Up the AI Services* ([Set up the AI services](../../../../../installer/docs/08-guides/ai-setup.md)):

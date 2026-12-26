@@ -53,7 +53,7 @@ From the analysis of ADR-web-0001:
 - **`Page<T>` is not a class of the web runtime**: a contract with a paged route (`Result<E, Page<T>>`) gives a web
   client a repository that does not compile (N0106); found by the exact numbers' contract test, 2026-11-24.
 - The five `gen.js` commands of the web type definitions (`react`, `react_router`, `vitest`...) are in no script
-  (the TODO of `docs/06-runbooks/`, found in spec 008).
+  (found in spec 008).
 
 - **The runtime's HTML functions leave out common elements**: `figure`, `figcaption`, `kbd`, `code`, `blockquote`,
   `video`, `picture` and others (`packages/synapsis-web/src/html.ts` exports 39 tags). The website uses a `div` and
