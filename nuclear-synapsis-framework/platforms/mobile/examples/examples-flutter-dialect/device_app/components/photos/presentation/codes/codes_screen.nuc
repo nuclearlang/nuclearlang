@@ -1,0 +1,18 @@
+@screen(route = "/codes")
+stateful CodesScreen
+  _code: string = "Point at a code"
+
+  build(context: BuildContext) Widget
+    Scaffold(
+      appBar = AppBar(title = Text(_code)),
+      body = MobileScanner(
+        onDetect = (capture) => _read(capture),
+        errorBuilder = (context, error) => Center(child = Text("The app may not use the camera: allow it in the settings")),
+      ),
+    )
+
+  _read(capture: BarcodeCapture) void
+    text = capture.barcodes.firstOrNull?.rawValue
+    if text != null and text != _code
+      setState()
+        _code = text

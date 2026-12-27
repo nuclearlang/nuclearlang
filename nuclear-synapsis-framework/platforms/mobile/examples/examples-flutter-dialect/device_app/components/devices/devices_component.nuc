@@ -1,0 +1,2 @@
+appcomponent DevicesComponent
+  scan() = ScanDevicesUseCase.exec

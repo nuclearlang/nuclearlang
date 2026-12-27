@@ -49,6 +49,8 @@ covers: [docs/05-standards/testing.md](docs/05-standards/testing.md).
 - `packages/synapsis/`: the runtime of an app (http, local database, events, session, ACL, network, routes, logs,
   forms, dialogs, translations, splash, test helpers).
 - `packages/synapsis_genkit/`: the runtime of the `genkit` plugin (AI).
+- `packages/synapsis_notifications/`, `packages/synapsis_push_<provider>/`: the runtimes of the `notifications` plugin
+  and of each push provider's.
 - `examples/examples-flutter-dialect/`: the example projects (`clean-flutter-project`, `genkit-assistant`,
   `tasks_app`) and four single-file examples; `examples/onboarding/todos_app/`: the app of the onboarding, made only
   by `nuclear new` and `nuclear gen` (the website runs those commands again); `examples/expected/`: the goldens.
@@ -97,6 +99,8 @@ covers: [docs/05-standards/testing.md](docs/05-standards/testing.md).
 | You need the API of the `synapsis` package | [docs/07-reference/synapsis.md](docs/07-reference/synapsis.md) |
 | You need the short sheet an agent gets to write an app | [docs/07-reference/brief/mobile.md](docs/07-reference/brief/mobile.md) |
 | You use Genkit in an app | [docs/08-guides/genkit.md](docs/08-guides/genkit.md) |
+| You add push or local notifications to an app | [docs/08-guides/notifications.md](docs/08-guides/notifications.md) |
+| You use the camera, a code scanner or Bluetooth in an app | [docs/08-guides/hardware.md](docs/08-guides/hardware.md) |
 | You need the first steps of a user: a todos app in four commands | [docs/08-guides/onboarding-mobile.md](docs/08-guides/onboarding-mobile.md) |
 | You change a lesson of Nuclear University's mobile track (how one is written: `docs/05-standards/tutorials.md` of the tree); the app they leave is `examples/university/todos_app_lessons/` | `docs/08-guides/lesson-*.md` |
 | You need how a kind is written in the target, the generated files, the CLI or the editors | [the flutter reference](../../../nuclearlang/dialects/dart/docs/07-reference/flutter.md) |

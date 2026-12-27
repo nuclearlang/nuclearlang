@@ -189,6 +189,31 @@ pub struct ProjectDef {
     pub plugins: Vec<PluginDef>,
 }
 
+/// What a plugin's packages need in the native projects of a mobile app: the CLI writes it at every build and takes it
+/// out with the plugin.
+#[derive(Debug, Clone, Default)]
+pub struct NativePlugin {
+    pub min_sdk: u32,
+    pub compile_sdk: u32,
+    /// `coreLibraryDesugaring(...)`: the library's coordinates.
+    pub desugaring: String,
+    pub android_permissions: Vec<String>,
+    /// XML inside `<application>`.
+    pub android_application: String,
+    /// String resource → the setting of config.nuc it takes (`firebase.projectId`).
+    pub android_strings: Vec<(String, String)>,
+    /// What the release build's optimizer (R8) must not take out: ProGuard rules.
+    pub android_keep: Vec<String>,
+    /// Lowest iOS version.
+    pub min_ios: u32,
+    /// `UIBackgroundModes` of the Info.plist.
+    pub ios_background: Vec<String>,
+    /// The push entitlement (`aps-environment`).
+    pub ios_push: bool,
+    /// Swift run when the app starts (`didFinishLaunchingWithOptions`).
+    pub ios_launch: String,
+}
+
 /// An optional part of a framework (Genkit, Kafka, LangChain): a project carries it only when it enables it in
 /// `config.nuc` (`plugins(name = true)`). Its kinds and the names of its type definitions need it.
 #[derive(Debug, Clone, Default)]
@@ -207,6 +232,8 @@ pub struct PluginDef {
     pub names: Vec<String>,
     /// Plugins it needs (enabled by it).
     pub requires: Vec<String>,
+    /// `[project.plugins.<name>.native]`: what its packages need in the app's native projects.
+    pub native: NativePlugin,
     /// The Nuclear source of a package (its `*.nuc`, ADR-platform-0017): built with every project that enables it.
     pub sources: Vec<PathBuf>,
     /// `[plugin] values` of the package's dialect part: what its declarations' templates read as `package.<key>`
@@ -2513,7 +2540,7 @@ impl Layer<'_> {
                                 .map(|t| t.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect())
                                 .unwrap_or_default()
                         };
-                        let known = ["description", "packages", "dev_packages", "defs", "kinds", "names", "requires"];
+                        let known = ["description", "packages", "dev_packages", "defs", "kinds", "names", "requires", "native"];
                         for k in pt.keys().filter(|k| !known.contains(&k.as_str())) {
                             let span = locate_key(&self.report.files[file].text, &["project", "plugins", name], k);
                             let msg = format!("unknown key project.plugins.{name}.{k} (expected {})", known.join(", "));
@@ -2528,6 +2555,7 @@ impl Layer<'_> {
                             kinds: Self::string_list(pt.get("kinds")),
                             names: Self::string_list(pt.get("names")),
                             requires: Self::string_list(pt.get("requires")),
+                            native: self.native_plugin(file, name, pt.get("native")),
                             ..Default::default()
                         };
                         self.d.project.plugins.retain(|p| &p.name != name);
@@ -2592,6 +2620,42 @@ impl Layer<'_> {
                 }
             }
         }
+    }
+
+    fn native_plugin(&mut self, file: usize, plugin: &str, value: Option<&toml::Value>) -> NativePlugin {
+        let mut n = NativePlugin::default();
+        for (key, v) in value.and_then(|v| v.as_table()).into_iter().flatten() {
+            let text = || v.as_str().unwrap_or_default().to_string();
+            let number = || v.as_integer().and_then(|i| u32::try_from(i).ok()).unwrap_or_default();
+            match key.as_str() {
+                "min_sdk" => n.min_sdk = number(),
+                "compile_sdk" => n.compile_sdk = number(),
+                "desugaring" => n.desugaring = text(),
+                "android_permissions" => n.android_permissions = Self::string_list(Some(v)),
+                "android_application" => n.android_application = text(),
+                "android_keep" => n.android_keep = Self::string_list(Some(v)),
+                "android_strings" => {
+                    let table = v.as_table().into_iter().flatten();
+                    n.android_strings =
+                        table.filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect();
+                }
+                "min_ios" => n.min_ios = number(),
+                "ios_background" => n.ios_background = Self::string_list(Some(v)),
+                "ios_push" => n.ios_push = v.as_bool().unwrap_or_default(),
+                "ios_launch" => n.ios_launch = text(),
+                _ => {
+                    let path = ["project", "plugins", plugin, "native"];
+                    let span = locate_key(&self.report.files[file].text, &path, key);
+                    let msg = format!(
+                        "unknown key project.plugins.{plugin}.native.{key} (expected min_sdk, compile_sdk, desugaring, \
+                         android_permissions, android_application, android_strings, android_keep, min_ios, ios_background, ios_push, \
+                         ios_launch)"
+                    );
+                    self.error(file, codes::BAD_DIALECT_FILE, span, msg);
+                }
+            }
+        }
+        n
     }
 
     fn architecture_section(&mut self, file: usize, t: &toml::Table) {

@@ -580,6 +580,21 @@ void main() {
       AppRoute<Login>(path: '/login', build: (_) => const Login()),
     ]);
 
+    testWidgets('a route from outside waits for the splash and opens over the next screen', (tester) async {
+      final router = splash(
+        SplashScreen(next: const Login(), minDuration: const Duration(seconds: 1), child: const Text('logo')),
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      openRoute(router, '/nowhere');
+      await tester.pump();
+      expect(find.text('logo'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(router.canPop(), isTrue, reason: 'over the next screen, not in its place');
+      openRoute(router, '/nowhere');
+      expect(router.canPop(), isTrue);
+    });
+
     testWidgets('stays the minimum time, then waits for onLoad and goes to next', (tester) async {
       final load = Completer<void>();
       var loads = 0;

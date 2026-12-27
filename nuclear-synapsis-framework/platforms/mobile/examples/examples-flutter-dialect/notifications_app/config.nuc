@@ -1,0 +1,13 @@
+// Local notifications and push. Another provider is another plugin and another connection: nothing else changes.
+synapsis(platform = "mobile", dialect = "flutter")
+app(name = "notifications_app", description = "Synapsis example: local notifications and push.", version = "1.0.0+1")
+plugins(notifications = true, firebasePush = true)
+// The Firebase project (Project settings > Your apps). These identify the app: none is a secret.
+firebase(
+  projectId = "example-project",
+  senderId = "123456789012",
+  androidAppId = "1:123456789012:android:0123456789abcdef",
+  androidApiKey = "your-android-api-key",
+  iosAppId = "1:123456789012:ios:0123456789abcdef",
+  iosApiKey = "your-ios-api-key",
+)

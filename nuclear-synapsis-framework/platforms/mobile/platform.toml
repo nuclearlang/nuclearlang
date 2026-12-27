@@ -21,7 +21,7 @@ decorators = [
   "key", "remote", "flow", "stream",
   "entity", "primary", "created", "updated",
 ]
-plugins = ["genkit", "firebaseAI", "googleAI", "vertexAI", "openAI", "anthropic"]
+plugins = ["genkit", "firebaseAI", "googleAI", "vertexAI", "openAI", "anthropic", "notifications", "firebasePush", "awsPush", "oneSignalPush", "airshipPush", "pushwooshPush"]
 
 # The arguments of the data decorators (ADR-backend-0001), the same as the backend platform's.
 [decorators.args]

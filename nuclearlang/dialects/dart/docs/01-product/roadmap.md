@@ -28,11 +28,13 @@ commands, its devices) is in that platform's roadmap.
 
 ## Pending
 
+- **A model with its fields in parentheses is an empty class** (found 2026-12-26): in `domain/models`, `Device(id: string,
+  name: string)` builds a class without fields and no diagnostic; one field per line is right. Wanted: the same
+  meaning, or an error on the line.
+
 - **A `match` on a `Result` whose `Err` arm does not use the error leaves a warning** (found 2026-12-23):
   `match fresh` with `Ok(todos) -> Ok(todos)` and `Err(e) -> ~repository.allAsLocal()` in a use case writes a
   private `_resultError` that nothing reads (`flutter analyze`: `unused_element`). `if fresh.isOk` builds clean.
-- **The definitions of `synapsis` are one symbol behind the runtime** (`screenTestRouter` of `testing.dart`), and
-  they have no `also` (the libraries that export each name): regenerate them (`tools/defs/generate.sh`).
 - **Flutter 3.50 deprecates `package:flutter/material.dart`** for `package:material_ui/material_ui.dart` (seen on a new
   machine where `nuclear setup` downloaded 3.50, 2026-11-18): the generated app still builds, `flutter analyze` says
   `info • deprecated_member_use`. The type definitions are of Flutter 3.47; the `flutter` dialect's imports and

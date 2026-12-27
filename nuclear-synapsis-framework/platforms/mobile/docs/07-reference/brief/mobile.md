@@ -133,4 +133,4 @@ and the kinds `tools Name` (methods with a doc comment), `chat Name(tools: T)` +
 `ChatController(chat)` for a screen), `flow Name` + `run(input: I) O` (`~generateObject<Model>(prompt)`),
 `remote` (`@remote(url)`, `@flow("path")`/`@stream("path")`), `knowledge Name` + `documents() string[]`
 (`~kb.search(q)`). Tests: `startFakeGenkit(["answer"])`. `nuclear help <kind> --platform mobile`.
-
+More topics: `notifications`, `hardware`.

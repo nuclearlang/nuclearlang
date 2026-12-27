@@ -106,7 +106,12 @@
   "lte": 0,
   "ne": 0,
   "oneOf": 0,
+  "openRoute": 0,
+  "screenTestRouter": 0,
   "synapsisRouter": 0
+},
+"also": {
+
 },
 "classes": {
   "Acl": {"supers":["Global"],"members":["inherits","permissions","register"],"params":["inherits","permissions"]},
@@ -138,7 +143,7 @@
   "FormSubmit": {"supers":["StatelessWidget"],"members":["build","child","style"],"params":["key","child","style"]},
   "FormTextField": {"supers":["StatefulWidget"],"members":["autofillHints","createState","decoration","enabled","hint","keyboardType","label","maxLines","name","obscureText","textInputAction"],"params":["name","key","label","hint","decoration","obscureText","keyboardType","textInputAction","autofillHints","maxLines","enabled"]},
   "FormValues": {"supers":["Object"],"members":["attempted","checking","copyWith","errorOf","errors","status","touched","valid","values"],"params":["values","errors","touched","checking","attempted","status"]},
-  "Global": {"supers":["Object"],"members":["dispose","init","register"],"params":[]},
+  "Global": {"supers":["Object"],"members":["dispose","forTests","init","register"],"params":[]},
   "GlobalEvents": {"supers":["StatefulWidget"],"members":["createState","onSessionEnded","sessionEnded","sessionStarted"],"params":["key","sessionStarted","sessionEnded","onSessionEnded"]},
   "Guard": {"supers":["Object"],"members":["canActivate"],"params":[]},
   "Guards": {"supers":["Object"],"members":[],"params":[]},

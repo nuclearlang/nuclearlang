@@ -63,6 +63,6 @@ An optional part of a framework that a project carries only when it asks for it.
 
 | Platform | Plugins of its contract |
 |---|---|
-| `mobile` | `genkit`, `firebaseAI`, `googleAI`, `vertexAI`, `openAI`, `anthropic` |
+| `mobile` | `genkit`, `firebaseAI`, `googleAI`, `vertexAI`, `openAI`, `anthropic`; `notifications`, `firebasePush`, `awsPush`, `oneSignalPush`, `airshipPush`, `pushwooshPush` |
 | `backend` | `sqlite`, `postgres`, `mysql`, `mariadb`, `redis`, `kafka`, `events`, `ai`, `openai`, `ollama`, `chroma` |
 | `web` | none |

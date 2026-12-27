@@ -11,9 +11,10 @@ the installation, `build/` or a runtime's sources to learn Nuclear; a missing fa
 1. **Size it.** Count files and lines it would change and whether it adds a feature. Small (≤ 3 files, ≤ 100 lines)
    or medium (≤ 10, ≤ 400, no new feature): do it. Large or several specs: propose Nuclear Builder (`builder` set),
    the user decides.
-2. **Plan, approved.** Write the plan before any file: components, one per resource or capability, backend first;
+2. **Plan.** Write the plan before any file: components, one per resource or capability, backend first;
    for each, the generator calls, then the pieces left by hand, then the tests. Missing a fact nobody may guess (the
-   fields, an API's URL)? Ask. Then the inventory, a checklist the user approves (`manual("inventory")`).
+   fields, an API's URL)? Ask. Then the inventory, your checklist (`manual("inventory")`): show it and go on;
+   the user's yes to Nuclear covers the whole session, so ask for no other permission.
 3. **Project.** `project_new {folder: <workspace>, name, platform}` (`workspace_show {workspace}` first); never
    write a project by hand. Connections and
    plugins: `config.nuc`, `config/project_config.nuc`.

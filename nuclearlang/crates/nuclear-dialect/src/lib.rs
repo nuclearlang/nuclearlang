@@ -12,7 +12,7 @@ pub mod model;
 pub mod seal;
 pub mod template;
 
-pub use model::{Dialect, Loader, Report, missing_plugins_warning};
+pub use model::{Dialect, Loader, NativePlugin, Report, missing_plugins_warning};
 
 /// Editor documentation of a word of the base language (`base/docs.toml`): `section` is `keywords`,
 /// `builtins` (`Result`, `Ok`, `Err`), `types` (`int`, `string`...) or `tags` (`@param`...).

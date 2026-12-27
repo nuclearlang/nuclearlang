@@ -89,3 +89,18 @@ The kinds are `tools`, `chat`, `flow`, `remote` and `knowledge`; the dialect wri
 (`lib/synapsis_genkit.g.dart`) that starts it; the plugins of `config.nuc` are the dialect's `[project.plugins]`
 ([projects.md §3.3](../../../../../nuclearlang/docs/07-reference/projects.md)). Example:
 `examples/examples-flutter-dialect/genkit-assistant`. How to use it: [the guide](../08-guides/genkit.md).
+
+## `packages/synapsis_notifications` and the push packages
+
+The runtime of the `notifications` plugin ([ADR-mobile-0008](../03-adr/0008-notifications-by-adapters.md)). In
+`lib/src/`: `manager.dart` (`NotificationManager`, and the device's notifications behind `LocalNotifications`),
+`adapter.dart` (`PushAdapter`, `PushListener`), `events.dart`, `notification.dart`, `local.dart` and `push_test.dart`
+(what a test uses in their place, through `Global.forTests`); `lib/testing.dart` is `NotificationsTest`.
+
+- `init` starts the local notifications, then the first `PushAdapter` of the connections. A provider that fails is
+  logged: the app opens without push.
+- A tap waits for the first frame, and `openRoute` for the splash. Android tells the tap that starts a closed app twice:
+  the same notification within two seconds is one.
+- `packages/synapsis_push_<provider>`: one adapter each; `synapsis_push_firebase` has `FirebasePush` and `AwsPush`.
+
+Example: `examples/examples-flutter-dialect/notifications_app`. How to use it: [the guide](../08-guides/notifications.md).

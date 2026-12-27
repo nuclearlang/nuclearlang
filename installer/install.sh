@@ -17,7 +17,7 @@
 #                                         without it they are this tree's folders, the MCP server installed editable
 #   installer/install.sh --uninstall      remove what an install created
 #
-# Layout: $PREFIX/share/nuclearlang/{bin,dialects,platforms,docs,packages/{synapsis,synapsis_genkit,synapsis-py,synapsis-nest,synapsis-web},tools/defs} (release/stage.sh) and links in $PREFIX/bin.
+# Layout: $PREFIX/share/nuclearlang/{bin,dialects,platforms,docs,packages/{synapsis,synapsis_genkit,synapsis_notifications,synapsis_push_*,synapsis-py,synapsis-nest,synapsis-web},tools/defs} (release/stage.sh) and links in $PREFIX/bin.
 # Definitions generated for projects go to ~/.cache/nuclearlang/defs (kept by --uninstall).
 # The binaries find their files from their own location (nuclear_dialect::install_dir).
 set -eu

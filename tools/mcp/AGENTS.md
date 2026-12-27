@@ -55,8 +55,9 @@ claude mcp add --scope user nuclear -- nuclear-mcp
    finds it), its `kinds` and `budget`; every block of Nuclear in it compiles for its platform.
 3. **A tool is a method with a comment**: the comment's first sentence is what `tool_finder` shows. A tool added,
    renamed or given a parameter is added to [the guide](docs/08-guides/mcp.md) in the same change (a test holds it).
-4. **A tool that writes a project refuses until `start_build`** (`WRITERS`), and **every change of the user's work
-   asks first** (`confirmed`): the client's elicitation, forwarded from the set; when it cannot ask, a preview with a
+4. **A tool that writes a project refuses until `start_build`** (`WRITERS`), and the user's one yes to
+   Nuclear covers the session (ADR-platform-0020). **Only what deletes, undoes files or migrates a database asks**
+   (`confirmed`): the client's elicitation, forwarded from the set; when it cannot ask, a preview with a
    `confirm` token (bound to the tool and its arguments, 5 minutes, once, kept in the process only).
 5. **A generator tool is a `nuclear gen` or `nuclear make` command**, never its own code.
 6. **`project_cmd` runs only `PROJECT_COMMANDS`.** A command that changes a database is `migrate`, which asks first.

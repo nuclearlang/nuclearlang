@@ -1,0 +1,7 @@
+main() void
+  ~startSynapsis()
+  runApp(App())
+
+stateless App
+  build(context: BuildContext) Widget
+    MaterialApp.router(title = "Device", routerConfig = appRouter)

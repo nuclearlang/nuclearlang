@@ -27,7 +27,8 @@ When the Flutter SDK or a package version moves, or the public API of the Dart p
    - `synapsis`: `package:synapsis/synapsis.dart` and `testing.dart` (the runtime, a path dependency), after
      every package it uses;
    - the `genkit` plugin: `schemantic`, `genkit` (`genkit.dart`, `client.dart`) and `synapsis_genkit`
-     (`synapsis_genkit.dart`, `testing.dart`).
+     (`synapsis_genkit.dart`, `testing.dart`);
+   - the notification plugins: `synapsis_notifications` (and its `testing.dart`) and `synapsis_push_<provider>`.
 2. If a version changed, update `defs` in `dialect.toml` (`dart@...`) or in `frameworks/flutter/dialect.toml`
    (also the `defs` of `[project.plugins.genkit]`).
 3. `cargo test` from the root of the tree: it validates the dialects, and the goldens show whether an import

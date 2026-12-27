@@ -35,6 +35,12 @@ jobs:
       - name: "The Dart runtimes"
         working-directory: nuclear-synapsis-framework/platforms/mobile/packages/synapsis
         run: flutter pub get && flutter test && flutter analyze
+      - name: "The notification runtimes"
+        working-directory: nuclear-synapsis-framework/platforms/mobile/packages
+        run: |
+          for p in synapsis_notifications synapsis_push_firebase synapsis_push_onesignal synapsis_push_airship synapsis_push_pushwoosh; do
+            (cd "$p" && flutter pub get && flutter analyze && if [ -d test ]; then flutter test; fi) || exit 1
+          done
       - name: Install nuclear and nuclear
         run: |
           installer/release/build-runtimes.sh && installer/install.sh --no-vscode --no-zed --no-agent

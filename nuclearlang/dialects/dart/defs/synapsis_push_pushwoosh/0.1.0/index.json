@@ -1,0 +1,14 @@
+{
+"format": 1,
+"libraries": ["package:synapsis_push_pushwoosh/synapsis_push_pushwoosh.dart"],
+"reexports": {},
+"symbols": {
+  "PushwooshPush": 0
+},
+"also": {
+
+},
+"classes": {
+  "PushwooshPush": {"supers":["PushAdapter"],"members":["appCode","requestPermission","start","stop","subscribe","token","unsubscribe"],"params":["connectionName","appCode"]}
+}
+}

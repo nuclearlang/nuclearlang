@@ -8,6 +8,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 {{/decorated.splash}}
 import 'package:go_router/go_router.dart';
+{{#plugins.notifications}}
+import 'package:synapsis_notifications/synapsis_notifications.dart';
+{{/plugins.notifications}}
+{{#plugins.firebasePush}}
+import 'package:synapsis_push_firebase/synapsis_push_firebase.dart';
+{{/plugins.firebasePush}}
 {{#plugins.genkit}}
 import 'synapsis_genkit.g.dart';
 {{/plugins.genkit}}
@@ -22,6 +28,18 @@ Future<void> startSynapsis() async {
   await registerModels();
   // Flutter's errors with Synapsis's format: the app's frames first in sight
   Log.catchFlutterErrors(app: '{{project}}');
+{{#plugins.firebasePush}}
+  // firebase(...) of config.nuc
+  FirebasePush.settings = const {
+{{#options.firebase}}
+    '{{name}}': r'{{value}}',
+{{/options.firebase}}
+  };
+{{/plugins.firebasePush}}
+{{#plugins.notifications}}
+  // a tapped notification opens its route over the current screen, with the guards of that screen
+  NotificationManager.openRoute = (route) => openRoute(appRouter, route);
+{{/plugins.notifications}}
   await Synapsis.start(synapsisConfig());
 {{#plugins.genkit}}
   // after the configs: the AI providers are connections of the project and component configs

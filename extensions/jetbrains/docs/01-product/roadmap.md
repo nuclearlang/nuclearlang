@@ -10,14 +10,15 @@ What is common to the three editors: [the editors' roadmap](../../../docs/01-pro
 
 ## Untested
 
-- **0.52.0 to 0.53.1 in a running IDE** (0.52.1 to 0.53.1 change only the version and the bundled dialects): the
-  *HTTP Connections* tool window (a new id since 0.52.0, so the IDE places it again) was only compiled
-  (`build.sh`), never opened.
-- The plugin (0.52.2) in a running IDE: it is only compiled, against Android Studio 2026.2. Its two tool windows
-  included: [*HTTP Connections*](../../../tools/nuclear-http-connections/docs/01-product/roadmap.md) and
-  [*Nuclear Builder*](../../../tools/nuclear-builder/docs/01-product/roadmap.md).
+- In a running Android Studio 2026.2 (0.109.0) only the plugin loaded and its language server started. Not opened: the
+  tool windows [*HTTP Connections*](../../../tools/nuclear-http-connections/docs/01-product/roadmap.md) and
+  [*Nuclear Builder*](../../../tools/nuclear-builder/docs/01-product/roadmap.md), the debugger, the settings.
+- IntelliJ IDEA, macOS and Windows.
 
 ## Pending
+
+- **The Marketplace** ([runbook](../06-runbooks/marketplace.md)): the first upload is the user's; then a job of
+  `release.yml` that builds the plugin and uploads each version with a token.
 
 - **Go to definition of a helper** (`chunk`, `uniqBy`; VS Code has it): the server answers it with a read-only
   document `nuclear-helper:/array.nuc` only to a client that declares `experimental.nuclearHelperSource`. The

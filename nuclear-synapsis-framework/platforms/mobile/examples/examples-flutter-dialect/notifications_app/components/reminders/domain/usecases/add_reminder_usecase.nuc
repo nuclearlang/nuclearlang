@@ -1,0 +1,9 @@
+// The route opens that screen when the notification is tapped.
+usecase AddReminderUseCase
+  (notifications: NotificationManager)
+
+  exec(text: string, minutes: int) Result<string, AppNotification[]>
+    id = (~notifications.scheduled()).length + 1
+    note = AppNotification(id = id, title = "Reminder", body = text, route = "/reminder/${id}")
+    ~notifications.schedule(note, DateTime.now().add(Duration(minutes = minutes)))
+    Ok(~notifications.scheduled())

@@ -1,0 +1,5 @@
+// The device's hardware: Bluetooth, the camera and the codes it reads. Each permission has the reason the user reads.
+synapsis(platform = "mobile", dialect = "flutter")
+app(name = "device_app", description = "Synapsis example: Bluetooth, camera and code scanner.", version = "1.0.0+1")
+permissions(camera = "To take photos and scan codes", bluetooth = "To find the devices near you")
+dependencies(camera = "^0.12.2", mobile_scanner = "^7.5.1", universal_ble = "^3.5.1")

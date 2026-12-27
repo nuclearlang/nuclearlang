@@ -1,0 +1,22 @@
+// Nothing reaches the device or Firebase: SynapsisTest puts both in memory, and NotificationsTest plays the user.
+RemindersTest
+  @test("a reminder is scheduled with the screen it opens, and is forgotten")
+  schedule()
+    items = ~RemindersComponent.add("Drink water", 5)
+    expect(items, isOkWith(hasLength(1)))
+    expect(items.value.first.route, "/reminder/1")
+    expect(~RemindersComponent.forget(1), isOkWith(isEmpty))
+
+  @test("the user's answer decides the topic")
+  permission()
+    NotificationsTest.granted = false
+    expect(~RemindersComponent.turnOn(), isOkWith(false))
+    expect(NotificationsTest.topics, isEmpty)
+    NotificationsTest.granted = true
+    expect(~RemindersComponent.turnOn(), isOkWith(true))
+    expect(NotificationsTest.topics, contains("news"))
+
+  @test("a push that arrives with the app open is shown")
+  received()
+    NotificationsTest.receive(AppNotification(id = 1, title = "Sale"))
+    expect(NotificationsTest.shown.first.title, "Sale")

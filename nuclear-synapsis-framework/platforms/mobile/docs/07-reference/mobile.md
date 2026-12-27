@@ -36,7 +36,7 @@ every build ([projects.md](../../../../../nuclearlang/docs/07-reference/projects
 
 What the app asks of the device is `permissions(...)`, each with the reason the user reads:
 `permissions(camera = "To scan your tickets", location = "To show the stores near you")`. The words: `camera`,
-`microphone`, `location`, `photos`, `contacts`, `notifications`, and `cleartext = true` (plain `http://` to a backend,
+`microphone`, `location`, `photos`, `contacts`, `bluetooth`, `notifications`, and `cleartext = true` (plain `http://` to a backend,
 a local one; never for production). The build writes them in the app's native projects at every build, and takes
 out the ones config.nuc no longer has; the network is always granted. Another word is `N0303`.
 
@@ -84,12 +84,14 @@ the environment's values and does not start while a required one has none.
 | Translations and logs | `translations`, `Log` | §6.16, §6.17 |
 | Platform services | `@splash`, offline, network, devices | §6.18, §6.19 |
 | AI (plugin `genkit`) | `tools`, `chat`, `flow`, `remote`, `knowledge`; providers `FirebaseAI`, `GoogleAI`, `VertexAI`, `OpenAI`, `Anthropic` | §6.20 |
+| Notifications (plugin `notifications`) | `NotificationManager`, `AppNotification`; adapters `FirebasePush`, `AwsPush`, `OneSignalPush`, `AirshipPush`, `PushwooshPush`, `PushAdapter`; events `NotificationReceived`, `NotificationOpened`, `PushTokenChanged` | §6.21 |
 | Tests | `tests` with `@test`, `@widget`, `@states`, `@mock`; `integration` | §8 |
 
 ### Plugins
 
-`genkit` and its providers `firebaseAI`, `googleAI`, `vertexAI`, `openAI`, `anthropic` ([flutter.md](../../../../../nuclearlang/dialects/dart/docs/07-reference/flutter.md)
-§6.20, [projects.md](../../../../../nuclearlang/docs/07-reference/projects.md) §3.3).
+`genkit` and its providers `firebaseAI`, `googleAI`, `vertexAI`, `openAI`, `anthropic`; `notifications` and the push providers
+`firebasePush`, `awsPush`, `oneSignalPush`, `airshipPush`, `pushwooshPush` (one per app) ([flutter.md](../../../../../nuclearlang/dialects/dart/docs/07-reference/flutter.md)
+§6.20 and §6.21, [projects.md](../../../../../nuclearlang/docs/07-reference/projects.md) §3.3).
 
 ### Generators
 

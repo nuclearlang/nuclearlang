@@ -1,0 +1,5 @@
+@screen(route = "/reminder/:id")
+stateless ReminderScreen
+  (id: int)
+  build(context: BuildContext) Widget
+    Scaffold(appBar = AppBar(title = Text("Reminder ${id}")), body = Center(child = Text("It is time")))

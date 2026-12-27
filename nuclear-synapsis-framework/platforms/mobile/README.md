@@ -34,6 +34,8 @@ nuclear device pixel7     # the app in a phone-shaped window, with hot reload
 - [The onboarding](docs/08-guides/onboarding-mobile.md) and [the tutorial](../../docs/08-guides/tutorial.md).
 - [The reference](docs/07-reference/mobile.md) and [the runtime's API](docs/07-reference/synapsis.md).
 - [AI in an app](docs/08-guides/genkit.md).
+- [Notifications: push and local](docs/08-guides/notifications.md).
+- [Camera, codes and Bluetooth](docs/08-guides/hardware.md).
 - [How each kind comes out in Flutter](../../../nuclearlang/dialects/dart/docs/07-reference/flutter.md). [AGENTS.md](AGENTS.md): to change it.
 
 [Apache-2.0](../../../LICENSE). By contributing you agree that your contribution is licensed under it.

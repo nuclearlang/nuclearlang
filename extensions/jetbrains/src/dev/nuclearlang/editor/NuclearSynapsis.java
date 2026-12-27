@@ -27,6 +27,8 @@ import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.util.Key;
 import com.intellij.openapi.module.ModuleManager;
+import com.intellij.openapi.roots.ModuleRootManager;
+import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectManager;
 import com.intellij.openapi.startup.ProjectActivity;
@@ -269,8 +271,9 @@ public final class NuclearSynapsis {
             NuclearDebug.syncLater(project);
             ModuleManager modules = ModuleManager.getInstance(project);
             for (Module m : modules.getModules()) {
-                Path file = m.getModuleNioFile();
-                if (d.app().equals(file.getParent())) return Unit.INSTANCE;
+                for (VirtualFile content : ModuleRootManager.getInstance(m).getContentRoots()) {
+                    if (d.app().equals(Path.of(content.getPath()))) return Unit.INSTANCE;
+                }
             }
             // flutter create writes <name>.iml in the app; a copy with another name avoids clashing with the
             // project's own module, which usually has the same name

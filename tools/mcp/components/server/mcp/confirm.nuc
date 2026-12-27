@@ -1,6 +1,6 @@
 use secrets
 
-// Every tool that changes the user's work asks the user first (ADR-mcp-0001 rule 7): MCP elicitation when the client
+// What deletes the user's work or migrates a database asks the user first (ADR-platform-0020): MCP elicitation when the client
 // can ask its user, else a preview with a `confirm` token bound to the tool and its exact arguments, valid 5 minutes
 // and once, kept in this process only.
 

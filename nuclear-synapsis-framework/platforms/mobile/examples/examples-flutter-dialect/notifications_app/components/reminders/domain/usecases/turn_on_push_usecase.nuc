@@ -1,0 +1,13 @@
+// Asked when the user can see why, never when the app starts. The provider may not answer (no network).
+usecase TurnOnPushUseCase
+  (notifications: NotificationManager)
+
+  exec() Result<string, boolean>
+    granted = ~notifications.requestPermission()
+    try
+      if granted
+        ~notifications.subscribe("news")
+      Ok(granted)
+    catch error
+      Log.w("the push provider did not answer: ${error}")
+      Err("The news could not be turned on: try again later")

@@ -1,0 +1,51 @@
+// The controller belongs to the screen: it is opened with it and closed with it.
+@screen(route = "/camera")
+stateful CameraScreen
+  _camera: CameraController? = null
+  _message: string = "Opening the camera"
+
+  initState() void
+    super.initState()
+    _open()
+
+  dispose() void
+    _camera?.dispose()
+    super.dispose()
+
+  _open() void
+    try
+      cameras = ~availableCameras()
+      if cameras.isEmpty
+        _say("This device has no camera")
+        return
+      camera = CameraController(cameras.first, ResolutionPreset.medium, enableAudio = false)
+      ~camera.initialize()
+      // the user may have left while it opened
+      if not mounted
+        ~camera.dispose()
+        return
+      setState()
+        _camera = camera
+    catch error
+      _say("The app may not use the camera: allow it in the settings")
+
+  _say(message: string) void
+    if mounted
+      setState()
+        _message = message
+
+  _take() void
+    try
+      photo = ~_camera?.takePicture()
+      if photo != null and mounted
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content = Text("Saved ${photo.name}")))
+    catch error
+      Log.e("the photo failed", error = error)
+
+  build(context: BuildContext) Widget
+    camera = _camera
+    Scaffold(
+      appBar = AppBar(title = Text("Camera")),
+      body = Center(child = camera == null ? Text(_message) : CameraPreview(camera)),
+      floatingActionButton = camera == null ? null : FloatingActionButton(tooltip = "Take a photo", onPressed = _take, child = Icon(Icons.camera)),
+    )

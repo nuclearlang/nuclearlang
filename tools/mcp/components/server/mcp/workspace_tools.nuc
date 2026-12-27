@@ -1,7 +1,7 @@
 use pathlib{ Path }
 
 // The set `workspace`: the user's workspaces and their apps (`nuclear workspace … --json`) and every project of this
-// machine. Every change is asked to the user first.
+// machine. What deletes asks the user first.
 mcp WorkspaceTools(toolchain: ToolchainAppComponent)
   instructions: string = "The user's workspaces, their apps and the projects of this machine."
 
@@ -20,18 +20,13 @@ mcp WorkspaceTools(toolchain: ToolchainAppComponent)
   // Create a workspace: a folder that organizes one business project and the apps that form it, recognized by its
   // marker `.workspace/workspace.nuc` (the editor, this server and the agents start from it). path: where (the folder
   // is made); name (default: the folder's name) and description. Start every new product here, then app_add its apps.
-  // Asks the user first (confirm: the token of a preview, when the client cannot ask).
   @tool
-  workspaceCreate(path: string, ctx: McpContext, name: string = "", description: string = "", confirm: string = "") string
+  workspaceCreate(path: string, name: string = "", description: string = "") string
     bad = optionLike([path, name, description])
     if bad != null
       return refused("'${bad}' is not a path, a name or a description (it starts with -)")
     target = Path(path).expanduser().resolve()
     shown = name.isEmpty ? target.name : name
-    change = "Create the workspace `${shown}` in ${target}: the folder and its marker .workspace/workspace.nuc, which names the apps added to it."
-    no = ~confirmed(ctx, "workspace_create", { "path": "${target}", "name": name, "description": description }, change, confirm)
-    if no != null
-      return no!
     args = ["new", "${target}"]
     if not name.isEmpty
       args = [...args, "--name", name]
@@ -48,10 +43,9 @@ mcp WorkspaceTools(toolchain: ToolchainAppComponent)
       return refused("${workspace} is not a folder")
     ~workspaceRun(toolchain, ["show"], workspace)
 
-  // Rename a workspace or change its description (its marker). workspace: its folder or one inside it. Asks the user
-  // first (confirm: the token of a preview, when the client cannot ask).
+  // Rename a workspace or change its description (its marker). workspace: its folder or one inside it.
   @tool
-  workspaceEdit(workspace: string, ctx: McpContext, name: string = "", description: string = "", confirm: string = "") string
+  workspaceEdit(workspace: string, name: string = "", description: string = "") string
     if not Path(workspace).isDir()
       return refused("${workspace} is not a folder")
     if name.isEmpty and description.isEmpty
@@ -64,10 +58,6 @@ mcp WorkspaceTools(toolchain: ToolchainAppComponent)
       parts.add("its name becomes `${name}`")
     if not description.isEmpty
       parts.add("its description becomes \"${description}\"")
-    change = "Change the workspace of ${Path(workspace).resolve()}: ${parts.join(" and ")} (its marker .workspace/workspace.nuc)."
-    no = ~confirmed(ctx, "workspace_edit", { "workspace": "${Path(workspace).resolve()}", "name": name, "description": description }, change, confirm)
-    if no != null
-      return no!
     args = ["edit"]
     if not name.isEmpty
       args = [...args, "--name", name]
@@ -110,9 +100,8 @@ mcp WorkspaceTools(toolchain: ToolchainAppComponent)
   // Add an app to a workspace: `nuclear new` makes it in a folder of the workspace and the marker names it. app: its
   // name (its folder); platform: mobile, web or backend; dialect: optional (the platform's default). existing: the
   // folder app/ of the workspace is a project already: only the marker names it (its platform from its config.nuc).
-  // Asks the user first (confirm: the token of a preview, when the client cannot ask).
   @tool
-  appAdd(workspace: string, app: string, ctx: McpContext, platform: string = "", dialect: string = "", existing: boolean = false, confirm: string = "") string
+  appAdd(workspace: string, app: string, platform: string = "", dialect: string = "", existing: boolean = false) string
     if not Path(workspace).isDir()
       return refused("${workspace} is not a folder")
     if not existing and not (platform in APP_PLATFORMS)
@@ -121,28 +110,19 @@ mcp WorkspaceTools(toolchain: ToolchainAppComponent)
     if bad != null or app.isEmpty
       return refused("'${bad ?? app}' is not an app's name or a dialect")
     made = dialect.isEmpty ? platform : "${platform}, ${dialect}"
-    change = existing ? "Add the project ${app}/ of the workspace of ${Path(workspace).resolve()} to its marker (nothing in it changes)." : "Add the app `${app}` (${made}) to the workspace of ${Path(workspace).resolve()}: nuclear new makes its folder ${app}/ and the marker names it."
-    no = ~confirmed(ctx, "app_add", { "workspace": "${Path(workspace).resolve()}", "app": app, "platform": platform, "dialect": dialect, "existing": existing }, change, confirm)
-    if no != null
-      return no!
     args = existing ? ["add", app, "--existing"] : ["add", app, "--platform", platform]
     if not existing and not dialect.isEmpty
       args = [...args, "--dialect", dialect]
     ~workspaceRun(toolchain, args, workspace)
 
-  // Rename an app of a workspace (new_name: its new name). Asks the user first (confirm: the token of a preview,
-  // when the client cannot ask).
+  // Rename an app of a workspace (new_name: its new name).
   @tool
-  appRename(workspace: string, app: string, newName: string, ctx: McpContext, confirm: string = "") string
+  appRename(workspace: string, app: string, newName: string) string
     if not Path(workspace).isDir()
       return refused("${workspace} is not a folder")
     bad = optionLike([app, newName])
     if bad != null or app.isEmpty or newName.isEmpty
       return refused("an app and its new name are needed (neither starts with -)")
-    change = "Rename the app `${app}` of the workspace of ${Path(workspace).resolve()} to `${newName}`."
-    no = ~confirmed(ctx, "app_rename", { "workspace": "${Path(workspace).resolve()}", "app": app, "newName": newName }, change, confirm)
-    if no != null
-      return no!
     ~workspaceRun(toolchain, ["rename", app, newName], workspace)
 
   // Remove an app from a workspace (the marker stops naming it); its folder is deleted only with delete_folder true

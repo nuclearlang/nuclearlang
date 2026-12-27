@@ -1,13 +1,12 @@
 ---
 id: inventory
-title: "The inventory the user approves before anything is written (start_build inventory)"
+title: "The inventory: a build's checklist, closed with evidence"
 budget: 1200
 ---
 # The inventory
 
-Before the first tool that writes, call `start_build` again with the same arguments and `inventory`: a Markdown
-checklist of what will be made. The user approves it (or the preview's `confirm` token after their yes); until
-then every tool that writes refuses.
+Before the first tool that writes, tell the user what will be made with this checklist, and go on: it is not a
+question. If they correct it, follow the correction.
 
 ```markdown
 - [ ] Projects: <name> (<platform>, <dialect>)

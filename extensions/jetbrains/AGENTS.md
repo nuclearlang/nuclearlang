@@ -1,6 +1,6 @@
 # JetBrains plugin
 
-The NuclearLang plugin for Android Studio and IntelliJ (`dev.nuclearlang`, 0.74.0): the client of the language
+The NuclearLang plugin for Android Studio and IntelliJ (`dev.nuclearlang`): the client of the language
 server, the TextMate grammar and the Chernobyl themes of the VS Code extension, the code metrics, Synapsis projects
 that work like a Flutter project, `.nuc` breakpoints, and two tool windows (*HTTP Connections*, and *Nuclear Builder*, experimental: listed with the checkbox *Experimental* of the settings, `NuclearSettings.experimental()`),
 whose code is in `../tools/nuclear-http-connections/jetbrains/src/` and `../tools/nuclear-builder/jetbrains/src/`. What
@@ -10,8 +10,8 @@ the three extensions share: [`../AGENTS.md`](../AGENTS.md).
 - Java (`javac --release 21`), compiled against the jars of the installed IDE; no Gradle
 - The platform's native LSP API (`com.intellij.modules.lsp`, present in Android Studio 2026.2), the TextMate plugin
   bundled with the IDE; `since-build` 251
-- Compiled against Android Studio 2026.2; never loaded in a running IDE
-  ([roadmap](docs/01-product/roadmap.md))
+- Compiled against Android Studio 2026.2, where it was loaded with its server; what was not opened there is in the
+  [roadmap](docs/01-product/roadmap.md)
 
 ## Commands
 ```sh
@@ -42,6 +42,7 @@ Install: *Settings → Plugins → ⚙ → Install Plugin from Disk…* → the 
 - The IDE manages `flutter run` and the language server's process itself: the plugin starts neither.
 - The tool windows read the same files of a project as VS Code (`.nuclear/project.json`, `contract.json`,
   `http.json`, `builder/runs/*.json`, `specs/*/spec.md`); Nuclear Builder runs only through `nuclear-builder`.
+- One zip serves every system: it bundles the server of Linux x86_64, and the others use the installer's.
 - After a change, release: [`../docs/06-runbooks/release.md`](../docs/06-runbooks/release.md).
 
 ## Documents (read by task)
@@ -52,5 +53,6 @@ Install: *Settings → Plugins → ⚙ → Install Plugin from Disk…* → the 
 | How it finds the server; the bundle | [`../docs/02-architecture/language-server.md`](../docs/02-architecture/language-server.md) |
 | The *HTTP Connections* tool window | [`../tools/nuclear-http-connections`](../tools/nuclear-http-connections/AGENTS.md) |
 | The *Nuclear Builder* tool window | [`../tools/nuclear-builder`](../tools/nuclear-builder/AGENTS.md) |
+| To publish it in the JetBrains Marketplace | [docs/06-runbooks/marketplace.md](docs/06-runbooks/marketplace.md) |
 | What a user reads: install, the settings, Synapsis projects, debugging, the tool windows | [docs/08-guides/README.md](docs/08-guides/README.md) |
 | What a user reads | `README.md`; [the flutter reference §11.2](../../nuclearlang/dialects/dart/docs/07-reference/flutter.md) |

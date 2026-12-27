@@ -1,7 +1,7 @@
 ---
 id: map
-title: "The map: what Nuclear and this server do, where each thing is, what they do not"
-budget: 3400
+title: "The map: what Nuclear does, where, and what it does not"
+budget: 3600
 ---
 # The map
 
@@ -33,6 +33,8 @@ generator wrote); `build/` is not.
 | A database change | `migrate` |
 | Settings per environment | `env` (a secret: the user runs `nuclear env set NAME --secret`) |
 | The device: permissions, plain http, release | `rules("mobile", ["device"])`, `project_cmd {command: "build", target: "apk"}` |
+| Push or local notifications in a mobile app | `rules("mobile", ["notifications"])` |
+| Camera, QR codes, Bluetooth | `rules("mobile", ["hardware"])` |
 | A workspace and its apps | `workspace_show {workspace}`, `workspace_create`, `app_add` |
 | A project of another technology | `migration_inspect`, `manual("plans/migrate-project")` |
 | A public API's shape; a web page | `api_inspect`; `web_search`, `web_read` |
@@ -46,4 +48,4 @@ A tool's parameters: `tool_finder(set)`; a wrong call answers them.
 - Target code (`.py`, `.ts`, `.dart`) for a feature, or anything in `build/`: the transpiler writes them.
 - A change to the installation, a dialect, a template, a runtime or this server: it is sealed.
 - A secret through this server: the user types it in a terminal.
-- A native setting with no Nuclear word yet (a maps key, a push service's file): `rules("mobile", ["device"])`.
+- A native setting with no Nuclear word yet (a maps key): `rules("mobile", ["device"])`.

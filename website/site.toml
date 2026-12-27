@@ -888,6 +888,8 @@ lessons = [
   { title = "Keep the data on the phone", text = "A local database: the list opens without network.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/lesson-local-database" },
   { title = "Test it and run it on a device", text = "The tests of the app, and the app in a phone window.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/lesson-mobile-tests" },
   { title = "An AI assistant", text = "A chat with a model through the Genkit plugin.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/genkit" },
+  { title = "Notifications", text = "Reminders on the device and push from the provider you choose.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/notifications" },
+  { title = "Camera, codes and Bluetooth", text = "The hardware of the phone, its permissions and its failures.", page = "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/hardware" },
 ]
 
 [[university.tracks]]
@@ -915,7 +917,7 @@ pitch = "Screens, state managers, forms, a local database, events, sessions and 
 # its documents by what the reader needs (Diátaxis): a tutorial, a guide for a task, the reference, an explanation
 guides = [
   { title = "Learn", text = "A tutorial: follow it from start to end, and you have an app that runs.", pages = ["nuclear-synapsis-framework/platforms/mobile/docs/08-guides/onboarding-mobile", "nuclear-synapsis-framework/docs/08-guides/tutorial"] },
-  { title = "Do a task", text = "A guide for one job, when you already know the basics.", pages = ["nuclear-synapsis-framework/docs/08-guides/generators", "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/genkit"] },
+  { title = "Do a task", text = "A guide for one job, when you already know the basics.", pages = ["nuclear-synapsis-framework/docs/08-guides/generators", "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/genkit", "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/notifications", "nuclear-synapsis-framework/platforms/mobile/docs/08-guides/hardware"] },
   { title = "Look it up", text = "The reference: every word of the platform and of its dialects, exact.", pages = ["nuclear-synapsis-framework/platforms/mobile/docs/07-reference/mobile", "nuclear-synapsis-framework/platforms/mobile/docs/07-reference/synapsis", "nuclearlang/dialects/dart/docs/07-reference/flutter"] },
   { title = "Understand", text = "Why Synapsis is made this way: its architecture and its kinds.", pages = ["nuclear-synapsis-framework/docs/08-guides/README", "nuclear-synapsis-framework/docs/08-guides/kinds"] },
 ]

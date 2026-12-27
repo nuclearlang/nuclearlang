@@ -1,7 +1,21 @@
 import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
 
 import '../log/log.dart';
 import 'router.dart';
+
+bool _showing = false;
+String? _waiting;
+
+/// Opens [route] on top of the current screen, for what comes from outside the app (a notification). While the
+/// splash is visible it waits: it opens over the screen that follows.
+void openRoute(GoRouter router, String route) {
+  if (_showing) {
+    _waiting = route;
+  } else {
+    router.push<Object?>(route);
+  }
+}
 
 /// The first screen of the app. It shows [child] for at least [minDuration] while [onLoad] prepares the
 /// app (ask the backend, fill the local database) and then goes to [next] with the router; when
@@ -43,7 +57,15 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    _showing = true;
     _run(widget.minDuration);
+  }
+
+  @override
+  void dispose() {
+    _showing = false;
+    _waiting = null;
+    super.dispose();
   }
 
   Future<void> _run(Duration wait) async {
@@ -57,7 +79,12 @@ class _SplashScreenState extends State<SplashScreen> {
         return;
       }
     }
-    if (mounted) context.goTo(widget.next);
+    if (!mounted) return;
+    final router = GoRouter.of(context);
+    context.goTo(widget.next);
+    _showing = false;
+    if (_waiting case final route?) router.push<Object?>(route);
+    _waiting = null;
   }
 
   void _retry() {

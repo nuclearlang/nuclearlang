@@ -4,6 +4,8 @@ All notable changes to nuclear-jetbrains are written here; versions follow [Sema
 
 ## Unreleased
 
+- On a system the plugin does not bundle a server for (macOS, Windows, Linux on ARM), a missing `nuclear-lsp` says to
+  install NuclearLang, instead of starting the Linux one.
 - **Nuclear Builder is experimental**: its tool window and its action (`Alt+Shift+P`) are shown only with
   *Experimental* checked in Settings > Tools > NuclearLang (off by default; no restart). Nothing of the Builder's is
   deleted while it is hidden.

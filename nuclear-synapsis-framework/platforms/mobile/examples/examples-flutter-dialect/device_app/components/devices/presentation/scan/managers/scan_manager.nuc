@@ -1,0 +1,11 @@
+@stateModel(ScanState)
+statemanager ScanManager
+  (devices: DevicesComponent)
+
+  @state(ScanState.loading)
+  loading()
+
+  @before(loading)
+  @state(ScanState.loaded)
+  scan() Result<string, Device[]>
+    ~devices.scan()

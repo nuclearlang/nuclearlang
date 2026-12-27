@@ -47,6 +47,7 @@ with the language's call syntax. It is not transpiled; its errors are `N0303`.
 | `plugins(genkit = true, ...)` | the optional parts; a kind or a class of a plugin not enabled is `N0304` |
 | `dependencies(package = "version")`, `devDependencies(...)` | third-party packages only |
 | `contracts(name = "path or url")` | a backend's contract: `contracts/<name>/` is generated at every build (ADR-synapsis-0006) |
+| `firebase(projectId = ..., ...)` | the Firebase project of the push plugins, written in the native projects ([flutter.md §6.21](../../../../../nuclearlang/dialects/dart/docs/07-reference/flutter.md)) |
 | `permissions(camera = "why", cleartext = true)` | what the app asks of the device: written in its native projects at every build (the reference §1) |
 
 - An empty section is not written: a new project has only the app.

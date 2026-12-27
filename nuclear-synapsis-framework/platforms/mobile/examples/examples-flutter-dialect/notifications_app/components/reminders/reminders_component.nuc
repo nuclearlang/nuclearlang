@@ -1,0 +1,5 @@
+appcomponent RemindersComponent
+  pending() = PendingRemindersUseCase.exec
+  add() = AddReminderUseCase.exec
+  forget() = ForgetReminderUseCase.exec
+  turnOn() = TurnOnPushUseCase.exec

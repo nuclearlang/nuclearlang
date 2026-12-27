@@ -1,0 +1,16 @@
+{
+"format": 1,
+"libraries": ["package:synapsis_push_firebase/synapsis_push_firebase.dart"],
+"reexports": {},
+"symbols": {
+  "AwsPush": 0,
+  "FirebasePush": 0
+},
+"also": {
+
+},
+"classes": {
+  "AwsPush": {"supers":["FirebasePush"],"members":["connection","path","register","start","stop","subscribe","unsubscribe"],"params":["connectionName","connection","path"]},
+  "FirebasePush": {"supers":["PushAdapter"],"members":["requestPermission","showsInForeground","start","stop","subscribe","token","unsubscribe"],"params":["connectionName"]}
+}
+}

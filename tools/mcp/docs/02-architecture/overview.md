@@ -43,11 +43,9 @@ other components only through their app components (N0301). The shared helpers a
    directly (`coreCall`; `nuclear_intro` and `start_build` are refused: they are called directly). Else it finds the
    set that has the tool (`no tool '<name>'` otherwise).
 2. Under `--informs` it runs only `INFORM_TOOLS`.
-3. A tool of `WRITERS` (it writes a project) refuses until the session has a plan and the user approved its
-   inventory: `start_build` stores the plan with `ctx.setState("plan", ...)`; called again with `inventory` (the
-   checklist of `manual("inventory")`), it asks the user through `confirmed` (elicitation, else a preview with a
-   `confirm` token) and on the yes stores `approved`. `tool_run` reads both with `ctx.getState`. `start_build`
-   refuses until `user_chose_nuclear` is true.
+3. A tool of `WRITERS` (it writes a project) refuses until the session has a plan: `start_build` stores it with
+   `ctx.setState("plan", ...)` and `tool_run` reads it with `ctx.getState`. `start_build` refuses until
+   `user_chose_nuclear` is true: that yes covers the session (ADR-platform-0020).
 4. It calls the set with `mcpClient(set, onElicitation = forward)`: the set's tool validates its arguments, and its
    question to the user goes to the real client (`ctx.elicit`). An accept answers `{}`, a decline or a cancel
    their action; when the client cannot ask, `forward` answers `cancel`, and the tool falls back to its preview.
@@ -55,7 +53,8 @@ other components only through their app components (N0301). The shared helpers a
 
 ## The confirmation (`confirmed`)
 
-Every tool that changes the user's work (a workspace, an app, a spec, a run, a team, a database) calls
+A tool that deletes, undoes written files or migrates a database (`workspace_delete`, `app_remove`, `spec_delete`,
+`spec_discard`, `run_retry`, `run_restart`, `team_delete`, `member_remove`, `skills_delete`, `migrate`) calls
 `confirmed(ctx, tool, args, change, confirm)` before it does anything: the client asks the user; a yes goes on, a
 no answers `declined`; a client that cannot ask gets `{preview, confirm}`, a token bound to the tool and its exact
 arguments, kept in the process for 5 minutes and used once (`PENDING`).

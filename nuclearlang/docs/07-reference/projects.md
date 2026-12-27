@@ -325,6 +325,17 @@ kinds = ["flow", "chat"]               # kinds that need it
 names = ["GoogleAI"]                   # more names that need it (classes of the runtime)
 requires = []                          # plugins it enables too
 
+[project.plugins.genkit.native]        # optional, a mobile dialect: what its packages need in the native projects
+min_sdk = 24                           # also compile_sdk, min_ios: the highest of the enabled plugins
+desugaring = "com.android.tools:desugar_jdk_libs:2.1.5"
+android_permissions = ["android.permission.VIBRATE"]
+android_application = "<receiver .../>"                       # XML inside <application>
+android_strings = { project_id = "firebase.projectId" }       # string resource = the config.nuc setting it takes
+android_keep = ["-keep class a.b.C { <init>(); }"]              # what R8 must not take out of a release build
+ios_background = ["remote-notification"]                      # UIBackgroundModes
+ios_push = true                                               # the aps-environment entitlement
+ios_launch = "..."                                            # Swift run when the app starts
+
 [project.plugins.googleAI]
 packages = { genkit_google_genai = "^1.0.1" }
 requires = ["genkit"]

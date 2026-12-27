@@ -18,6 +18,9 @@ abstract class Global {
   Future<void> init() async {}
 
   Future<void> dispose() async {}
+
+  /// The service a test uses in its place (`SynapsisTest.start`): one that needs the device answers without it.
+  Global forTests() => this;
 }
 
 /// The project configuration (`appConfig` kind): connections and global services.

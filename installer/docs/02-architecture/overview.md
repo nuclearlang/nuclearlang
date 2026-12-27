@@ -29,7 +29,7 @@ folder above the binary's `bin/`).
 | `generators/<platform>/` | `generators.toml`: what the code generator writes | `tools/code_generator/platforms/` |
 | `docs/08-guides/` | the framework's guides | `nuclear-synapsis-framework/docs/08-guides/` |
 | `kinds/` | the kind packages of the platforms | `platforms/<platform>/kinds/` |
-| `packages/` | every runtime package as it is: `synapsis`, `synapsis_genkit`, `synapsis-py`, `synapsis-nest`, `synapsis-web` | `platforms/<platform>/packages/` |
+| `packages/` | every runtime package as it is: `synapsis`, `synapsis_genkit`, `synapsis_notifications`, `synapsis_push_*`, `synapsis-py`, `synapsis-nest`, `synapsis-web` | `platforms/<platform>/packages/` |
 | `tools/defs/` | the definitions generator `nuclear flutter add` runs (`bin`, `pubspec.yaml`, `pubspec.lock`, `python`, `typescript`) | `nuclearlang/tools/defs/` |
 | `agents/skills/` | the `nuclear` skill | `tools/cli/agent-files/skills/` |
 

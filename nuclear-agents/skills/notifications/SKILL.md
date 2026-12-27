@@ -41,10 +41,10 @@ Delivered as a push to the phone, an email, or a line in an in-app inbox.
 9. **In-app**: a `GET notifications` paginated (`paginate(page, size)`), `POST notifications/{id}/read`, an unread
    count. With the app's WebSocket (`WebSocketServer`, plugin `websocket`) the backend pushes new ones by topic;
    the web app listens with `@on("notifications.${userId}")` on a repository method returning `Stream<T>`.
-10. **Mobile**: receiving pushes needs the dialect's push package (`nuclear add <package>`, which ties that code to
-    the dialect); a handler running in another engine publishes a Synapsis `event` (they travel as JSON for that
-    reason), and a global `component` with `@on(...)` reacts. Ask the OS permission at a meaningful moment, not at
-    first launch.
+10. **Mobile**: a plugin of the platform, off until the project enables it: one provider (`firebasePush`, `awsPush`,
+    `oneSignalPush`, `airshipPush`, `pushwooshPush`) or only `notifications` for local ones. Its adapter goes in the
+    `connections` of the project config and `NotificationManager()` in the `globals`; `manual("mobile/notifications")`
+    says each one. Ask the OS permission at a meaningful moment, not at first launch.
 
 ## The platform's tools
 
@@ -53,7 +53,7 @@ Delivered as a push to the phone, an email, or a line in an in-app inbox.
 - `nuclear gen usecase notifications MarkRead --route "POST notifications/{id}/read"`
 - Mobile: `nuclear make event <name>`, `nuclear make global <name>` (a global component and its event).
 - Plugins `events` (or `kafka`) and `websocket` in `config.nuc`; `nuclear migrate make "notifications"`.
-- There is no notifications or push kind; no background jobs in the backend platform yet, so retries run from a
+- The backend has no push kind: it calls the provider's API; no background jobs in the backend platform yet, so retries run from a
   listener or an operator-triggered route.
 
 ## Pitfalls

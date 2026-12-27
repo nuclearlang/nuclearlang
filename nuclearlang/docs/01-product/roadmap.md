@@ -103,8 +103,7 @@ The pending work of the language, the compiler and the language server. A done i
   new `flutter@3.47.8` / `dart@3.13.7` packages (their API is the same as the tree's 3.47.7 / 3.13.5) and reads
   `synapsis` and `synapsis_genkit` as 0.96.1 (their `pubspec.yaml` follows the platform's version; the dialect asks
   for 0.1.0). The `must_call_super` flag was generated with those versions pinned. Left: decide whether the dialect
-  follows the installed SDK and the runtime's version, and regenerate `synapsis_genkit@0.1.0` (its definitions are
-  older than its package: `FirebaseAI` and the documentation of `SynapsisGenkit` changed).
+  follows the installed SDK and the runtime's version.
 
 ### Found in the restructure (spec 008)
 

@@ -1,0 +1,25 @@
+// No radio in a test: the service is mocked, and the use case decides what each failure says.
+@mock([BluetoothService])
+DevicesTest
+  @test("the nearest device is the first")
+  scan()
+    when(() => BluetoothService.askPermission()).thenReturnAsync(null)
+    when(() => BluetoothService.ready()).thenReturnAsync(true)
+    when(() => BluetoothService.scan(Duration(seconds = 4))).thenReturnAsync([
+      Device(id = "a", name = "Far", signal = -90),
+      Device(id = "b", name = "Near", signal = -40),
+    ])
+    found = ~DevicesComponent.scan()
+    expect(found.value.first.name, "Near")
+
+  @test("Bluetooth off")
+  off()
+    when(() => BluetoothService.askPermission()).thenReturnAsync(null)
+    when(() => BluetoothService.ready()).thenReturnAsync(false)
+    expect(~DevicesComponent.scan(), isErrWith("Bluetooth is off"))
+
+  @test("the user refuses the permission: the radio is not asked")
+  refused()
+    when(() => BluetoothService.askPermission()).thenThrow(Exception("denied"))
+    expect(~DevicesComponent.scan(), isErr)
+    verifyNever(() => BluetoothService.ready())

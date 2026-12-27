@@ -259,9 +259,14 @@ fn type_definitions_are_loaded_and_inherited() {
             "json_annotation@4.12.0",
             "flutter_test@3.47.8",
             // the definitions of the plugins (only their index; a project that does not enable them gets N0304)
+            "synapsis_push_airship@0.1.0",
+            "synapsis_notifications@0.1.0",
+            "synapsis_push_firebase@0.1.0",
             "genkit@1.0.1",
             "schemantic@1.0.0",
             "synapsis_genkit@0.1.0",
+            "synapsis_push_onesignal@0.1.0",
+            "synapsis_push_pushwoosh@0.1.0",
         ]
     );
     // the WebSocket of synapsis replaces the one of dart:io

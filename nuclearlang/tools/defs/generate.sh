@@ -15,8 +15,8 @@ cd "$HERE"
 
 DV=$("$DART" --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
 FV=$("$FLUTTER_ROOT/bin/flutter" --version 2>&1 | grep -oE '^Flutter [0-9.]+' | cut -d' ' -f2)
-# version of a package resolved in flutter_project
-pv() { grep -A8 "^  $1:" flutter_project/pubspec.lock | grep -oE 'version: "[^"]+"' | cut -d'"' -f2; }
+# version of a package resolved in flutter_project; the runtimes of the platform have one set of definitions, 0.1.0
+pv() { case $1 in synapsis*) echo 0.1.0; return ;; esac; grep -A8 "^  $1:" flutter_project/pubspec.lock | grep -oE 'version: "[^"]+"' | cut -d'"' -f2; }
 
 gen() { "$DART" run bin/defs.dart "$@"; }
 
@@ -72,3 +72,12 @@ DEPS="--depends schemantic@$SV --exclude $POUT/schemantic/$SV" pub genkit "Genki
 GV=$(pv genkit); DFV=$(pv synapsis)
 DEPS="$FDEP --depends genkit@$GV --exclude $POUT/genkit/$GV --depends schemantic@$SV --exclude $POUT/schemantic/$SV --depends synapsis@$DFV --exclude $POUT/synapsis/$DFV" \
   pub synapsis_genkit "synapsis_genkit: Genkit for Synapsis apps (packages/synapsis_genkit)" package:synapsis_genkit/synapsis_genkit.dart package:synapsis_genkit/testing.dart
+
+# the notifications plugin and the push providers' (each its own package: an app takes only the one it uses)
+SD="$FDEP --depends synapsis@$DFV --exclude $POUT/synapsis/$DFV"
+DEPS="$SD" pub synapsis_notifications "synapsis_notifications: local notifications and push for Synapsis apps (packages/synapsis_notifications)" package:synapsis_notifications/synapsis_notifications.dart package:synapsis_notifications/testing.dart
+SD="$SD --depends synapsis_notifications@$DFV --exclude $POUT/synapsis_notifications/$DFV"
+DEPS="$SD" pub synapsis_push_firebase "synapsis_push_firebase: push through Firebase Cloud Messaging and Amazon SNS" package:synapsis_push_firebase/synapsis_push_firebase.dart
+DEPS="$SD" pub synapsis_push_onesignal "synapsis_push_onesignal: push through OneSignal" package:synapsis_push_onesignal/synapsis_push_onesignal.dart
+DEPS="$SD" pub synapsis_push_airship "synapsis_push_airship: push through Airship" package:synapsis_push_airship/synapsis_push_airship.dart
+DEPS="$SD" pub synapsis_push_pushwoosh "synapsis_push_pushwoosh: push through Pushwoosh" package:synapsis_push_pushwoosh/synapsis_push_pushwoosh.dart

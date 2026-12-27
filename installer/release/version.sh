@@ -32,7 +32,12 @@ toml extensions/zed/Cargo.toml
 nuc nuclear-chat/nuclear_chat/config.nuc
 nuc nuclear-chat/ui/config.nuc
 yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis/pubspec.yaml
-yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis_genkit/pubspec.yaml'
+yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis_genkit/pubspec.yaml
+yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis_notifications/pubspec.yaml
+yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_firebase/pubspec.yaml
+yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_onesignal/pubspec.yaml
+yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_airship/pubspec.yaml
+yaml nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_pushwoosh/pubspec.yaml'
 
 # the lock files that hold a project of the platform at its version (an editable or path dependency)
 LOCKS='extensions/tools/nuclear-builder/uv.lock
@@ -45,7 +50,7 @@ OURS='nuclear-builder nuclear-mcp nuclear-chat-system synapsis-py zed-nuclearlan
 # the contract's own version; the lock of the definitions' project: the mobile runtimes it takes by path)
 CONTRACT=nuclear-chat/ui/contracts/nuclear_chat
 DEFS_LOCK=nuclearlang/tools/defs/flutter_project/pubspec.lock
-OUR_DART='synapsis synapsis_genkit'
+OUR_DART='synapsis synapsis_genkit synapsis_notifications synapsis_push_firebase synapsis_push_onesignal synapsis_push_airship synapsis_push_pushwoosh'
 
 # the version of each generated file, printed as "<file>: <version>", or rewritten with <new version>
 generated() { # [<new version>]

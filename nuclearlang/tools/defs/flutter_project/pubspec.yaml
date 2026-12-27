@@ -22,6 +22,17 @@ dependencies:
   schemantic: 1.0.0
   synapsis_genkit:
     path: ../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_genkit
+  # the notifications plugin of the flutter dialect and the push providers'
+  synapsis_notifications:
+    path: ../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_notifications
+  synapsis_push_firebase:
+    path: ../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_firebase
+  synapsis_push_onesignal:
+    path: ../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_onesignal
+  synapsis_push_airship:
+    path: ../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_airship
+  synapsis_push_pushwoosh:
+    path: ../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_pushwoosh
 
 dev_dependencies:
   flutter_test:

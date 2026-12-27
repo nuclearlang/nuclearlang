@@ -4,6 +4,8 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- Two new guides of the Mobile platform and Nuclear University: notifications (push and local) and the hardware
+  (camera, codes, Bluetooth).
 - A page no longer starts with its document's own header (status, owner, updated): it was shown as text in 53 pages,
   their side index and the search.
 - Six guides no longer show internal notes to their authors.

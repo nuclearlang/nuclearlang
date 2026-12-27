@@ -15,8 +15,6 @@ design with the user for Synapsis as a whole (logs, TDD, the linter, what is man
 
 ## Untested
 
-- Not run since the tree became one repository (spec 008): `analyze-flutter.sh` and the Dart runtimes' tests.
-
 Done; each needs a manual test.
 
 - A real phone; macOS.
@@ -33,9 +31,19 @@ Done; each needs a manual test.
 - Exact numbers (ADR-lang-0015) on a phone and a desktop: they ran in the runtime's tests, in a generated app's
   tests and as a web page against a fastapi backend (2026-11-24), never on Android, iOS or a desktop build.
 
+- Notifications ([ADR-mobile-0008](../03-adr/0008-notifications-by-adapters.md)): a real push of any provider (no accounts
+  here) and everything on iOS (the entitlement, the background mode and the delegate's line are written, never built on a
+  Mac). On an Android emulator ran: the permission, a scheduled one with the app closed, the tap that opens its
+  route, and the release build of each provider starting with an example account.
+- Hardware (`device_app`): a real Bluetooth accessory, a code read by the camera, iOS. On an Android emulator ran: the
+  permissions given and refused, the radio off, a scan with nothing near, a photo.
+
 ## Pending
 
-- **Found writing the skills library (2026-11-18)**: no plurals in `tr`; no portable words for push notifications, location or in-app purchases.
+- **Notifications:** an icon of their own for Android's status bar (today the app's icon); actions and pictures; the
+  Firebase values by environment; a push while the app is closed is an event only once the app is open.
+
+- **Found writing the skills library (2026-11-18)**: no plurals in `tr`; no portable words for location or in-app purchases.
 - **Genkit:** interrupts (tool confirmations), middleware (retry), the Developer UI from `nuclear run`, the
   generators `nuclear g chat|flow|tools`, a persistent `Knowledge` (today in memory), multimodal parts (images)
   in chats.

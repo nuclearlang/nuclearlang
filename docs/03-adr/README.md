@@ -24,6 +24,7 @@ is not edited: a new one replaces it.
 | [ADR-platform-0016](0016-the-installation-is-sealed.md) | No agent changes Nuclear; the installation is sealed and a changed one builds nothing (N0225, N0226) | accepted |
 | [ADR-platform-0017](0017-nuclear-libraries-reach-a-project-as-source.md) | A Nuclear library or plugin reaches a project as source, built with it; a runtime's own Nuclear is built into the runtime | accepted |
 | [ADR-platform-0018](0018-nuclear-is-standalone.md) | NuclearLang is 100% standalone: every version carries its own exact Python, Node.js and model, from the official release, and never uses the machine's | accepted; no model since 0019 |
-| [ADR-platform-0019](0019-the-mcp-server-is-the-manual.md) | The MCP server is Nuclear's manual, read on demand, with a small core of tools; the Smart Graph and the Nuclear Developer are archived | accepted |
+| [ADR-platform-0019](0019-the-mcp-server-is-the-manual.md) | The MCP server is Nuclear's manual, read on demand, with a small core of tools; the Smart Graph and the Nuclear Developer are archived | accepted; its point 4 amended by 0020 |
+| [ADR-platform-0020](0020-one-question-a-session.md) | The agent asks once a session whether to use Nuclear; only what deletes, undoes files or migrates a database asks again | accepted |
 
 [old-numbers.md](old-numbers.md): the platform-wide numbers used before 2026-11-16 and the decision that stands for each now.

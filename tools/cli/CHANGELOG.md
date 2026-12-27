@@ -4,6 +4,9 @@ All notable changes to the `nuclear` command (its framework commands too) are wr
 
 ## Unreleased
 
+- `nuclear build` writes in the native projects of a mobile app what its plugins need: SDK levels, receivers, resources,
+  the push entitlement of iOS. A plugin turned off takes it out.
+- `nuclear help notifications` and `nuclear help hardware`.
 - `nuclear help diagram` (the text `.nuclear/diagram.nucd` that every build and check writes) and `nuclear help diagrams`
   (Nuclear Diagrams, the editor's tool that draws it): two topics of the atlas.
 - Fix: `nuclear test` (and every command but `run` and `install`) of a backend project installed by an earlier release ran the new generated code against the old runtime: a fastapi project of 0.102 failed with `Database.__init__() got an unexpected keyword argument 'file'`. Such a project is installed again first, as `run` already did.

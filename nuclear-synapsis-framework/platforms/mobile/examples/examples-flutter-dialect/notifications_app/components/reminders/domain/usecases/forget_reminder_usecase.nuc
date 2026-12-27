@@ -1,0 +1,6 @@
+usecase ForgetReminderUseCase
+  (notifications: NotificationManager)
+
+  exec(id: int) Result<string, AppNotification[]>
+    ~notifications.cancel(id)
+    Ok(~notifications.scheduled())

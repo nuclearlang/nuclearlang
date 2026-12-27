@@ -1,8 +1,9 @@
-//! `permissions(...)` of a mobile project's config.nuc, written in the native projects of the app at every build:
-//! the Android manifest's `<uses-permission>` and the iOS Info.plist's reasons. What the build wrote carries a
-//! marker, so a permission taken out of config.nuc leaves the app at the next build.
+//! What a mobile project's config.nuc asks of the native projects of the app, written in them at every build: the
+//! `permissions(...)`, and what the packages of the enabled plugins need (`[project.plugins.<name>.native]`: SDK
+//! levels, receivers, resources, the push entitlement). What the build wrote carries a marker, so a permission or a
+//! plugin taken out of config.nuc leaves the app at the next build.
 
-use nuclear_dialect::Dialect;
+use nuclear_dialect::{Dialect, NativePlugin};
 use nuclear_transpile::project;
 use std::path::Path;
 
@@ -10,13 +11,24 @@ const SECTION: &str = "permissions";
 const MARK: &str = "<!-- permissions of config.nuc -->";
 const ANDROID: &str = "android/app/src/main/AndroidManifest.xml";
 const IOS: &str = "ios/Runner/Info.plist";
+const GRADLE: [&str; 2] = ["android/app/build.gradle.kts", "android/app/build.gradle"];
+const GRADLE_MARK: &str = "// plugins of config.nuc";
+const STRINGS: &str = "android/app/src/main/res/values/nuclear_plugins.xml";
+/// Flutter's Gradle plugin reads it in a release build.
+const KEEP: &str = "android/app/proguard-rules.pro";
+const DELEGATE: &str = "ios/Runner/AppDelegate.swift";
+const ENTITLEMENTS: &str = "ios/Runner/Runner.entitlements";
+const XCODE: &str = "ios/Runner.xcodeproj/project.pbxproj";
 
 /// Writes the project's permissions (and always the network's: every app has its connection manager) in the app.
 pub fn write(root: &Path, app: &Path, d: &Dialect) -> Result<(), String> {
     let Some(known) = d.project.manifest.as_ref().map(|m| &m.permissions).filter(|p| !p.is_empty()) else {
         return Ok(());
     };
-    let values = project::manifest_options(root, d).remove(SECTION).unwrap_or_default();
+    let mut options = project::manifest_options(root, d);
+    let values = options.remove(SECTION).unwrap_or_default();
+    let enabled = project::enabled_plugins(root, d);
+    let plugins: Vec<&NativePlugin> = d.project.with_requires(&enabled).into_iter().map(|p| &p.native).collect();
     let mut asked: Vec<(String, String)> = vec![("internet".into(), String::new())];
     let mut cleartext = false;
     for (name, value, _) in values {
@@ -26,9 +38,15 @@ pub fn write(root: &Path, app: &Path, d: &Dialect) -> Result<(), String> {
             asked.push((name, value));
         }
     }
-    let android: Vec<String> = asked
+    let mut names: Vec<String> =
+        asked.iter().flat_map(|(n, _)| known.get(n).map(|p| p.android.clone()).unwrap_or_default()).collect();
+    for name in plugins.iter().flat_map(|p| &p.android_permissions) {
+        if !names.contains(name) {
+            names.push(name.clone());
+        }
+    }
+    let android: Vec<String> = names
         .iter()
-        .flat_map(|(n, _)| known.get(n).map(|p| p.android.clone()).unwrap_or_default())
         .map(|name| format!("    <uses-permission android:name=\"{name}\"/>{MARK}"))
         .collect();
     let ios: Vec<String> = asked
@@ -38,9 +56,152 @@ pub fn write(root: &Path, app: &Path, d: &Dialect) -> Result<(), String> {
         .chain(cleartext.then(|| {
             format!("\t<key>NSAppTransportSecurity</key>{MARK}\n\t<dict><key>NSAllowsArbitraryLoads</key><true/></dict>{MARK}")
         }))
+        .chain(background(&plugins))
         .collect();
-    edit(&app.join(ANDROID), |text| android_manifest(text, &android, cleartext))?;
-    edit(&app.join(IOS), |text| info_plist(text, &ios))
+    let application: Vec<String> =
+        plugins.iter().flat_map(|p| p.android_application.lines()).map(|l| format!("        {l}{MARK}")).collect();
+    edit(&app.join(ANDROID), |text| android_manifest(text, &android, &application, cleartext))?;
+    edit(&app.join(IOS), |text| info_plist(text, &ios))?;
+    for file in GRADLE {
+        edit(&app.join(file), |text| gradle(text, &plugins, file.ends_with(".kts")))?;
+    }
+    let setting = |path: &str| {
+        let (section, name) = path.split_once('.')?;
+        options.get(section)?.iter().find(|(n, ..)| n == name).map(|(_, value, _)| value.clone())
+    };
+    owned(&app.join(STRINGS), strings(&plugins, setting))?;
+    owned(&app.join(KEEP), keep(&plugins))?;
+    edit(&app.join(DELEGATE), |text| app_delegate(text, &plugins))?;
+    let push = plugins.iter().any(|p| p.ios_push);
+    owned(&app.join(ENTITLEMENTS), push.then(|| ENTITLEMENTS_XML.to_string()))?;
+    let min_ios = plugins.iter().map(|p| p.min_ios).max().unwrap_or_default();
+    edit(&app.join(XCODE), |text| xcode(text, push, min_ios))
+}
+
+/// `Info.plist`'s background modes, once each.
+fn background(plugins: &[&NativePlugin]) -> Option<String> {
+    let mut modes: Vec<&String> = plugins.iter().flat_map(|p| &p.ios_background).collect();
+    modes.sort();
+    modes.dedup();
+    let list: String = modes.iter().map(|m| format!("<string>{m}</string>")).collect();
+    (!modes.is_empty()).then(|| format!("\t<key>UIBackgroundModes</key>{MARK}\n\t<array>{list}</array>{MARK}"))
+}
+
+/// A second `android { }` block after the app's own: Gradle applies both, and the last value stays.
+fn gradle(text: &str, plugins: &[&NativePlugin], kotlin: bool) -> String {
+    let mut out = without(text, GRADLE_MARK);
+    let compile = plugins.iter().map(|p| p.compile_sdk).max().unwrap_or_default();
+    let min = plugins.iter().map(|p| p.min_sdk).max().unwrap_or_default();
+    let desugaring = plugins.iter().map(|p| p.desugaring.as_str()).find(|d| !d.is_empty());
+    let mut lines = Vec::new();
+    if compile > 0 {
+        lines.push(format!("android {{ compileSdk = Math.max(flutter.compileSdkVersion, {compile}) }}"));
+    }
+    if min > 0 {
+        lines.push(format!("android {{ defaultConfig {{ minSdk = Math.max(flutter.minSdkVersion, {min}) }} }}"));
+    }
+    if let Some(library) = desugaring {
+        let flag = if kotlin { "isCoreLibraryDesugaringEnabled" } else { "coreLibraryDesugaringEnabled" };
+        lines.push(format!("android {{ compileOptions {{ {flag} = true }} }}"));
+        lines.push(format!("dependencies {{ coreLibraryDesugaring(\"{library}\") }}"));
+    }
+    for line in lines {
+        out.push_str(&format!("{line} {GRADLE_MARK}\n"));
+    }
+    out
+}
+
+/// The string resources of the plugins whose setting config.nuc has (`firebase(...)`); none, no file.
+fn strings(plugins: &[&NativePlugin], setting: impl Fn(&str) -> Option<String>) -> Option<String> {
+    let mut lines: Vec<String> = plugins
+        .iter()
+        .flat_map(|p| &p.android_strings)
+        .filter_map(|(name, from)| {
+            // a quote or an apostrophe of a resource is escaped
+            let value = xml(&setting(from)?).replace('\\', "\\\\").replace('\'', "\\'").replace('"', "\\\"");
+            Some(format!("    <string name=\"{name}\" translatable=\"false\">{value}</string>\n"))
+        })
+        .collect();
+    lines.sort();
+    lines.dedup();
+    (!lines.is_empty()).then(|| {
+        format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated from config.nuc. -->\n<resources>\n{}</resources>\n", lines.concat())
+    })
+}
+
+/// The rules that keep what the optimizer of a release build takes out and a plugin's SDK needs; none, no file.
+fn keep(plugins: &[&NativePlugin]) -> Option<String> {
+    let mut rules: Vec<&str> = plugins.iter().flat_map(|p| &p.android_keep).map(String::as_str).collect();
+    rules.sort();
+    rules.dedup();
+    (!rules.is_empty()).then(|| format!("# Generated from config.nuc.\n{}\n", rules.join("\n")))
+}
+
+fn app_delegate(text: &str, plugins: &[&NativePlugin]) -> String {
+    let mut out = without(text, GRADLE_MARK);
+    let lines: String = plugins
+        .iter()
+        .filter(|p| !p.ios_launch.is_empty())
+        .map(|p| format!("    {} {GRADLE_MARK}\n", p.ios_launch))
+        .collect();
+    if let Some(at) = out.find("return super.application(application, didFinishLaunchingWithOptions") {
+        let start = out[..at].rfind('\n').map_or(0, |i| i + 1);
+        out.insert_str(start, &lines);
+    }
+    out
+}
+
+/// `development` is what Xcode signs a build with; it writes `production` itself when it exports to the store.
+const ENTITLEMENTS_XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from config.nuc. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>
+"#;
+
+/// The entitlements of the app's target (beside its Info.plist), and a deployment target of at least `min_ios`.
+/// The version is only raised: a plugin turned off leaves it.
+fn xcode(text: &str, push: bool, min_ios: u32) -> String {
+    const LINE: &str = "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;";
+    let mut out = String::with_capacity(text.len());
+    // an app with its own entitlements keeps them
+    let own = text.lines().any(|l| l.contains("CODE_SIGN_ENTITLEMENTS") && !l.trim().eq(LINE));
+    for line in text.split_inclusive('\n') {
+        let trimmed = line.trim();
+        if trimmed == LINE {
+            continue;
+        }
+        let version = trimmed.strip_prefix("IPHONEOS_DEPLOYMENT_TARGET = ").and_then(|v| v.strip_suffix(';'));
+        match version.and_then(|v| v.split('.').next()?.parse::<u32>().ok()) {
+            Some(major) if major < min_ios => {
+                out.push_str(&line.replace(trimmed, &format!("IPHONEOS_DEPLOYMENT_TARGET = {min_ios}.0;")));
+            }
+            _ => out.push_str(line),
+        }
+        if push && !own && trimmed == "INFOPLIST_FILE = Runner/Info.plist;" {
+            out.push_str(&line.replace(trimmed, LINE));
+        }
+    }
+    out
+}
+
+/// Writes a file that is only the build's, or takes away the one a build wrote.
+fn owned(path: &Path, content: Option<String>) -> Result<(), String> {
+    const HEADER: &str = "Generated from config.nuc.";
+    let now = std::fs::read_to_string(path).ok();
+    if now.as_deref().is_some_and(|t| !t.contains(HEADER)) {
+        return Ok(()); // the user's own file
+    }
+    let result = match content {
+        Some(new) if now.as_deref() != Some(&new) && path.parent().is_some_and(Path::exists) => std::fs::write(path, new),
+        None if now.is_some() => std::fs::remove_file(path),
+        _ => Ok(()),
+    };
+    result.map_err(|e| format!("{}: {e}", path.display()))
 }
 
 fn edit(path: &Path, f: impl Fn(&str) -> String) -> Result<(), String> {
@@ -53,11 +214,15 @@ fn edit(path: &Path, f: impl Fn(&str) -> String) -> Result<(), String> {
 }
 
 fn without_marked(text: &str) -> String {
-    let lines: Vec<&str> = text.lines().filter(|l| !l.ends_with(MARK)).collect();
+    without(text, MARK)
+}
+
+fn without(text: &str, mark: &str) -> String {
+    let lines: Vec<&str> = text.lines().filter(|l| !l.ends_with(mark)).collect();
     lines.join("\n") + if text.ends_with('\n') { "\n" } else { "" }
 }
 
-fn android_manifest(text: &str, permissions: &[String], cleartext: bool) -> String {
+fn android_manifest(text: &str, permissions: &[String], application: &[String], cleartext: bool) -> String {
     let mut out = without_marked(text);
     let attr = " android:usesCleartextTraffic=\"true\"";
     out = out.replacen(attr, "", 1);
@@ -67,6 +232,11 @@ fn android_manifest(text: &str, permissions: &[String], cleartext: bool) -> Stri
     if let Some(at) = out.find("<application") {
         let start = out[..at].rfind('\n').map_or(0, |i| i + 1);
         let block: String = permissions.iter().map(|l| format!("{l}\n")).collect();
+        out.insert_str(start, &block);
+    }
+    if let Some(at) = out.rfind("</application>") {
+        let start = out[..at].rfind('\n').map_or(0, |i| i + 1);
+        let block: String = application.iter().map(|l| format!("{l}\n")).collect();
         out.insert_str(start, &block);
     }
     out
@@ -95,16 +265,68 @@ mod tests {
     #[test]
     fn permissions_are_written_once_and_leave_with_config() {
         let p = vec![format!("    <uses-permission android:name=\"android.permission.INTERNET\"/>{MARK}")];
-        let once = android_manifest(MANIFEST, &p, true);
+        let once = android_manifest(MANIFEST, &p, &[], true);
         assert!(once.contains("<application android:usesCleartextTraffic=\"true\""), "{once}");
         assert_eq!(once.matches("INTERNET").count(), 1);
-        assert_eq!(android_manifest(&once, &p, true), once, "a second build changes nothing");
-        assert_eq!(android_manifest(&once, &[], false), MANIFEST, "taken out of config.nuc, gone");
+        assert_eq!(android_manifest(&once, &p, &[], true), once, "a second build changes nothing");
+        assert_eq!(android_manifest(&once, &[], &[], false), MANIFEST, "taken out of config.nuc, gone");
 
         let e = vec![format!("\t<key>NSCameraUsageDescription</key>{MARK}\n\t<string>{}</string>{MARK}", xml("Scan & go"))];
         let plist = info_plist(PLIST, &e);
         assert!(plist.contains("<string>Scan &amp; go</string>") && plist.ends_with("</dict>\n</plist>\n"), "{plist}");
         assert_eq!(info_plist(&plist, &e), plist);
         assert_eq!(info_plist(&plist, &[]), PLIST);
+    }
+
+    #[test]
+    fn a_plugins_native_part_is_written_once_and_leaves_with_it() {
+        let push = NativePlugin {
+            min_sdk: 26,
+            compile_sdk: 37,
+            desugaring: "a:b:1".into(),
+            android_application: "<receiver a=\"b\">\n</receiver>".into(),
+            android_strings: vec![("project_id".into(), "firebase.projectId".into()), ("x".into(), "firebase.none".into())],
+            android_keep: vec!["-keep class A".into()],
+            min_ios: 16,
+            ios_background: vec!["remote-notification".into()],
+            ios_push: true,
+            ios_launch: "start()".into(),
+            ..Default::default()
+        };
+        let on = [&push, &push];
+
+        let app = "android {\n    compileSdk = flutter.compileSdkVersion\n}\n";
+        let kts = gradle(app, &on, true);
+        assert!(kts.contains("minSdk = Math.max(flutter.minSdkVersion, 26)") && kts.contains("isCoreLibrary"), "{kts}");
+        assert!(gradle(app, &on, false).contains("{ coreLibraryDesugaringEnabled = true }"));
+        assert_eq!(gradle(&kts, &on, true), kts);
+        assert_eq!(gradle(&kts, &[], true), app);
+
+        let inside: Vec<String> = push.android_application.lines().map(|l| format!("        {l}{MARK}")).collect();
+        let manifest = android_manifest(MANIFEST, &[], &inside, false);
+        assert!(manifest.contains("</receiver>") && manifest.find("</receiver>") < manifest.find("</application>"));
+        assert_eq!(android_manifest(&manifest, &[], &[], false), MANIFEST);
+
+        let xml = strings(&on, |p| (p == "firebase.projectId").then(|| "it's <me>".into())).unwrap();
+        assert_eq!(xml.matches("<string ").count(), 1, "{xml}");
+        assert!(xml.contains("it\\'s &lt;me&gt;"), "{xml}");
+        assert_eq!(strings(&on, |_| None), None);
+        assert_eq!(keep(&on).unwrap(), "# Generated from config.nuc.\n-keep class A\n");
+        assert_eq!(keep(&[]), None);
+
+        let swift = "x {\n    return super.application(application, didFinishLaunchingWithOptions: o)\n}\n";
+        let delegate = app_delegate(swift, &[&push]);
+        assert!(delegate.contains("    start() // plugins of config.nuc\n    return"), "{delegate}");
+        assert_eq!(app_delegate(&delegate, &[]), swift);
+
+        let project = "\t\tINFOPLIST_FILE = Runner/Info.plist;\n\t\tIPHONEOS_DEPLOYMENT_TARGET = 15.0;\n\t\tINFOPLIST_FILE = Tests/Info.plist;\n";
+        let signed = xcode(project, true, 16);
+        assert_eq!(signed.matches("CODE_SIGN_ENTITLEMENTS").count(), 1);
+        assert!(signed.contains("IPHONEOS_DEPLOYMENT_TARGET = 16.0;"));
+        assert_eq!(xcode(&signed, true, 16), signed);
+        assert_eq!(xcode(&signed, false, 0), project.replace("15.0", "16.0"));
+        let own = format!("CODE_SIGN_ENTITLEMENTS = Mine.entitlements;\n{project}");
+        assert_eq!(xcode(&own, true, 0), own);
+        assert_eq!(background(&on).unwrap().matches("remote-notification").count(), 1);
     }
 }

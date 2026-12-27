@@ -1,0 +1,22 @@
+// The only place that knows the Bluetooth package: a test puts another service in its place.
+service BluetoothService
+  ready() boolean
+    state = ~UniversalBle.getBluetoothAvailabilityState()
+    state == AvailabilityState.poweredOn
+
+  // throws when the user says no
+  askPermission() void
+    ~UniversalBle.requestPermissions()
+
+  // the devices heard during `time`, each once with its last signal
+  scan(time: Duration) Device[]
+    found: Map<string, Device> = {}
+    heard = UniversalBle.scanStream.listen(d: BleDevice)
+      found[d.deviceId] = Device(id = d.deviceId, name = d.name ?? "", signal = d.rssi ?? 0)
+    try
+      ~UniversalBle.startScan()
+      ~Future.delayed(time)
+      ~UniversalBle.stopScan()
+    finally
+      ~heard.cancel()
+    found.values.toList()

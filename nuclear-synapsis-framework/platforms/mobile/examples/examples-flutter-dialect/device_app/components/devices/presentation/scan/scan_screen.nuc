@@ -1,0 +1,25 @@
+@screen(route = "/", providers = [ScanManager])
+stateless ScanScreen
+  build(context: BuildContext) Widget
+    Scaffold(
+      appBar = AppBar(
+        title = Text("Devices"),
+        actions = [
+          IconButton(tooltip = "Camera", icon = Icon(Icons.camera_alt), onPressed = () => context.pushTo(CameraScreen())),
+          IconButton(tooltip = "Codes", icon = Icon(Icons.qr_code_scanner), onPressed = () => context.pushTo(CodesScreen())),
+        ],
+      ),
+      floatingActionButton = FloatingActionButton(
+        tooltip = "Scan",
+        onPressed = () => context.read<ScanManager>().scan(),
+        child = Icon(Icons.bluetooth_searching),
+      ),
+      body = ScanStateBuilder<ScanManager>(
+        idle = () => Center(child = Text("Nothing scanned yet")),
+        loading = () => Center(child = CircularProgressIndicator()),
+        loaded = (found) => ListView(
+          children = found.map((d) => ListTile(title = Text(d.name == "" ? "Unnamed" : d.name), subtitle = Text(d.id), trailing = Text("${d.signal} dBm"))),
+        ),
+        error = (e) => Center(child = Text(e)),
+      ),
+    )

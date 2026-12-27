@@ -17,7 +17,8 @@ agents). GENERATED: never edit.
 Packages of the `dart` language today: `dart@3.13.5`, `flutter@3.47.7`, `flutter_test@3.47.8`, `synapsis@0.1.0`, `flutter_bloc@9.1.1`,
 `bloc@9.2.1`, `dio@5.11.1`, `get_it@9.3.0`, `go_router@18.1.1`, `connectivity_plus@7.3.2`,
 `flutter_secure_storage@11.2.0`, `json_annotation@4.12.0`, and for the genkit plugin `genkit@1.0.1`,
-`schemantic@1.0.0`, `synapsis_genkit@0.1.0`. `python` and `typescript` have theirs under their own `defs/`; the
+`schemantic@1.0.0`, `synapsis_genkit@0.1.0`, and for the notification plugins `synapsis_notifications@0.1.0`
+and `synapsis_push_{firebase,onesignal,airship,pushwoosh}@0.1.0`. `python` and `typescript` have theirs under their own `defs/`; the
 list a dialect uses is its `[dialect] defs`.
 
 ## Loading and priority

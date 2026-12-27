@@ -1,0 +1,16 @@
+@screen(route = "/", providers = [RemindersManager])
+stateless RemindersScreen
+  build(context: BuildContext) Widget
+    manager = context.read<RemindersManager>()
+    Scaffold(
+      appBar = AppBar(
+        title = Text("Reminders"),
+        actions = [TextButton(onPressed = () => manager.turnOn(), child = Text("Notify me"))],
+      ),
+      floatingActionButton = FloatingActionButton(tooltip = "Add a reminder", onPressed = () => manager.add("Drink water"), child = Icon(Icons.add)),
+      body = RemindersStateBuilder<RemindersManager>(
+        loading = () => Center(child = CircularProgressIndicator()),
+        loaded = (items) => ListView(children = items.map((n) => ListTile(title = Text(n.body), onTap = () => manager.forget(n.id)))),
+        error = (e) => Center(child = Text(e)),
+      ),
+    )

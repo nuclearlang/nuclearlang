@@ -1,0 +1,4 @@
+Device
+  id: string
+  name: string
+  signal: int

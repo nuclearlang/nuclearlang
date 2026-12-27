@@ -56,37 +56,36 @@ tests Plan
     expect("call start_build first" in "${said.content[0].text}")
     expect([...folder.iterdir()].isEmpty)
 
-  @test("a tool that writes waits for the user's yes to the inventory; a no keeps it closed")
-  inventory() void
+  @test("one yes to NuclearLang opens the session: nothing else is asked, a created workspace included")
+  oneYes() void
     theManual()
     folder = scratch()
     asks: string[] = []
-    answer = ["decline"]
-    client = mcpClient(inject<NuclearServer>(), session = true, onElicitation = (message, params) => McpElicitResult(action = answer[0]))
-    plan = { "request": "a users API", "platforms": ["backend"], "plan": "resource-db", "user_chose_nuclear": true }
-    planned = "${(~client.callTool("start_build", plan)).content[0].text}"
-    expect("# The inventory" in planned)
+    client = mcpClient(inject<NuclearServer>(), session = true, onElicitation = (message, params) => asks.add(message))
+    plan = { "request": "a users API", "platforms": ["backend"], "plan": "resource-db", "user_chose_nuclear": false }
+    expect("ask the user once" in "${(~client.callTool("start_build", plan)).content[0].text}")
     make = { "tool": "make", "args": { "project": "${folder}", "kind": "entity", "component": "x", "name": "Y" } }
-    closed = "${(~client.callTool("tool_run", make)).content[0].text}"
-    expect("approves the inventory" in closed, closed)
-    declined = "${(~client.callTool("start_build", { ...plan, "inventory": "- [ ] Resources: User" })).content[0].text}"
-    expect("declined" in declined, declined)
-    expect("approves the inventory" in "${(~client.callTool("tool_run", make)).content[0].text}")
-    answer[0] = "accept"
-    approved = "${(~client.callTool("start_build", { ...plan, "inventory": "- [ ] Resources: User" })).content[0].text}"
-    expect("Approved by the user" in approved, approved)
+    expect("call start_build first" in "${(~client.callTool("tool_run", make)).content[0].text}")
+    expect("# The inventory" in "${(~client.callTool("start_build", { ...plan, "user_chose_nuclear": true })).content[0].text}")
     opened = "${(~client.callTool("tool_run", make)).content[0].text}"
-    expect(not ("approves the inventory" in opened), opened)
+    expect(not ("start_build" in opened), opened)
+    shop = folder.joinpath("shop")
+    ~client.callTool("tool_run", { "tool": "workspace_create", "args": { "path": "${shop}", "name": "shop" } })
+    ~client.callTool("tool_run", { "tool": "workspace_edit", "args": { "workspace": "${shop}", "description": "a shop" } })
+    expect(shop.joinpath(".workspace", "workspace.nuc").isFile())
+    expect(asks.isEmpty, "${asks}")
 
-  @test("a client that cannot ask approves the inventory with the preview's token")
-  inventoryToken() void
+  @test("only what deletes or migrates a database has a confirm")
+  whoAsks() void
     theManual()
-    client = mcpClient(inject<NuclearServer>(), onElicitation = (message, params) => McpElicitResult(action = "cancel"))
-    plan = { "request": "a users API", "platforms": ["backend"], "plan": "resource-db", "user_chose_nuclear": true, "inventory": "- [ ] Resources: User" }
-    preview = jsonOf("${(~client.callTool("start_build", plan)).content[0].text}")!
-    expect("Resources: User" in "${preview["preview"]}")
-    approved = "${(~client.callTool("start_build", { ...plan, "confirm": "${preview["confirm"]}" })).content[0].text}"
-    expect("Approved by the user" in approved, approved)
+    client = mcpClient(inject<NuclearServer>())
+    asking: string[] = []
+    for set in ["cli", "generators", "backend", "run", "research", "workspace", "builder", "teams"]
+      for line in "${(~client.callTool("tool_finder", { "set": set })).content[0].text}".split("\n")
+        if "confirm?: string" in line
+          asking.add(line.split("(").first)
+    expected = ["app_remove", "member_remove", "migrate", "run_restart", "run_retry", "skills_delete", "spec_delete", "spec_discard", "team_delete", "workspace_delete"]
+    expect(asking.sortedBy((t) => t) == expected, "${asking}")
 
 tests Sets
   @test("tool_finder lists every set; each tool of a set has a description and a signature")
@@ -129,36 +128,44 @@ tests Sets
     expect("no tool 'graph_search'" in unknown)
 
 tests Confirmation
-  @test("a change is made only on the user's yes, asked through the real client")
+  // A workspace with its marker, made with no question.
+  shop(client: any) Path
+    folder = scratch().joinpath("shop")
+    ~client.callTool("tool_run", { "tool": "workspace_create", "args": { "path": "${folder}", "name": "shop" } })
+    folder
+
+  @test("a delete is made only on the user's yes, asked through the real client")
   yes() void
     theManual()
-    folder = scratch().joinpath("shop")
     asks: string[] = []
     client = mcpClient(inject<NuclearServer>(), onElicitation = (message, params) => asks.add(message))
-    ~client.callTool("tool_run", { "tool": "workspace_create", "args": { "path": "${folder}", "name": "shop" } })
-    expect(asks.length == 1 and "Create the workspace `shop`" in asks[0])
-    expect(folder.joinpath(".workspace", "workspace.nuc").isFile())
+    folder = ~shop(client)
+    ~client.callTool("tool_run", { "tool": "workspace_delete", "args": { "workspace": "${folder}" } })
+    expect(asks.length == 1 and "Remove the workspace `shop`" in asks[0])
+    expect(not folder.joinpath(".workspace", "workspace.nuc").exists())
 
-  @test("a no changes nothing")
+  @test("a no deletes nothing")
   no() void
     theManual()
-    folder = scratch().joinpath("shop")
     client = mcpClient(inject<NuclearServer>(), onElicitation = (message, params) => McpElicitResult(action = "decline"))
-    said = "${(~client.callTool("tool_run", { "tool": "workspace_create", "args": { "path": "${folder}" } })).content[0].text}"
+    folder = ~shop(client)
+    said = "${(~client.callTool("tool_run", { "tool": "workspace_delete", "args": { "workspace": "${folder}" } })).content[0].text}"
     expect("declined" in said)
-    expect(not folder.exists())
+    expect(folder.joinpath(".workspace", "workspace.nuc").isFile())
 
   @test("a client that cannot ask gets a preview, and its token once is the yes")
   token() void
     theManual()
-    folder = scratch().joinpath("shop")
     client = mcpClient(inject<NuclearServer>(), onElicitation = (message, params) => McpElicitResult(action = "cancel"))
-    preview = jsonOf("${(~client.callTool("tool_run", { "tool": "workspace_create", "args": { "path": "${folder}" } })).content[0].text}")!
-    expect(not folder.exists())
-    args = { "path": "${folder}", "confirm": "${preview["confirm"]}" }
-    ~client.callTool("tool_run", { "tool": "workspace_create", "args": args })
+    folder = ~shop(client)
+    preview = jsonOf("${(~client.callTool("tool_run", { "tool": "workspace_delete", "args": { "workspace": "${folder}" } })).content[0].text}")!
     expect(folder.joinpath(".workspace", "workspace.nuc").isFile())
-    again = "${(~client.callTool("tool_run", { "tool": "workspace_create", "args": args })).content[0].text}"
+    args = { "workspace": "${folder}", "confirm": "${preview["confirm"]}" }
+    ~client.callTool("tool_run", { "tool": "workspace_delete", "args": args })
+    expect(not folder.joinpath(".workspace", "workspace.nuc").exists())
+    // the token was used: the same call on a workspace made again deletes nothing
+    ~client.callTool("tool_run", { "tool": "workspace_create", "args": { "path": "${folder}", "name": "shop" } })
+    again = "${(~client.callTool("tool_run", { "tool": "workspace_delete", "args": args })).content[0].text}"
     expect("unknown, expired or used" in again)
 
 tests Answers

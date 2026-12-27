@@ -178,6 +178,17 @@ called again before its answer comes drops the older answer when it comes back l
 | `NetworkManager(probeHost, weakAfter, debounce)` | `status` (type: wifi, mobile, ethernet; quality: strong, weak, none), `online`, `check()`; it probes only when connectivity changes, and the first probe does not delay startup. On web it trusts what the browser says (it cannot resolve names). `NetworkManager.fixed(status)` for tests |
 | `NetworkBuilder(builder)`, `NetworkWrapper(child, offline)` | rebuild with the network status / a notice over the whole app without internet |
 
+### 5.5 Notifications (`package:synapsis_notifications`, plugin `notifications`)
+
+| API | What it does |
+|---|---|
+| `NotificationManager(channel, showInForeground)` | the global: `requestPermission()`, `show(note)`, `schedule(note, at, repeat)` (`Repeat.none/daily/weekly`; a past time is an `ArgumentError`), `scheduled()`, `cancel(id)`, `cancelAll()`; with a provider `token()`, `subscribe(topic)`, `unsubscribe(topic)` (without one, a `StateError` that names the plugin; on the web and on a desktop the token is null and a topic does nothing). A provider that does not start is logged and the app opens |
+| `AppNotification(id, title, body, route, data)` | a notification, local or push; `route` is the screen it opens |
+| `PushAdapter` | a provider among the connections: `start(listener)`, `requestPermission()`, `token()`, `subscribe`, `unsubscribe`, `stop()`, `showsInForeground` |
+| `FirebasePush()`, `AwsPush(connection, path)`, `OneSignalPush(appId)`, `AirshipPush(appKey, appSecret, europe)`, `PushwooshPush(appCode)` | the adapters, each of its plugin |
+| `NotificationReceived(notification)`, `NotificationOpened(notification)`, `PushTokenChanged(token)` | the events |
+| `NotificationsTest.shown/topics/granted/receive(note)/tap(note)` (`testing.dart`) | what the app notified in a test, and what the provider or the user does |
+
 ## 6. Routes, logs, forms, popups and translations
 
 | API | What it does |
@@ -187,6 +198,7 @@ called again before its answer comes drops the older answer when it comes back l
 | `state.arg<T>(name)` | a route or query parameter as `T` (string, int, double, bool) |
 | `context.goTo(screen)`, `context.pushTo<T>(screen)`, `context.goBack(result)` | navigate with the screen (its address comes from its route); `pushTo` returns what the screen gives back with `goBack` |
 | `SplashScreen(next, child, minDuration, onLoad, onError)` | the first screen: `child` for at least `minDuration` (3 s) and until `onLoad` finishes; then `goTo(next)`. If `onLoad` fails, `onError(context, error, retry)`; without it, a log and `next`. A single timer, no polling |
+| `openRoute(router, route)` | opens a route from outside the app over the current screen; while the splash shows, it waits for the next one |
 | `Log.d/i/s/w/e` (or `debug/info/success/warn/error`), `Log.level`, `Log.sink`, `Log.colors`, `Log.console`, `Log.componentColors` | one block per log with the frame and level badge in the colors of Bootstrap's alerts (primary, info, success, warning, danger) and the breadcrumb `at` (`component › kind › Class.method · file:line`) in the component's color (`LogColor`, the same for the same name; `ComponentConfig.logColor` chooses it; Synapsis in purple) and code colors; the time, the message, `data` as JSON, the error and the stack; only the stack line where an error happened blinks (`▶`). `Log.catchFlutterErrors(app:)` / `Log.formatError` / `Log.presentError`: Flutter exceptions with a double red frame, an ordered message and the stack in columns with the app's frames first in sight (Dart SDK hidden); a repeated error comes out in one line. In release only warn and error; `token`, `password`, `authorization`, `secret` and `cookie` are masked. `sink` gets a `LogEntry` |
 | (debug, web) `globalThis.__synapsisTextLayer()` | installed by `Synapsis.start`: the visible texts with their box, color and weight as JSON (`t x y w h c b`); texts that something else covers (the page below, a dialog) are left out. Used by the Synapsis Terminal device |
 | `Rules.required/email/url/number/bigint/bigdouble/minLength/maxLength/min/max/minExact/maxExact/pattern/matches(..., message)`, `Rules.asInt/asDouble/asBigInt/asBigDouble` | the rules of a field (`Rule`: `(value, values) → message or null`); the message is a translation key or the text |
@@ -205,6 +217,7 @@ called again before its answer comes drops the older answer when it comes back l
 | `SynapsisTest.start(config, register, network)` | starts the app without network or device: each `Http` connection answers with a fake adapter (404 until the test says otherwise), the session lives in memory without expiry, `NetworkManager` reports `network` |
 | `SynapsisTest.respondWith(json, status)`, `SynapsisTest.respond(f)` | what the connections answer |
 | `SynapsisTest.requests` | the requests sent (`method`, `uri`, `path`, `query`, `body`) |
+| `Global.forTests()` | the service `SynapsisTest.start` uses in the place of one that needs the device (itself by default) |
 | `SynapsisTest.replace<T>(fake)` | replaces any class of the injector with a fake or a mock |
 | `SynapsisTest.startSession(data, token, roles, permissions)`, `SynapsisTest.reset()` | |
 | `tester.pumpScreen(screen)`, `tester.pumpRouter(router)`, `tester.tapText(text)`, `tester.enterTextIn(label, text)` | mount and use screens (network images are ignored); `pumpScreen` shows the screen inside a router and waits, so a screen that navigates (a splash after its time) shows the next one; `settle = false` sees it before |

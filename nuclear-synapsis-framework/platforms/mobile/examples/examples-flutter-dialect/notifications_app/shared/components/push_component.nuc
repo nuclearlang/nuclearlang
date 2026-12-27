@@ -1,0 +1,10 @@
+// What the whole app does with a push, whatever its provider.
+component PushComponent
+  @on(PushTokenChanged)
+  registered(event: PushTokenChanged) void
+    // here the token goes to the backend that sends the notifications
+    Log.i("this device has a push token")
+
+  @on(NotificationReceived)
+  received(event: NotificationReceived) void
+    Log.i("push: ${event.notification.title}")

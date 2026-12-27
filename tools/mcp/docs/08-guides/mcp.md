@@ -39,9 +39,10 @@ installed `nuclear` command; the sets `builder` and `teams` need `nuclear-builde
 
 ## 2. How a model works with it
 
-1. **It asks first.** A request to build software that names no technology: the model offers NuclearLang once
-   before it starts. One that names another technology: it does not. When the user did not ask for NuclearLang, the
-   model asks once whether to use it; `start_build` refuses until `user_chose_nuclear` is true.
+1. **It asks once.** A request to build software that names no technology: in its first answer the model asks
+   whether to use the whole NuclearLang ecosystem. One that names another technology: it does not. The yes (or a
+   request that already asks for NuclearLang) covers the session: the model works to the end without asking again
+   for a tool, a resource or a plan. `start_build` refuses until `user_chose_nuclear` is true.
 2. **It plans.** `start_build(request, platforms, plan, user_chose_nuclear)` answers how to work, the architecture
    of each platform and the steps of the plan the model chose (`system`, `resource-db`, `resource-api`,
    `client-of-backend`, `screen`, `usecase`, `change`, `configuration`, `fix`, `refactor`, `migrate-project`,
@@ -59,15 +60,16 @@ A real start (Antigravity, the request "a users CRUD backend and a mobile app"):
 nuclear_intro
 start_build(plan = "system", platforms = ["backend", "mobile"], user_chose_nuclear = true)
 tool_finder(set = "generators")
-tool_run("workspace_create", {path, name})            → a preview with a confirm token → the user's yes
+tool_run("workspace_create", {path, name})
 rules("backend", ["config", "entity", "model", "usecase", "controller", "tests"])
 tool_run("gen_resource", {project, component: "users", name: "User", fields: "name:string email:string ..."})
 check(project) · test(project)
 tool_run("project_run", {project}) · tool_run("http_request", {method: "POST", url: "http://127.0.0.1:8420/users", body})
 ```
 
-**Every change of the user's work is asked first**: the client asks the user (MCP elicitation); a client that cannot
-gets a preview and a `confirm` token, valid once for 5 minutes and for those exact arguments, which the model sends
+**Only a loss is asked**: a delete, a run that undoes the files it wrote, a change of a database (`workspace_delete`,
+`app_remove`, `spec_delete`, `spec_discard`, `run_retry`, `run_restart`, `team_delete`, `member_remove`,
+`skills_delete`, `migrate`). The client asks the user (MCP elicitation); a client that cannot gets a preview and a `confirm` token, valid once for 5 minutes and for those exact arguments, which the model sends
 back only on the user's yes.
 
 ## 3. The tools
@@ -139,14 +141,14 @@ back only on the user's yes.
 | `web_search(query, pages)`, `web_read(url)` | The internet, as untrusted text without code blocks |
 | `migration_inspect(folder)` | The inventory of a project of another technology to rewrite in Nuclear |
 
-### `workspace`: the user's projects (each change asks first)
+### `workspace`: the user's projects (a delete asks first)
 
 `projects_list`, `workspace_create(path, name, description)`, `workspace_show(workspace)`,
 `workspace_edit(workspace, name, description)`, `workspace_delete(workspace, delete_folders)`,
 `app_add(workspace, app, platform, dialect, existing)` (existing: a project already in the folder), `app_rename(workspace, app, new_name)`,
 `app_remove(workspace, app, delete_folder)`. A folder is deleted only when its argument says so.
 
-### `builder`: Nuclear Builder's specs, runs and checks (each change asks first)
+### `builder`: Nuclear Builder's specs, runs and checks (what deletes or undoes asks first)
 
 Specs: `spec_create`, `spec_list`, `spec_show`, `spec_edit`, `spec_move`, `spec_migrate`, `spec_delete`,
 `spec_accept`, `spec_discard`. Runs: `run_start`, `runs`, `run_file`, `run_journal`, `run_answer`, `run_resume`,
@@ -154,7 +156,7 @@ Specs: `spec_create`, `spec_list`, `spec_show`, `spec_edit`, `spec_move`, `spec_
 and the reports: `line_show`, `line_set`, `ci_export`, `connections_check`, `metrics` (with no `view`, every report
 in a few lines; a `view` gives that report whole).
 
-### `teams`: the teams, their members and their skills (each change asks first)
+### `teams`: the teams, their members and their skills (a delete asks first)
 
 `team_list`, `team_show`, `team_create`, `team_edit`, `team_delete`, `team_duplicate`, `team_default`,
 `team_export`, `team_import`, `team_logo`, `team_suggest`, `team_name_suggest`, `team_runnable`, `team_roster`,

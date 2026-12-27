@@ -58,7 +58,7 @@ A folder with `main.nuc` (the project `marker`: there is no `nuclear.toml`); `nu
 `config.nuc` is the project's pubspec written in Nuclear. It is not transpiled: the `nuclear` command reads it to
 write the app's `pubspec.yaml` (with the packages Synapsis adds on its own) and to load the type definitions of the
 `dependencies` packages. Sections: `synapsis`, `app`, `environment`, `dependencies`, `devDependencies`, `plugins`,
-`contracts`. Only third-party packages the framework does not use can be written: the ones in `defs` and the
+`contracts`, `permissions`, `firebase`. Only third-party packages the framework does not use can be written: the ones in `defs` and the
 `reserved` list (`fpdart`, `build_runner`, `json_serializable`, `mocktail`, `bloc_test`, `integration_test`,
 `flutter_native_splash`, `flutter_test`, `flutter_lints`, `cupertino_icons`) are N0303.
 
@@ -79,6 +79,12 @@ The optional parts; the CLI adds their packages to the app only when `config.nuc
 | `vertexAI` (needs `genkit`) | `genkit_vertexai ^1.0.1` | `VertexAI(model = ..., projectId = ..., location = ...)` |
 | `openAI` (needs `genkit`) | `genkit_openai ^1.0.1` | `OpenAI(model = ...)`, or an OpenAI-compatible server such as a local Ollama (`baseUrl`, `apiKey`) |
 | `anthropic` (needs `genkit`) | `genkit_anthropic ^1.0.1` | `Anthropic(model = ...)` with `ANTHROPIC_API_KEY` |
+| `notifications` | `synapsis_notifications` (local) | `NotificationManager`, the notification events, `PushAdapter` |
+| `firebasePush`, `awsPush` (need `notifications`) | `synapsis_push_firebase` (local) | `FirebasePush()`, `AwsPush()` |
+| `oneSignalPush`, `airshipPush`, `pushwooshPush` (need `notifications`) | `synapsis_push_onesignal`, `synapsis_push_airship`, `synapsis_push_pushwoosh` (local) | their adapters |
+
+What a plugin needs in the native projects is `[project.plugins.<name>.native]`
+([projects.md §3.3](../../../../docs/07-reference/projects.md)).
 
 ## Toolchain
 

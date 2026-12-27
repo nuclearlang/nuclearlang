@@ -1,6 +1,6 @@
 ---
 id: interpreter
-title: "nuc, the interpreter: run a few lines or a .nuc file with no project and no build; its interactive console"
+title: "nuc, the interpreter: run lines or a file with no project; its console"
 budget: 1900
 ---
 # `nuc`, the interpreter

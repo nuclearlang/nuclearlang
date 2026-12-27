@@ -37,6 +37,7 @@ fn projects_match_expected_output() {
     for example in [
         "examples-flutter-dialect/clean-flutter-project",
         "examples-flutter-dialect/genkit-assistant",
+        "examples-flutter-dialect/notifications_app",
         "examples-fastapi/rick_api",
         "examples-fastapi/mcp_tools",
         "examples-backend/tasks_api",

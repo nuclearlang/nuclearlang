@@ -109,7 +109,7 @@ class _TestConfig extends AppConfig {
           else if (g is SessionManager)
             SessionManager(key: g.key, storage: _MemoryStorage())
           else
-            g,
+            g.forTests(),
       ];
 
   @override

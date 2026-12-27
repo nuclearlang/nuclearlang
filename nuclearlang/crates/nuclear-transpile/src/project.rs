@@ -1336,7 +1336,8 @@ fn project_context(
                             .map(|(name, value, kind)| {
                                 Ctx::new()
                                     .set("name", name)
-                                    .set("value", value.replace('_', ""))
+                                    // `1_000` is a number of Nuclear; the `_` of a text is the text's
+                                    .set("value", if kind == "number" { value.replace('_', "") } else { value.clone() })
                                     .flag("text", kind == "text")
                                     .flag("bool", kind == "bool")
                                     .flag("on", value == "true")

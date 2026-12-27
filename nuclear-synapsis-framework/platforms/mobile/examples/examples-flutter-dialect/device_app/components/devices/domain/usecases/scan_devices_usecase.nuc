@@ -1,0 +1,17 @@
+// The permission first, then the radio: without it the state of the radio is unknown.
+usecase ScanDevicesUseCase
+  (bluetooth: BluetoothService)
+
+  exec() Result<string, Device[]>
+    try
+      ~bluetooth.askPermission()
+    catch error
+      return Err("The app may not use Bluetooth: allow it in the settings")
+    if not ~bluetooth.ready()
+      return Err("Bluetooth is off")
+    try
+      devices = ~bluetooth.scan(Duration(seconds = 4))
+      Ok(devices.sortedBy((d) => -d.signal))
+    catch error
+      Log.e("the scan failed", error = error)
+      Err("The scan failed")

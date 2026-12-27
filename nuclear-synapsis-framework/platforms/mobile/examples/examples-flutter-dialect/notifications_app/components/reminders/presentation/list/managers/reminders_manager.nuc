@@ -1,0 +1,25 @@
+@stateModel(RemindersState)
+statemanager RemindersManager
+  (reminders: RemindersComponent)
+    load()
+
+  @state(RemindersState.loading)
+  loading()
+
+  @before(loading)
+  @state(RemindersState.loaded)
+  load() Result<string, AppNotification[]>
+    ~reminders.pending()
+
+  @state(RemindersState.loaded)
+  add(text: string) Result<string, AppNotification[]>
+    ~reminders.add(text, 1)
+
+  @state(RemindersState.loaded)
+  forget(id: int) Result<string, AppNotification[]>
+    ~reminders.forget(id)
+
+  @state(RemindersState.loaded)
+  turnOn() Result<string, AppNotification[]>
+    ~reminders.turnOn()
+    ~reminders.pending()

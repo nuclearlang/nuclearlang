@@ -1,0 +1,33 @@
+{
+"format": 1,
+"libraries": ["package:synapsis_notifications/synapsis_notifications.dart","package:synapsis_notifications/testing.dart"],
+"reexports": {},
+"symbols": {
+  "AppNotification": 0,
+  "DeviceNotifications": 0,
+  "NotificationManager": 0,
+  "NotificationOpened": 0,
+  "NotificationReceived": 0,
+  "NotificationsTest": 1,
+  "PushAdapter": 0,
+  "PushListener": 0,
+  "PushTokenChanged": 0,
+  "Repeat": 0
+},
+"also": {
+
+},
+"classes": {
+  "AppNotification": {"supers":["Object"],"members":["body","data","id","route","title","toJson"],"params":["id","title","body","route","data"]},
+  "DeviceNotifications": {"supers":["Object","LocalNotifications"],"members":["cancel","cancelAll","channel","requestPermission","schedule","scheduled","show","start"],"params":["channel"]},
+  "LocalNotifications": {"kind":"interface","supers":["Object"],"members":["cancel","cancelAll","requestPermission","schedule","scheduled","show","start"],"params":[]},
+  "NotificationManager": {"supers":["Global","PushListener"],"members":["cancel","cancelAll","channel","dispose","forTests","init","opened","received","register","requestPermission","schedule","scheduled","show","showInForeground","subscribe","token","tokenChanged","unsubscribe"],"params":["channel","showInForeground","local","adapter"]},
+  "NotificationOpened": {"supers":["AppEvent"],"members":["notification"],"params":["notification"]},
+  "NotificationReceived": {"supers":["AppEvent"],"members":["eventName","notification","toJson"],"params":["notification"]},
+  "NotificationsTest": {"supers":["Object"],"members":[],"params":[]},
+  "PushAdapter": {"supers":["Object","Connection"],"members":["name","requestPermission","showsInForeground","start","stop","subscribe","token","unsubscribe"],"params":["connectionName"]},
+  "PushListener": {"kind":"interface","supers":["Object"],"members":["opened","received","tokenChanged"],"params":[]},
+  "PushTokenChanged": {"supers":["AppEvent"],"members":["token"],"params":["token"]},
+  "Repeat": {"supers":["Enum"],"members":[]}
+}
+}

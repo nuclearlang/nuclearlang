@@ -302,7 +302,7 @@ assets = ["assets"]
 # type definitions of the `dependencies` packages.
 [project.manifest]
 file = "config.nuc"
-sections = ["synapsis", "app", "environment", "dependencies", "devDependencies", "plugins", "contracts", "permissions"]
+sections = ["synapsis", "app", "environment", "dependencies", "devDependencies", "plugins", "contracts", "permissions", "firebase"]
 # only third-party packages the framework does not use: the ones in `defs` (dio, go_router, flutter_bloc...) and
 # these, which Synapsis or `flutter create` add on their own, cannot be written (N0303)
 packages = ["dependencies", "devDependencies"]
@@ -321,7 +321,19 @@ location = "text"
 photos = "text"
 contacts = "text"
 notifications = "text"
+bluetooth = "text"
 cleartext = "bool"
+
+# firebase(projectId = "...", senderId = "...", androidAppId = "...", androidApiKey = "...", iosAppId = "...",
+# iosApiKey = "..."): the Firebase project the push plugins deliver through. They identify the app and travel inside
+# it: none is a secret.
+[project.manifest.options.firebase]
+projectId = "text"
+senderId = "text"
+androidAppId = "text"
+androidApiKey = "text"
+iosAppId = "text"
+iosApiKey = "text"
 
 [project.manifest.permissions]
 internet = { android = ["android.permission.INTERNET"] }
@@ -331,6 +343,7 @@ location = { android = ["android.permission.ACCESS_FINE_LOCATION", "android.perm
 photos = { android = ["android.permission.READ_MEDIA_IMAGES"], ios = "NSPhotoLibraryUsageDescription" }
 contacts = { android = ["android.permission.READ_CONTACTS"], ios = "NSContactsUsageDescription" }
 notifications = { android = ["android.permission.POST_NOTIFICATIONS"] }
+bluetooth = { android = ["android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT"], ios = "NSBluetoothAlwaysUsageDescription" }
 
 # the kind of declarations without a header word, by folder
 [project.kinds]
@@ -381,6 +394,88 @@ description = "Anthropic's Claude models (ANTHROPIC_API_KEY): Anthropic(model = 
 packages = { genkit_anthropic = "^1.0.1" }
 requires = ["genkit"]
 names = ["Anthropic"]
+
+[project.plugins.notifications]
+description = "Local notifications (NotificationManager in the globals of the project config: show, schedule, cancel) and the base of push: add one provider (firebasePush, awsPush, oneSignalPush, airshipPush, pushwooshPush) or write a PushAdapter"
+packages = { synapsis_notifications = "local" }
+defs = ["synapsis_notifications@0.1.0"]
+
+[project.plugins.notifications.native]
+min_sdk = 24
+compile_sdk = 37
+desugaring = "com.android.tools:desugar_jdk_libs:2.1.5"
+android_permissions = ["android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED"]
+android_application = """
+<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+    <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+        <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+    </intent-filter>
+</receiver>
+"""
+ios_launch = "UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate"
+
+[project.plugins.firebasePush]
+description = "Push through Firebase Cloud Messaging: FirebasePush() in the connections, and firebase(...) in config.nuc"
+packages = { synapsis_push_firebase = "local" }
+defs = ["synapsis_push_firebase@0.1.0"]
+requires = ["notifications"]
+names = ["FirebasePush"]
+
+[project.plugins.firebasePush.native]
+min_ios = 15
+ios_background = ["remote-notification"]
+ios_push = true
+android_strings = { "google_app_id" = "firebase.androidAppId", "google_api_key" = "firebase.androidApiKey", "gcm_defaultSenderId" = "firebase.senderId", "project_id" = "firebase.projectId" }
+
+[project.plugins.awsPush]
+description = "Push through Amazon SNS: AwsPush() in the connections gives the device's token to your backend, which holds the AWS credentials; firebase(...) in config.nuc (SNS delivers through Firebase)"
+packages = { synapsis_push_firebase = "local" }
+requires = ["firebasePush"]
+names = ["AwsPush"]
+
+[project.plugins.oneSignalPush]
+description = "Push through OneSignal: OneSignalPush(appId = \"...\") in the connections"
+packages = { synapsis_push_onesignal = "local" }
+defs = ["synapsis_push_onesignal@0.1.0"]
+requires = ["notifications"]
+names = ["OneSignalPush"]
+
+[project.plugins.oneSignalPush.native]
+min_ios = 15
+ios_background = ["remote-notification"]
+ios_push = true
+
+[project.plugins.airshipPush]
+description = "Push through Airship: AirshipPush(appKey = \"...\", appSecret = \"...\") in the connections, and firebase(...) in config.nuc for Android"
+packages = { synapsis_push_airship = "local" }
+defs = ["synapsis_push_airship@0.1.0"]
+requires = ["notifications"]
+names = ["AirshipPush"]
+
+[project.plugins.airshipPush.native]
+min_sdk = 26
+min_ios = 16
+ios_background = ["remote-notification"]
+ios_push = true
+android_strings = { "google_app_id" = "firebase.androidAppId", "google_api_key" = "firebase.androidApiKey", "gcm_defaultSenderId" = "firebase.senderId", "project_id" = "firebase.projectId" }
+
+[project.plugins.pushwooshPush]
+description = "Push through Pushwoosh: PushwooshPush(appCode = \"...\") in the connections, and firebase(...) in config.nuc for Android"
+packages = { synapsis_push_pushwoosh = "local" }
+defs = ["synapsis_push_pushwoosh@0.1.0"]
+requires = ["notifications"]
+names = ["PushwooshPush"]
+
+[project.plugins.pushwooshPush.native]
+# its WorkManager's Room names its database by reflection: without the constructor a release app closes when it starts
+android_keep = ["-keep class * extends androidx.room.RoomDatabase { <init>(); }"]
+min_ios = 15
+ios_background = ["remote-notification"]
+ios_push = true
+android_strings = { "google_app_id" = "firebase.androidAppId", "google_api_key" = "firebase.androidApiKey", "gcm_defaultSenderId" = "firebase.senderId", "project_id" = "firebase.projectId" }
 
 [project.files."lib/synapsis_genkit.g.dart"]
 names = ["startGenkit"]

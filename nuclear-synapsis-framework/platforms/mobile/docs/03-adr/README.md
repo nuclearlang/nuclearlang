@@ -19,6 +19,7 @@ change is a new ADR, and the old one is marked `superseded by ADR-mobile-NNNN`.
 | [0005](0005-readable-logs-by-component.md) | A log is a readable block by component, and the transpiler writes where it was called | accepted | 2026-11-16 |
 | [0006](0006-local-database.md) | The local database is the backend's ORM on the device: `@primary` models, `@repository(saveLocal)` and `<method>AsLocal()` | accepted | 2026-11-16 |
 | [0007](0007-accepted-rules-of-events-guards-forms-and-state.md) | Guards may be async, an event travels between engines as JSON, and the names of the session's events, translations, form checks and state builders are fixed | accepted | 2026-11-16 |
+| [0008](0008-notifications-by-adapters.md) | Notifications are a manager with a provider's adapter among the connections; every provider is a plugin | accepted | 2026-12-27 |
 
 Decisions this platform lives by that belong to other projects (the platforms and their dialects, kinds as
 libraries, the standard library, `Result`, closed components, events, session, ACL, forms, translations, Genkit,

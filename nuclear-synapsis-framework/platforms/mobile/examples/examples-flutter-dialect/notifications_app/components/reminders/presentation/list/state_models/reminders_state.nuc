@@ -1,0 +1,2 @@
+RemindersState
+  (loaded: AppNotification[], loading: boolean, error: string)

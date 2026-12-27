@@ -1,0 +1,4 @@
+// The push provider is a connection, as a database is in a backend; NotificationManager uses the one it finds.
+appConfig ProjectConfig
+  connections: Connection[] = [FirebasePush()]
+  globals: Global[] = [Events(), NotificationManager(channel = "Reminders")]

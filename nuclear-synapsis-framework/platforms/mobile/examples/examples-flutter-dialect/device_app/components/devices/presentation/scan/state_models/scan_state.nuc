@@ -1,0 +1,2 @@
+ScanState
+  (idle: boolean, loading: boolean, loaded: Device[], error: string)

@@ -2,7 +2,7 @@
 PLANS = ["system", "resource-db", "resource-api", "client-of-backend", "screen", "usecase", "change", "configuration", "fix", "refactor", "migrate-project", "tests", "prototype", "other"]
 
 // What an agent reads before it builds: how to work, the architecture of each platform it touches, the plan of
-// the request's kind and the inventory the user approves.
+// the request's kind and the inventory it closes with.
 usecase StartBuild(pages: Pages)
   exec(request: string, platforms: string[], plan: string) Result<Error, string>
     if not (plan in PLANS)

@@ -1,9 +1,7 @@
 package dev.nuclearlang.editor;
 
-import com.intellij.ide.plugins.IdeaPluginDescriptor;
-import com.intellij.ide.plugins.PluginManagerCore;
 import com.intellij.ide.util.PropertiesComponent;
-import com.intellij.openapi.extensions.PluginId;
+import com.intellij.openapi.application.PathManager;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -11,7 +9,6 @@ import java.nio.file.Path;
 
 /** Application-wide settings of the plugin and the files it ships (server binary, dialects, TextMate bundle). */
 public final class NuclearSettings {
-    public static final String PLUGIN_ID = "dev.nuclearlang";
     private static final String DIALECT = "nuclear.dialect";
     private static final String SERVER_PATH = "nuclear.server.path";
     private static final String FOLLOW = "nuclear.debug.followInNuclear";
@@ -65,8 +62,9 @@ public final class NuclearSettings {
 
     /** Root directory of the installed plugin. */
     public static Path pluginPath() {
-        IdeaPluginDescriptor plugin = PluginManagerCore.getPlugin(PluginId.getId(PLUGIN_ID));
-        return plugin == null ? null : plugin.getPluginPath();
+        // <plugin>/lib/nuclearlang.jar
+        String jar = PathManager.getJarPathForClass(NuclearSettings.class);
+        return jar == null ? null : Path.of(jar).getParent().getParent();
     }
 
     /**
@@ -100,7 +98,9 @@ public final class NuclearSettings {
             }
         }
         Path root = pluginPath();
-        if (root != null) {
+        // the plugin has one zip for every system and bundles the server of Linux x86_64
+        boolean ours = System.getProperty("os.name").equals("Linux") && System.getProperty("os.arch").equals("amd64");
+        if (root != null && ours) {
             Path bundled = root.resolve("server").resolve(exe);
             if (Files.isRegularFile(bundled)) {
                 bundled.toFile().setExecutable(true);

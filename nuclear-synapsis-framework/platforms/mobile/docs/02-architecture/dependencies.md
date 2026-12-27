@@ -14,6 +14,7 @@ related: [02-architecture/overview.md, 07-reference/synapsis.md, 06-runbooks/run
 | A generated app (`build/app`) | `packages/synapsis` | the dialect's generated code calls its API |
 | An app with the `genkit` plugin | `packages/synapsis_genkit` | added to the app only when the plugin is enabled |
 | `packages/synapsis_genkit` | `packages/synapsis` | a path dependency (`../synapsis`) |
+| An app with `notifications` or a push plugin | `packages/synapsis_notifications`, and `packages/synapsis_push_<provider>` | each only when its plugin is enabled |
 | The type definitions `nuclearlang/dialects/dart/defs/{synapsis,synapsis_genkit}/0.1.0/` | the public API of the two packages | written by `nuclearlang/tools/defs/generate.sh`; used by the transpiler and the editor |
 | `checks/analyze-flutter.sh` | `nuclearlang/tools/defs/flutter_project` (its host project), the `nuclear` binary | |
 | `checks/spec-check-synapsis.py` | `nuclearlang/dialects/dart/docs/07-reference/flutter.md`, `examples/` | |
@@ -46,6 +47,12 @@ Environment: Dart SDK `^3.12.0`, Flutter `>=3.44.0`. Lints: `flutter_lints`.
 
 `synapsis` (path), `genkit ^1.0.1`, `schemantic ^1.0.0`; `publish_to: none`. The provider packages (Firebase AI,
 Google AI, Vertex AI, OpenAI, Anthropic) are added to an app by its plugin, not by this package's pubspec.
+
+## The notification packages
+
+`synapsis_notifications`: `flutter_local_notifications`, `timezone`, `flutter_timezone`. Each provider's package
+depends on it and on its SDK: `synapsis_push_firebase` (`firebase_core`, `firebase_messaging`, in ranges that live with
+`genkit_firebase_ai`), `synapsis_push_onesignal`, `synapsis_push_airship`, `synapsis_push_pushwoosh`. All `publish_to: none`.
 
 ## What an app gets besides the runtime
 

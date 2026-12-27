@@ -4,6 +4,17 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Notifications in a mobile app, local and push.** The `notifications` plugin gives `NotificationManager`: show,
+  schedule, repeat, cancel, and the route a tap opens. Push comes from the provider you enable, one plugin each and none
+  by default: Firebase, Amazon SNS, OneSignal, Airship, Pushwoosh, or an adapter of your own. The app's code is the
+  same for all. The build writes what each needs in the Android and iOS projects and takes it out with the plugin; the
+  Firebase values are `firebase(...)` in `config.nuc`, with no `google-services.json` (`nuclear help notifications`).
+- **The hardware of the phone**: the permission `bluetooth`, a guide and an example app with Bluetooth, the camera and a
+  code scanner (`nuclear help hardware`).
+- **The MCP server asks once a session** whether to use NuclearLang, and then the agent works to the end. Only what
+  deletes, undoes written files or changes a database still asks. Its manual has the pages `mobile/notifications` and
+  `mobile/hardware`.
+
 - **The code as a diagram.** Every build and check of a project writes `.nuclear/diagram.nucd`, a text that says what
   the project is made of: its declarations, what each screen draws, the systems outside and every link between them
   (`nuclear help diagram`). **Nuclear Diagrams**, a new tool of the VS Code extension (`Ctrl+Alt+D`), draws it: the

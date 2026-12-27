@@ -1,0 +1,14 @@
+{
+"format": 1,
+"libraries": ["package:synapsis_push_onesignal/synapsis_push_onesignal.dart"],
+"reexports": {},
+"symbols": {
+  "OneSignalPush": 0
+},
+"also": {
+
+},
+"classes": {
+  "OneSignalPush": {"supers":["PushAdapter"],"members":["appId","requestPermission","start","stop","subscribe","token","unsubscribe"],"params":["connectionName","appId"]}
+}
+}

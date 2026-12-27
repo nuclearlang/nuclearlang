@@ -161,7 +161,7 @@ structure; `test/` and `integration_test/` go to the app's folders of the same n
 
 Its first line names the platform the project is written for and the dialect it is built with (ADR-synapsis-0002,
 [projects.md](../../../../docs/07-reference/projects.md) §1): `synapsis(platform = "mobile", dialect = "flutter")`. `plugins(genkit = true,
-googleAI = true)` enables the optional parts of Synapsis (§6.20, [projects.md](../../../../docs/07-reference/projects.md) §3.3): the CLI adds
+googleAI = true)` enables the optional parts of Synapsis (§6.20, §6.21, [projects.md](../../../../docs/07-reference/projects.md) §3.3): the CLI adds
 their packages to the app only when they are enabled.
 
 `permissions(camera = "To scan your tickets", cleartext = true)` is what the app asks of the device. At every
@@ -176,6 +176,7 @@ build the CLI writes each word in the native projects, marked so the next build 
 | `location` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | `NSLocationWhenInUseUsageDescription` |
 | `photos` | `READ_MEDIA_IMAGES` | `NSPhotoLibraryUsageDescription` |
 | `contacts` | `READ_CONTACTS` | `NSContactsUsageDescription` |
+| `bluetooth` | `BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT` | `NSBluetoothAlwaysUsageDescription` |
 | `notifications` | `POST_NOTIFICATIONS` | |
 | `cleartext = true` | `<application android:usesCleartextTraffic="true">` | `NSAppTransportSecurity` → `NSAllowsArbitraryLoads` |
 
@@ -2318,6 +2319,28 @@ The generated `lib/synapsis_genkit.g.dart` (only with the plugin) turns each pro
 the schema of every model of the app (from its fields) for flows and structured output; `startSynapsis` calls
 `startGenkit()` and the injector gets the kinds (a chat as a factory). Tests: `startFakeGenkit(["answer"])` (a model
 with fixed answers and an embedder without network). Example: `examples/examples-flutter-dialect/genkit-assistant`.
+
+### 6.21 Notifications (plugin `notifications` and the push providers)
+
+`plugins(notifications = true)` gives local and scheduled notifications; a provider's plugin enables it too and adds
+push. `NotificationManager()` goes in the globals and the provider among the connections (ADR-mobile-0008):
+
+| Plugin | Connection | Package of the app |
+|---|---|---|
+| `firebasePush` | `FirebasePush()` | `firebase_messaging` |
+| `awsPush` | `AwsPush(connection, path)` | the same: SNS delivers through Firebase |
+| `oneSignalPush` | `OneSignalPush(appId)` | `onesignal_flutter` |
+| `airshipPush` | `AirshipPush(appKey, appSecret, europe)` | `airship_flutter` |
+| `pushwooshPush` | `PushwooshPush(appCode)` | `pushwoosh_flutter` |
+
+`firebase(projectId, senderId, androidAppId, androidApiKey, iosAppId, iosApiKey)` of `config.nuc` is the Firebase
+project (all but OneSignal use it on Android). At every build the CLI writes what the enabled plugins need in the native
+projects, marked so a plugin turned off takes it out: `compileSdk`, `minSdk` and desugaring in `build.gradle.kts`,
+permissions and receivers in the Android manifest, the Firebase values in `res/values/nuclear_plugins.xml`, and on iOS
+the background mode, the push entitlement, the delegate's line and the lowest version. `lib/synapsis.g.dart` gives
+the manager the app's router, so a tap opens the notification's `route`. How to use it:
+[the guide](../../../../../nuclear-synapsis-framework/platforms/mobile/docs/08-guides/notifications.md). Example:
+`examples/examples-flutter-dialect/notifications_app`.
 
 ## 7. Startup
 

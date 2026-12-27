@@ -1,7 +1,7 @@
 ---
 id: arch/mobile
 title: The mobile platform: layout, kinds, calls, connections
-budget: 3000
+budget: 3200
 ---
 # Mobile (flutter)
 
@@ -30,7 +30,7 @@ the app is N0311.
 **Rules per kind:** `rules("mobile", [...])`: model, repository, usecase (appcomponent, service), state (state
 model, statemanager), screen (stateless, stateful, widget, navigation, texts), forms, global (event, component,
 session, guard), app (main.nuc, the theme, the splash, tabs, dialogs and popups), device (permissions, plain http, the
-backend's address, release), tests, genkit.
+backend's address, release), hardware (camera, codes, Bluetooth), notifications, tests, genkit.
 
 **Generators first:** `gen_resource` with `screen` writes a resource's models, HTTP repository, use cases, facade,
 a list screen with its manager and state model, and a test; a client of a Synapsis backend gets its models and
@@ -39,7 +39,8 @@ screen}` writes its use cases, the screen with its form, the events and the test
 of the backend's address. `make`: screen, statemanager, statemodel, usecase, repository, model, event, guard, widget,
 page, test.
 
-**Plugins:** `genkit` with `googleAI`, `firebaseAI`, `vertexAI`, `openAI`, `anthropic`.
+**Plugins:** `genkit` with `googleAI`, `firebaseAI`, `vertexAI`, `openAI`, `anthropic`; `notifications` with `firebasePush`,
+`awsPush`, `oneSignalPush`, `airshipPush` or `pushwooshPush`.
 
 **Commands:** `check`, `test`, `project_cmd {command: "analyze"}` (the analyzer on the generated app), `project_run` on a device
 (`devices_list`). Flutter missing: `project_cmd {command: "doctor"}`, then the user runs `nuclear setup flutter` (it installs Flutter: their yes).

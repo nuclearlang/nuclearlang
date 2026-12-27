@@ -22,10 +22,11 @@ shows it). The build writes them in the Android manifest and the iOS Info.plist,
 | the user's position, a map centered on them | `location` |
 | picks images from the gallery | `photos` |
 | reads the address book | `contacts` |
-| shows notifications (push or local) | `notifications` |
+| finds or connects Bluetooth devices | `bluetooth` |
+| shows notifications (push or local) | none: the plugin asks for it (`rules("mobile", ["notifications"])`) |
 | calls `http://` (a local backend), not `https://` | `cleartext = true`: development only, never production |
 
-Another word is `N0303`. A dependency added with `install_dependency`: read what it needs on the device in its own
+Camera, codes and Bluetooth: `rules("mobile", ["hardware"])`. Another word is `N0303`. A dependency added with `install_dependency`: read what it needs on the device in its own
 page (`web_read`) and add the words above.
 
 ## 2. The backend's address
@@ -39,8 +40,7 @@ page (`web_read`) and add the words above.
 
 ## 3. What has no Nuclear word yet
 
-An API key in the native project (a maps key), a native config file (a push service's), a minimum Android
-version, background modes: tell the user what the dependency needs and that Nuclear cannot declare it yet; do not
+An API key in the native project (a maps key), a minimum Android version, background modes: tell the user what the dependency needs and that Nuclear cannot declare it yet; do not
 patch the build.
 
 ## 4. Before done

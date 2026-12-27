@@ -36,7 +36,8 @@ public final class NuclearLspServerDescriptor extends ProjectWideLspServerDescri
     public @NotNull GeneralCommandLine createCommandLine() throws ExecutionException {
         String server = NuclearSettings.findServer();
         if (server == null) {
-            throw new ExecutionException("nuclear-lsp was not found. Set its path in Settings > Tools > NuclearLang.");
+            throw new ExecutionException("nuclear-lsp was not found. Install NuclearLang (https://nuclearlang.github.io) or set its path in "
+                + "Settings > Tools > NuclearLang.");
         }
         GeneralCommandLine cmd = new GeneralCommandLine(server);
         String base = getProject().getBasePath();

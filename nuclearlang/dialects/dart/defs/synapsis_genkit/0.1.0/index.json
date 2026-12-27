@@ -8,7 +8,6 @@
   "Chat": 0,
   "ChatController": 0,
   "ChatMessage": 0,
-  "SynapsisGenkit": 0,
   "EmbedderRef": 0,
   "FirebaseAI": 0,
   "Genkit": 0,
@@ -25,6 +24,7 @@
   "Role": 0,
   "SchemanticType": 0,
   "Schemas": 0,
+  "SynapsisGenkit": 0,
   "TextPart": 0,
   "Tool": 0,
   "ToolResult": 0,
@@ -45,7 +45,6 @@
   "Chat": {"supers":["Object"],"members":["clear","dependencies","history","model","prompt","send","stream"],"params":[]},
   "ChatController": {"supers":["ChangeNotifier"],"members":["chat","clear","error","messages","send","sending"],"params":["chat"]},
   "ChatMessage": {"supers":["Object"],"members":["fromUser","text"],"params":["fromUser","text"]},
-  "SynapsisGenkit": {"supers":["Object"],"members":[],"params":[]},
   "FirebaseAI": {"supers":["AiProvider"],"members":["vertexAI"],"params":["connectionName","model","vertexAI"]},
   "GenkitFlow": {"supers":["Object"],"members":["call","flowName","run"],"params":[]},
   "GoogleAI": {"supers":["AiProvider"],"members":["apiKey"],"params":["connectionName","model","embedder","apiKey"]},
@@ -54,6 +53,7 @@
   "OpenAI": {"supers":["AiProvider"],"members":["apiKey","baseUrl"],"params":["connectionName","model","embedder","apiKey","baseUrl"]},
   "RemoteFlows": {"supers":["Object"],"members":["baseUrl","callFlow","headers","streamFlow"],"params":[]},
   "Schemas": {"supers":["Object"],"members":[],"params":[]},
+  "SynapsisGenkit": {"supers":["Object"],"members":[],"params":[]},
   "Tools": {"supers":["Object"],"members":["tools"],"params":[]},
   "VertexAI": {"supers":["AiProvider"],"members":["location","projectId"],"params":["connectionName","model","embedder","projectId","location"]}
 }

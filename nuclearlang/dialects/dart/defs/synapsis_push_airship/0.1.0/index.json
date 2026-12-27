@@ -1,0 +1,14 @@
+{
+"format": 1,
+"libraries": ["package:synapsis_push_airship/synapsis_push_airship.dart"],
+"reexports": {},
+"symbols": {
+  "AirshipPush": 0
+},
+"also": {
+
+},
+"classes": {
+  "AirshipPush": {"supers":["PushAdapter"],"members":["appKey","appSecret","europe","requestPermission","start","stop","subscribe","token","unsubscribe"],"params":["connectionName","appKey","appSecret","europe"]}
+}
+}
