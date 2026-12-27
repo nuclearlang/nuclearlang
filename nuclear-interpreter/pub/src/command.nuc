@@ -1,0 +1,8 @@
+// `nuclearlang <file.nuc> [args]`: the interpreter with the terminal of this process; alone, its console.
+main(args: string[]) void
+  try
+    process = ~Process.start(~interpreter(), args, mode = ProcessStartMode.inheritStdio)
+    exit(~process.exitCode)
+  catch error
+    stderr.writeln(error)
+    exit(1)

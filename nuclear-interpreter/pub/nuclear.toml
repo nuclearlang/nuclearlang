@@ -1,0 +1,4 @@
+[project]
+name = "nuclearlang"
+dialect = "dart"
+source = "src"

@@ -1,0 +1,76 @@
+use crypto/crypto{ sha256 }
+
+// What a program answered: what it printed, its errors and its exit code (0 when it ended well).
+NuclearResult(output: string, errors: string, exitCode: int)
+
+// The interpreter could not be made ready: a system with no release, no network or a file that is not the released one.
+NuclearException(message: string) > Exception
+  toString() string
+    "NuclearException: ${message}"
+
+// The path of `nuc`, the interpreter of NuclearLang, for this system. The first time it is downloaded from the release
+// of this package's version, checked by its SHA-256 and kept in the user's cache.
+interpreter() string
+  windows = Platform.isWindows
+  folder = Directory("${cacheFolder()}/${releaseVersion}")
+  program = File("${folder.path}/${windows ? "nuc.exe" : "nuc"}")
+  if ~program.exists()
+    return program.path
+  // the version of Dart ends with its system: `3.13.7 (stable) (...) on "linux_x64"`
+  system = Platform.version.split("\"")[1]
+  file = releaseFile(system)
+  expected = checksums[file]
+  if expected == null
+    throw NuclearException("there is no interpreter for ${system}")
+  bytes = ~download("https://github.com/nuclearlang/nuclearlang/releases/download/v${releaseVersion}/${file}")
+  if sha256.convert(bytes).toString() != expected
+    throw NuclearException("${file} is not the released file: its SHA-256 is another one")
+  // unpacked in a folder of its own, then moved: two runs at the same time never see half a program
+  ~folder.create(recursive = true)
+  temporary = ~folder.createTemp("new-")
+  try
+    archive = File("${temporary.path}/${file}")
+    ~archive.writeAsBytes(bytes)
+    unpacked = ~Process.run("tar", ["-xf", archive.path, "-C", temporary.path])
+    if unpacked.exitCode != 0
+      throw NuclearException("${file} could not be unpacked: ${unpacked.stderr}")
+    fresh = File("${temporary.path}/${windows ? "nuc.exe" : "nuc"}")
+    if not ~program.exists()
+      ~fresh.rename(program.path)
+  finally
+    ~temporary.delete(recursive = true)
+  program.path
+
+// Runs a NuclearLang program from its text and gives what it answered.
+runNuclear(code: string) NuclearResult
+  process = ~Process.start(~interpreter(), ["-"])
+  output = process.stdout.transform(utf8.decoder).join()
+  errors = process.stderr.transform(utf8.decoder).join()
+  process.stdin.add(utf8.encode(code))
+  ~process.stdin.close()
+  NuclearResult(~output, ~errors, ~process.exitCode)
+
+// The released file of a system, from the name Dart gives it (`linux_x64`, `macos_arm64`).
+releaseFile(abi: string) string
+  parts = abi.split("_")
+  machine = parts[1] == "arm64" ? "aarch64" : parts[1] == "x64" ? "x86_64" : parts[1]
+  "nuc-${parts[0]}-${machine}.${parts[0] == "windows" ? "zip" : "tar.gz"}"
+
+cacheFolder() string
+  set = Platform.environment
+  base = Platform.isWindows ? set["LOCALAPPDATA"] : set["XDG_CACHE_HOME"] ?? (set["HOME"] == null ? null : "${set["HOME"]}/.cache")
+  "${base ?? Directory.systemTemp.path}/nuclearlang/pub"
+
+download(url: string) int[]
+  client = HttpClient()
+  try
+    response = ~(~client.getUrl(Uri.parse(url))).close()
+    if response.statusCode != 200
+      throw NuclearException("${url} answered ${response.statusCode}")
+    ~response.expand((part) => part).toList()
+  catch error
+    if error is NuclearException
+      throw error
+    throw NuclearException("the interpreter could not be downloaded: ${error}")
+  finally
+    client.close()
