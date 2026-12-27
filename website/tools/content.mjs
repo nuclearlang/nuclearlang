@@ -18,6 +18,7 @@
 // The .md files of the repositories are the only source of the pages; site.toml holds the rest (texts, menus, links,
 // addresses). NUCLEAR_TREE overrides its source tree, SITE_URL its address.
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { buildSync } from 'esbuild'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -799,5 +800,10 @@ for (const f of ['install.sh', 'install.ps1']) copyFileSync(join(tree, 'installe
 // every crawler, the AI ones named: the site is meant to be read and cited by models
 const crawlers = ['*', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Meta-ExternalAgent', 'Amazonbot', 'DuckAssistBot', 'MistralAI-User']
 writeFileSync(join(out, 'robots.txt'), crawlers.map(c => `User-agent: ${c}\nAllow: /\n`).join('\n') + `\nSitemap: ${site}/sitemap.xml\n`)
+
+// what the app adds to the address of its content (config/versioned_content.nuc): it changes when the content does
+const version = createHash('sha256')
+for (const f of readdirSync(join(out, 'content'), { recursive: true }).sort()) if (f.endsWith('.json')) version.update(f).update(readFileSync(join(out, 'content', f)))
+writeFileSync(join(project, '.env'), `CONTENT_VERSION=${version.digest('hex').slice(0, 12)}\n`)
 
 console.log(`content: ${pages.length} pages from ${roots.length} repositories (${roots.map(repoOf).join(', ')}) → public/`)

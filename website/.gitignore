@@ -3,6 +3,7 @@ tools/node_modules/
 .nuclear/
 # made by tools/content.mjs from the repositories' docs
 public/content/
+.env
 public/static/
 public/llms.txt
 public/llms-full.txt

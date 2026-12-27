@@ -2,7 +2,7 @@
 // keeps the language the reader chose (a year).
 appConfig ProjectConfig
   connections: Connection[] = [
-    Http(baseUrl = "/", timeout = 10000),
+    Http(baseUrl = "/", timeout = 10000, interceptors = [VersionedContent()]),
   ]
   globals: Global[] = [
     SessionManager(timeout = 31536000000, key = "nuclearlang.site"),

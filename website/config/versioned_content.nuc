@@ -1,0 +1,6 @@
+// Each version of the site asks for its own content. GitHub Pages lets a browser keep a file ten minutes: without
+// this, a new program could read the content of the version before, which lacks its new fields.
+VersionedContent: HttpInterceptor
+  onRequest(request: HttpRequest) Future<HttpRequest>
+    request.url = "${request.url}?v=${env("CONTENT_VERSION", "dev")}"
+    request
