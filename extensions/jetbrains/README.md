@@ -11,6 +11,7 @@ tool windows (*Nuclear Builder* is experimental: check *Experimental* in Setting
 - A Flutter developer lives in Android Studio: write the app in Nuclear and keep the device picker, Run / Debug,
   hot reload and DevTools.
 - Saving a `.nuc` builds and hot reloads the running app.
+- No phone and no emulator: run the app in a Synapsis device, a window with the size and touch of a phone.
 - Nuclear Atlas and the Nuclear workspace are VS Code only.
 
 ## How we made it
@@ -19,7 +20,7 @@ tool windows (*Nuclear Builder* is experimental: check *Experimental* in Setting
   ([ADR-extensions-0001](../docs/03-adr/0001-one-base-extension-per-editor.md)).
 - **The IDE runs what it knows**: the generated app is a module the Flutter plugin runs.
 - **The tool windows read the same files as VS Code**; their code is in [`../tools/`](../tools/).
-- **Written in Java**, compiled with `javac`, no Gradle. Compiled, never loaded in a running IDE.
+- **Written in Java**, compiled with `javac`, no Gradle.
 
 ## Try it
 

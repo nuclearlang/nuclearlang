@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-16
+updated: 2026-12-27
 related: [../02-architecture/overview.md, ../../../docs/08-guides/README.md, ../../../tools/nuclear-http-connections/docs/08-guides/README.md, ../../../tools/nuclear-builder/docs/08-guides/README.md]
 ---
 # NuclearLang for Android Studio and IntelliJ
@@ -20,6 +20,17 @@ editors share: [the extensions](../../../docs/08-guides/README.md).
 
 The plugin needs the IDE's LSP support (`com.intellij.modules.lsp`) and the bundled TextMate plugin. For Synapsis
 mobile projects it also needs the Flutter and Dart plugins.
+
+## What the plugin adds
+
+| Where | What |
+|---|---|
+| The editor, in a `.nuc` | the language server: errors with fixes, completion, hover, navigation, rename; code metrics |
+| The toolbar | Run and Debug of a mobile app, and the *Synapsis Device* configuration |
+| Tool windows | *HTTP Connections* (left), *Nuclear Error* (right, in mobile projects), *Nuclear Builder* (bottom, only with *Experimental*) |
+| *Tools → NuclearLang* | the code metrics' toggles and the tool windows |
+| *Settings → Tools → NuclearLang* | the settings below |
+| *Settings → Appearance → Theme* | Chernobyl and Chernobyl Soft |
 
 ## Writing Nuclear
 
@@ -43,22 +54,45 @@ mobile projects it also needs the Flutter and Dart plugins.
 *Settings → Tools → NuclearLang → Code Metrics*: the costs and thresholds of the metrics. Only the values you
 change are saved.
 
-## A Synapsis mobile project
+## Run a mobile app
 
-Open the project folder (*File → Open*). A Synapsis project is a folder with `build/<name>.code-workspace`, which
-`nuclear build` writes.
+1. Install the **Flutter** plugin (it brings Dart): *Settings → Plugins → Marketplace*. Only the Synapsis device runs
+   without it.
+2. *File → Open* → the app's folder (the one with `config.nuc`), or the Nuclear workspace that holds it: with several
+   mobile apps in a workspace, the plugin takes the first one by name, so open the app's own folder for another.
+3. Wait for *Synapsis: preparing …* in the status bar. The first time it takes up to a minute (the packages), and then the
+   project **reopens once by itself**, so the Flutter plugin finds the app.
+4. Choose what to run in the toolbar, at the top right, and press **▷ Run** (`Shift+F10`):
 
-- The plugin runs `nuclear build` when the project opens. The first time, it adds the app (`build/app`) as a module
-  and offers *Reopen Project*. After the reopen, the Flutter plugin gives the device picker, the `main.dart`
-  configuration, Run / Debug, hot reload and DevTools.
-- **Run and Debug** run `nuclear build` first, with a progress dialog. If the build fails, a notice shows the end
-  of its output.
-- **Saving a `.nuc`** builds and hot reloads the running apps. A rejected hot reload becomes a hot restart.
-- **Repair**: when the build fails, the app ends with an error you did not cause, or a reload gives a compile
-  error, the plugin runs `nuclear repair` and runs the app again. It repairs at most once every 5 minutes.
-- The IDE runs `flutter run` and the language server itself; the plugin starts neither.
+| Configuration | Where the app runs | It needs |
+|---|---|---|
+| `main.dart` | the device of the selector beside it: a phone, an emulator, the desktop | the Flutter SDK and the Flutter plugin |
+| `<app> (Synapsis device)` | a [Synapsis device](../../../../device-emulators/docs/08-guides/README.md): a window with the size and touch of a phone | the Flutter SDK and a Chromium browser; no emulator, no phone, no Flutter plugin |
 
-Backend and web projects get the language server but no run integration in this plugin.
+**Debug** (`Shift+F9`) is for `main.dart`; a Synapsis device only runs.
+
+### Create a Synapsis device
+
+*Run → Edit Configurations… → + → Synapsis Device*: choose the device (`pixel7`, `iphone14pro`, `ipadair`…) and
+*Landscape*. Each configuration is a device, and several run at once. The square button stops it and closes its window. It is
+Flutter web: a plugin with native code (camera, Bluetooth) needs a phone or an emulator.
+
+### While it runs
+
+- **Saving a `.nuc`** builds and hot reloads the app, on every device. For `main.dart`, a rejected hot reload becomes a hot
+  restart.
+- **Run and Debug** of `main.dart` run `nuclear build` first. If the build fails, a notice shows the end of its output.
+- **Repair**: when the build fails for something else than your code, `main.dart` ends with an error you did not cause, or a
+  reload gives a compile error, the plugin runs `nuclear repair` and runs the app again, at most once every 5 minutes.
+
+### If Run is disabled
+
+- *main.dart* with no device in the selector: connect a phone, start an emulator, or choose the Synapsis device.
+- No configuration at all: the opened folder has no `config.nuc` with `platform = "mobile"`, nor a folder directly in it, or the
+  project was opened in safe mode (*Trust Project*).
+- *Synapsis: preparing …* failed: the notice says why; `nuclear doctor` in a terminal checks Flutter.
+
+Backend and web projects get the language server and the tool windows, but no Run: use `nuclear run` in the IDE's terminal.
 
 ## Debugging a `.nuc`
 
@@ -73,7 +107,7 @@ Backend and web projects get the language server but no run integration in this 
 | Tool window | Where | Shortcut | Guide |
 |---|---|---|---|
 | HTTP Connections | left | `Alt+Shift+H` | [HTTP Connections](../../../tools/nuclear-http-connections/docs/08-guides/README.md) |
-| Nuclear Builder | bottom | `Alt+Shift+P` | [Nuclear Builder](../../../tools/nuclear-builder/docs/08-guides/README.md) |
+| Nuclear Builder (with *Experimental* in the settings) | bottom | `Alt+Shift+P` | [Nuclear Builder](../../../tools/nuclear-builder/docs/08-guides/README.md) |
 | Nuclear Error | right | — | above |
 
 Both shortcuts are also under *Tools → NuclearLang*. Nuclear Builder runs through the `nuclear-builder` command,
@@ -82,5 +116,5 @@ which the installer puts on the `PATH`.
 ## What it does not have
 
 The Nuclear workspace, the platform and dialect in the status bar, *Show Generated Code*, the devices inside the
-editor, Nuclear Atlas, *Settings and integrations*, the notifications and the *Retry* buttons of Nuclear Builder. They
+editor (a Synapsis device opens its own window), Nuclear Atlas, *Settings and integrations*, the notifications and the *Retry* buttons of Nuclear Builder. They
 are in [VS Code](../../../vscode/docs/08-guides/README.md).

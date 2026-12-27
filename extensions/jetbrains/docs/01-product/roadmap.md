@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-20
+updated: 2026-12-27
 related: [../../../docs/01-product/roadmap.md, ../02-architecture/overview.md]
 ---
 # Roadmap of the JetBrains plugin
@@ -10,13 +10,14 @@ What is common to the three editors: [the editors' roadmap](../../../docs/01-pro
 
 ## Untested
 
-- In a running Android Studio 2026.2 (0.109.0) only the plugin loaded and its language server started. Not opened: the
-  tool windows [*HTTP Connections*](../../../tools/nuclear-http-connections/docs/01-product/roadmap.md) and
-  [*Nuclear Builder*](../../../tools/nuclear-builder/docs/01-product/roadmap.md), the debugger, the settings.
+- In a running Android Studio 2026.2 (Linux) these ran: the opening of a new project and of a workspace, Run of `main.dart` on the
+  desktop, the Synapsis device with its hot reload and its stop. Not run: a phone or an emulator, `nuclear repair`; not opened: the tool windows [*HTTP Connections*](../../../tools/nuclear-http-connections/docs/01-product/roadmap.md) and
+  [*Nuclear Builder*](../../../tools/nuclear-builder/docs/01-product/roadmap.md), the `.nuc` breakpoints, the settings.
 - IntelliJ IDEA, macOS and Windows.
 
 ## Pending
 
+- **Run for backend and web projects** (`nuclear run`), and a choice of the app when a workspace has several mobile ones.
 - **The Marketplace** ([runbook](../06-runbooks/marketplace.md)): the first upload is the user's; then a job of
   `release.yml` that builds the plugin and uploads each version with a token.
 

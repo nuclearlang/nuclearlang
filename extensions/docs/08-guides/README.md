@@ -44,9 +44,9 @@ you run them.
 | Platform and dialect in the status bar | yes | no | no |
 | Generated code beside the `.nuc` | *Show Generated Code* | no | a task prints it in a terminal |
 | The Nuclear workspace (projects and tools as tabs) | yes | no: tool windows with shortcuts | no |
-| Run, build on save, automatic repair | every platform | mobile (the Flutter plugin runs the app) | tasks and ▷ in the gutter |
+| Run, build on save, automatic repair | every platform | mobile (the Flutter plugin, or a Synapsis device) | tasks and ▷ in the gutter |
 | `.nuc` breakpoints and the paused `.nuc` line | every platform, with stepping by Nuclear line | mobile | no |
-| Devices inside the editor | the Synapsis device (mobile) and the web device | no | no (`nuclear device` opens its own window) |
+| Devices inside the editor | the Synapsis device (mobile) and the web device | no: the *Synapsis Device* configuration opens its own window | no (`nuclear device` opens its own window) |
 | HTTP Connections | `Ctrl+Alt+H` | `Alt+Shift+H` | no |
 | Environments (a project's variables by environment) | `Ctrl+Alt+Y` | no (`nuclear env`) | no (`nuclear env`) |
 | Nuclear Builder | `Ctrl+Alt+P` | `Alt+Shift+P` (runs `nuclear-builder`) | no |

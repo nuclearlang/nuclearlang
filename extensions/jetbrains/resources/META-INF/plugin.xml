@@ -18,6 +18,8 @@
           (device selector, <code>main.dart</code> run configuration, Run/Debug, which first run
           <code>nuclear build</code>) and saving a <code>.nuc</code>
           transpiles the project and hot reloads the running app.</li>
+      <li><b>Synapsis Device</b> run configuration: the app in a window with the size and touch of a phone, with no
+          emulator and no phone.</li>
       <li>The <b>Chernobyl</b> and <b>Chernobyl Soft</b> themes (UI theme and editor color scheme).</li>
       <li><b>HTTP Connections</b> tool window (Alt+Shift+H): every project of the workspace by platform, its components
           and endpoints from the contract the compiler writes, the contracts a client declares with an Update action,
@@ -44,6 +46,7 @@
                              displayName="Code Metrics" instance="dev.nuclearlang.editor.NuclearCodeMetricsConfigurable"/>
     <editorFactoryListener implementation="dev.nuclearlang.editor.NuclearCodeMetricsMarkers"/>
     <postStartupActivity implementation="dev.nuclearlang.editor.NuclearSynapsis$Startup"/>
+    <configurationType implementation="dev.nuclearlang.editor.NuclearDevice$Type"/>
     <xdebugger.breakpointType implementation="dev.nuclearlang.editor.NuclearDebug$BreakpointType"/>
     <toolWindow id="Nuclear Error" anchor="right" secondary="true" icon="AllIcons.General.Error"
                 factoryClass="dev.nuclearlang.editor.NuclearDebug$ErrorWindow"/>

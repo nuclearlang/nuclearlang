@@ -4,6 +4,8 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Run works in Android Studio.** The plugin recognizes a mobile project again, sets up what the Flutter plugin needs, and adds
+  the *Synapsis Device* run configuration: the app in a window with the size and touch of a phone, with no emulator.
 - **Notifications in a mobile app, local and push.** The `notifications` plugin gives `NotificationManager`: show,
   schedule, repeat, cancel, and the route a tap opens. Push comes from the provider you enable, one plugin each and none
   by default: Firebase, Amazon SNS, OneSignal, Airship, Pushwoosh, or an adapter of your own. The app's code is the

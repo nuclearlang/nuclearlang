@@ -3052,11 +3052,13 @@ Opening only the project folder (`code .`, *File → Open Folder*) works the sam
 With the Nuclear plugin (0.16.0 or newer) and the Flutter one, open the project folder (*File → Open*):
 
 - The first time, the plugin adds the app (`build/app`) as a module of the project
-  (`build/app/<name>_flutter_app.iml`, a copy of `flutter create`'s `.iml`) and offers *Reopen Project*. On
+  (`build/app/<name>_flutter_app.iml`, a copy of `flutter create`'s `.iml`) and reopens it once by itself. On
   reopening, the Flutter plugin configures it like any Flutter project: device picker, `main.dart`
   configuration, Run / Debug, hot reload and restart, DevTools.
 - `nuclear build` runs when the project opens, so the app that runs has the code of the `.nuc` files.
-- Run and Debug (any configuration, also `main.dart`) run `nuclear build` before launching the app (0.16.2 or
+- *Synapsis Device* (0.110.0 or newer), a run configuration: `nuclear device` with the Run button, with no emulator, no
+  phone and no Flutter plugin. *Edit Configurations…* chooses the device or creates more; saving a `.nuc` reloads it.
+- Run and Debug of `main.dart` run `nuclear build` before launching the app (0.16.2 or
   newer): the app gets the packages, assets and native splash before Gradle compiles it. If the build fails, a
   notice shows the end of its output.
 - Saving a `.nuc` (Ctrl+S) runs `nuclear build` and *Hot Reload* of the running apps.

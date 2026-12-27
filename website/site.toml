@@ -791,15 +791,16 @@ logos = ["androidstudio"]
 name = "Android Studio"
 group = "Editors"
 tagline = "Nuclear in the IDE of mobile developers."
-pitch = "The NuclearLang plugin for Android Studio: the language server (diagnostics with quick fixes, completion, hover, rename, find usages), code metrics, the Chernobyl themes, and the HTTP Connections and Nuclear Builder tool windows. With the Flutter and Dart plugins, it works on Synapsis mobile projects."
+pitch = "The NuclearLang plugin for Android Studio: the language server (diagnostics with quick fixes, completion, hover, rename, find usages), code metrics, the Chernobyl themes, and the HTTP Connections tool window. Open a mobile project and press Run: on a phone, an emulator or the desktop with the Flutter plugin, or in a Synapsis device, a window with the size and touch of a phone, with no emulator. Saving a .nuc hot reloads the app."
 highlights = [
+  { title = "Run and hot reload", text = "Press Run on main.dart or on a Synapsis device; saving a .nuc reloads the app." },
   { title = "The language server", text = "Every error with its fix, completion and navigation in .nuc." },
-  { title = "Tool windows", text = "HTTP Connections (Alt+Shift+H) and Nuclear Builder (Alt+Shift+P)." },
   { title = "Mobile first", text = "Beside the Flutter and Dart plugins you already use." },
 ]
 demo = '''
 IDE_HOME=/opt/android-studio extensions/jetbrains/build.sh   # build/nuclearlang-<version>.zip
 # Settings → Plugins → Install Plugin from Disk…
+# File → Open → your app's folder, then ▷ Run
 '''
 project = "extensions/jetbrains"
 pages = ["extensions/jetbrains/docs/08-guides/README"]

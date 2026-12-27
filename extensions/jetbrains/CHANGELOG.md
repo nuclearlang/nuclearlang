@@ -4,6 +4,12 @@ All notable changes to nuclear-jetbrains are written here; versions follow [Sema
 
 ## Unreleased
 
+- **Run works again**: the plugin looked for names `nuclear build` no longer writes, so a mobile project was never recognized: no
+  `main.dart`, no devices, no hot reload, no `.nuc` breakpoints. It now reads `config.nuc`, also in a project never built and
+  in a folder of the opened workspace; it sets up the Dart SDK and the app's module and reopens the project once by itself.
+- **Synapsis Device**, a run configuration: the app in a window with the size and touch of a phone, with the Run button, no emulator
+  and no phone. Every mobile project gets one; *Edit Configurations…* creates more. Saving a `.nuc` hot reloads it.
+- Automatic repair only follows a run of the app, never a failed test or Gradle task.
 - On a system the plugin does not bundle a server for (macOS, Windows, Linux on ARM), a missing `nuclear-lsp` says to
   install NuclearLang, instead of starting the Linux one.
 - **Nuclear Builder is experimental**: its tool window and its action (`Alt+Shift+P`) are shown only with

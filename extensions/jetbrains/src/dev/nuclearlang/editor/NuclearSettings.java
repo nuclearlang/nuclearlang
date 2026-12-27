@@ -76,8 +76,26 @@ public final class NuclearSettings {
         if (!configured.isBlank()) {
             return configured;
         }
+        String installed = findInstalled("nuclear-lsp");
+        if (installed != null) return installed;
+        String exe = System.getProperty("os.name").toLowerCase().contains("win") ? "nuclear-lsp.exe" : "nuclear-lsp";
+        Path root = pluginPath();
+        // the plugin has one zip for every system and bundles the server of Linux x86_64
+        boolean ours = System.getProperty("os.name").equals("Linux") && System.getProperty("os.arch").equals("amd64");
+        if (root != null && ours) {
+            Path bundled = root.resolve("server").resolve(exe);
+            if (Files.isRegularFile(bundled)) {
+                bundled.toFile().setExecutable(true);
+                return bundled.toString();
+            }
+        }
+        return null;
+    }
+
+    /** A program of NuclearLang: the installer's, then the PATH (a desktop's PATH may not have the installer's folder). */
+    static String findInstalled(String name) {
         boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
-        String exe = windows ? "nuclear-lsp.exe" : "nuclear-lsp";
+        String exe = windows ? name + ".exe" : name;
         String install = System.getenv("NUCLEAR_INSTALL");
         if (install == null || install.isBlank()) {
             String local = System.getenv("LOCALAPPDATA");
@@ -95,16 +113,6 @@ public final class NuclearSettings {
                 if (Files.isExecutable(candidate)) {
                     return candidate.toString();
                 }
-            }
-        }
-        Path root = pluginPath();
-        // the plugin has one zip for every system and bundles the server of Linux x86_64
-        boolean ours = System.getProperty("os.name").equals("Linux") && System.getProperty("os.arch").equals("amd64");
-        if (root != null && ours) {
-            Path bundled = root.resolve("server").resolve(exe);
-            if (Files.isRegularFile(bundled)) {
-                bundled.toFile().setExecutable(true);
-                return bundled.toString();
             }
         }
         return null;

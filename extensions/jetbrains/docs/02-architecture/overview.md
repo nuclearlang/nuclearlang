@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-11-16
+updated: 2026-12-27
 related: [../01-product/roadmap.md, ../../../docs/02-architecture/overview.md, ../../../docs/02-architecture/language-server.md]
 ---
 # The JetBrains plugin: its classes
@@ -23,17 +23,29 @@ in `~/.local/share/Google/AndroidStudio2026.2.1/nuclearlang`.
 
 ## Synapsis projects (`NuclearSynapsis.java`)
 
-A Synapsis project is a folder with `build/<name>.code-workspace`. *File → Open* → the project folder.
+A Synapsis mobile project is the opened folder, or a folder directly in it (a Nuclear workspace), whose `config.nuc` says
+`platform = "mobile"` (`find`). The command is always the installed `nuclear` (`NuclearSettings.findInstalled`), never one a
+project names in its files; from `build/<name>.code-workspace` only Flutter's folder is read. An untrusted project runs nothing.
 
-- `Startup` runs `nuclear build` and, if the app is not a module yet, loads
-  `build/app/<name>_flutter_app.iml` and offers *Reopen Project*. On reopening, the Flutter plugin gives the device
-  picker, the `main.dart` configuration, Run / Debug, hot reload and DevTools.
+- `Startup`, in a background task: adds the *Synapsis Device* configuration, runs `nuclear build`, creates the project
+  library *Dart SDK* and loads `build/app/<name>_flutter_app.iml`. If it added something, it saves the project and reopens it
+  (by itself only once; later it offers *Reopen Project*). On reopening, the Flutter plugin gives the device picker, the
+  `main.dart` configuration, Run / Debug, hot reload and DevTools. The library must exist before the reopen, or the Flutter
+  plugin starts no device service; the save too, or the IDE reads the old modules from `.idea` and drops the new one.
 - `OnSave` of a `.nuc` → build + `Flutter.Toolbar.ReloadAllAction`.
-- `BeforeRun` (an `ExecutionListener`) → `nuclear build` with a modal progress; `repair` if it failed with a code
+- `OnSave` also sends `r` to the running Synapsis devices.
+- `BeforeRun` (an `ExecutionListener`, only for the Flutter plugin's configurations) → `nuclear build` with a modal progress; `repair` if it failed with a code
   other than 2.
 - `processTerminated` with a code other than 0 and without `TERMINATION_REQUESTED`, or a compile error after a
   reload → `repairAndRestart` (at most once per 5 minutes).
 - `Hot reload was rejected` → `Flutter.Toolbar.RestartAllAction`.
+
+## The Synapsis device (`NuclearDevice.java`)
+
+A run configuration type (`NuclearSynapsisDevice`): `nuclear device <preset> [--landscape]` in a pseudo-terminal, because
+`flutter run` reads its keys only in one. Its editor takes the presets from `nuclear device list`.
+
+`check/Check.java` checks what the plugin reads of a project and of the command's output; `build.sh` runs it.
 
 ## Debugging a `.nuc` (`NuclearDebug.java`)
 
@@ -64,7 +76,8 @@ stays comment gray) and the `language-configuration.json` without `onEnterRules`
 
 - The Nuclear workspace: it has tool windows and actions with shortcuts instead (ADR-extensions-0002).
 - The project card in the status bar: only the tool windows read `.nuclear/project.json`, to find the projects.
-- The devices inside the editor: the Synapsis device is a Flutter custom device of VS Code only.
+- The devices inside the editor: a Synapsis device opens its own window, and it has no debugger.
+- Run for backend and web projects.
 - Nuclear Atlas, the settings page, the notifications, and Nuclear Builder's diagram, avatars and checks' console (its
   tool window is a tree, with dialogs for what a station asks).
 
