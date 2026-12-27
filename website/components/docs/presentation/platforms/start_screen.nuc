@@ -39,6 +39,7 @@ stateful Onboarding(platforms: Platform[], name: string)
             ),
           ],
         ),
+        SampleApp(sample = platform.sample),
         ol(
           className = "stepper rise",
           children = (agent ? platform.agentSteps : platform.steps).map((s, i) =>
@@ -66,6 +67,31 @@ stateful Onboarding(platforms: Platform[], name: string)
       agent = withAgent
       step = 0
     )
+
+// A finished app of the platform, before the steps: its screens and its repository.
+stateless SampleApp(sample: PlatformSample?)
+  build() Element
+    if sample == null
+      fragment()
+    else
+      section(
+        className = "sample rise",
+        children = [
+          div(
+            className = "sample-text",
+            children = [
+              h2(children = sample.title),
+              p(children = sample.text),
+              a(className = "button primary", href = sample.repository, target = "_blank", rel = "noreferrer", children = Label(of = "sampleOnGithub")),
+            ],
+          ),
+          ul(
+            className = "sample-shots",
+            tabIndex = 0,
+            children = sample.shots.map((s) => li(key = s.src, children = [img(src = s.src, alt = s.caption, width = 432, height = 970, loading = "lazy"), span(children = s.caption)])),
+          ),
+        ],
+      )
 
 stateless StepCard(step: PlatformSteps)
   build() Element

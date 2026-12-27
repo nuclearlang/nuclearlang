@@ -12,6 +12,7 @@ Platform
   guides: PlatformGuides[]
   pitch: string
   prompts: string[]
+  sample?: PlatformSample
   stats: PlatformStats
   steps: PlatformSteps[]
   summary: string

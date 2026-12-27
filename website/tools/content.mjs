@@ -286,6 +286,10 @@ const shownOf = o => [...new Set([o.show,
 // the onboarding of each platform: its steps run again in a scratch folder; the .nuc they make must be the example
 // of the tree (UPDATE_EXAMPLES=1 writes the example from them)
 const update = !!process.env.UPDATE_EXAMPLES
+const sampleOf = o => {
+  for (const s of o.sample.shots) if (!existsSync(join(out, s.src))) fail(`[onboarding.sample] ${o.platform}: public${s.src} does not exist`)
+  return o.sample
+}
 const onboardings = new Map(config.onboarding.map(o => {
   const work = mkdtempSync(join(scratch, `${o.platform}-`))
   let dir = work
@@ -350,6 +354,7 @@ const onboardings = new Map(config.onboarding.map(o => {
     app: posix.basename(o.example),
     agentSteps,
     prompts: o.prompts,
+    ...(o.sample && { sample: sampleOf(o) }),
     example: `${org}/lang/tree/${branch}/${o.example}`,
     steps,
     code: codes.get(o.show),
@@ -720,6 +725,7 @@ for (const p of platforms) {
     p.levels.map(l => `<h2>${esc(l.level)}: ${esc(l.title)}</h2><p>${esc(l.text)}</p>`).join('') + `<h2>The code</h2>${code(p.code.html)}<p>${esc(p.stats ? finish(p).summary : '')}</p>` + p.guides.map(g => `<h2>${esc(g.title)}</h2><p>${esc(g.text)}</p>${pageLinks(g.pages)}`).join('') +
     `<p><a href="/start/${p.key}">Start</a></p>`, { ...article, headline: p.name })
   plain(`/start/${p.key}`, `Start: ${p.name}`, p.steps.map(x => x.title).join(', '), `<h1>Start: ${esc(p.name)}</h1>` +
+    (p.sample ? `<h2>${esc(p.sample.title)}</h2><p>${esc(p.sample.text)}</p><p><a href="${p.sample.repository}">${p.sample.repository}</a></p>${p.sample.shots.map(s => `<img src="${s.src}" alt="${esc(s.caption)}" width="432" height="970">`).join('')}` : '') +
     p.steps.map(x => `<h2>${esc(x.title)}</h2><p>${esc(x.text)}</p><pre><code>$ ${esc(x.command)}</code></pre>`).join('') +
     `<h2>With your agent</h2>` + list(p.prompts.map(x => `<li>${esc(x)}</li>`)), { ...article, '@type': 'HowTo', name: `Start: ${p.name}`, step: p.steps.map(x => ({ '@type': 'HowToStep', name: x.title, text: `${x.text} $ ${x.command}` })) })
 }

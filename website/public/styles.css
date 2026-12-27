@@ -296,6 +296,13 @@ a.card:hover, .card:hover { border-color: var(--primary); text-decoration: none;
 
 /* the onboarding */
 .platform-tabs { margin: 28px 0 0; }
+.sample { margin: 0 0 28px; padding: 24px; border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); background: var(--surface); }
+.sample h2 { margin: 0 0 4px; }
+.sample p { max-width: 70ch; margin: 0 0 16px; color: var(--muted); }
+.sample-shots { display: flex; gap: 16px; margin: 22px 0 0; padding: 0 0 8px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; }
+.sample-shots li { flex: 0 0 200px; margin: 0; scroll-snap-align: start; }
+.sample-shots img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 20px; }
+.sample-shots span { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; text-align: center; }
 .stepper { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 20px; padding: 0; list-style: none; }
 .stepper button {
   display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 8px; border: 1px solid var(--border); border-radius: 999px;

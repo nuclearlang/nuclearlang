@@ -96,7 +96,9 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
   `{{platform}}`, `{{app}}`, `{{prompt}}` and `{{site}}` are filled per platform); shown, never run.
 - `[[onboarding]]`: `platform`, `example` (its folder in the tree), `show` (the file of the code level), `prompts`
   (what to ask an agent: apps of several kinds; the first is the agent's last step), `steps`
-  (`title`, `text`, and `run` to replay it or `command` to only show it).
+  (`title`, `text`, and `run` to replay it or `command` to only show it), and an optional `[onboarding.sample]`: a
+  finished app the start page opens with (`title`, `text`, `repository`, `shots`: each a `src` of `public/sample/` and
+  its `caption`; a file that is not there fails the build).
 
 ## `studio.toml` and `site.es.toml`
 

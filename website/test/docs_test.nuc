@@ -23,7 +23,6 @@ logo() Logo
 diagnostic() Diagnostic
   Diagnostic(code = "N0116", line = 6, col = 23, message = "did you mean 'completed'?", fix = "")
 
-
 measures() Measure[]
   [Measure(value = "99", label = "lines of Nuclear")]
 
@@ -128,6 +127,7 @@ platform() Platform
     app = "todos_api",
     agentSteps = [step("nuclear new todos_api -p backend", ""), step("claude \"A todos API\"", "")],
     prompts = ["A todos API on SQLite."],
+    sample = PlatformSample(title = "See a finished app first", text = "One app.", repository = "https://github.com/example/sample", shots = [PlatformShots(src = "/sample/home.webp", caption = "The home screen")]),
     example = "https://github.com/example/tree/main/todos_api",
     steps = [step("nuclear new todos_api -p backend", "created config.nuc"), step("nuclear check --json", "[]")],
     code = code(),
@@ -331,6 +331,8 @@ DocsTest
     renderScreen(StartScreen(name = "backend"))
     ~screen.findAllByText("todos_api", exact = false)
     ~screen.findByText("withAgent")
+    expect((~screen.findByText("sampleOnGithub")).getAttribute("href")).toBe("https://github.com/example/sample")
+    ~screen.findByAltText("The home screen")
     ~screen.findByText("A todos API on SQLite.")
     ~screen.findAllByText("nuclear new todos_api -p backend")
     ~screen.findByText("next")

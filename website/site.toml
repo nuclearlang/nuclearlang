@@ -151,6 +151,7 @@ projectOnGithub = "The project on GitHub"
 "platforms.text" = "Synapsis writes a mobile app, a backend or a web app from Nuclear, with the same architecture on the three."
 buildExample = "Build its example app"
 exampleOnGithub = "The example on GitHub"
+sampleOnGithub = "The sample app on GitHub"
 "level.code" = "4 · Code"
 "level.codeTitle" = "One file of the example, and what the dialect writes from it"
 "start.agent" = "Your agent writes the app; the tools give it what it needs to know."
@@ -1184,4 +1185,18 @@ steps = [
   { title = "Generate the resource and its screen", text = "The model, an HTTP repository over the API, the use cases, the facade, a screen that lists the todos with its state manager, and a test.", run = "nuclear gen resource todos Todo --source rest:https://jsonplaceholder.typicode.com --path todos --fields \"id:int title:string completed:boolean\" --screen todos" },
   { title = "Check it", text = "Every file, as an agent reads it: an empty list is no error.", run = "nuclear check --json" },
   { title = "Build, test, run", text = "The Flutter app, its tests, and the app on a device: a phone window with nuclear device, or nuclear run.", command = "nuclear build && nuclear test && nuclear device pixel7" },
+]
+
+# a finished app to look at first: its repository and its screens (files of public/sample/)
+[onboarding.sample]
+title = "See a finished app first"
+text = "Nuclear Sample shows the mobile platform in one app: widgets, async, local notifications, an API with a copy on the phone, a local database, forms, sessions and guards, in English and Spanish."
+repository = "https://github.com/nuclearlang/nuclear_sample_app"
+shots = [
+  { src = "/sample/home.webp", caption = "The home screen" },
+  { src = "/sample/gallery.webp", caption = "Buttons and inputs" },
+  { src = "/sample/lab.webp", caption = "Async work" },
+  { src = "/sample/alerts.webp", caption = "Local notifications" },
+  { src = "/sample/logbook.webp", caption = "A form and the local database" },
+  { src = "/sample/architecture.webp", caption = "The architecture, layer by layer" },
 ]

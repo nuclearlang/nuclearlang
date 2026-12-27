@@ -1,0 +1,4 @@
+// PlatformShots, as the API answers it.
+PlatformShots
+  caption: string
+  src: string

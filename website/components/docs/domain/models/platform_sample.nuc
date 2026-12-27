@@ -1,0 +1,6 @@
+// PlatformSample, as the API answers it: a finished app of the platform, its repository and its screens.
+PlatformSample
+  repository: string
+  shots: PlatformShots[]
+  text: string
+  title: string
