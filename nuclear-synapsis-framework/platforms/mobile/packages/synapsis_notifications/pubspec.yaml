@@ -1,7 +1,7 @@
 name: synapsis_notifications
 description: >-
   Notifications for Synapsis apps: local ones (shown, scheduled) and push through an adapter of the project config.
-version: 0.110.0
+version: 0.111.0
 repository: https://github.com/nuclearlang/nuclearlang/tree/main/nuclear-synapsis-framework/platforms/mobile/packages/synapsis_notifications
 homepage: https://nuclearlang.github.io
 publish_to: none

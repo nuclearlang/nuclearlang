@@ -35,7 +35,7 @@ Run a mobile app (plugin 0.110.0 or newer):
 3. At the top right choose `main.dart` (with the phone, emulator or desktop beside it) or `<app> (Synapsis device)`; press ▷.
 
 - Another device: *Run → Edit Configurations… → + → Synapsis Device*. Several run at once. Debug is only for `main.dart`.
-- **A save says what it did** in the status bar, at the bottom right (newer than 0.110.0): *transpiling…*, *reloaded in 0.4 s*,
+- **A save says what it did** in the status bar, at the bottom right (0.111.0 or newer): *transpiling…*, *reloaded in 0.4 s*,
   *transpiled* (no app is running), *not reloaded, 2 errors*. With errors the app stays as it was and `Ctrl+S` goes to the
   first one; an autosave never moves the caret. Nothing reloads while typing.
 - A `.nuc` breakpoint stops the app and opens the `.nuc` at its line; the *Nuclear Error* window (right) explains a Dart error.

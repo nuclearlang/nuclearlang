@@ -1,7 +1,7 @@
 name: synapsis_push_firebase
 description: >-
   Push for Synapsis apps through Firebase Cloud Messaging, and through Amazon SNS with its token.
-version: 0.110.0
+version: 0.111.0
 repository: https://github.com/nuclearlang/nuclearlang/tree/main/nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_firebase
 homepage: https://nuclearlang.github.io
 publish_to: none

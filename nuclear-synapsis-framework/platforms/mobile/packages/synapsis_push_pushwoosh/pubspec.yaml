@@ -1,7 +1,7 @@
 name: synapsis_push_pushwoosh
 description: >-
   Push for Synapsis apps through Pushwoosh.
-version: 0.110.0
+version: 0.111.0
 repository: https://github.com/nuclearlang/nuclearlang/tree/main/nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_pushwoosh
 homepage: https://nuclearlang.github.io
 publish_to: none

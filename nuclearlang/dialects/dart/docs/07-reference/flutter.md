@@ -3062,7 +3062,7 @@ With the Nuclear plugin (0.16.0 or newer) and the Flutter one, open the project 
   newer): the app gets the packages, assets and native splash before Gradle compiles it. If the build fails, a
   notice shows the end of its output.
 - Saving a `.nuc` (Ctrl+S) runs `nuclear build` and *Hot Reload* of the running apps. The status bar says what the save did
-  (newer than 0.110.0): *transpiling…*, *reloaded in 0.4 s*, *transpiled* (no app is running) or *not reloaded, 2 errors*. With
+  (0.111.0 or newer): *transpiling…*, *reloaded in 0.4 s*, *transpiled* (no app is running) or *not reloaded, 2 errors*. With
   errors the app is left as it was, and Ctrl+S or a click on the text goes to the first one; an autosave never moves the
   caret.
 - When something fails (0.17.0 or newer) without errors in the `.nuc` files, as in VS Code: `nuclear repair`
