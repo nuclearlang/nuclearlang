@@ -29,7 +29,7 @@ in small classes that work together.
   masks tokens and passwords, quiet in release builds) and `SynapsisTest` to replace
   any dependency with a fake in tests.
 
-Synapsis is the runtime of NuclearLang apps for Flutter: the NuclearLang
+Synapsis is the runtime of [NuclearLang](https://nuclearlang.github.io) apps for Flutter: the NuclearLang
 transpiler writes the repositories, use cases and state managers that use these classes. It is also a
 regular package that you can use by hand.
 
@@ -37,7 +37,7 @@ regular package that you can use by hand.
 
 ```yaml
 dependencies:
-  synapsis: ^0.1.0
+  synapsis: ^0.111.0
 ```
 
 Configure the app once and start it before `runApp`:
@@ -159,4 +159,4 @@ setUp(() async {
 
 ## License
 
-MIT
+Apache-2.0

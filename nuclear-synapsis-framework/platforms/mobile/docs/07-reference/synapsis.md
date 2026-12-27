@@ -1,6 +1,6 @@
 # `synapsis` (Dart package)
 
-> Dart and Flutter package (`packages/synapsis`, publishable on pub.dev under the MIT license) with the
+> Dart and Flutter package (`packages/synapsis`, publishable on pub.dev under the Apache-2.0 license) with the
 > classes an app needs between its screens and the backend that Flutter does not bring: http connections
 > with cache and retries, repositories, state management, global events, session, ACL, network status,
 > protected routes, logs, forms, dialogs, translations and test helpers.

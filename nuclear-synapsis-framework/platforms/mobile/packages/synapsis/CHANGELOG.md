@@ -1,4 +1,4 @@
-## Unreleased
+## 0.111.0
 
 - `Rules.dateTime`, `Rules.asDateTime`: a `DateTime` field of a form is the text a person types (`2026-01-15 09:30`),
   checked and read as its value; the message `synapsis.form.dateTime` (en, es).
