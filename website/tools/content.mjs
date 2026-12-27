@@ -189,7 +189,7 @@ const plain = (path, title, description, body, data) => {
     `<meta property="og:type" content="${path === '/' ? 'website' : 'article'}"><meta property="og:site_name" content="${esc(config.site.title)}">` +
     `<meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${plainUrl(path)}">` +
     `<meta name="twitter:card" content="summary"><link rel="alternate" type="text/plain" title="llms.txt" href="${site}/llms.txt">` +
-    `<script type="application/ld+json">${ld}</script><style>${plainStyle}</style></head><body>` +
+    `<script type="application/ld+json">${ld}</script><style>${plainStyle}</style><script async src="https://gc.zgo.at/count.js" data-goatcounter="${config.site.visits}"></script></head><body>` +
     `<nav><a href="/static/index.html">${esc(config.site.title)}</a><a href="/static/tools.html">Tools</a><a href="/static/platforms.html">Platforms</a><a href="/llms.txt">llms.txt</a><a href="${path}">Open in the site</a></nav>` +
     `<main>${body.replace(/<button[\s\S]*?<\/button>/g, '').replace(/href="(\/[^"#]*)(#[^"]*)?"/g, (m, to, hash = '') => plainRoutes.has(to) ? `href="/static${to === '/' ? '/index' : to}.html${hash}"` : m)}</main></body></html>\n`)
 }
@@ -565,7 +565,7 @@ const interpreter = {
 // Nuclear University: its tracks and lessons; a lesson's page must be a page of the tree, one with none is to come
 const university = { ...config.university, tracks: config.university.tracks.map(t => ({ ...t, lessons: t.lessons.map(l => ({ title: l.title, text: l.text, path: l.page ? pagesOf('university', [l.page])[0].path : '' })) })) }
 writeTexts('site', {
-  title: config.site.title, url: site, org, footer: config.site.footer, top: config.top.map(t => ({ ...t, path: address(t.path) })), sections, ui: config.ui, interpreter, university,
+  title: config.site.title, url: site, org, footer: config.site.footer, visits: config.site.visits, top: config.top.map(t => ({ ...t, path: address(t.path) })), sections, ui: config.ui, interpreter, university,
 })
 
 const actions = list => list.map(a => ({ title: a.title, path: address(a.path), primary: !!a.primary }))

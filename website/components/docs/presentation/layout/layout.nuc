@@ -70,10 +70,15 @@ stateless Footer
     footer(
       className = "footer",
       children = SiteStateBuilder(
-        full = (site) => fragment(span(children = "${site.footer} · "), a(href = site.org, children = site.org.replaceAll("https://", ""))),
+        full = (site) => fragment(span(children = "${site.footer} · "), a(href = site.org, children = site.org.replaceAll("https://", "")), Visits(address = site.visits)),
         orElse = () => span(),
       ),
     )
+
+// Counts the page view. Every link of the site loads its page again, so the script runs once per page.
+stateless Visits(address: string)
+  build() Element
+    createElement("script", { "async": true, "src": "https://gc.zgo.at/count.js", "data-goatcounter": address })
 
 // The first part of an address: `/tools/mcp` → `tools`, `/` → ``.
 area(path: string) string

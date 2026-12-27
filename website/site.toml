@@ -13,6 +13,8 @@ org = "https://github.com/nuclearlang"
 # where a file of the latest release is downloaded from ({{download}} in a command)
 download = "https://github.com/nuclearlang/nuclearlang/releases/latest/download"
 branch = "main"
+# where each page view is counted (GoatCounter: no cookies, no personal data); it ignores localhost
+visits = "https://nuclearlang.goatcounter.com/count"
 footer = "NuclearLang and Synapsis · free and open source, Apache-2.0 · this site is written in Nuclear (Synapsis web)"
 
 # the logos of the integrations (simple-icons, CC0): name → its slug. Shown next to a name, never inside a text.

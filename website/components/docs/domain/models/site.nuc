@@ -5,6 +5,7 @@ Site
   url: string
   org: string
   footer: string
+  visits: string
   top: Link[]
   sections: NavSection[]
   ui: <string, string>

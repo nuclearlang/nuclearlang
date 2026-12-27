@@ -146,6 +146,7 @@ DocsTest
           url = "https://example.org",
           org = "https://github.com/example",
           footer = "Footer text",
+          visits = "https://visits.example/count",
           top = [Link(title = "Guide", path = "/nuclearlang/guide/README")],
           sections = [NavSection(title = "Reference", items = [Link(title = "Base", path = "/nuclearlang/reference/nuclear-base")])],
           interpreter = Interpreter(label = "Try the interpreter", title = "Nuclear, with nothing installed", text = "One file.", hint = "Or download it", note = "The installer brings it too.", systems = [InterpreterSystem(name = "Linux", logos = [], html = "<pre>curl nuc-linux | tar -xz</pre>", files = [Link(title = "x86_64", path = "https://example.org/nuc-linux-x86_64.tar.gz")])]),
