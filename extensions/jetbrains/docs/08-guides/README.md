@@ -79,6 +79,9 @@ Flutter web: a plugin with native code (camera, Bluetooth) needs a phone or an e
 
 ### While it runs
 
+- **What a save did** is in the status bar: *transpiling…*, *reloaded in 0.4 s*, *transpiled* (no app is running) or *not
+  reloaded, 2 errors*. With errors the app keeps running as it was; `Ctrl+S` takes you to the first one, and so does a
+  click on the text. A save the IDE does by itself never moves the caret. Nothing reloads while you type.
 - **Saving a `.nuc`** builds and hot reloads the app, on every device. For `main.dart`, a rejected hot reload becomes a hot
   restart.
 - **Run and Debug** of `main.dart` run `nuclear build` first. If the build fails, a notice shows the end of its output.

@@ -268,6 +268,7 @@ public final class NuclearSynapsis {
                 @Override
                 public void onTextAvailable(@NotNull ProcessEvent event, @NotNull Key outputType) {
                     errors.feed(event.getText());
+                    NuclearReload.heard(project, event.getText());
                     // only right after a reload of Ctrl+S: a compile error during the launch ends the process
                     Long at = project.getUserData(RELOAD_AT);
                     if (at == null || System.currentTimeMillis() - at > 30_000) return;
@@ -278,7 +279,10 @@ public final class NuclearSynapsis {
                     // a reload the VM cannot apply needs a restart; a compile error after a clean transpile means
                     // stale generated code or packages
                     if (rejected) ApplicationManager.getApplication().invokeLater(() -> runAction(project, RESTART_ACTION));
-                    else repairAndRestart(project, env, "hot reload failed");
+                    else {
+                        NuclearReload.failed(project, "the app does not compile");
+                        repairAndRestart(project, env, "hot reload failed");
+                    }
                 }
             });
         }
@@ -443,24 +447,40 @@ public final class NuclearSynapsis {
         @Override
         public void after(@NotNull List<? extends @NotNull VFileEvent> events) {
             Info d = null;
+            boolean byUser = false;
             for (VFileEvent e : events) {
                 if (!(e instanceof VFileContentChangeEvent) || !e.getPath().endsWith(".nuc")) continue;
                 d = find(project);
                 if (d == null) return;
                 Path p = Path.of(e.getPath());
-                if (p.startsWith(d.root()) && !p.startsWith(d.root().resolve("build"))) break;
+                if (p.startsWith(d.root()) && !p.startsWith(d.root().resolve("build"))) {
+                    byUser = e.isFromSave() && NuclearReload.isSavedByUser();
+                    break;
+                }
                 d = null;
             }
             if (d == null) return;
             Info info = d;
+            boolean savedByUser = byUser;
+            long began = System.nanoTime();
             ApplicationManager.getApplication().executeOnPooledThread(() -> {
+                NuclearReload.say(project, "transpiling…", null);
                 Outcome o = run(info, "build");
                 ExecutionEnvironment running = project.getUserData(RUNNING);
                 if (!o.ok()) {
-                    if (o.code() != CODE_ERRORS && running != null) repairAndRestart(project, running, "the build failed");
+                    if (o.code() == CODE_ERRORS) {
+                        NuclearReload.sayErrors(project, info.root(), o.out(), savedByUser);
+                        return;
+                    }
+                    NuclearReload.failed(project, "the build failed");
+                    if (running != null) repairAndRestart(project, running, "the build failed");
+                    else notifyError(project, "nuclear build failed", o.out());
                     return;
                 }
                 project.putUserData(RELOAD_AT, System.currentTimeMillis());
+                // before asking: a device answers in milliseconds
+                if (running != null || NuclearDevice.isRunning(project)) NuclearReload.await(project, began);
+                else NuclearReload.sayTranspiled(project, began);
                 NuclearDevice.reload(project);
                 ApplicationManager.getApplication().invokeLater(() -> runAction(project, RELOAD_ACTION));
             });

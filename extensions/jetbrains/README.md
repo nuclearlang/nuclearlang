@@ -10,7 +10,7 @@ tool windows (*Nuclear Builder* is experimental: check *Experimental* in Setting
 
 - A Flutter developer lives in Android Studio: write the app in Nuclear and keep the device picker, Run / Debug,
   hot reload and DevTools.
-- Saving a `.nuc` builds and hot reloads the running app.
+- Saving a `.nuc` builds and hot reloads the running app; the status bar says what the save did, and `Ctrl+S` goes to the first error.
 - No phone and no emulator: run the app in a Synapsis device, a window with the size and touch of a phone.
 - Nuclear Atlas and the Nuclear workspace are VS Code only.
 

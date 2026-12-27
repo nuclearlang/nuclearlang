@@ -47,6 +47,7 @@
     <editorFactoryListener implementation="dev.nuclearlang.editor.NuclearCodeMetricsMarkers"/>
     <postStartupActivity implementation="dev.nuclearlang.editor.NuclearSynapsis$Startup"/>
     <configurationType implementation="dev.nuclearlang.editor.NuclearDevice$Type"/>
+    <statusBarWidgetFactory id="NuclearReload" implementation="dev.nuclearlang.editor.NuclearReload$WidgetFactory" order="first"/>
     <xdebugger.breakpointType implementation="dev.nuclearlang.editor.NuclearDebug$BreakpointType"/>
     <toolWindow id="Nuclear Error" anchor="right" secondary="true" icon="AllIcons.General.Error"
                 factoryClass="dev.nuclearlang.editor.NuclearDebug$ErrorWindow"/>
@@ -59,6 +60,10 @@
   <extensions defaultExtensionNs="com.intellij.textmate">
     <bundleProvider implementation="dev.nuclearlang.editor.NuclearTextMateBundleProvider"/>
   </extensions>
+
+  <applicationListeners>
+    <listener class="dev.nuclearlang.editor.NuclearReload$SaveListener" topic="com.intellij.openapi.actionSystem.ex.AnActionListener"/>
+  </applicationListeners>
 
   <projectListeners>
     <listener class="dev.nuclearlang.editor.NuclearSynapsis$OnSave" topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>

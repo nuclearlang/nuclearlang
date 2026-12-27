@@ -4,6 +4,8 @@ All notable changes to nuclear-jetbrains are written here; versions follow [Sema
 
 ## Unreleased
 
+- **A save is never silent** (after 0.110.0): the status bar says *transpiling*, *reloaded in 0.4 s* or *not reloaded, 2 errors*.
+  With errors `Ctrl+S` goes to the first one (an autosave never moves the caret), and the app keeps running as it was.
 - **Run works again**: the plugin looked for names `nuclear build` no longer writes, so a mobile project was never recognized: no
   `main.dart`, no devices, no hot reload, no `.nuc` breakpoints. It now reads `config.nuc`, also in a project never built and
   in a folder of the opened workspace; it sets up the Dart SDK and the app's module and reopens the project once by itself.

@@ -36,6 +36,11 @@ project names in its files; from `build/<name>.code-workspace` only Flutter's fo
   was added is dropped. So the plugin adds and saves until `.idea/modules.xml` names the module, and only then reopens.
 - `OnSave` of a `.nuc` → build + `Flutter.Toolbar.ReloadAllAction`.
 - `OnSave` also sends `r` to the running Synapsis devices.
+- `NuclearReload`: the status bar's widget with what the last save did. The errors, and where the first one is, come from the
+  build's own output, not from the language server; *reloaded* is said when Flutter's answer is in the console, and *the app did
+  not answer* after 30 s. It goes to the first error only after the actions `SaveAll` / `SaveDocument` (`SaveListener`), never
+  after an autosave. The Flutter plugin's own *hot reload on save* also runs at `Ctrl+S`: with errors it reloads the Dart of
+  before ("0 libraries"), which changes nothing.
 - `BeforeRun` (an `ExecutionListener`, only for the Flutter plugin's configurations) → `nuclear build` with a modal progress; `repair` if it failed with a code
   other than 2.
 - `processTerminated` with a code other than 0 and without `TERMINATION_REQUESTED`, or a compile error after a

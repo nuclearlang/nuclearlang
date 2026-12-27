@@ -14,7 +14,9 @@ import com.intellij.execution.configurations.RunConfigurationBase;
 import com.intellij.execution.configurations.RunProfileState;
 import com.intellij.execution.configurations.RuntimeConfigurationError;
 import com.intellij.execution.process.KillableColoredProcessHandler;
+import com.intellij.execution.process.ProcessEvent;
 import com.intellij.execution.process.ProcessHandler;
+import com.intellij.execution.process.ProcessListener;
 import com.intellij.execution.process.ProcessTerminatedListener;
 import com.intellij.execution.runners.ExecutionEnvironment;
 import com.intellij.execution.ExecutionManager;
@@ -37,6 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * The run configuration "Synapsis Device": `nuclear device <preset>`, the app in a window with the size and touch of a
@@ -71,11 +74,19 @@ public final class NuclearDevice {
         });
     }
 
+    private static List<ProcessHandler> running(@NotNull Project project) {
+        return Stream.of(ExecutionManager.getInstance(project).getRunningProcesses())
+                .filter(h -> h.getUserData(DEVICE) != null && !h.isProcessTerminated() && h.getProcessInput() != null).toList();
+    }
+
+    static boolean isRunning(@NotNull Project project) {
+        return !running(project).isEmpty();
+    }
+
     /** Hot reload of every running device: `r`, the key `flutter run` reads in its terminal. */
     static void reload(@NotNull Project project) {
-        for (ProcessHandler h : ExecutionManager.getInstance(project).getRunningProcesses()) {
+        for (ProcessHandler h : running(project)) {
             OutputStream in = h.getProcessInput();
-            if (h.getUserData(DEVICE) == null || h.isProcessTerminated() || in == null) continue;
             try {
                 in.write("r".getBytes(StandardCharsets.UTF_8));
                 in.flush();
@@ -152,6 +163,12 @@ public final class NuclearDevice {
                     if (landscape) cmd.addParameter("--landscape");
                     KillableColoredProcessHandler h = new KillableColoredProcessHandler(cmd);
                     h.putUserData(DEVICE, true);
+                    h.addProcessListener(new ProcessListener() {
+                        @Override
+                        public void onTextAvailable(@NotNull ProcessEvent event, @NotNull Key outputType) {
+                            NuclearReload.heard(getProject(), event.getText());
+                        }
+                    });
                     ProcessTerminatedListener.attach(h);
                     return h;
                 }
