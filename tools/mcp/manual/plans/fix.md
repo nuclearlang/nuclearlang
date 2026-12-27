@@ -1,6 +1,6 @@
 ---
 id: plans/fix
-title: "Plan: fix something: it does not compile, a test fails, it crashes, wrong behaviour, too slow"
+title: "Plan: fix: it does not compile, a test fails, it crashes, wrong behaviour, slow"
 budget: 2000
 ---
 # Plan: a fix

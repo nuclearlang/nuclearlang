@@ -275,3 +275,15 @@ expect = ["troubleshoot", "backend/config"]
 [[q]]
 ask = "run a few lines of nuclear without a project"
 expect = ["interpreter"]
+[[q]]
+ask = "como doy play a una app de nuclear en android studio"
+expect = ["editor"]
+[[q]]
+ask = "how do I run a mobile app in android studio"
+expect = ["editor"]
+[[q]]
+ask = "run is disabled in android studio"
+expect = ["editor"]
+[[q]]
+ask = "how do I hot reload in vs code"
+expect = ["editor"]

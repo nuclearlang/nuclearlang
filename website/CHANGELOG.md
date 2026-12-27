@@ -4,6 +4,7 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The tools Nuclear Diagrams and Nuclear Playground have their page, in English and Spanish; Android Studio's says what a save shows.
 - Two new guides of the Mobile platform and Nuclear University: notifications (push and local) and the hardware
   (camera, codes, Bluetooth).
 - A page no longer starts with its document's own header (status, owner, updated): it was shown as text in 53 pages,

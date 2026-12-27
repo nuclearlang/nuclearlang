@@ -1,6 +1,6 @@
 ---
 id: mobile/device
-title: "what the device must allow (mobile): Android and iOS permissions, plain http, the backend's address, release"
+title: "the device (mobile): permissions, plain http, backend address, release"
 kinds: [device, permissions, android, ios, release, cleartext, address]
 budget: 2800
 ---

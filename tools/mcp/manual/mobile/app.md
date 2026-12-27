@@ -1,6 +1,6 @@
 ---
 id: mobile/app
-title: "the app itself (mobile): main.nuc, the Material 3 theme, the splash, tabs (shell), dialogs, confirm, toasts"
+title: "the app (mobile): main.nuc, theme, splash, tabs (shell), dialogs, confirm, toasts"
 kinds: [app, main, theme, splash, shell, tabs, dialog, popup]
 budget: 3200
 ---

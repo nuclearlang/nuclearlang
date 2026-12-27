@@ -124,7 +124,7 @@ sha256 = "64b79190de9a1ec6ee6a3f6c6be7de7788ac2bb5961dd46d37c64ea6123e528e"
 
 ["troubleshoot"]
 sources = ["tools/mcp/docs/08-guides/mcp.md"]
-sha256 = "812c24db07ab10676a3743ffd168102c38c9dd3542ef12f374d39bd50c56aec6"
+sha256 = "9fd6ac30414b86eaa219693ee17d4dad888dcd8b93f3daa6f0c599d42c278e96"
 
 ["web/global"]
 sources = ["nuclear-synapsis-framework/platforms/web/docs/07-reference/brief/web.md", "nuclear-synapsis-framework/platforms/web/docs/07-reference/web.md"]
@@ -148,7 +148,7 @@ sha256 = "480257858169fbeb39e9985966553218c567dff741acbd1fc172399a0abb078e"
 
 ["map"]
 sources = ["tools/mcp/docs/08-guides/mcp.md"]
-sha256 = "812c24db07ab10676a3743ffd168102c38c9dd3542ef12f374d39bd50c56aec6"
+sha256 = "9fd6ac30414b86eaa219693ee17d4dad888dcd8b93f3daa6f0c599d42c278e96"
 
 ["interpreter"]
 sources = ["nuclear-interpreter/docs/07-reference/console.md"]
@@ -161,3 +161,7 @@ sha256 = "b826924c6fb123f0ec26b2e22659101a1f687fb1fee348232e21c9dac1549f1a"
 ["mobile/hardware"]
 sources = ["nuclear-synapsis-framework/platforms/mobile/docs/08-guides/hardware.md"]
 sha256 = "185bfe8cb724497583e127c7a20f4dca4fd71f1431f35c6d984d779adb6868f4"
+
+["editor"]
+sources = ["extensions/docs/08-guides/README.md", "extensions/jetbrains/docs/08-guides/README.md", "extensions/vscode/docs/08-guides/workspace.md", "extensions/vscode/docs/08-guides/run-and-debug.md", "extensions/zed/docs/08-guides/README.md"]
+sha256 = "2e8f3eb190baa196efa41fcfeb6ae4a6c975e727baa997ce7dc9141a8547bdca"

@@ -177,7 +177,7 @@ server (`nuclear-builder mcp`). **By design** marks what never becomes a tool: a
 | Screen of the editor | Through `nuclear-mcp` | Not through it: where |
 |---|---|---|
 | The workspace strip: create, rename, describe, add / rename / remove an app | `workspace_*`, `app_*` | open a workspace in the editor, the recent list |
-| A project's actions: Run, Device, Build, Test, Check | `project_run`, `project_stop`, `devices_list`, `project_cmd`, `test`, `check`, `run_log` | debug and hot reload: the editor's buttons |
+| A project's actions: Run, Device, Build, Test, Check | `project_run`, `project_stop`, `devices_list`, `project_cmd`, `test`, `check`, `run_log` | debug and hot reload: the editor's buttons, which the page `manual("editor")` tells the model |
 | The file tree: *Make* a part | `make`, `gen_*`; files with the client's own tools | — |
 | A backend's scripts | — | the explorer's Nuclear Scripts view, Run Task |
 | HTTP Connections: a request sent, contracts updated | `http_request`, `contracts_update`, `api_inspect` | the saved requests and their environments |

@@ -113,7 +113,7 @@ pages = ["tools/cli/docs/08-guides/README", "tools/cli/docs/08-guides/commands",
 
 [[sidebar]]
 title = "Editors"
-pages = ["extensions/docs/08-guides/README", "extensions/vscode/docs/08-guides/README", "extensions/vscode/docs/08-guides/*", "extensions/jetbrains/docs/08-guides/README", "extensions/zed/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/*", "extensions/tools/nuclear-http-connections/docs/08-guides/README", "extensions/tools/nuclear-device-manager/docs/08-guides/README", "extensions/tools/nuclear-monitor/docs/08-guides/README", "extensions/tools/nuclear-environments/docs/08-guides/README", "extensions/tools/nuclear-diagrams/docs/08-guides/README", "extensions/tools/nuclear-atlas/docs/08-guides/README"]
+pages = ["extensions/docs/08-guides/README", "extensions/vscode/docs/08-guides/README", "extensions/vscode/docs/08-guides/*", "extensions/jetbrains/docs/08-guides/README", "extensions/zed/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/README", "extensions/tools/nuclear-builder/docs/08-guides/*", "extensions/tools/nuclear-http-connections/docs/08-guides/README", "extensions/tools/nuclear-device-manager/docs/08-guides/README", "extensions/tools/nuclear-monitor/docs/08-guides/README", "extensions/tools/nuclear-environments/docs/08-guides/README", "extensions/tools/nuclear-diagrams/docs/08-guides/README", "extensions/tools/nuclear-playground/docs/08-guides/README", "extensions/tools/nuclear-atlas/docs/08-guides/README"]
 
 [[sidebar]]
 title = "Internals"
@@ -611,7 +611,7 @@ studio = "workspace"
 name = "Editor extensions"
 group = "Edit"
 tagline = "VS Code, Android Studio / IntelliJ and Zed."
-pitch = "The language server gives every editor the compiler's diagnostics with their fixes, completion from the type definitions, hover, go to definition and semantic colors. VS Code adds the Nuclear workspace: one strip with the project's actions and the tools (HTTP Connections, Devices, Monitor, Environments, Builder, Nuclear Atlas), tasks, debugging in .nuc and hot reload."
+pitch = "The language server gives every editor the compiler's diagnostics with their fixes, completion from the type definitions, hover, go to definition and semantic colors. VS Code adds the Nuclear workspace: one strip with the project's actions and the tools (HTTP Connections, Devices, Diagrams, Playground, Monitor, Environments, Builder, Nuclear Atlas), tasks, debugging in .nuc and hot reload. Android Studio and IntelliJ run a mobile app with the Run button, on a device or in a Synapsis device, and hot reload it on save."
 highlights = [
   { title = "The compiler as you type", text = "Every error underlined with its quick fix, the same ones nuclear fix applies." },
   { title = "The Nuclear workspace", text = "Run, debug, test and build any platform from one strip; each tool one key away (Ctrl+Alt+H, V, F, Y, P, A, S)." },
@@ -723,6 +723,44 @@ project = "extensions/tools/nuclear-environments"
 pages = ["extensions/tools/nuclear-environments/docs/08-guides/README"]
 
 [[tools]]
+key = "diagrams"
+icon = "network"
+name = "Nuclear Diagrams"
+group = "Edit"
+tagline = "Your project as a diagram, always the one of your code."
+pitch = "Each build and check writes what the project is made of, and Nuclear Diagrams draws it in VS Code: the screens of an app in their phone, with the button that opens each one, and the architecture from the whole down to the code. Nobody keeps a diagram by hand."
+highlights = [
+  { title = "Screens and flows", text = "Each screen with its colors, texts and states; click a part to go where it goes." },
+  { title = "From the whole to the code", text = "Zoom from the system to a component, its pieces and who calls each one." },
+  { title = "Take it with you", text = "Export it as a picture, a PDF, slides or an interactive web page." },
+]
+demo = '''
+nuclear check              # writes .nuclear/diagram.nucd
+Ctrl+Alt+D                 # VS Code: Nuclear Diagrams
+'''
+project = "extensions/tools/nuclear-diagrams"
+pages = ["extensions/tools/nuclear-diagrams/docs/08-guides/README"]
+
+[[tools]]
+key = "playground"
+icon = "square-terminal"
+name = "Nuclear Playground"
+group = "Edit"
+tagline = "Learn Nuclear by writing it, with no project."
+pitch = "Nuclear Playground is a course of exercises inside VS Code: read one rule, change the code and press Test, and each test shows what it expected and what your code gave. Free play runs any code in the native interpreter, and the console answers line by line."
+highlights = [
+  { title = "Exercises with tests", text = "From variables to asynchronous code, with a hint and a solution in each one." },
+  { title = "Free play", text = "Write Nuclear, press Run and read what it prints." },
+  { title = "The console", text = "nuc in a terminal: each line runs when you press Enter." },
+]
+demo = '''
+Ctrl+Alt+I                 # VS Code: Nuclear Playground
+nuc                        # the interactive console, in any terminal
+'''
+project = "extensions/tools/nuclear-playground"
+pages = ["extensions/tools/nuclear-playground/docs/08-guides/README"]
+
+[[tools]]
 key = "atlas"
 icon = "brand:atlas"
 logos = ["claude"]
@@ -791,9 +829,10 @@ logos = ["androidstudio"]
 name = "Android Studio"
 group = "Editors"
 tagline = "Nuclear in the IDE of mobile developers."
-pitch = "The NuclearLang plugin for Android Studio: the language server (diagnostics with quick fixes, completion, hover, rename, find usages), code metrics, the Chernobyl themes, and the HTTP Connections tool window. Open a mobile project and press Run: on a phone, an emulator or the desktop with the Flutter plugin, or in a Synapsis device, a window with the size and touch of a phone, with no emulator. Saving a .nuc hot reloads the app."
+pitch = "The NuclearLang plugin for Android Studio: the language server (diagnostics with quick fixes, completion, hover, rename, find usages), code metrics, the Chernobyl themes, and the HTTP Connections tool window. Open a mobile project and press Run: on a phone, an emulator or the desktop with the Flutter plugin, or in a Synapsis device, a window with the size and touch of a phone, with no emulator. Saving a .nuc hot reloads the app, and the status bar says what the save did."
 highlights = [
-  { title = "Run and hot reload", text = "Press Run on main.dart or on a Synapsis device; saving a .nuc reloads the app." },
+  { title = "Run and hot reload", text = "Press Run on main.dart or on a Synapsis device. A project is set up by itself the first time you open it." },
+  { title = "A save is never silent", text = "Reloaded in 0.4 s, or not reloaded and how many errors: Ctrl+S takes you to the first one." },
   { title = "The language server", text = "Every error with its fix, completion and navigation in .nuc." },
   { title = "Mobile first", text = "Beside the Flutter and Dart plugins you already use." },
 ]
@@ -815,7 +854,7 @@ tagline = "The same plugin, for backends and web apps."
 pitch = "IntelliJ IDEA (build 251 or newer) takes the same NuclearLang plugin as Android Studio: the language server, code metrics, the themes and the HTTP Connections and Nuclear Builder tool windows, for any Nuclear project."
 highlights = [
   { title = "One plugin", text = "The same zip as Android Studio, built against the IDE's LSP support." },
-  { title = "Tool windows", text = "HTTP Connections (Alt+Shift+H) and Nuclear Builder (Alt+Shift+P)." },
+  { title = "Tool windows", text = "HTTP Connections (Alt+Shift+H) and, with Experimental in the settings, Nuclear Builder (Alt+Shift+P)." },
   { title = "Every dialect inside", text = "The plugin carries the server and all the dialects." },
 ]
 demo = '''

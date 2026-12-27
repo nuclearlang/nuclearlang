@@ -29,6 +29,7 @@ generator wrote); `build/` is not.
 | Tests | `test {project}`; a mobile app on a device: `test {project, integration: true, device}` |
 | The target's own analyzer | `project_cmd {command: "analyze"}` |
 | Run an app; its log; stop it | `project_run`, `run_log`, `project_stop`; devices: `devices_list` |
+| The user's editor: Run, keys, hot reload, what fails | `manual("editor")` |
 | Call a backend running here | `http_request`; its API's documentation: `GET /openapi.json` |
 | A database change | `migrate` |
 | Settings per environment | `env` (a secret: the user runs `nuclear env set NAME --secret`) |

@@ -4,6 +4,9 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Agents know the editors.** The MCP server's manual has the page `editor`: how the user runs, debugs and hot reloads an app
+  in VS Code, Android Studio, IntelliJ and Zed, the keys, and what to do when Run is disabled or a save does not reload.
+- **The website has a page for Nuclear Diagrams and Nuclear Playground**, and Android Studio's says what a save shows.
 - **Run works in Android Studio.** The plugin recognizes a mobile project again, sets up what the Flutter plugin needs, and adds
   the *Synapsis Device* run configuration: the app in a window with the size and touch of a phone, with no emulator.
 - **Notifications in a mobile app, local and push.** The `notifications` plugin gives `NotificationManager`: show,
