@@ -6,6 +6,9 @@
 [site]
 title = "NuclearLang"
 lead = "Write only the logic. Ship it anywhere."
+# the home page in a search engine and in a shared link (English: the address is the English page)
+searchTitle = "NuclearLang: one language that becomes TypeScript, Dart and Python"
+searchText = "A minimal programming language for people and AI agents. One codebase builds Flutter mobile apps, FastAPI or NestJS backends and React web apps. Open source."
 tagline = "The easiest language to read and to write: no braces, no imports, zero boilerplate. Its framework comes included, and one extension holds your whole studio. One codebase becomes TypeScript, Dart or Python: a mobile app, an API or a web app."
 # where the site is published, the organization of its repositories and their branch
 url = "https://nuclearlang.github.io"

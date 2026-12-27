@@ -172,24 +172,28 @@ const words = html => html.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<[^>]+>
 
 // --- the plain pages ---
 // Every page and screen again as plain HTML under /static/, for search engines and AI crawlers that run no JavaScript:
-// its title, a description, Open Graph, JSON-LD and its text, with its links to other plain pages. They are their own
-// canonical: the app's addresses answer 404 on GitHub Pages until the web platform writes a page per route (roadmap).
+// its title, a description, Open Graph, JSON-LD and its text, with its links to other plain pages. Their canonical is
+// the app's address, whose page tools/pages.mjs makes from them (ADR-website-0006).
 const plainDocs = []
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const textOf = html => String(html ?? '').replace(/<button[\s\S]*?<\/button>/g, '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
 const plainUrl = path => `${site}/static${path === '/' ? '/index' : path}.html`
 const summaryOf = html => { const t = textOf((html.match(/<p>([\s\S]*?)<\/p>/) ?? [, ''])[1]).replace(/\s+/g, ' ').trim(); return t.length > 160 ? `${t.slice(0, 157).replace(/\s\S*$/, '')}…` : t }
 const plainStyle = 'body{max-width:860px;margin:0 auto;padding:24px;font:16px/1.6 system-ui,sans-serif;color:#1d1b20}pre{overflow:auto;padding:12px;background:#f4f4f2;border-radius:6px}nav a{margin-right:14px}'
-const plain = (path, title, description, body, data) => {
+const pageUrl = path => `${site}${path}`
+// what a search engine shows of a description
+const brief = t => (t.length > 160 ? `${t.slice(0, 157).replace(/\s\S*$/, '')}…` : t)
+const plain = (path, title, about, body, data) => {
+  const description = brief(about)
   const file = join(out, 'static', `${path === '/' ? 'index' : path.slice(1)}.html`)
   mkdirSync(dirname(file), { recursive: true })
-  const ld = JSON.stringify({ '@context': 'https://schema.org', ...data, url: plainUrl(path), description }).replace(/</g, '\\u003c')
+  const ld = JSON.stringify({ '@context': 'https://schema.org', ...data, url: pageUrl(path), image: `${site}/card.png`, description }).replace(/</g, '\\u003c')
   const full = path === '/' ? title : `${title} · ${config.site.title}`
   writeFileSync(file, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<title>${esc(full)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${plainUrl(path)}">` +
+    `<title>${esc(full)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${pageUrl(path)}">` +
     `<meta property="og:type" content="${path === '/' ? 'website' : 'article'}"><meta property="og:site_name" content="${esc(config.site.title)}">` +
-    `<meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${plainUrl(path)}">` +
-    `<meta name="twitter:card" content="summary"><link rel="alternate" type="text/plain" title="llms.txt" href="${site}/llms.txt">` +
+    `<meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${pageUrl(path)}">` +
+    `<meta property="og:image" content="${site}/card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(`${config.site.title}: ${config.site.lead}`)}"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="text/plain" title="llms.txt" href="${site}/llms.txt">` +
     `<script type="application/ld+json">${ld}</script><style>${plainStyle}</style><script async src="https://gc.zgo.at/count.js" data-goatcounter="${config.site.visits}"></script></head><body>` +
     `<nav><a href="/static/index.html">${esc(config.site.title)}</a><a href="/static/tools.html">Tools</a><a href="/static/platforms.html">Platforms</a><a href="/llms.txt">llms.txt</a><a href="${path}">Open in the site</a></nav>` +
     `<main>${body.replace(/<button[\s\S]*?<\/button>/g, '').replace(/href="(\/[^"#]*)(#[^"]*)?"/g, (m, to, hash = '') => plainRoutes.has(to) ? `href="/static${to === '/' ? '/index' : to}.html${hash}"` : m)}</main></body></html>\n`)
@@ -735,9 +739,16 @@ for (const l of translations) localize[l].close()
 const homeData = JSON.parse(readFileSync(join(out, 'content', 'home.json'), 'utf8'))
 for (const d of plainDocs) plainRoutes.add(d.path)
 for (const r of ['/', '/tools', '/platforms', '/university', ...tools.map(t => `/tools/${t.key}`), ...platforms.flatMap(p => [`/platforms/${p.key}`, `/start/${p.key}`])]) plainRoutes.add(r)
-for (const d of plainDocs) plain(d.path, d.title, summaryOf(d.html), d.html, { ...article, headline: d.title })
+// two pages never share a title in a search engine: a guide named as its tool, or as a reference, says it is the guide
+const titled = new Set([...tools, ...platforms].map(x => x.name))
+for (const d of plainDocs) {
+  const parts = d.path.split('/'), kind = parts[2]
+  const full = [d.title, `${d.title}: ${kind}`, `${d.title}: ${parts.slice(1).join(' ')}`].find(x => !titled.has(x))
+  titled.add(full)
+  plain(d.path, full, summaryOf(d.html) || `${d.title}: the ${kind} of ${config.site.title}.`, d.html, { ...article, headline: d.title })
+}
 const pageLinks = pages => list(pages.map(x => `<li><a href="${x.path}">${esc(x.title)}</a></li>`))
-plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
+plain('/', config.site.searchTitle, config.site.searchText, [
   `<h1>${esc(config.site.lead)}</h1><p>${esc(config.site.tagline)}</p>`,
   section(homeData.install.title, homeData.install.text, homeData.install.systems.map(x => `<h3>${esc(x.name)}</h3>${code(x.html)}`).join('')),
   section(homeData.architecture.title, homeData.architecture.text),
@@ -793,8 +804,7 @@ writeFileSync(join(out, 'llms.txt'), [
 ].join('\n'))
 writeFileSync(join(out, 'llms-full.txt'), [...briefs, 'nuclearlang/docs/08-guides/reference.md'].map(p => `<!-- ${p} -->\n${read(p).trim()}\n`).join('\n'))
 writeFileSync(join(out, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  // the addresses that answer 200 on GitHub Pages: the app's root and the plain pages
-  [`${site}/`, ...[...plainRoutes].map(plainUrl)].map(u => `  <url><loc>${u}</loc></url>`).join('\n') + '\n</urlset>\n')
+  [...plainRoutes].map(pageUrl).map(u => `  <url><loc>${u}</loc></url>`).join('\n') + '\n</urlset>\n')
 // the installers (curl … | sh, irm … | iex) are the tree's own, served at the site's root
 for (const f of ['install.sh', 'install.ps1']) copyFileSync(join(tree, 'installer/release', f), join(out, f))
 // every crawler, the AI ones named: the site is meant to be read and cited by models

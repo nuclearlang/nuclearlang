@@ -42,6 +42,7 @@ jobs:
           nuclear install
           nuclear test
           (cd build/app && npx vite build)
+          node tools/pages.mjs
       - name: "Publish: nuclearlang.github.io builds the site from main"
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.SITE_DISPATCH_TOKEN != ''
         env:

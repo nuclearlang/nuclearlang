@@ -42,9 +42,10 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 | `logos/<name>.svg` | the logo of each `[logos]` entry, from `simple-icons` (CC0) or `devicon` (MIT), its brand colour per theme: a colour too dark for the dark theme (luminance under 0.08) or too light for the light one (over 0.7) takes the theme's text colour (an `<img>` SVG reads `prefers-color-scheme`) |
 | `icons/<name>.svg` | each icon the site names, from `lucide-static` (ISC), stroked in the theme's accent the same way |
 | `brand/<mark>.svg` | the animated marks of the ideas (`hook-*`) and of the install, the marks of NuclearLang's own tools (`mcp`, `http`, `atlas`: the logo's trefoil with a hub, a database, two arrows, a globe), from `tools/marks.mjs` |
-| `static/<path>.html` | every page and screen as plain HTML (the home page `static/index.html`, the tools, the platforms, the onboardings, the documents): a description, Open Graph, JSON-LD, links to the other plain pages; its own canonical |
+| `static/<path>.html` | every page and screen as plain HTML (the home page `static/index.html`, the tools, the platforms, the onboardings, the documents): a description, Open Graph, JSON-LD, links to the other plain pages; its canonical is the app's address |
 | `llms.txt`, `llms-full.txt` | the AI text of the home page and links to the plain home, tools and platforms; the briefs (`07-reference/brief/`), the platforms, the tools, then the side menu's sections; the full file carries the briefs and `nuclearlang/docs/08-guides/reference.md` |
-| `sitemap.xml`, `robots.txt` | `/` and every plain page (the addresses that answer 200); every crawler allowed, the AI ones named |
+| `<address>.html`, `404.html` | in `build/app/dist`, by `tools/pages.mjs` after `vite build` (ADR-website-0006): the app with the head and the text of the address's plain copy |
+| `sitemap.xml`, `robots.txt` | every address of the app; every crawler allowed, the AI ones named |
 | `install.sh`, `install.ps1` | copied from `installer/release/` |
 
 ## `site.toml`

@@ -30,7 +30,8 @@ nuclear build                    # the app into build/app (public/ copied)
 nuclear install                  # npm install in build/app
 nuclear test                     # vitest: the tests of test/
 nuclear run                      # vite dev, http://localhost:5173
-(cd build/app && npx vite build) # the published site in build/app/dist
+(cd build/app && npx vite build) # the bundle in build/app/dist
+node tools/pages.mjs             # then a page per address in it: the published site
 ```
 
 `NUCLEAR_TREE` overrides the source tree (`site.toml` `[source] tree = ".."`), `SITE_URL` the site's address,
@@ -44,10 +45,10 @@ nuclear run                      # vite dev, http://localhost:5173
 | `components/docs/` | the one component: `data/` (the repositories of the content, the tools and the platforms), `domain/` (models, use cases, the search score, the languages), `presentation/` (`home/`, `studio/` with the demonstration, `tools/`, `platforms/` with the onboarding, `doc/`, `layout/` with the views the pages share) |
 | `defs/` | the type definitions of `copy-to-clipboard` (written by `nuclear add`) |
 | `test/docs_test.nuc` | the search, a page, the home page, the architecture's layers, the demonstration, the language, a tool, a platform, an onboarding, the university (the repositories are mocks) |
-| `public/` | `styles.css`, `favicon.svg`; the rest is written by `tools/content.mjs` (ignored by git) |
+| `public/` | `styles.css`, `favicon.svg`; `card.png` (the image of a shared link); the rest is written by `tools/content.mjs` (ignored by git) |
 | `site.toml` | every text, menu, link and address of the site; the tools, the platforms (their C4 levels, their documents by need), the onboardings' steps and Nuclear University's tracks and lessons |
 | `studio.toml`, `site.es.toml` | the demonstration's example data; the Spanish of every text |
-| `tools/` | `content.mjs`, `localize.mjs` (the languages), `marks.mjs` and `package.json` |
+| `tools/` | `content.mjs`, `localize.mjs` (the languages), `marks.mjs`, `pages.mjs` (a page per address) and `package.json` |
 | `build/` | generated: never edit |
 
 ## Rules

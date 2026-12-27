@@ -26,6 +26,9 @@
 }
 
 * { box-sizing: border-box; }
+/* the text a page carries for who runs no JavaScript: seen only when the app is late */
+.plain { max-width: 860px; margin: 0 auto; padding: 24px; visibility: hidden; animation: plain 0s 2s forwards; }
+@keyframes plain { to { visibility: visible; } }
 html { scroll-padding-top: 72px; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: var(--primary); text-decoration: none; }

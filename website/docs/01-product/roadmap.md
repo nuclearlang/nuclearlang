@@ -36,13 +36,10 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
   examples of the platforms, built by `cargo test`. The web and mobile lessons were verified by their tests, not in
   a browser or on a device. The lessons on notifications and on the hardware (2026-12-27) ran on an Android emulator; their
   pages were built and tested, not looked at in a browser.
-- **The app's addresses answer 404, and `/` is an empty `<div id="root">` to a crawler** (found 2026-11-20). Done
-  in the site (ADR-website-0005): a plain copy of every page and screen under `/static/` with its meta, Open Graph
-  and JSON-LD, a sitemap of the addresses that answer 200, `robots.txt` naming the AI crawlers. Left: the web
-  platform's build writes a rendered HTML per route (`<route>/index.html`, its own head, the app taking over), a
-  capability of the platform with a spec first; then the plain copies' canonicals move to the routes, and `/` gets
-  its Open Graph and JSON-LD (its `index.html` comes from `config.nuc`'s `app()`, which has only title and description)
-  ([spec 019](../../../docs/04-specs/019-launch-and-growth/tasks.md), phase 1: high priority).
+- **A page per route from the platform.** The site makes its own after the bundle (`tools/pages.mjs`, ADR-website-0006).
+  Left: the web platform's build writes a rendered HTML per route, a capability of the platform with a spec first, and
+  `tools/pages.mjs` goes away; a social image per page (today one for all)
+  ([spec 019](../../../docs/04-specs/019-launch-and-growth/tasks.md), phase 1).
 
 - **The Spanish site has no address of its own**: the language is kept in the browser, so a search engine sees only
   English and a link cannot carry it. It needs the page per route above, then `/es/…`.

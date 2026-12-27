@@ -4,6 +4,8 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- Every address answers with its own page (it was a 404 to a search engine): its title, description, text and card for a
+  shared link. The sitemap lists the addresses of the app.
 - Fixed: after a new version, a browser that had visited the site minutes before could stay on "Loading…". Each version
   now asks for its own content.
 - The page of each tool explains examples: its code, what the commands print (run when the site is built) and, in
