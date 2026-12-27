@@ -11,7 +11,9 @@ What is common to the three editors: [the editors' roadmap](../../../docs/01-pro
 ## Untested
 
 - In a running Android Studio 2026.2 (Linux) these ran: the opening of a new project and of a workspace, Run of `main.dart` on the
-  desktop, the Synapsis device with its hot reload and its stop. Not run: a phone or an emulator, `nuclear repair`; not opened: the tool windows [*HTTP Connections*](../../../tools/nuclear-http-connections/docs/01-product/roadmap.md) and
+  desktop, the Synapsis device with its hot reload and its stop, what a save says in the status bar (a good save and one with an
+  error on both; the fix and an autosave only with `main.dart`). Not run: a phone or an emulator, `nuclear repair`, the click on
+  the status bar's text; not opened: the tool windows [*HTTP Connections*](../../../tools/nuclear-http-connections/docs/01-product/roadmap.md) and
   [*Nuclear Builder*](../../../tools/nuclear-builder/docs/01-product/roadmap.md), the `.nuc` breakpoints, the settings.
 - IntelliJ IDEA, macOS and Windows.
 
