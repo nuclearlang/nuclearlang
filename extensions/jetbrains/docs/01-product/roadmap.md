@@ -17,6 +17,10 @@ What is common to the three editors: [the editors' roadmap](../../../docs/01-pro
 
 ## Pending
 
+- **HTTP Connections, first opening**: at the tool window's default width the request panel's minimum width leaves the tree a few
+  pixels wide, so the endpoints are not seen until the window is widened; and the environment made by default points to
+  `http://localhost:3000`, while a new FastAPI project serves on 8000.
+
 - **Run for backend and web projects** (`nuclear run`), and a choice of the app when a workspace has several mobile ones.
 - **The Marketplace** ([runbook](../06-runbooks/marketplace.md)): the first upload is the user's, and after its
   approval the secret `JETBRAINS_TOKEN`. The job of `release.yml` that uploads each version has not uploaded one yet.

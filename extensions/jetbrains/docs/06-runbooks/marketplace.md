@@ -26,7 +26,8 @@ The workflow `extension-jetbrains` does 2 and 3 on every change that reaches the
 2. In the account's menu, create the vendor profile (*NuclearLang*, with a site and a contact address).
 3. *Upload plugin*: the vendor, the zip, the license, the link to the source code, the tags (*Languages*,
    *Frameworks*), the channel *Stable*.
-4. On the plugin's page add screenshots, the documentation's link and the text.
+4. On the plugin's page add the screenshots of `assets/` (`editor`, `run`, `synapsis-device`, `http-connections`: 1600×1000, a
+   sample project, no path of a machine), the documentation's link and the text.
 5. JetBrains reviews it by hand, usually in a few working days, and writes to the vendor's address. Once approved, it is in
    *Settings > Plugins > Marketplace* of both IDEs.
 
