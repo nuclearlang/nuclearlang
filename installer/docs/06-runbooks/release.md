@@ -63,8 +63,9 @@ is called done; that check is being built into the delivery gate (`installer/doc
    with *Publishing only*, is used instead only while it exists). The stores read the `version` of
    `extensions/vscode/package.json`: bump it for the release, or that store skips the upload. A failure there does not
    stop the GitHub release.
-   After the release is out, `pub-synapsis` and `pub-nuclearlang` publish the packages `synapsis` and `nuclearlang` on
-   pub.dev with its automated publishing (no token). Each package's Admin page on pub.dev has it enabled for the
+   After the release is out, the `pub-*` jobs publish `synapsis`, `synapsis_genkit`, `synapsis_notifications`, the four
+   `synapsis_push_*` and `nuclearlang` on pub.dev with its automated publishing (no token; a package's first version
+   is published by hand). Each package's Admin page on pub.dev has it enabled for the
    repository `nuclearlang/nuclearlang` and the tag pattern `v{{version}}`, for push events; without that the job fails and
    the release does not. The `CHANGELOG.md` of `synapsis` needs its `## <version>` before the tag.
 5. The public one-liners download from that release: without a release they fail with a clear error.

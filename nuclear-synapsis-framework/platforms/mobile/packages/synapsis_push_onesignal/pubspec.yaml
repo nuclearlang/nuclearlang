@@ -1,10 +1,13 @@
 name: synapsis_push_onesignal
 description: >-
-  Push for Synapsis apps through OneSignal.
+  Push notifications for Flutter apps with synapsis through OneSignal: permission, token, topics and typed events. A runtime of NuclearLang.
 version: 0.111.0
 repository: https://github.com/nuclearlang/nuclearlang/tree/main/nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_onesignal
 homepage: https://nuclearlang.github.io
-publish_to: none
+documentation: https://nuclearlang.github.io/mobile/reference/mobile
+issue_tracker: https://github.com/nuclearlang/nuclearlang/issues
+topics: [notifications, push, onesignal]
+publish_to: none # ../publish.sh takes it out, with the paths of the dependencies
 
 environment:
   sdk: ^3.12.0

@@ -33,18 +33,18 @@ After a change of an example, of the contract or of what the dialect writes:
 6. Update the API reference, [synapsis.md](../07-reference/synapsis.md), and the package's `CHANGELOG.md`.
 7. `installer/install.sh`, so the installed commands get the change.
 
-## Publish `synapsis`
+## Publish the packages on pub.dev
 
-Each release publishes it (the job `pub-synapsis` of `release.yml`): give its `CHANGELOG.md` the `## <version>`
-before the tag. By hand, when that job failed:
+Each release publishes the seven (the `pub-*` jobs of `release.yml`): give the `CHANGELOG.md` of `synapsis` its
+`## <version>` before the tag; the others' is written. By hand, for a first version or when a job failed:
 
 ```sh
-cd nuclear-synapsis-framework/platforms/mobile/packages/synapsis
-flutter analyze && flutter test
-dart pub publish --dry-run
-dart pub publish
+cd nuclear-synapsis-framework/platforms/mobile/packages
+./publish.sh <package> <folder>      # a copy ready for pub.dev, analyzed and tested; its last line publishes it
 ```
 
-A published version cannot be changed. The tree keeps the platform's version (`installer/release/version.sh --check`), so
-a correction of the package page alone is published from a copy of the folder with `version: <version>+1`. The other
-packages are `publish_to: none`: what they need is in the [roadmap](../01-product/roadmap.md).
+The order is `synapsis`, then `synapsis_genkit` and `synapsis_notifications`, then the `synapsis_push_*`. In the tree they
+take each other by path, because an app is built with the runtimes of its installation; `publish.sh` writes the
+versions. A published version cannot be changed, and the tree keeps the platform's version
+(`installer/release/version.sh --check`): a correction of the package page alone is published from that copy with
+`version: <version>+1`.

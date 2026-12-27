@@ -94,7 +94,7 @@ the intro marker (`$XDG_STATE_HOME/synapsis`), the VS Code extension.
   checksum and `.vsix`, plus both installers, as assets of the GitHub release.
   The stores have jobs of their own, whose failure never fails the release: `marketplaces` (the `.vsix`) and
   `jetbrains-marketplace` (the zip of the job `jetbrains`, the workflow `extension-jetbrains.yml`), and, after
-  `publish`, `pub-synapsis` and `pub-nuclearlang` (the Dart packages, on pub.dev).
+  `publish`, the `pub-*` jobs (the Dart packages, on pub.dev, in the order of their dependencies: `pub-package.yml`).
 - The website serves both installers at its root (`https://nuclearlang.github.io/install.sh`, `install.ps1`).
 
 ## The public installers (`release/install.sh`, `release/install.ps1`)

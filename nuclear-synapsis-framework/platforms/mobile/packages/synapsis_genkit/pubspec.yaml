@@ -1,12 +1,13 @@
 name: synapsis_genkit
 description: >-
-  Genkit for Synapsis apps: AI providers in the project config (Firebase AI, Google AI, Vertex AI, OpenAI,
-  Anthropic), tools, flows, chats with streaming, remote Genkit flows and a small knowledge base (embeddings + search).
-  The runtime of the genkit plugin of NuclearLang's flutter dialect.
+  Genkit for Flutter apps: chats with tools and streaming, typed flows, remote flows and search by meaning. A runtime of NuclearLang with synapsis.
 version: 0.111.0
 repository: https://github.com/nuclearlang/nuclearlang/tree/main/nuclear-synapsis-framework/platforms/mobile/packages/synapsis_genkit
 homepage: https://nuclearlang.github.io
-publish_to: none
+documentation: https://nuclearlang.github.io/mobile/guide/genkit
+issue_tracker: https://github.com/nuclearlang/nuclearlang/issues
+topics: [ai, genkit, llm, chat, agents]
+publish_to: none # ../publish.sh takes it out, with the paths of the dependencies
 
 environment:
   sdk: ^3.12.0

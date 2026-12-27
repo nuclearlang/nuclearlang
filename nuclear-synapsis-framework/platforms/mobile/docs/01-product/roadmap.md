@@ -47,9 +47,9 @@ Done; each needs a manual test.
 - **Genkit:** interrupts (tool confirmations), middleware (retry), the Developer UI from `nuclear run`, the
   generators `nuclear g chat|flow|tools`, a persistent `Knowledge` (today in memory), multimodal parts (images)
   in chats.
-- **The packages:** `synapsis` is on pub.dev since 0.111.0; `nuclear new` still takes it from the installation. The
-  others (`synapsis_genkit`, `synapsis_notifications`, `synapsis_push_*`) are `publish_to: none` with path dependencies:
-  each needs a hosted one, a README and a CHANGELOG. No publisher is verified yet.
+- **The packages:** `synapsis` is on pub.dev since 0.111.0; the first version of the other six is published by hand by
+  the user ([runbook](../06-runbooks/runtime-release.md)). `nuclear new` still takes them from the installation. No
+  publisher is verified yet.
 - `WebSocket` uses `dart:io`: it does not work on web.
 - A splash's `onLoad` has no timeout.
 - **Exact numbers** (ADR-lang-0015): a model's `bigint[]` / `bigdouble[]` field is read and written as texts, but a

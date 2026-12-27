@@ -1,0 +1,40 @@
+# One Dart runtime of the mobile platform on pub.dev, called by release.yml on a tag: checked, then published by the
+# package's automated publishing (OIDC, no secret). A failure (a version already there, too) never fails the release.
+name: pub-package
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write  # automated publishing (OIDC)
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    env:
+      PACKAGE: ${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.8
+      - name: Checks of ${{ inputs.package }}
+        run: nuclear-synapsis-framework/platforms/mobile/packages/publish.sh "$PACKAGE" "$RUNNER_TEMP/package"
+      # the ones it depends on were published a moment ago: pub.dev takes a while to serve them
+      - name: The dependencies of ${{ inputs.package }} on pub.dev
+        run: |
+          cd "$RUNNER_TEMP/package"
+          for _ in $(seq 20); do flutter pub get && exit 0; sleep 30; done
+          exit 1
+      # last: the token it gives pub lasts minutes. Flutter's own dart publishes
+      - uses: dart-lang/setup-dart@v1
+      - name: pub.dev ${{ inputs.package }}
+        run: cd "$RUNNER_TEMP/package" && "$FLUTTER_ROOT/bin/dart" pub publish --force
