@@ -15,7 +15,10 @@ made by hand, by a person with a JetBrains account.
 2. `IDE_HOME=<android-studio> ./build.sh` → `build/nuclearlang-<version>.zip`, of less than 400 MB.
 3. JetBrains' [Plugin Verifier](https://github.com/JetBrains/intellij-plugin-verifier/releases) finds no compatibility
    problem and no usage of internal API, which the store refuses (deprecated ones are only told). It does not read Android Studio's folder: give it an IntelliJ IDEA.
-   `java -jar verifier-cli-<v>-all.jar check-plugin build/nuclearlang-<version>.zip <intellij-idea>`.
+   `./verify.sh verifier-cli-<v>-all.jar <intellij-idea>...` runs it on the zip and fails with what the store would refuse.
+
+The workflow `extension-jetbrains` does 2 and 3 on every change that reaches the plugin and in every release; its artifact
+`jetbrains` is the zip. The versions of the IDEs and of the verifier are pinned in it, with their SHA-256.
 
 ## The first time
 
@@ -29,8 +32,16 @@ made by hand, by a person with a JetBrains account.
 
 ## The next versions
 
-*My Tokens* in the account gives a permanent token; it is a secret of the repository, never a file. One call
-uploads a version:
+The release uploads them: on a tag, the job `jetbrains-marketplace` of `.github/workflows/release.yml` sends the zip. It needs, once,
+after the first version is approved, the token the account gives in *My Tokens*, as a secret of the repository
+(`gh` asks for the value; it is never written in a file or in a command):
+
+```sh
+gh secret set JETBRAINS_TOKEN -R nuclearlang/nuclearlang
+```
+
+Without the secret the job says so and uploads nothing. A failed upload never fails the release: `after-release.sh` tells it.
+By hand, the same call:
 
 ```sh
 curl -H "Authorization: Bearer $JETBRAINS_TOKEN" -F xmlId=dev.nuclearlang -F file=@build/nuclearlang-<version>.zip \

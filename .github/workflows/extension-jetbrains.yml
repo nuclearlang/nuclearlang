@@ -1,0 +1,57 @@
+# The JetBrains plugin (Android Studio, IntelliJ IDEA): built, checked and passed through JetBrains' Plugin Verifier, whose
+# refusals are the store's. release.yml calls it, so the zip it uploads is made here and nowhere else.
+name: extension-jetbrains
+
+on:
+  push:
+    branches: [main]
+    paths: ['nuclearlang/**', 'Cargo.toml', 'Cargo.lock', 'extensions/jetbrains/**', 'extensions/tools/*/jetbrains/**', 'extensions/vscode/theme/**', 'extensions/vscode/syntaxes/**', 'extensions/vscode/scripts/**', 'extensions/vscode/language-configuration.json', 'nuclear-synapsis-framework/platforms/*/platform.toml', '.github/workflows/extension-jetbrains.yml']
+  pull_request:
+    paths: ['nuclearlang/**', 'Cargo.toml', 'Cargo.lock', 'extensions/jetbrains/**', 'extensions/tools/*/jetbrains/**', 'extensions/vscode/theme/**', 'extensions/vscode/syntaxes/**', 'extensions/vscode/scripts/**', 'extensions/vscode/language-configuration.json', 'nuclear-synapsis-framework/platforms/*/platform.toml', '.github/workflows/extension-jetbrains.yml']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # compiled against the platform of today's Android Studio, verified also against the newest IntelliJ IDEA
+      BUILD_IDE: idea-2026.2.7
+      BUILD_IDE_SHA256: 980697d9c28c99e028cb520cb9a6cc828ef7eaaaabb1d79341e593d669159bff
+      LATEST_IDE: idea-2026.3.2
+      LATEST_IDE_SHA256: c19461659dc07ec581cb4e43b8ad1849a4242bd90b574395187748cc1e879070
+      VERIFIER: '1.411'
+      VERIFIER_SHA256: d6cc1c1f17761bb5efff187f98b63fb792c7ef2a2fb9202bb5dbea05ebc02bfa
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: The IDEs and the verifier, by their SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          ide() {
+            curl -fsSL --retry 3 -o "$1.tgz" "https://download.jetbrains.com/idea/$2.tar.gz"
+            echo "$3  $1.tgz" | sha256sum -c
+            mkdir "$1" && tar xzf "$1.tgz" -C "$1" --strip-components=1 && rm "$1.tgz"
+          }
+          ide build-ide "$BUILD_IDE" "$BUILD_IDE_SHA256"
+          ide latest-ide "$LATEST_IDE" "$LATEST_IDE_SHA256"
+          curl -fsSL --retry 3 -o verifier.jar "https://github.com/JetBrains/intellij-plugin-verifier/releases/download/$VERIFIER/verifier-cli-$VERIFIER-all.jar"
+          echo "$VERIFIER_SHA256  verifier.jar" | sha256sum -c
+      - name: The plugin
+        run: IDE_HOME="$RUNNER_TEMP/build-ide" extensions/jetbrains/build.sh
+      - name: Plugin Verifier (no compatibility problem, no internal API)
+        run: extensions/jetbrains/verify.sh "$RUNNER_TEMP/verifier.jar" "$RUNNER_TEMP/build-ide" "$RUNNER_TEMP/latest-ide"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jetbrains
+          path: extensions/jetbrains/build/nuclearlang-*.zip

@@ -18,8 +18,8 @@ What is common to the three editors: [the editors' roadmap](../../../docs/01-pro
 ## Pending
 
 - **Run for backend and web projects** (`nuclear run`), and a choice of the app when a workspace has several mobile ones.
-- **The Marketplace** ([runbook](../06-runbooks/marketplace.md)): the first upload is the user's; then a job of
-  `release.yml` that builds the plugin and uploads each version with a token.
+- **The Marketplace** ([runbook](../06-runbooks/marketplace.md)): the first upload is the user's, and after its
+  approval the secret `JETBRAINS_TOKEN`. The job of `release.yml` that uploads each version has not uploaded one yet.
 
 - **Go to definition of a helper** (`chunk`, `uniqBy`; VS Code has it): the server answers it with a read-only
   document `nuclear-helper:/array.nuc` only to a client that declares `experimental.nuclearHelperSource`. The

@@ -121,6 +121,36 @@ jobs:
           if [ -n "$OVSX_PAT" ]; then npx --yes ovsx@1.4.0 publish --packagePath dist/*.vsix --skip-duplicate
           else env -u OVSX_PAT npx --yes ovsx@1.4.0 publish --trusted-publishing --packagePath dist/*.vsix --skip-duplicate; fi
 
+  # the JetBrains plugin, built and verified by its own workflow
+  jetbrains:
+    needs: snapshot
+    permissions:
+      contents: read
+    uses: ./.github/workflows/extension-jetbrains.yml
+
+  # the zip in the JetBrains Marketplace (Android Studio and IntelliJ IDEA) by the secret JETBRAINS_TOKEN. The store takes
+  # a plugin's first version only by hand (extensions/jetbrains/docs/06-runbooks/marketplace.md): without the secret nothing is
+  # uploaded. A failed upload (a version already there, too) never fails the release
+  jetbrains-marketplace:
+    needs: jetbrains
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: jetbrains
+          path: dist
+      - name: JetBrains Marketplace
+        env:
+          JETBRAINS_TOKEN: ${{ secrets.JETBRAINS_TOKEN }}
+        run: |
+          if [ -z "$JETBRAINS_TOKEN" ]; then echo "::notice::no secret JETBRAINS_TOKEN: the plugin was not uploaded"; exit 0; fi
+          curl --fail-with-body -sS -H "Authorization: Bearer $JETBRAINS_TOKEN" -F xmlId=dev.nuclearlang \
+            -F file=@"$(ls dist/nuclearlang-*.zip)" https://plugins.jetbrains.com/api/updates/upload
+
   # the AI services' archive (ADR-installer-0003): a Python of their own with the MCP server, Nuclear Builder and Nuclear
   # Chat, built and tried on a runner of each system (glibc Linux: the Python of runtimes.lock is a glibc build)
   ai:

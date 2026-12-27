@@ -16,6 +16,7 @@ the three extensions share: [`../AGENTS.md`](../AGENTS.md).
 ## Commands
 ```sh
 IDE_HOME=/opt/android-studio ./build.sh     # → build/nuclearlang-<version>.zip
+./verify.sh <verifier-cli-all.jar> <intellij-idea>...   # JetBrains' Plugin Verifier on that zip (the CI runs both)
 ```
 
 `build.sh` needs `../vscode` beside it (the theme and the grammar), node and cargo. It generates the themes, builds

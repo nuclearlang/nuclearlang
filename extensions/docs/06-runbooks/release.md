@@ -96,6 +96,6 @@ A user updates over data an earlier version wrote. Before packaging:
 
 ## Not done yet
 
-The marketplaces: the VS Code listing and the binaries for macOS and Windows are in the roadmaps
+The marketplaces: the JetBrains plugin's first upload ([its runbook](../../jetbrains/docs/06-runbooks/marketplace.md)); the VS Code listing and the binaries for macOS and Windows are in the roadmaps
 ([common](../01-product/roadmap.md), [VS Code](../../vscode/docs/01-product/roadmap.md)). The public installers and
 the release workflow are [the installer project](../../../installer/AGENTS.md)'s.

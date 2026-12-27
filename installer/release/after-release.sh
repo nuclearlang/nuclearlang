@@ -67,7 +67,7 @@ bad=$(printf '%s\n' "$runs" | awk -F '\t' '$3 != "success" && $3 != "skipped" { 
 $bad" "fix it, then a PATCH release (a failed website means the site still serves the previous installer)"
 # the stores never stop a release (the job goes on on error): what did not reach one is said, not hidden
 rel=$(printf '%s\n' "$runs" | awk -F '\t' '$1 == "release" { print $4; exit }')
-stores=$(gh run view "$rel" -R "$GH_REPO" --json jobs -q '.jobs[] | select(.name == "marketplaces") | .steps[] | select(.conclusion == "failure") | .name' 2>/dev/null | paste -sd, -)
+stores=$(gh run view "$rel" -R "$GH_REPO" --json jobs -q '.jobs[] | select(.name == "marketplaces" or .name == "jetbrains-marketplace") | .steps[] | select(.conclusion == "failure") | .name' 2>/dev/null | paste -sd, -)
 [ -z "$stores" ] || echo "  ${RED}!${OFF} the extension did not reach: $stores (gh run view $rel -R $GH_REPO --log-failed)"
 ok "every workflow succeeded: $(printf '%s\n' "$runs" | cut -f 1 | sort -u | tr '\n' ' ')"
 
