@@ -1,3 +1,8 @@
+## 0.111.0+1
+
+- The README and the package page link the website, the reference, the repository, the sample app and the issues. The
+  code is that of 0.111.0.
+
 ## 0.111.0
 
 - `Rules.dateTime`, `Rules.asDateTime`: a `DateTime` field of a form is the text a person types (`2026-01-15 09:30`),

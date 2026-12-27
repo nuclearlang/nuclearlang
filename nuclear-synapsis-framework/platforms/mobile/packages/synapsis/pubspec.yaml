@@ -1,10 +1,12 @@
 name: synapsis
 description: >-
-  Lite clean architecture for Flutter: repositories over dio with cache and retries, state managers,
-  global events, sessions, ACL, network status, routing, forms, dialogs, translations and test helpers. Runtime of NuclearLang apps.
+  Clean architecture for Flutter: repositories, state, events, sessions, routing, forms and translations.
+  The runtime of NuclearLang apps (nuclearlang.github.io).
 version: 0.111.0
 repository: https://github.com/nuclearlang/nuclearlang/tree/main/nuclear-synapsis-framework/platforms/mobile/packages/synapsis
 homepage: https://nuclearlang.github.io
+documentation: https://nuclearlang.github.io/mobile/reference/synapsis
+issue_tracker: https://github.com/nuclearlang/nuclearlang/issues
 topics: [architecture, clean-architecture, bloc, dio, state-management]
 
 environment:

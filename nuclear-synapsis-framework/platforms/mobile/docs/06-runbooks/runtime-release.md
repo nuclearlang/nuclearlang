@@ -39,7 +39,9 @@ After a change of an example, of the contract or of what the dialect writes:
 cd nuclear-synapsis-framework/platforms/mobile/packages/synapsis
 flutter analyze && flutter test
 dart pub publish --dry-run
+dart pub publish
 ```
 
-The package was never published; what is left before it can be is in the
-[roadmap](../01-product/roadmap.md). `synapsis_genkit` is `publish_to: none`.
+A published version cannot be changed. The tree keeps the platform's version (`installer/release/version.sh --check`), so
+a correction of the package page alone is published from a copy of the folder with `version: <version>+1`. The other
+packages are `publish_to: none`: what they need is in the [roadmap](../01-product/roadmap.md).

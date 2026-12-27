@@ -1,7 +1,15 @@
 # synapsis
 
 A lite clean architecture for Flutter: everything an app needs between the screens and the backend,
-in small classes that work together.
+in small classes that work together. It is the Flutter runtime of
+[NuclearLang](https://nuclearlang.github.io), the language that becomes TypeScript, Dart and Python.
+
+**[Website](https://nuclearlang.github.io)** ·
+**[Build a mobile app](https://nuclearlang.github.io/start/mobile)** ·
+**[API reference](https://nuclearlang.github.io/mobile/reference/synapsis)** ·
+**[Repository](https://github.com/nuclearlang/nuclearlang)** ·
+**[Sample app](https://github.com/nuclearlang/nuclear_sample_app)** ·
+**[Issues](https://github.com/nuclearlang/nuclearlang/issues)**
 
 - **Data**: `Http` connections over [dio](https://pub.dev/packages/dio) and `Repository`, which turns
   a method into a request: path parameters (`:id`), query, body, a response cache with TTL and purge,
