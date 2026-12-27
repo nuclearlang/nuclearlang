@@ -7,6 +7,7 @@ All notable changes to nuclear-jetbrains are written here; versions follow [Sema
 - **Run works again**: the plugin looked for names `nuclear build` no longer writes, so a mobile project was never recognized: no
   `main.dart`, no devices, no hot reload, no `.nuc` breakpoints. It now reads `config.nuc`, also in a project never built and
   in a folder of the opened workspace; it sets up the Dart SDK and the app's module and reopens the project once by itself.
+  This also holds in a project the IDE had opened before, whose settings it reads again seconds after opening.
 - **Synapsis Device**, a run configuration: the app in a window with the size and touch of a phone, with the Run button, no emulator
   and no phone. Every mobile project gets one; *Edit Configurations…* creates more. Saving a `.nuc` hot reloads it.
 - Automatic repair only follows a run of the app, never a failed test or Gradle task.

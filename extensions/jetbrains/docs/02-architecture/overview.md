@@ -32,6 +32,8 @@ project names in its files; from `build/<name>.code-workspace` only Flutter's fo
   (by itself only once; later it offers *Reopen Project*). On reopening, the Flutter plugin gives the device picker, the
   `main.dart` configuration, Run / Debug, hot reload and DevTools. The library must exist before the reopen, or the Flutter
   plugin starts no device service; the save too, or the IDE reads the old modules from `.idea` and drops the new one.
+  A project the IDE knew opens from a cache and reads `.idea` again seconds later; until then a save writes nothing and what
+  was added is dropped. So the plugin adds and saves until `.idea/modules.xml` names the module, and only then reopens.
 - `OnSave` of a `.nuc` → build + `Flutter.Toolbar.ReloadAllAction`.
 - `OnSave` also sends `r` to the running Synapsis devices.
 - `BeforeRun` (an `ExecutionListener`, only for the Flutter plugin's configurations) → `nuclear build` with a modal progress; `repair` if it failed with a code

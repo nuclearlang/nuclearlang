@@ -85,7 +85,7 @@ public final class NuclearSynapsis {
     /** The Flutter plugin's run configuration type. */
     private static final String FLUTTER_RUN = "FlutterRunConfigurationType";
     /** The project was already reopened once by the plugin: never again by itself. */
-    private static final String REOPENED = "nuclear.synapsis.reopened";
+    private static final String REOPENED = "nuclear.synapsis.appReopened";
 
     record Info(Path root, Path app, String synapsis, Map<String, String> env) {}
 
@@ -313,6 +313,7 @@ public final class NuclearSynapsis {
             NuclearDevice.ensureConfiguration(project, d);
             Outcome built = NuclearSynapsis.run(d, "build");
             if (!built.ok()) notifyError(project, "nuclear build failed", built.out());
+            if (!Files.isDirectory(d.app())) return;
             if (ConfigurationTypeUtil.findConfigurationType(FLUTTER_RUN) == null) {
                 NotificationGroupManager.getInstance().getNotificationGroup(GROUP).createNotification("Synapsis",
                         "Install the Flutter plugin (Settings > Plugins) to run the app on a phone or an emulator. "
@@ -322,10 +323,24 @@ public final class NuclearSynapsis {
             NuclearDebug.syncLater(project);
             boolean changed = false;
             try {
-                changed = addDartSdk(project, d.root());
-                changed |= addModule(project, d.app());
+                // A project the IDE knew opens from a cache, and seconds later the IDE reads .idea again and drops what is
+                // not saved there; until then a save writes nothing. So: add, save, and again until it is in the files.
+                for (int i = 0; ; i++) {
+                    boolean added = addDartSdk(project, d.root());
+                    added |= addModule(project, d.app());
+                    changed |= added;
+                    if (!changed || !added && isSaved(d, project)) break;
+                    if (i == 60) throw new IOException("the IDE does not save the project's modules in .idea");
+                    ApplicationManager.getApplication().invokeAndWait(project::save);
+                    Thread.sleep(500);
+                }
             } catch (IOException | RuntimeException e) {
                 LOG.warn("cannot prepare the Flutter app", e);
+                notifyError(project, "Synapsis: the app is not ready to run", String.valueOf(e.getMessage()));
+                return;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
             }
             if (!changed) return;
             PropertiesComponent state = PropertiesComponent.getInstance(project);
@@ -349,6 +364,12 @@ public final class NuclearSynapsis {
                         ProjectManager.getInstance().reloadProject(project);
                     }));
             n.notify(project);
+        }
+
+        /** Whether the app's module is in the files of `.idea`, which is what a reopened project starts from. */
+        private static boolean isSaved(Info d, Project project) throws IOException {
+            Path modules = Path.of(project.getBasePath(), ".idea", "modules.xml");
+            return Files.isRegularFile(modules) && Files.readString(modules).contains(iml(d.app()).getFileName().toString());
         }
 
         /**
@@ -380,18 +401,24 @@ public final class NuclearSynapsis {
                     if (app.equals(Path.of(content.getPath()))) return false;
                 }
             }
-            // flutter create writes <name>.iml in the app; a copy with another name avoids clashing with the
-            // project's own module, which usually has the same name
-            Path iml;
-            try (Stream<Path> files = Files.list(app)) {
-                Path original = files.filter(p -> p.toString().endsWith(".iml")).findFirst().orElse(null);
-                if (original == null) return false;
-                String name = original.getFileName().toString().replace(".iml", "").replace("_flutter_app", "");
-                iml = app.resolve(name + "_flutter_app.iml");
-                if (!Files.exists(iml)) Files.copy(original, iml);
-            }
+            Path iml = iml(app);
             write(() -> modules.loadModule(iml));
             return true;
+        }
+
+        /**
+         * The app's module file: flutter create writes <name>.iml in the app; a copy with another name avoids clashing with
+         * the project's own module, which usually has the same name.
+         */
+        private static Path iml(Path app) throws IOException {
+            try (Stream<Path> files = Files.list(app)) {
+                Path original = files.filter(p -> p.toString().endsWith(".iml")).findFirst().orElse(null);
+                if (original == null) throw new IOException("no .iml in " + app + ": run `nuclear repair`");
+                String name = original.getFileName().toString().replace(".iml", "").replace("_flutter_app", "");
+                Path iml = app.resolve(name + "_flutter_app.iml");
+                if (!Files.exists(iml)) Files.copy(original, iml);
+                return iml;
+            }
         }
 
         private static void write(ThrowableRunnable<Exception> action) {
