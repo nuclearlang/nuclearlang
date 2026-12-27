@@ -4,6 +4,7 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The home page links to the sample app beside the guide.
 - Page views are counted with GoatCounter, without cookies or personal data: the address is `visits` in `site.toml`.
 - The start page of the Mobile platform opens with a finished app: Nuclear Sample, its screens and its repository.
 - The tools Nuclear Diagrams and Nuclear Playground have their page, in English and Spanish; Android Studio's says what a save shows.

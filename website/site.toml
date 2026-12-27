@@ -277,6 +277,10 @@ primary = true
 title = "Read the guide"
 path = "/nuclearlang/docs/08-guides/README"
 
+[[home.actions]]
+title = "See the sample app"
+path = "https://github.com/nuclearlang/nuclear_sample_app"
+
 # the line over the title, and the chips under the playground (a logo of [logos] each)
 [home.hero]
 eyebrow = "Free and open source · Apache-2.0"
