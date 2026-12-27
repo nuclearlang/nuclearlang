@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: Julian Molina
-updated: 2026-12-23
+updated: 2026-12-27
 related: [../02-architecture/overview.md, ../02-architecture/content.md]
 ---
 # Roadmap
@@ -34,7 +34,8 @@ compiler (an arrow passed where a `void` callback is expected passes `nuclear ch
 - **Nuclear University** (2026-12-23): the lesson "Run Nuclear with nothing installed" of the language track has no
   page yet. The lessons' commands are not replayed by the build (only the onboardings' are): their final apps are
   examples of the platforms, built by `cargo test`. The web and mobile lessons were verified by their tests, not in
-  a browser or on a device.
+  a browser or on a device. The lessons on notifications and on the hardware (2026-12-27) ran on an Android emulator; their
+  pages were built and tested, not looked at in a browser.
 - **The app's addresses answer 404, and `/` is an empty `<div id="root">` to a crawler** (found 2026-11-20). Done
   in the site (ADR-website-0005): a plain copy of every page and screen under `/static/` with its meta, Open Graph
   and JSON-LD, a sitemap of the addresses that answer 200, `robots.txt` naming the AI crawlers. Left: the web
