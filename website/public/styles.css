@@ -296,6 +296,13 @@ a.card:hover, .card:hover { border-color: var(--primary); text-decoration: none;
 
 /* the onboarding */
 .platform-tabs { margin: 28px 0 0; }
+.example { margin: 56px 0 0; }
+.example + .example { margin-top: 96px; }
+.example h3 { margin: 0 0 8px; font-size: 28px; }
+.example .block-text { margin-bottom: 22px; }
+.example .window { margin-top: 20px; }
+.example ul { max-width: 80ch; margin: 18px 0 0; padding-left: 20px; color: var(--muted); }
+.example li { margin: 6px 0; }
 .sample { margin: 0 0 28px; padding: 24px; border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); background: var(--surface); }
 .sample h2 { margin: 0 0 4px; }
 .sample p { max-width: 70ch; margin: 0 0 16px; color: var(--muted); }

@@ -147,6 +147,7 @@ experimental = "Experimental"
 experimentalNote = "Hidden until you turn on Experimental in the header of Settings and integrations (Ctrl+Alt+S)."
 everyTool = "Every tool"
 projectOnGithub = "The project on GitHub"
+examples = "Examples, explained"
 "tools.title" = "The tools"
 "tools.text" = "Everything around the language: what builds, edits, runs and helps an AI agent write a Nuclear project. Each one has its page and its documents."
 "platforms.title" = "Three platforms, one framework"
@@ -549,6 +550,11 @@ title = "Everything around the language"
 text = "A command, generators, an MCP server for any AI client and the editors' extension: what builds, edits, runs and helps an AI agent write a Nuclear project. Each one has its page."
 
 # --- the tools: the index (/tools) and one page each (/tools/<key>). `pages` are the tool's documents in the tree ---
+# `examples`: each a title, a text, its `points` and its `panes`, a pane one of: `code` (`write`: kept in the example's
+# folder under its `name`; `underline`: its errors in that dialect), `run` (commands run when the site is built, one
+# that must fail after `! `), `made` (a file those commands wrote) or `file` (one of the tree). The examples of a tool
+# share a folder; `new` starts a backend there, `base` copies a project of the tree. `diagram`: the diagram of
+# [home.diagrams] shown under it, open at its first `file`.
 
 [[tools]]
 key = "cli"
@@ -571,6 +577,68 @@ nuclear build && nuclear test
 project = "tools/cli"
 pages = ["tools/cli/docs/08-guides/README", "tools/cli/docs/08-guides/commands", "nuclearlang/docs/08-guides/README"]
 
+[[tools.examples]]
+title = "An error that says how to fix it"
+text = "The code uses const, as TypeScript does. The compiler names the line, says the Nuclear form and gives the exact fix; nuclear fix applies it."
+points = [
+  "check only reads: it is safe to run at any moment.",
+  "fix changes only what has one possible answer.",
+  "With --json the same error is read by an editor or an agent.",
+]
+
+[[tools.examples.panes]]
+name = "greet.nuc"
+code = '''
+greet(name: string) string
+  const text = "Hi ${name}"
+  text
+'''
+lang = "nuclear"
+write = true
+
+[[tools.examples.panes]]
+name = "Terminal"
+run = ["! nuclear check greet.nuc --dialect python", "nuclear fix greet.nuc --dialect python", "nuclear check greet.nuc --dialect python"]
+
+[[tools.examples]]
+title = "One file, three languages"
+text = "The same file, built for each language. The dialect decides the output; your code does not change."
+points = [
+  "The types are written once and come out in each language's own form.",
+  "A single file needs no project: --dialect is enough.",
+]
+
+[[tools.examples.panes]]
+name = "total.nuc"
+code = '''
+Item
+  name: string
+  price: double
+
+total(items: Item[]) double
+  sum = 0.0
+  for item in items
+    sum += item.price
+  sum
+'''
+lang = "nuclear"
+write = true
+
+[[tools.examples.panes]]
+name = "Python"
+run = ["nuclear build total.nuc --dialect python"]
+lang = "python"
+
+[[tools.examples.panes]]
+name = "TypeScript"
+run = ["nuclear build total.nuc --dialect typescript"]
+lang = "typescript"
+
+[[tools.examples.panes]]
+name = "Dart"
+run = ["nuclear build total.nuc --dialect dart"]
+lang = "dart"
+
 [[tools]]
 key = "generator"
 icon = "wand-sparkles"
@@ -591,6 +659,36 @@ nuclear make stateful home Counter
 project = "tools/code_generator"
 pages = ["tools/code_generator/docs/08-guides/README", "nuclear-synapsis-framework/docs/08-guides/generators"]
 
+[[tools.examples]]
+title = "A whole resource from its fields"
+text = "Two fields are enough: the command writes the entity, the repository, a use case per action, the controller and the tests. On the right, the controller it wrote."
+points = [
+  "orders is the component, the folder where everything about orders lives.",
+  "Each action has its own use case, so your rules have one place to go.",
+  "What it writes is normal Nuclear: open it and change it.",
+]
+new = "shop"
+
+[[tools.examples.panes]]
+name = "Terminal"
+run = ['nuclear gen resource orders Order --fields "id:int total:double"']
+
+[[tools.examples.panes]]
+name = "orders_controller.nuc"
+made = "components/orders/api/orders_controller.nuc"
+
+[[tools.examples]]
+title = "Run it again: nothing is lost"
+text = "The same command a second time finds its files and keeps them, with whatever you changed in them."
+points = [
+  "kept: the file was there and was not touched.",
+  "nuclear check says whether the whole project is still right.",
+]
+
+[[tools.examples.panes]]
+name = "Terminal"
+run = ['nuclear gen resource orders Order --fields "id:int total:double"', "nuclear check"]
+
 [[tools]]
 key = "mcp"
 icon = "brand:mcp"
@@ -609,6 +707,61 @@ claude mcp add --scope user nuclear -- nuclear-mcp
 '''
 project = "tools/mcp"
 pages = ["tools/mcp/docs/08-guides/mcp", "installer/docs/08-guides/ai-setup"]
+
+[[tools.examples]]
+title = "Connect your AI client"
+text = "One command in Claude Code or Codex; in Cursor and Gemini CLI, a few lines in their settings file."
+points = [
+  "nuclear-mcp comes with the set-up of the AI services: nuclear-builder setup.",
+  "In VS Code, Settings and integrations (Ctrl+Alt+S) adds it with a button.",
+]
+
+[[tools.examples.panes]]
+name = "Terminal"
+code = '''
+claude mcp add --scope user nuclear -- nuclear-mcp   # Claude Code
+codex mcp add nuclear -- nuclear-mcp                 # Codex
+'''
+lang = "shellscript"
+
+[[tools.examples.panes]]
+name = "~/.cursor/mcp.json · ~/.gemini/settings.json"
+code = '''
+{
+  "mcpServers": {
+    "nuclear": { "command": "nuclear-mcp" }
+  }
+}
+'''
+lang = "json"
+
+[[tools.examples]]
+title = "What your agent does with a request"
+text = "You write one sentence. The agent plans, generates, checks and tests with these calls; you see each one in your client."
+points = [
+  "start_build answers the steps and the architecture, so the agent does not guess.",
+  "rules brings only the rules of what it is about to write.",
+  "Deleting something or changing a database is asked to you first.",
+]
+
+[[tools.examples.panes]]
+name = "You ask"
+code = "A users CRUD backend and a mobile app"
+lang = "text"
+
+[[tools.examples.panes]]
+name = "The agent calls"
+code = '''
+start_build(plan = "system", platforms = ["backend", "mobile"])
+tool_run("workspace_create", { path, name })
+rules("backend", ["config", "entity", "model", "usecase", "controller"])
+tool_run("gen_resource", { component: "users", name: "User", fields })
+check(project)
+test(project)
+tool_run("project_run", { project })
+tool_run("http_request", { method: "POST", url: ".../users", body })
+'''
+lang = "text"
 
 [[tools]]
 key = "extensions"
@@ -629,6 +782,61 @@ nuclear code               # open the project in VS Code with its tasks and devi
 '''
 project = "extensions"
 pages = ["extensions/docs/08-guides/README", "extensions/vscode/docs/08-guides/README", "extensions/vscode/docs/08-guides/workspace", "extensions/vscode/docs/08-guides/run-and-debug", "extensions/jetbrains/docs/08-guides/README", "extensions/zed/docs/08-guides/README"]
+
+[[tools.examples]]
+title = "The error, on the letter that is wrong"
+text = "The editor underlines what the compiler reports. Beside it, the report the compiler gives: the place, the message and the fix that the light bulb applies."
+points = [
+  "The same check runs in VS Code, Android Studio / IntelliJ and Zed.",
+  "replace and with are the quick fix: here, delete const.",
+]
+
+[[tools.examples.panes]]
+name = "greet.nuc"
+code = '''
+greet(name: string) string
+  const text = "Hi ${name}"
+  text
+'''
+lang = "nuclear"
+write = true
+underline = "python"
+
+[[tools.examples.panes]]
+name = "nuclear check --json"
+run = ["! nuclear check greet.nuc --dialect python --json"]
+lang = "json"
+
+[[tools.examples]]
+title = "The project from the keyboard"
+text = "In VS Code each action of the project and each tool has its key. With the app running, saving a .nuc reloads it."
+points = [
+  "Debug stops at the breakpoints you put in the .nuc, not in the generated code.",
+  "The actions are the same for a mobile app, a backend and a web app.",
+]
+
+[[tools.examples.panes]]
+name = "The project"
+code = '''
+Ctrl+Alt+R   # run
+Ctrl+Alt+G   # debug
+Ctrl+Alt+B   # build
+Ctrl+Alt+T   # test
+Ctrl+Alt+C   # check
+'''
+lang = "shellscript"
+
+[[tools.examples.panes]]
+name = "The tools"
+code = '''
+Ctrl+Alt+H   # HTTP Connections
+Ctrl+Alt+V   # Devices
+Ctrl+Alt+F   # Monitor
+Ctrl+Alt+Y   # Environments
+Ctrl+Alt+D   # Nuclear Diagrams
+Ctrl+Alt+I   # Nuclear Playground
+'''
+lang = "shellscript"
 
 [[tools]]
 key = "builder"
@@ -669,6 +877,65 @@ Ctrl+Alt+H                 # VS Code: HTTP Connections of the open projects
 project = "extensions/tools/nuclear-http-connections"
 pages = ["extensions/tools/nuclear-http-connections/docs/08-guides/README"]
 
+[[tools.examples]]
+title = "From your controller to a request"
+text = "This controller is all you write. HTTP Connections lists its routes, each with its parameters and its body, ready to send."
+points = [
+  "done, page and size become fields of the Params tab.",
+  "Add a route and build: it appears in the tree.",
+  "The code button copies the request as curl.",
+]
+
+[[tools.examples.panes]]
+name = "tasks_controller.nuc"
+file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/tasks/api/tasks_controller.nuc"
+
+[[tools.examples.panes]]
+name = "HTTP Connections"
+code = '''
+GET     {{baseUrl}}/tasks?done=
+GET     {{baseUrl}}/tasks/page?page=1&size=20
+GET     {{baseUrl}}/tasks/:id
+POST    {{baseUrl}}/tasks
+PATCH   {{baseUrl}}/tasks/:id
+DELETE  {{baseUrl}}/tasks/:id
+'''
+lang = "text"
+
+[[tools.examples]]
+title = "Log in once, use the token everywhere"
+text = "When an answer brings a token, HTTP Connections keeps it in a variable and the next requests send it. For any other value you write a rule."
+points = [
+  "A rule is the name of a variable and where its value is in the answer.",
+  "Variables belong to an environment: the same request works in development and in staging.",
+]
+
+[[tools.examples.panes]]
+name = "The answer"
+code = '''
+{
+  "data": { "access_token": "eyJhbGciOi..." },
+  "items": [{ "id": 7 }]
+}
+'''
+lang = "json"
+
+[[tools.examples.panes]]
+name = "After response"
+code = '''
+token    =  data.access_token
+firstId  =  items[0].id
+'''
+lang = "text"
+
+[[tools.examples.panes]]
+name = "The next request"
+code = '''
+GET {{baseUrl}}/tasks/{{firstId}}
+Authorization: Bearer {{token}}
+'''
+lang = "text"
+
 [[tools]]
 key = "devices"
 icon = "smartphone"
@@ -688,6 +955,37 @@ nuclear terminal-device
 '''
 project = "device-emulators"
 pages = ["device-emulators/docs/08-guides/README", "extensions/tools/nuclear-device-manager/docs/08-guides/README"]
+
+[[tools.examples]]
+title = "Choose a phone or a tablet"
+text = "Each device has its real size, density and identity. The name in the first column is the one the command takes."
+points = [
+  "With no name it opens a Pixel 7.",
+  "The mouse is a finger: drag to scroll.",
+  "It is Flutter web: for a camera or another native plugin, use a real phone.",
+]
+base = "nuclear-synapsis-framework/platforms/mobile/examples/university/todos_app_lessons"
+
+[[tools.examples.panes]]
+name = "Terminal"
+run = ["nuclear device list"]
+
+[[tools.examples]]
+title = "Two sizes, side by side"
+text = "Open one device in each terminal and compare the same screen on both."
+points = [
+  "In each terminal: r reloads, R restarts and q closes the device.",
+  "terminal-device needs no window: the app is drawn in the terminal itself.",
+]
+
+[[tools.examples.panes]]
+name = "Terminal"
+code = '''
+nuclear device iphone14pro            # a phone
+nuclear device ipadair --landscape    # a tablet, rotated
+nuclear terminal-device iphonese      # inside the terminal
+'''
+lang = "shellscript"
 
 [[tools]]
 key = "monitor"
@@ -709,6 +1007,68 @@ nuclear monitor                      # the requests, the errors and the measurem
 project = "extensions/tools/nuclear-monitor"
 pages = ["extensions/tools/nuclear-monitor/docs/08-guides/README"]
 
+[[tools.examples]]
+title = "Find a slow loop and fix it"
+text = "slow asks for each price and waits before asking for the next one. Monitor marks it as async calls in a loop; fast asks for all of them at once and gives the same answer."
+points = [
+  "With ten prices, slow waits ten times and fast only once.",
+  "The mark appears from five calls, one after another, in one function.",
+  "Click the function in Monitor to open its line in the .nuc.",
+]
+
+[[tools.examples.panes]]
+name = "prices.nuc"
+code = '''
+price(id: int) Future<double>
+  ~delay(10)
+  id * 1.5
+
+slow(ids: int[]) Future<double[]>
+  prices: double[] = []
+  for id in ids
+    prices.add(~price(id))
+  prices
+
+fast(ids: int[]) Future<double[]>
+  ~awaitAll(ids.map((id) => price(id)))
+
+ids = [1, 2, 3, 4, 5]
+print(~slow(ids))
+print(~fast(ids))
+'''
+lang = "nuclear"
+write = true
+
+[[tools.examples.panes]]
+name = "Terminal"
+run = ["nuc prices.nuc"]
+
+[[tools.examples]]
+title = "Measure, use the app, read"
+text = "Start the app measured, use the part that feels slow and read the hot spots, the worst first."
+points = [
+  "Turn measuring off before you ship: it is for finding the problem.",
+]
+
+[[tools.examples.panes]]
+name = "Terminal"
+code = '''
+nuclear run --monitor     # run the app, measured
+nuclear monitor           # requests, errors and hot spots
+nuclear monitor --off     # stop measuring
+'''
+lang = "shellscript"
+
+[[tools.examples.panes]]
+name = "Hot spots"
+code = '''
+slow                    a fifth or more of the whole call
+async calls in a loop   five or more, one after another
+many connections        ten or more new ones per call
+much memory             10 MB or more grown per call
+'''
+lang = "text"
+
 [[tools]]
 key = "environments"
 icon = "layers"
@@ -729,6 +1089,47 @@ nuclear env set DATABASE_URL postgresql://localhost/app --env staging
 project = "extensions/tools/nuclear-environments"
 pages = ["extensions/tools/nuclear-environments/docs/08-guides/README"]
 
+[[tools.examples]]
+title = "A missing variable, before the app fails"
+text = "The code asks for STORE and gives no default, so it is required. The list says it is missing; one command gives it a value in each environment."
+points = [
+  "env(\"NAME\", \"default\") is optional; env(\"NAME\") is required.",
+  "Next to each value, the file it comes from.",
+  "DATABASE is still in .env, but no code reads it: it can go.",
+]
+new = "shop"
+
+[[tools.examples.panes]]
+name = "config/project_config.nuc"
+code = '''
+appConfig ProjectConfig
+  connections: Connection[] = [
+    SQLite(file = env("STORE"), createTables = true),
+  ]
+'''
+lang = "nuclear"
+write = true
+
+[[tools.examples.panes]]
+name = "Terminal"
+run = ["nuclear env list", "nuclear env set STORE dev.sqlite", "nuclear env set STORE staging.sqlite --env staging", "nuclear env list"]
+
+[[tools.examples]]
+title = "A secret is never written to a file"
+text = "With --secret the value goes to the system's keyring: it does not reach the repository or the terminal's history."
+points = [
+  "On the page, tick Secret when you type the value.",
+  "Do not use one in a web or mobile app: its values travel inside the build.",
+]
+
+[[tools.examples.panes]]
+name = "Terminal"
+code = '''
+nuclear env set MAIL_KEY --secret     # then type the value: it is not in the command
+nuclear run --env staging             # runs with the values of staging
+'''
+lang = "shellscript"
+
 [[tools]]
 key = "diagrams"
 icon = "network"
@@ -748,6 +1149,47 @@ Ctrl+Alt+D                 # VS Code: Nuclear Diagrams
 project = "extensions/tools/nuclear-diagrams"
 pages = ["extensions/tools/nuclear-diagrams/docs/08-guides/README"]
 
+[[tools.examples]]
+title = "A screen and where it leads"
+text = "This is the code of a list of todos. Under it, what Nuclear Diagrams draws from it: the phone with the bar, the list and the button, and the screens they open."
+points = [
+  "loading, full and error, over the phone, change the state the screen is drawn in.",
+  "A part with a blue outline opens another screen: click it to go there.",
+  "Todo 1 is an example: the real titles are known only by the running app.",
+]
+diagram = "mobile"
+
+[[tools.examples.panes]]
+name = "todos_screen.nuc"
+file = "nuclear-synapsis-framework/platforms/mobile/examples/university/todos_app_lessons/components/todos/presentation/todos/todos_screen.nuc"
+
+[[tools.examples]]
+title = "Inside a component"
+text = "The facade of todos names its use cases. The diagram shows the whole component: the screens' managers call the facade, the facade the use cases, and the use cases the repository."
+points = [
+  "Each box is a declaration of your code; each arrow, a call.",
+  "Click a box to read its methods, who uses it and what it uses.",
+  "Double-click a box to see its code; Escape goes back up.",
+]
+diagram = "mobile"
+
+[[tools.examples.panes]]
+name = "todos_component.nuc"
+file = "nuclear-synapsis-framework/platforms/mobile/examples/university/todos_app_lessons/components/todos/todos_component.nuc"
+
+[[tools.examples]]
+title = "A backend, from the route to the database"
+text = "In a backend the drawing starts at the controller. Follow the arrows from create to see everything a new task goes through."
+points = [
+  "Choose a file in the list on the left and the diagram goes to it.",
+  "Export, at the top right, saves it as a picture, a PDF, slides or a web page.",
+]
+diagram = "backend"
+
+[[tools.examples.panes]]
+name = "create_task.nuc"
+file = "nuclear-synapsis-framework/platforms/backend/examples/examples-backend/tasks_api/components/tasks/domain/usecases/create_task.nuc"
+
 [[tools]]
 key = "playground"
 icon = "square-terminal"
@@ -766,6 +1208,60 @@ nuc                        # the interactive console, in any terminal
 '''
 project = "extensions/tools/nuclear-playground"
 pages = ["extensions/tools/nuclear-playground/docs/08-guides/README"]
+
+[[tools.examples]]
+title = "An exercise, from start to finish"
+text = "The exercise A name for a value asks for the price plus the tax. The code you find prints 0; change one line, press Test and it passes."
+points = [
+  "Test compares what your code prints with what the exercise expects.",
+  "Hint gives a clue; Solution writes a solution, and Ctrl+Z brings your code back.",
+]
+
+[[tools.examples.panes]]
+name = "before.nuc"
+code = '''
+price = 40
+tax = 2
+total = 0
+print(total)
+'''
+lang = "nuclear"
+write = true
+
+[[tools.examples.panes]]
+name = "after.nuc"
+code = '''
+price = 40
+tax = 2
+total = price + tax
+print(total)
+'''
+lang = "nuclear"
+write = true
+
+[[tools.examples.panes]]
+name = "Terminal"
+run = ["nuc before.nuc", "nuc after.nuc"]
+
+[[tools.examples]]
+title = "Try a line in the console"
+text = "nuc opens a console in any terminal: write a line, press Enter and read its value."
+points = [
+  "What you declare stays until you leave.",
+  "exit or Ctrl+D closes it.",
+]
+
+[[tools.examples.panes]]
+name = "nuc"
+code = '''
+>>> total = 20
+>>> total + 1
+21
+>>> double(n: int) int = n * 2
+>>> double(total)
+40
+'''
+lang = "text"
 
 [[tools]]
 key = "atlas"

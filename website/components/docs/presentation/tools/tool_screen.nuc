@@ -32,9 +32,10 @@ stateless ToolPage(tools: Tool[], name: string)
         ),
         section(className = tool.studio == "" ? "" : "block reveal", children = [if tool.studio != "" StudioDemo(open = tool.studio)]),
         section(
-          className = "ideas reveal",
-          children = tool.highlights.map((h) => article(key = h.title, children = [h3(children = h.title), p(children = h.text)])),
+          className = "cards three reveal",
+          children = tool.highlights.map((h) => article(key = h.title, className = "card", children = [h3(children = h.title), p(children = h.text)])),
         ),
+        ExamplesBlock(examples = tool.examples),
         section(
           className = "block reveal",
           children = [h2(children = Label(of = "start")), Code(html = tool.demo)],
@@ -55,3 +56,30 @@ stateless ToolPage(tools: Tool[], name: string)
           children = tools.map((t) => a(key = t.key, className = t.key == name ? "pill active" : "pill", href = "/tools/${t.key}", children = t.name)),
         ),
       )
+
+stateless ExamplesBlock(examples: ToolExample[])
+  build() Element
+    if examples.length == 0
+      fragment()
+    else
+      section(
+        className = "block",
+        children = [h2(children = Label(of = "examples")), fragment(examples.map((e) => ExampleBlock(key = e.title, example = e)))],
+      )
+
+// An example: what it does, its code and what comes out of it, what to notice, and its diagram.
+stateless ExampleBlock(example: ToolExample)
+  build() Element
+    article(
+      className = "example reveal",
+      children = [
+        h3(children = example.title),
+        p(className = "block-text", children = example.text),
+        div(
+          className = example.panes.length > 1 ? "split" : "",
+          children = example.panes.map((x) => div(key = x.name, className = "pane", children = [p(className = "pane-title", children = x.name), Code(html = x.html)])),
+        ),
+        if example.src != "" div(className = "window", children = createElement("iframe", className = "diagrams-frame", src = example.src, title = example.title, loading = "lazy")),
+        ul(children = example.points.map((x) => li(key = x, children = x))),
+      ],
+    )

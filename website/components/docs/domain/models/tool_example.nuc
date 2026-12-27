@@ -1,0 +1,8 @@
+// An example of a tool, explained: its panes (code, or a terminal), what to notice, and the diagram drawn from its code
+// when it has one (`src`, else empty).
+ToolExample
+  title: string
+  text: string
+  points: string[]
+  panes: ToolPane[]
+  src: string

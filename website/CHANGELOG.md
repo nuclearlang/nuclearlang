@@ -4,6 +4,8 @@ All notable changes to the website are written here; versions follow [Semantic V
 
 ## Unreleased
 
+- The page of each tool explains examples: its code, what the commands print (run when the site is built) and, in
+  Nuclear Diagrams, the interactive diagram of that code. Its strong points are cards.
 - The home page links to the sample app beside the guide.
 - Page views are counted with GoatCounter, without cookies or personal data: the address is `visits` in `site.toml`.
 - The start page of the Mobile platform opens with a finished app: Nuclear Sample, its screens and its repository.

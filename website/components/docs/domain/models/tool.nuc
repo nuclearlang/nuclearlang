@@ -1,6 +1,7 @@
 // Tool, as the API answers it.
 Tool
   demo: string
+  examples: ToolExample[]
   group: string
   highlights: ToolHighlights[]
   icon: string

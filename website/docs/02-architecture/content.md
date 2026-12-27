@@ -37,7 +37,7 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 | `static/diagram/` | the code as a diagram (`[home.diagrams]`): the extension's viewer (`extensions/tools/nuclear-diagrams/src/viewer.tsx`, bundled with esbuild) and a page per example and language with its `.nuclear/diagram.nucd`, written by `nuclear check`, and its files; an example is never copied by hand. `viewer.js` is a module; what exports (PDF, slides) is a chunk of its own, read when it is asked, and `alone.js` is the viewer an exported HTML page carries. The `nuclear` that builds the site must write that file (0.108.0 or later) |
 | `content/studio.json` | the extension's demonstration: its tools with their icons, the apps' files (highlighted, with the compiler's errors), the example data |
 | `content/{site,home,studio,tools,platforms}.es.json` | the same, in Spanish |
-| `content/tools.json` | every tool: key, name, group, tagline, pitch, highlights, icon, logos, the demonstration's tool it opens (`studio`), whether it is experimental, how it starts (highlighted), its project on GitHub, its pages |
+| `content/tools.json` | every tool: key, name, group, tagline, pitch, highlights, icon, logos, the demonstration's tool it opens (`studio`), whether it is experimental, its examples explained (panes of code or of a real terminal, and a diagram), how it starts (highlighted), its project on GitHub, its pages |
 | `content/platforms.json` | every platform: its levels (boxes and flows), its pages, and its onboarding run again: the app, the steps with their real output, the shown file and what each dialect writes from it, the numbers |
 | `logos/<name>.svg` | the logo of each `[logos]` entry, from `simple-icons` (CC0) or `devicon` (MIT), its brand colour per theme: a colour too dark for the dark theme (luminance under 0.08) or too light for the light one (over 0.7) takes the theme's text colour (an `<img>` SVG reads `prefers-color-scheme`) |
 | `icons/<name>.svg` | each icon the site names, from `lucide-static` (ISC), stroked in the theme's accent the same way |
@@ -82,7 +82,7 @@ Every `.md` under a `docs/07-reference/` or `docs/08-guides/` of any project of 
 - An idea and a tool name an `icon`: a `lucide` name, or `brand:<mark>` for a mark of `tools/marks.mjs`.
 - `[[tools]]`: `key` (its address `/tools/<key>`), `name`, `group` (Build, Edit, Run or AI), `tagline`, `pitch`, `icon`,
   `logos`, `studio` and `experimental` (optional),
-  `highlights`, `demo` (commands), `project` (its folder), `pages` (its documents: each must be a page, or the
+  `highlights`, `examples` (site.toml says their form over `[[tools]]`), `demo` (commands), `project` (its folder), `pages` (its documents: each must be a page, or the
   build fails).
 - `[university]`: Nuclear University (`/university`). `title`, `text` and `[[university.tracks]]`: a `key` (a
   platform's key is where that platform's page sends its reader), `title`, `text` and its `lessons` in order, each a

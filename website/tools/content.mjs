@@ -476,9 +476,50 @@ const icon = (owner, name) => {
 // an output of a dialect, with the logo of its language or framework for its tab
 const withLogo = o => ({ ...o, logo: logos.get(o.dialect)?.src ?? '' })
 
+// the examples of a tool: its code, and what its commands really print and write
+const examplesOf = t => {
+  let dir = join(scratch, `tool-${t.key}`)
+  mkdirSync(dir, { recursive: true })
+  const paneOf = p => {
+    if (p.file) return highlight(readFileSync(join(tree, p.file), 'utf8').trim(), 'nuclear')
+    if (p.made) return highlight(readFileSync(join(dir, p.made), 'utf8').trim(), 'nuclear')
+    if (p.run) {
+      const said = p.run.map(line => {
+        const wrong = line.startsWith('! '), command = line.replace(/^! /, ''), { output, status } = runIn(dir, command)
+        if ((status !== 0) !== wrong) fail(`[tools] ${t.key}: \`${command}\` answered ${status}:\n${output}`)
+        // the generators align their lines to the right
+        return p.lang ? output : `$ ${command}\n${command.includes(' gen ') ? output.replace(/^ +/gm, '') : output}`
+      })
+      return highlight(said.join('\n\n'), p.lang ?? 'text')
+    }
+    const text = p.code.trim()
+    if (p.write) {
+      mkdirSync(dirname(join(dir, p.name)), { recursive: true })
+      writeFileSync(join(dir, p.name), `${text}\n`)
+    }
+    return highlight(text, p.lang, p.underline ? JSON.parse(runIn(dir, `nuclear check ${p.name} --dialect ${p.underline} --json`).output) : [])
+  }
+  return (t.examples ?? []).map(e => {
+    if (e.new) {
+      must(dir, `nuclear new ${e.new} -p backend`)
+      dir = join(dir, e.new)
+    }
+    if (e.base) for (const f of nucOf(join(tree, e.base))) {
+      mkdirSync(dirname(join(dir, f)), { recursive: true })
+      copyFileSync(join(tree, e.base, f), join(dir, f))
+    }
+    let src = ''
+    if (e.diagram) {
+      const shown = config.home.diagrams.items.find(d => d.key === e.diagram), { file } = e.panes.find(p => p.file)
+      if (!shown || !file.startsWith(`${shown.example}/`)) fail(`[tools] ${t.key}: ${file} is not in the diagram "${e.diagram}"`)
+      src = `/static/diagram/${e.diagram}{{lang}}.html#${file.slice(shown.example.length + 1)}`
+    }
+    return { title: e.title, text: e.text, points: e.points, src, panes: e.panes.map(p => ({ name: p.name, html: paneOf(p) })) }
+  })
+}
 const tools = config.tools.map(t => ({
   key: t.key, name: t.name, group: t.group, tagline: t.tagline, pitch: t.pitch, highlights: t.highlights,
-  icon: icon(t.key, t.icon), logos: (t.logos ?? []).map(l => logo(t.key, l)), studio: t.studio ?? '', experimental: !!t.experimental,
+  icon: icon(t.key, t.icon), logos: (t.logos ?? []).map(l => logo(t.key, l)), studio: t.studio ?? '', experimental: !!t.experimental, examples: examplesOf(t),
   demo: highlight(t.demo.trim(), 'shellscript'), project: `${org}/lang/tree/${branch}/${t.project}`, pages: pagesOf(t.key, t.pages),
 }))
 writeTexts('tools', tools)
@@ -589,7 +630,9 @@ const colors = Object.fromEntries([...document.documentElement.style].filter(k =
 const page = async () => ({ colors, js: await read('alone.js'), css: await read('viewer.css'), data: { ...D, texts: T } })
 const D = JSON.parse(document.getElementById('data').textContent), T = TEXTS[document.documentElement.lang]
 const t = (key, ...args) => (T[key] ?? key).replace(/\\{(\\d+)\\}/g, (_, i) => String(args[i] ?? ''))
-render(document.getElementById('diagram'), { text: D.text, t, codeOf: async file => D.code[file] ?? null, embedded: true, files: true, page })` },
+// #<file>: open at the piece of that file
+const file = decodeURIComponent(location.hash.slice(1))
+render(document.getElementById('diagram'), { focus: file ? { file, seq: 1 } : undefined, text: D.text, t, codeOf: async file => D.code[file] ?? null, embedded: true, files: true, page })` },
   outdir: diagramFolder, entryNames: 'viewer', chunkNames: '[name]-[hash]', splitting: true, format: 'esm', ...bundled,
 })
 // the viewer of an exported page: one file, nothing read after it
@@ -715,7 +758,8 @@ plain('/', `${config.site.title}: ${config.site.lead}`, config.site.tagline, [
 plain('/tools', homeData.tools.title, homeData.tools.text, `<h1>${esc(homeData.tools.title)}</h1><p>${esc(homeData.tools.text)}</p>` +
   list(tools.map(t => `<li><a href="/tools/${t.key}">${esc(t.name)}</a>: ${esc(t.tagline)}</li>`)), { ...article, headline: homeData.tools.title })
 for (const t of tools) plain(`/tools/${t.key}`, t.name, `${t.tagline} ${t.pitch}`.slice(0, 300), `<h1>${esc(t.name)}</h1><p><strong>${esc(t.tagline)}</strong></p><p>${esc(t.pitch)}</p>` +
-  list(t.highlights.map(x => `<li><strong>${esc(x.title)}</strong>: ${esc(x.text)}</li>`)) + code(t.demo) + pageLinks(t.pages), { ...article, headline: t.name })
+  list(t.highlights.map(x => `<li><strong>${esc(x.title)}</strong>: ${esc(x.text)}</li>`)) +
+  t.examples.map(e => section(e.title, e.text, e.panes.map(p => `<h3>${esc(p.name)}</h3>${code(p.html)}`).join('') + list(e.points.map(x => `<li>${esc(x)}</li>`)))).join('') + code(t.demo) + pageLinks(t.pages), { ...article, headline: t.name })
 plain('/platforms', 'Platforms', config.platform.summary ?? '', `<h1>Platforms</h1>` +
   list(platforms.map(p => `<li><a href="/platforms/${p.key}">${esc(p.name)}</a> (${esc(p.dialects)}): ${esc(p.tagline)}</li>`)), { ...article, headline: 'Platforms' })
 plain('/university', university.title, university.text, `<h1>${esc(university.title)}</h1><p>${esc(university.text)}</p>` +

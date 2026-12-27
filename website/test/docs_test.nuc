@@ -110,6 +110,7 @@ tool() Tool
     studio = "http-connections",
     experimental = true,
     demo = "<pre>nuclear-mcp tools</pre>",
+    examples = [ToolExample(title = "Connect a client", text = "One command.", points = ["It is added once."], panes = [ToolPane(name = "Terminal", html = "<pre>claude mcp add</pre>")], src = "/static/diagram/mobile.html#a.nuc")],
     project = "https://github.com/example/tree/main/tools/mcp",
     pages = [ToolPages(title = "The MCP server", path = "/mcp/guide/mcp")],
   )
@@ -302,6 +303,9 @@ DocsTest
     renderScreen(ToolScreen(name = "mcp"))
     ~screen.findByText("It speaks MCP.")
     ~screen.findByText("Generate first")
+    ~screen.findByText("claude mcp add")
+    ~screen.findByText("It is added once.")
+    ~screen.findByTitle("Connect a client")
     ~screen.findByText("The MCP server")
     ~screen.findAllByText("HTTP Connections")
     ~screen.findAllByText("React")
