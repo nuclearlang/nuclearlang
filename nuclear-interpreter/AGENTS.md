@@ -57,8 +57,8 @@ PARITY_REPORT=1 cargo test -p nuclear-interpreter --test parity -- --nocapture  
 - `tests/parity.rs`: the language's program folders and the helpers' tests, run here against their expected output; `tests/pending.txt`
   names the programs that do not pass yet.
 - `pub/`: the package `nuclearlang` of pub.dev, written in Nuclear (dialect `dart`): it downloads the released `nuc`,
-  checks its SHA-256 and runs it. `pub/publish.sh <folder>` makes and checks it after a release; its last line
-  says how to publish it.
+  checks its SHA-256 and runs it. `pub/publish.sh <folder>` makes and checks it after a release; the job
+  `pub-nuclearlang` of `release.yml` runs it and publishes.
 - `docs/`: this project's documents (the table below).
 
 ## Rules

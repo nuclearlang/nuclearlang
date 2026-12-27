@@ -27,6 +27,8 @@ jobs:
         run: |
           cargo test
           cargo clippy --all-targets -- -D warnings
+      - name: "The package nuclearlang of pub.dev"
+        run: cargo run -q -p nuclear-cli -- check nuclear-interpreter/pub
       - name: "The references' equivalences"
         working-directory: nuclearlang
         run: |

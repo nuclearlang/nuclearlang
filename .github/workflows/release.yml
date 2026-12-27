@@ -214,3 +214,52 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+
+  # the Dart packages on pub.dev, each by its automated publishing (OIDC, no secret: the package's Admin page names the
+  # repository nuclearlang/nuclearlang and the tag pattern v{{version}}; pub.dev takes only a run of a pushed tag). Jobs of
+  # their own after the release is out: a failure (a version already there, too) never fails the release
+  pub-synapsis:
+    needs: publish
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      id-token: write  # automated publishing (OIDC)
+    defaults:
+      run:
+        working-directory: nuclear-synapsis-framework/platforms/mobile/packages/synapsis
+    steps:
+      - uses: actions/checkout@v7
+      # first setup-dart, that gives pub its token, then Flutter, whose own dart is the one used
+      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.8
+      - name: Its tests
+        run: flutter pub get && flutter analyze && flutter test
+      - name: pub.dev synapsis
+        run: dart pub publish --force
+
+  # it carries the SHA-256 of the interpreters of the release, so it is made once they are published
+  pub-nuclearlang:
+    needs: publish
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      id-token: write  # automated publishing (OIDC)
+    steps:
+      - uses: actions/checkout@v7
+      - name: nuclear, to build the package from its .nuc
+        run: |
+          cargo build --release --quiet -p nuclear-cli
+          echo "$PWD/target/release" >> "$GITHUB_PATH"
+      # after the build: the token it gives pub lasts minutes
+      - uses: dart-lang/setup-dart@v1
+      - name: The package, made and tried
+        run: nuclear-interpreter/pub/publish.sh "$RUNNER_TEMP/nuclearlang-pub"
+      - name: pub.dev nuclearlang
+        run: cd "$RUNNER_TEMP/nuclearlang-pub" && dart pub publish --force

@@ -63,6 +63,10 @@ is called done; that check is being built into the delivery gate (`installer/doc
    with *Publishing only*, is used instead only while it exists). The stores read the `version` of
    `extensions/vscode/package.json`: bump it for the release, or that store skips the upload. A failure there does not
    stop the GitHub release.
+   After the release is out, `pub-synapsis` and `pub-nuclearlang` publish the packages `synapsis` and `nuclearlang` on
+   pub.dev with its automated publishing (no token). Each package's Admin page on pub.dev has it enabled for the
+   repository `nuclearlang/nuclearlang` and the tag pattern `v{{version}}`, for push events; without that the job fails and
+   the release does not. The `CHANGELOG.md` of `synapsis` needs its `## <version>` before the tag.
 5. The public one-liners download from that release: without a release they fail with a clear error.
 6. Once the release is published, `.github/workflows/installer-windows.yml` installs it on a real Windows (Windows
    PowerShell 5.1 with the AI services' profile `remote`, PowerShell 7, and arm64), checks that `nuclear` runs and
@@ -72,7 +76,7 @@ is called done; that check is being built into the delivery gate (`installer/doc
 7. **After the tag**: `installer/release/after-release.sh <version>` waits for every workflow of the tag and its
    commit (release, ci, website, platform-*, the extensions') and fails when one did not succeed (a run with a job
    GitHub never gave a runner, cancelled with no step, as macOS runners short of capacity do, is run again once
-   first); says which store the extension did not reach (the job `marketplaces` never fails a release); checks that the
+   first); says which store was not reached (their jobs never fail a release); checks that the
    GitHub release has every asset `release.yml` publishes (the six archives, the interpreter alone for the six, the five AI archives, each `.sha256`, the
    `.vsix` and its `.sha256` (the extension checks a copy it downloads against it), `install.sh`, `install.ps1`); that `https://nuclearlang.github.io/install.sh` and `install.ps1`
    are byte-identical to the tag's (retried for 10 minutes: the site publishes after the website workflow); and runs

@@ -35,6 +35,9 @@ After a change of an example, of the contract or of what the dialect writes:
 
 ## Publish `synapsis`
 
+Each release publishes it (the job `pub-synapsis` of `release.yml`): give its `CHANGELOG.md` the `## <version>`
+before the tag. By hand, when that job failed:
+
 ```sh
 cd nuclear-synapsis-framework/platforms/mobile/packages/synapsis
 flutter analyze && flutter test
