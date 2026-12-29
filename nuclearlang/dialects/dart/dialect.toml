@@ -11,6 +11,10 @@ file_extension = "dart"
 defs = ["dart@3.13.5"]
 indent = "  "
 
+# written as Dart's own annotation, with literal texts only (N0217), and never lost (N0218)
+[decorators]
+annotations = ["pragma"]
+
 [options]
 implicit_self = true              # in Dart members are used without this.
 named_args = "native"             # f(x = 1) → f(x: 1)

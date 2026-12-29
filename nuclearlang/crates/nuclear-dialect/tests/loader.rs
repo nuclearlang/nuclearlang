@@ -426,7 +426,7 @@ fn every_dialect_word_has_editor_docs() {
     let loader = tree_loader(vec![]);
     for name in ["typescript", "nodejs", "nestjs", "dart", "flutter", "python", "fastapi"] {
         let d = loader.load(name).0.unwrap();
-        let decorators = (d.consumed_decorators.iter().chain(&d.void_decorators).cloned())
+        let decorators = (d.consumed_decorators.iter().chain(&d.void_decorators).chain(&d.annotation_decorators).cloned())
             .chain(d.provide.keys().filter_map(|k| k.split('.').next().map(str::to_string)))
             .chain(d.decorator_args.keys().cloned());
         let words = d.modifiers.keys().chain(d.clauses.keys()).cloned();

@@ -32,7 +32,7 @@ Done; each needs a manual test.
   tests and as a web page against a fastapi backend (2026-11-24), never on Android, iOS or a desktop build.
 
 - Notifications ([ADR-mobile-0008](../03-adr/0008-notifications-by-adapters.md)): a real push of any provider (no accounts
-  here) and everything on iOS (the entitlement, the background mode and the delegate's line are written, never built on a
+  here) and everything on iOS (the entitlement, the background modes, the app's identifier and the delegate's line are written, never built on a
   Mac). On an Android emulator ran: the permission, a scheduled one with the app closed, the tap that opens its
   route, and the release build of each provider starting with an example account.
 - Hardware (`device_app`): a real Bluetooth accessory, a code read by the camera, iOS. On an Android emulator ran: the
@@ -42,6 +42,15 @@ Done; each needs a manual test.
 
 - **Notifications:** an icon of their own for Android's status bar (today the app's icon); actions and pictures; the
   Firebase values by environment; a push while the app is closed is an event only once the app is open.
+
+- **An incoming call that rings with the app closed, on iOS** (asked by a product, 2026-12-29). The build writes the
+  modes (`background(voip = true)`) and the push entitlement; nothing receives a VoIP push. It needs code in the app's
+  delegate (PushKit's `PKPushRegistryDelegate`, which must show CallKit's screen at once or iOS stops the app), and a
+  plugin's `ios_launch` writes only one line there: no `import`, protocol or method. To decide: a `calls` plugin of
+  Synapsis with a runtime package of its own that registers PushKit in its Swift code (no change in the delegate, the
+  same Nuclear for Android), or delegate templates in `[project.plugins.<name>.native]`. Either fixes the keys of the
+  push, how the VoIP token reaches the backend and what accept and decline do. To test on a phone with a Mac: that the
+  plugins are registered when a VoIP push starts the app with no window (the app's engine starts with its scene).
 
 - **Found writing the skills library (2026-11-18)**: no plurals in `tr`; no portable words for location or in-app purchases.
 - **Genkit:** interrupts (tool confirmations), middleware (retry), the Developer UI from `nuclear run`, the

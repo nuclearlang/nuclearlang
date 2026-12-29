@@ -70,6 +70,27 @@ class Point {
 Methods may be added below the fields.
 '''
 
+[decorators]
+
+pragma = '''
+An instruction to the **Dart compiler**, written above a function, a class or a method. A release
+build takes out what no Dart code calls: `@pragma("vm:entry-point")` keeps what native code calls,
+like the function that receives a push with the app closed.
+
+```nuclear
+@pragma("vm:entry-point")
+onBackgroundCall(message: RemoteMessage) void
+  ~showCall(message)
+```
+
+```dart
+@pragma('vm:entry-point')
+Future<void> onBackgroundCall(RemoteMessage message) async { ... }
+```
+
+Its argument is a literal text (`N0217`). `vm:prefer-inline` and the others are written the same way.
+'''
+
 [words]
 
 abstract = '''

@@ -1,8 +1,8 @@
 ---
 id: mobile/device
-title: "the device (mobile): permissions, plain http, backend address, release"
-kinds: [device, permissions, android, ios, release, cleartext, address]
-budget: 2800
+title: "the device (mobile): app id, permissions, background, http, address, release"
+kinds: [device, permissions, background, id, pragma, android, ios, release, cleartext, address]
+budget: 3600
 ---
 # What the device must allow
 
@@ -38,12 +38,20 @@ page (`web_read`) and add the words above.
   current one. The kept one belongs to the config's address: a new `API_URL` starts with that one.
 - An error answer's `message` (`{status, message}` of a Synapsis backend) is `HttpError.message`: show it.
 
-## 3. What has no Nuclear word yet
+## 3. The identifier and the closed app
 
-An API key in the native project (a maps key), a minimum Android version, background modes: tell the user what the dependency needs and that Nuclear cannot declare it yet; do not
+- `app(id = "com.mycompany.myapp")` in `config.nuc`: the app's identifier on Android and iOS, written at every build. Ask
+  the user for it before a store or a push service knows the app; only letters and digits in each part.
+- `background(voip = true, audio = true, remoteNotification = true)`: iOS's background modes, only the ones needed.
+- A function native code calls with the app closed (a push library's background handler) needs, above it,
+  `@pragma("vm:entry-point")`: a function of a file or a `static` method, or the release build takes it out.
+
+## 4. What has no Nuclear word yet
+
+An API key in the native project (a maps key), a minimum Android version, code in the app's delegate (PushKit, CallKit): tell the user what the dependency needs and that Nuclear cannot declare it yet; do not
 patch the build.
 
-## 4. Before done
+## 5. Before done
 
 `project_cmd {command: "build", target: "apk"}` (a release build) must pass, then run the app against the backend
 (`project_run` with a `device` from `devices_list`) and try each feature that asks for a permission.

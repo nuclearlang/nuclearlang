@@ -19,7 +19,7 @@ plugins(sqlite = true, ollama = true)                   // §3.3
 `synapsis(...)` is required: `platform` is `web`, `mobile` or `backend`; `dialect` one of the platform's dialects
 (N0303 otherwise). `app(...)` names the generated package (`name`, in snake_case) and its description and
 version; `title` is the app's name as people read it (`title = "NuclearLang"`: the window or tab title; the name
-when absent); a platform may take more fields (`usesMaterialDesign` in mobile). The output folder is the dialect's
+when absent); a platform may take more fields (`usesMaterialDesign` and `id` in mobile). The output folder is the dialect's
 (`[project] output`, §3). Changing `dialect` changes nothing else in the project.
 
 A project of a language dialect without Synapsis uses `nuclear.toml`:
@@ -275,6 +275,23 @@ Another name, or a value of another kind, is `N0303` on its line. The values rea
 variable `options.<section>` (`name`, `value`; `text` and `bool` say its kind, `on` a `true`), which hand them to the
 runtime (`synapsis.mcp.configure(...)`). A dialect without the section refuses it as any other unknown section.
 
+A mobile dialect also says what the build writes in the app's native projects:
+
+```toml
+[project.manifest]
+app_id = { setting = "app.id", reserved = ["class", "new"] } # the setting that is the app's identifier, and the words
+                                                             # that cannot be a part of it
+
+[project.manifest.permissions]                               # each word of permissions(...)
+camera = { android = ["android.permission.CAMERA"], ios = "NSCameraUsageDescription" }
+
+[project.manifest.background]                                # each word of background(...): its UIBackgroundModes
+voip = "voip"
+```
+
+An identifier is a reverse domain of two parts or more, each of letters and digits, that starts with a letter and is
+not reserved; another text is `N0303`. `project::app_id(root, dialect)` gives it.
+
 ### 3.2 Type definitions of the project: `build/defs.lock` and `defs/`
 
 The packages a project adds (besides the dialect's `defs`) are kept in the project itself under
@@ -436,3 +453,4 @@ Kind fields for frameworks:
 | `[decorators.provide]` | decorator (or `decorator.argument`) → template: with `"screen.providers" = "context.read<{{name}}>()"`, in a declaration with `@screen(providers = [Manager])`, `Manager.x()` is `context.read<Manager>().x()`. `{ template = "...", needs = "context" }`: the read needs that local, and a method without it is N0228 |
 | `[decorators.args]` | decorator → its named arguments: `["route", "loggedIn", "loggedIn.forward!"]` (`a.b` = field of object `a`; `!` = required). One that is not listed, or a required one that is missing, is `N0217` |
 | `void` | a method with that decorator returns nothing to its caller |
+| `annotations` | decorators written as the target's own annotation (`@pragma("vm:entry-point")` in Dart): they take only literal texts (`N0217`), and above something whose template writes no `decorators` they are `N0218`, never lost |

@@ -1,13 +1,14 @@
 //! What a mobile project's config.nuc asks of the native projects of the app, written in them at every build: the
-//! `permissions(...)`, and what the packages of the enabled plugins need (`[project.plugins.<name>.native]`: SDK
+//! identifier of `app(id = ...)`, the `permissions(...)`, the modes of `background(...)`, and what the packages of the enabled plugins need (`[project.plugins.<name>.native]`: SDK
 //! levels, receivers, resources, the push entitlement). What the build wrote carries a marker, so a permission or a
 //! plugin taken out of config.nuc leaves the app at the next build.
 
 use nuclear_dialect::{Dialect, NativePlugin};
 use nuclear_transpile::project;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const SECTION: &str = "permissions";
+const BACKGROUND: &str = "background";
 const MARK: &str = "<!-- permissions of config.nuc -->";
 const ANDROID: &str = "android/app/src/main/AndroidManifest.xml";
 const IOS: &str = "ios/Runner/Info.plist";
@@ -19,14 +20,27 @@ const KEEP: &str = "android/app/proguard-rules.pro";
 const DELEGATE: &str = "ios/Runner/AppDelegate.swift";
 const ENTITLEMENTS: &str = "ios/Runner/Runner.entitlements";
 const XCODE: &str = "ios/Runner.xcodeproj/project.pbxproj";
+/// The other files that name the app's identifier, in Xcode's form (`PRODUCT_BUNDLE_IDENTIFIER = ...`).
+const MACOS: [&str; 2] = ["macos/Runner/Configs/AppInfo.xcconfig", "macos/Runner.xcodeproj/project.pbxproj"];
+const LINUX: &str = "linux/CMakeLists.txt";
+/// The app's Android code, by language.
+const SOURCES: [&str; 2] = ["android/app/src/main/kotlin", "android/app/src/main/java"];
+/// Kotlin's own words that Java lets be a package's name (`in.mycompany.myapp`): written between back-ticks.
+const KOTLIN_WORDS: [&str; 10] = ["as", "fun", "in", "is", "object", "typealias", "typeof", "val", "var", "when"];
 
 /// Writes the project's permissions (and always the network's: every app has its connection manager) in the app.
 pub fn write(root: &Path, app: &Path, d: &Dialect) -> Result<(), String> {
+    if let Some(id) = project::app_id(root, d) {
+        identifier(app, &id)?;
+    }
     let Some(known) = d.project.manifest.as_ref().map(|m| &m.permissions).filter(|p| !p.is_empty()) else {
         return Ok(());
     };
     let mut options = project::manifest_options(root, d);
     let values = options.remove(SECTION).unwrap_or_default();
+    let words = &d.project.manifest.as_ref().expect("the permissions are the manifest's").background;
+    let asked_modes = options.remove(BACKGROUND).unwrap_or_default().into_iter().filter(|(_, on, _)| on == "true");
+    let modes: Vec<String> = asked_modes.filter_map(|(word, ..)| words.get(&word).cloned()).collect();
     let enabled = project::enabled_plugins(root, d);
     let plugins: Vec<&NativePlugin> = d.project.with_requires(&enabled).into_iter().map(|p| &p.native).collect();
     let mut asked: Vec<(String, String)> = vec![("internet".into(), String::new())];
@@ -56,7 +70,7 @@ pub fn write(root: &Path, app: &Path, d: &Dialect) -> Result<(), String> {
         .chain(cleartext.then(|| {
             format!("\t<key>NSAppTransportSecurity</key>{MARK}\n\t<dict><key>NSAllowsArbitraryLoads</key><true/></dict>{MARK}")
         }))
-        .chain(background(&plugins))
+        .chain(background(&plugins, &modes))
         .collect();
     let application: Vec<String> =
         plugins.iter().flat_map(|p| p.android_application.lines()).map(|l| format!("        {l}{MARK}")).collect();
@@ -78,9 +92,92 @@ pub fn write(root: &Path, app: &Path, d: &Dialect) -> Result<(), String> {
     edit(&app.join(XCODE), |text| xcode(text, push, min_ios))
 }
 
-/// `Info.plist`'s background modes, once each.
-fn background(plugins: &[&NativePlugin]) -> Option<String> {
-    let mut modes: Vec<&String> = plugins.iter().flat_map(|p| &p.ios_background).collect();
+/// The app's identifier wherever its native projects name it. Without `app(id = ...)` they keep the one they have.
+fn identifier(app: &Path, id: &str) -> Result<(), String> {
+    for file in GRADLE {
+        edit(&app.join(file), |text| gradle_id(text, id))?;
+    }
+    for sources in SOURCES {
+        main_activity(&app.join(sources), id)?;
+    }
+    for file in std::iter::once(XCODE).chain(MACOS) {
+        edit(&app.join(file), |text| bundle_id(text, id))?;
+    }
+    edit(&app.join(LINUX), |text| quoted(text, |line| line.starts_with("set(APPLICATION_ID "), id))
+}
+
+fn gradle_id(text: &str, id: &str) -> String {
+    let names = |line: &str| matches!(line.split([' ', '=']).next(), Some("namespace" | "applicationId"));
+    quoted(text, names, id)
+}
+
+/// The first text between quotes of the lines `named` picks (seen without their indentation) is `value`.
+fn quoted(text: &str, named: impl Fn(&str) -> bool, value: &str) -> String {
+    let line = |line: &str| {
+        let open = named(line.trim_start()).then(|| line.find(['"', '\''])).flatten()?;
+        let close = open + 1 + line[open + 1..].find(&line[open..=open])?;
+        Some(format!("{}{value}{}", &line[..=open], &line[close..]))
+    };
+    text.split_inclusive('\n').map(|l| line(l).unwrap_or_else(|| l.to_string())).collect()
+}
+
+/// `PRODUCT_BUNDLE_IDENTIFIER = <id>;`: the app's, and what hangs from it (`<id>.RunnerTests`, an extension's) with it.
+fn bundle_id(text: &str, id: &str) -> String {
+    const KEY: &str = "PRODUCT_BUNDLE_IDENTIFIER = ";
+    fn value(line: &str) -> Option<&str> {
+        Some(line.trim().strip_prefix(KEY)?.trim_end_matches(';').trim_matches('"'))
+    }
+    // the one its tests hang from: macOS's project names only theirs, and another target may have one of its own
+    let tests = text.lines().filter_map(value).find_map(|v| v.strip_suffix(".RunnerTests"));
+    let Some(old) = tests.or_else(|| text.lines().filter_map(value).min_by_key(|v| v.len())) else {
+        return text.to_string();
+    };
+    let line = |line: &str| {
+        let now = value(line)?;
+        let rest = now.strip_prefix(old).filter(|r| r.is_empty() || r.starts_with('.'))?;
+        Some(line.replacen(now, &format!("{id}{rest}"), 1))
+    };
+    text.split_inclusive('\n').map(|l| line(l).unwrap_or_else(|| l.to_string())).collect()
+}
+
+/// `MainActivity` in the package of the identifier (the manifest names it relative to the namespace), in its folder.
+fn main_activity(sources: &Path, id: &str) -> Result<(), String> {
+    let Some(from) = find_main_activity(sources) else { return Ok(()) };
+    let folder = id.split('.').fold(sources.to_path_buf(), |path, part| path.join(part));
+    let to = folder.join(from.file_name().expect("a file has a name"));
+    let kotlin = from.extension().is_some_and(|e| e == "kt");
+    let part = |p: &str| if kotlin && KOTLIN_WORDS.contains(&p) { format!("`{p}`") } else { p.to_string() };
+    let package = id.split('.').map(part).collect::<Vec<_>>().join(".");
+    edit(&from, |text| {
+        let line = |l: &str| match l.trim_end().strip_prefix("package ") {
+            Some(old) => l.replacen(old.trim_end_matches(';'), &package, 1),
+            None => l.to_string(),
+        };
+        text.split_inclusive('\n').map(line).collect()
+    })?;
+    if from == to {
+        return Ok(());
+    }
+    let failed = |e: std::io::Error| format!("{}: {e}", to.display());
+    std::fs::create_dir_all(&folder).map_err(failed)?;
+    std::fs::rename(&from, &to).map_err(failed)?;
+    // the old package's folders, while they are empty
+    let mut old = from.parent();
+    while let Some(dir) = old.filter(|d| *d != sources && std::fs::remove_dir(d).is_ok()) {
+        old = dir.parent();
+    }
+    Ok(())
+}
+
+fn find_main_activity(dir: &Path) -> Option<PathBuf> {
+    let entries: Vec<PathBuf> = std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).collect();
+    let own = entries.iter().find(|p| p.is_file() && p.file_stem().is_some_and(|s| s == "MainActivity"));
+    own.cloned().or_else(|| entries.iter().filter(|p| p.is_dir()).find_map(|p| find_main_activity(p)))
+}
+
+/// `Info.plist`'s background modes, once each: the plugins' and the ones of `background(...)`.
+fn background(plugins: &[&NativePlugin], asked: &[String]) -> Option<String> {
+    let mut modes: Vec<&String> = plugins.iter().flat_map(|p| &p.ios_background).chain(asked).collect();
     modes.sort();
     modes.dedup();
     let list: String = modes.iter().map(|m| format!("<string>{m}</string>")).collect();
@@ -327,6 +424,55 @@ mod tests {
         assert_eq!(xcode(&signed, false, 0), project.replace("15.0", "16.0"));
         let own = format!("CODE_SIGN_ENTITLEMENTS = Mine.entitlements;\n{project}");
         assert_eq!(xcode(&own, true, 0), own);
-        assert_eq!(background(&on).unwrap().matches("remote-notification").count(), 1);
+        assert_eq!(background(&on, &[]).unwrap().matches("remote-notification").count(), 1);
+        let asked = ["voip", "remote-notification", "audio"].map(String::from);
+        let modes = "<array><string>audio</string><string>remote-notification</string><string>voip</string></array>";
+        assert!(background(&on, &asked).unwrap().contains(modes));
+        assert_eq!(background(&[], &[]), None);
+    }
+
+    #[test]
+    fn the_identifier_is_written_wherever_the_native_projects_name_it() {
+        let kts = "android {\n    namespace = \"com.example.my_app\"\n    defaultConfig {\n        applicationId = \"com.example.my_app\"\n        applicationIdSuffix = \".dev\"\n    }\n}\n";
+        let once = gradle_id(kts, "com.shop.app");
+        assert_eq!(once, kts.replace("com.example.my_app", "com.shop.app"));
+        assert_eq!(gradle_id(&once, "com.shop.app"), once, "a second build changes nothing");
+        assert_eq!(gradle_id("  namespace 'a.b'\n", "c.d"), "  namespace 'c.d'\n", "Groovy");
+
+        let ios = "\tPRODUCT_BUNDLE_IDENTIFIER = com.example.myApp.RunnerTests;\n\tPRODUCT_BUNDLE_IDENTIFIER = com.example.myApp;\n\tPRODUCT_BUNDLE_IDENTIFIER = \"com.example.myApp.push-service\";\n\tPRODUCT_BUNDLE_IDENTIFIER = org.other.app;\n";
+        let once = bundle_id(ios, "com.shop.app");
+        assert_eq!(once, ios.replace("com.example.myApp", "com.shop.app"));
+        assert_eq!(bundle_id(&once, "com.shop.app"), once);
+        assert_eq!(bundle_id(&once, "com.shop.app.pro"), ios.replace("com.example.myApp", "com.shop.app.pro"));
+        let macos = "PRODUCT_BUNDLE_IDENTIFIER = com.example.myApp.RunnerTests;\n";
+        assert_eq!(bundle_id(macos, "com.shop.app"), "PRODUCT_BUNDLE_IDENTIFIER = com.shop.app.RunnerTests;\n");
+        assert_eq!(bundle_id("PRODUCT_BUNDLE_IDENTIFIER = a.b\n", "c.d"), "PRODUCT_BUNDLE_IDENTIFIER = c.d\n", "xcconfig");
+        assert_eq!(bundle_id("no identifier\n", "c.d"), "no identifier\n");
+    }
+
+    #[test]
+    fn main_activity_follows_the_identifier() {
+        let app = std::env::temp_dir().join(format!("nuclear-app-id-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&app);
+        let sources = app.join(SOURCES[0]);
+        let first = sources.join("com/example/my_app/MainActivity.kt");
+        std::fs::create_dir_all(first.parent().unwrap()).unwrap();
+        std::fs::write(&first, "package com.example.my_app\n\nclass MainActivity : FlutterActivity()\n").unwrap();
+        for (id, package) in [
+            ("com.shop.app", "com.shop.app"),
+            ("com.shop.app", "com.shop.app"),
+            // a folder of the last one, and one above it
+            ("com.shop.app.pro", "com.shop.app.pro"),
+            ("com.shop", "com.shop"),
+            ("in.shop.app", "`in`.shop.app"),
+        ] {
+            identifier(&app, id).unwrap();
+            let now = sources.join(id.replace('.', "/")).join("MainActivity.kt");
+            let text = std::fs::read_to_string(&now).unwrap();
+            assert_eq!(text, format!("package {package}\n\nclass MainActivity : FlutterActivity()\n"));
+            assert_eq!(find_main_activity(&sources), Some(now));
+        }
+        assert!(!sources.join("com").exists(), "the old packages' folders are gone");
+        let _ = std::fs::remove_dir_all(&app);
     }
 }

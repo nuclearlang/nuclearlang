@@ -8,6 +8,13 @@ related: [tools/cli/docs/02-architecture/build.md, nuclearlang/docs/07-reference
 
 The code is in `tools/cli/src/framework/`.
 
+## `native.rs`: the native projects of a mobile app
+
+Every build writes in `build/app/{android,ios,macos,linux}` what `config.nuc` asks: the identifier (`app(id)`:
+`identifier`, which also moves `MainActivity` to its package), `permissions(...)`, `background(...)` and the enabled
+plugins' `[project.plugins.<name>.native]`. A line it adds carries a mark, so what leaves `config.nuc` leaves the app;
+the identifier has none and stays.
+
 ## `packages.rs`: a mobile app (`ADR-mobile-0001`)
 
 - `read` (the sections come from the dialect's `[project.manifest]`), `sync` (the `app` / `environment` fields and

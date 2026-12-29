@@ -4,6 +4,14 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **`@pragma("vm:entry-point")` in a mobile app.** Above a function, a module or a method, it is written as it is in the
+  generated code: a release build keeps what only native code calls, like the function that receives a push with the app
+  closed. The other values are written the same way; an argument that is not a literal text is N0217, and a place that
+  would lose it is N0218.
+- **The app's identifier is in `config.nuc`**: `app(id = "com.mycompany.myapp")`, written at every build in the Android,
+  iOS, macOS and Linux projects, also of an app that exists. Until now only `nuclear new --org` chose it.
+- **`background(voip = true, audio = true, remoteNotification = true)`** in `config.nuc`: iOS's background modes, together
+  with the ones the plugins need.
 - **Agents know the editors.** The MCP server's manual has the page `editor`: how the user runs, debugs and hot reloads an app
   in VS Code, Android Studio, IntelliJ and Zed, the keys, and what to do when Run is disabled or a save does not reload.
 - **The website has a page for Nuclear Diagrams and Nuclear Playground**, and Android Studio's says what a save shows.

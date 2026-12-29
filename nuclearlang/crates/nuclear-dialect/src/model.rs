@@ -282,6 +282,18 @@ pub struct ManifestDef {
     /// `[project.manifest.permissions.<name>]`: what a word of `permissions(...)` asks of the device, in each
     /// native project (`camera`: Android's `android.permission.CAMERA`, iOS's `NSCameraUsageDescription`).
     pub permissions: BTreeMap<String, NativePermission>,
+    /// `[project.manifest.background]`: a word of `background(...)` → its mode in iOS's `UIBackgroundModes`.
+    pub background: BTreeMap<String, String>,
+    /// `[project.manifest] app_id`: the setting that is the app's identifier in its native projects.
+    pub app_id: Option<AppIdDef>,
+}
+
+/// `app_id = { setting = "app.id", reserved = ["class", ...] }`: where config.nuc says the identifier of the app
+/// (`section.name`) and the words that cannot be a part of it.
+#[derive(Debug, Clone, Default)]
+pub struct AppIdDef {
+    pub setting: String,
+    pub reserved: Vec<String>,
 }
 
 /// A permission of the device in each native project of the target.
@@ -642,6 +654,9 @@ pub struct Dialect {
     /// `[decorators] void`: a method with one of these decorators returns nothing to its callers (the
     /// template uses its value: `@state` turns it into a state).
     pub void_decorators: BTreeSet<String>,
+    /// `[decorators] annotations`: decorators written as the target's own, whose arguments are literal texts (N0217);
+    /// where a template writes no decorator they are an error, never lost (N0218).
+    pub annotation_decorators: BTreeSet<String>,
     /// `[decorators.args]`: decorator → its named arguments (`route`, `loggedIn.forward!`: a field of an
     /// object argument; `!` = required). Any other argument is N0217.
     pub decorator_args: BTreeMap<String, Vec<String>>,
@@ -2470,6 +2485,7 @@ impl Layer<'_> {
                     }
                 }
                 "void" => self.d.void_decorators.extend(Self::string_list(Some(v))),
+                "annotations" => self.d.annotation_decorators.extend(Self::string_list(Some(v))),
                 "args" => {
                     for (dec, list) in v.as_table().cloned().unwrap_or_default() {
                         self.d.decorator_args.insert(dec, Self::string_list(Some(&list)));
@@ -2482,7 +2498,7 @@ impl Layer<'_> {
                 }
                 _ => {
                     let span = locate_key(&self.report.files[file].text, &["decorators"], k);
-                    let msg = format!("unknown key decorators.{k} (expected consumed, provide, void, args, fields)");
+                    let msg = format!("unknown key decorators.{k} (expected consumed, provide, void, annotations, args, fields)");
                     self.error(file, codes::BAD_DIALECT_FILE, span, msg);
                 }
             }
@@ -2565,12 +2581,12 @@ impl Layer<'_> {
                 ("manifest", toml::Value::Table(m)) => {
                     for k in
                         m.keys().filter(|k| {
-                            !matches!(k.as_str(), "file" | "sections" | "packages" | "reserved" | "advice" | "options" | "permissions")
+                            !matches!(k.as_str(), "file" | "sections" | "packages" | "reserved" | "advice" | "options" | "permissions" | "background" | "app_id")
                         })
                     {
                         let span = locate_key(&self.report.files[file].text, &["project", "manifest"], k);
                         let msg = format!(
-                            "unknown key project.manifest.{k} (expected file, sections, packages, reserved, advice, options, permissions)"
+                            "unknown key project.manifest.{k} (expected file, sections, packages, reserved, advice, options, permissions, background, app_id)"
                         );
                         self.error(file, codes::BAD_DIALECT_FILE, span, msg);
                     }
@@ -2609,6 +2625,17 @@ impl Layer<'_> {
                                 (name.clone(), NativePermission { android: Self::string_list(p.get("android")), ios })
                             })
                             .collect(),
+                        background: m
+                            .get("background")
+                            .and_then(|v| v.as_table())
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|(word, mode)| Some((word.clone(), mode.as_str()?.to_string())))
+                            .collect(),
+                        app_id: m.get("app_id").and_then(|v| {
+                            let setting = v.get("setting")?.as_str()?.to_string();
+                            Some(AppIdDef { setting, reserved: Self::string_list(v.get("reserved")) })
+                        }),
                     });
                 }
                 _ => {

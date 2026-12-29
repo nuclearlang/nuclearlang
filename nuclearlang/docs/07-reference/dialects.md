@@ -177,7 +177,7 @@ file; a Synapsis project names its dialect in `config.nuc` ([projects.md](projec
 | `[call_site]` | `Module.method(...)` calls that receive where they are written (§5.3.1) |
 | `[names]` | `globals` (names of the environment), `not_constructors` (PascalCase names called without `new`) and `written` (names templates write, like `Right`/`Left`: imported if the generated code contains them) |
 | `[kinds.<word>]` | Header words that generate whole declarations: `stateless`, `controller`... |
-| `[decorators]` | Decorators the templates read (`consumed`), that provide objects (`provide`), that do not return (`void`) and the arguments of each one (`args`, N0217) ([projects.md](projects.md) §5) |
+| `[decorators]` | Decorators the templates read (`consumed`), that provide objects (`provide`), that do not return (`void`), that are the target's own annotations (`annotations`) and the arguments of each one (`args`, N0217) ([projects.md](projects.md) §5) |
 | `[project]` | Multi-file projects: output folder, kind by folder, files generated once per project, the file that marks a project without `nuclear.toml` (`marker`, `output`) and the manifest written in Nuclear (`[project.manifest]`, `config.nuc`) ([projects.md](projects.md)) |
 | `[docs]` | Module prefix → URL of a name's API reference, for the editor's hover. Variables: `name`, `library` (the rest of the module without its extension) and `class` (the name is PascalCase). The longest prefix wins; added to the parent's |
 | `[architecture]` | Rules between the declarations of a project: components and who uses whom ([projects.md](projects.md) §4) |

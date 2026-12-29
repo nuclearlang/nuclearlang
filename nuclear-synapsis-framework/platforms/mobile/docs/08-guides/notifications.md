@@ -84,6 +84,11 @@ component PushComponent
 
 `NotificationOpened` is a tap. A push says its screen in its data: `{"route": "/orders/7"}`.
 
+With the app closed, a library that shows something at once (an incoming call) runs a function of yours in the
+background. It is a function of a file, marked so the release build keeps it: `@pragma("vm:entry-point")` above it.
+On iOS add what the app does while closed: `background(remoteNotification = true)`, or `voip` for calls, in
+`config.nuc`.
+
 ### Amazon SNS
 
 `AwsPush` never holds AWS credentials. It gives your backend the device's token, and the backend creates the SNS

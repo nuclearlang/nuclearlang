@@ -35,6 +35,8 @@ example of every piece is the [brief](../07-reference/brief/mobile.md).
 - `Result<E, T>` is error first (ADR-lang-0006); `.ok()` / `.error()` by what the callback returns (ADR-lang-0006).
 - Navigation is `context.goTo / pushTo / goBack(Screen(...))`, only in views.
 - A decorator removed from the platform is `N0309` with its replacement: `@generated` is `@primary(generated = true)`.
+- `@pragma("vm:entry-point")` marks what only the device's own code calls; it is written as it is and never lost
+  (`N0218`).
 - Every kind and decorator has its entry in the dialect's `docs.toml` (ADR-lang-0010): the editor shows it, and the
   editor lists only the kinds of the project's platform.
 

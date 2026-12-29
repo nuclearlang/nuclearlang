@@ -444,6 +444,31 @@ pub fn manifest_options(root: &Path, dialect: &Dialect) -> BTreeMap<String, Vec<
         .collect()
 }
 
+/// The app's identifier in its native projects (`[project.manifest] app_id`): None when config.nuc does not say it.
+pub fn app_id(root: &Path, dialect: &Dialect) -> Option<String> {
+    let m = dialect.project.manifest.as_ref()?;
+    let (section, name) = m.app_id.as_ref()?.setting.split_once('.')?;
+    let text = std::fs::read_to_string(root.join(&m.file)).ok()?;
+    let (config, _) = read_config(&text, &m.sections);
+    config.get(section)?.iter().find(|(n, _)| n == name).map(|(_, value)| value.clone())
+}
+
+/// Why a text is not an identifier Android and iOS both take, or None: a reverse domain of two parts or more, each of
+/// letters and digits (iOS takes no `_`, Android no `-`) that starts with a letter and is no reserved word.
+fn wrong_app_id(id: &str, reserved: &[String]) -> Option<String> {
+    let parts: Vec<&str> = id.split('.').collect();
+    if parts.len() < 2 {
+        return Some("it has two parts or more".into());
+    }
+    parts.iter().find_map(|p| {
+        if !p.starts_with(|c: char| c.is_ascii_alphabetic()) || !p.chars().all(|c| c.is_ascii_alphanumeric()) {
+            Some(format!("each part has only letters and digits and starts with a letter, not '{p}'"))
+        } else {
+            reserved.iter().any(|r| r == p).then(|| format!("'{p}' is a reserved word"))
+        }
+    })
+}
+
 /// A setting's value has its kind: a `number`, a `bool` (`true` or `false`), or any `text`.
 fn fits_kind(kind: &str, value: &str) -> bool {
     match kind {
@@ -532,6 +557,16 @@ pub fn check_config(source: &str, dialect: &Dialect) -> (Config, Vec<Diagnostic>
                 Some(kind) => format!("{section}({name} = ...) is a {kind}"),
             };
             diags.push(Diagnostic::error(codes::PROJECT, *span, msg));
+        }
+    }
+    if let Some(def) = &m.app_id
+        && let Some((section, name)) = def.setting.split_once('.')
+    {
+        for (_, value, span) in spanned.get(section).into_iter().flatten().filter(|(n, ..)| n == name) {
+            if let Some(why) = wrong_app_id(value, &def.reserved) {
+                let msg = format!("{section}({name} = \"{value}\") is no app identifier: {why} (com.mycompany.myapp)");
+                diags.push(Diagnostic::error(codes::PROJECT, *span, msg));
+            }
         }
     }
     for section in &m.packages {

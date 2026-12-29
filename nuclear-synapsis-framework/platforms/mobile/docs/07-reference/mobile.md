@@ -40,6 +40,15 @@ What the app asks of the device is `permissions(...)`, each with the reason the 
 a local one; never for production). The build writes them in the app's native projects at every build, and takes
 out the ones config.nuc no longer has; the network is always granted. Another word is `N0303`.
 
+`app(id = "com.mycompany.myapp")` is the app's identifier on Android and iOS, written in its native projects at every
+build; without it the app keeps the one it was made with. Two parts or more, each of letters and digits (`N0303`).
+
+`background(voip = true, audio = true, remoteNotification = true)` is what the app does while it is closed or behind
+another one: receive calls, play or record sound, be woken by a silent push. iOS asks for each; Android needs none.
+
+A function that only the device's own code calls (what receives a push with the app closed) is marked
+`@pragma("vm:entry-point")`, so a release build does not take it out. Its argument is a literal text (`N0217`).
+
 Rules of the platform: §3; architecture (who uses whom, what a component shows): §4; kinds by folder: [flutter.md](../../../../../nuclearlang/dialects/dart/docs/07-reference/flutter.md) §3.
 
 ### 1.1 Environments (spec 021, ADR-platform-0012)

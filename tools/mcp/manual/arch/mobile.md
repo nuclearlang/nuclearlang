@@ -29,7 +29,7 @@ the app is N0311.
 
 **Rules per kind:** `rules("mobile", [...])`: model, repository, usecase (appcomponent, service), state (state
 model, statemanager), screen (stateless, stateful, widget, navigation, texts), forms, global (event, component,
-session, guard), app (main.nuc, the theme, the splash, tabs, dialogs and popups), device (permissions, plain http, the
+session, guard), app (main.nuc, the theme, the splash, tabs, dialogs and popups), device (app id, permissions, background, plain http, the
 backend's address, release), hardware (camera, codes, Bluetooth), notifications, tests, genkit.
 
 **Generators first:** `gen_resource` with `screen` writes a resource's models, HTTP repository, use cases, facade,

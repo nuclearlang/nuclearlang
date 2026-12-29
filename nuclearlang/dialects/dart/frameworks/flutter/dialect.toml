@@ -302,7 +302,7 @@ assets = ["assets"]
 # type definitions of the `dependencies` packages.
 [project.manifest]
 file = "config.nuc"
-sections = ["synapsis", "app", "environment", "dependencies", "devDependencies", "plugins", "contracts", "permissions", "firebase"]
+sections = ["synapsis", "app", "environment", "dependencies", "devDependencies", "plugins", "contracts", "permissions", "background", "firebase"]
 # only third-party packages the framework does not use: the ones in `defs` (dio, go_router, flutter_bloc...) and
 # these, which Synapsis or `flutter create` add on their own, cannot be written (N0303)
 packages = ["dependencies", "devDependencies"]
@@ -310,6 +310,15 @@ reserved = [
   "fpdart", "build_runner", "json_serializable", "mocktail", "bloc_test", "integration_test",
   "flutter_native_splash", "flutter_test", "flutter_lints", "cupertino_icons",
 ]
+# app(id = "com.mycompany.myapp"): the identifier of the app in its native projects, written at every build. The
+# reserved words are Java's: Android's identifier is also a package of the generated code
+app_id = { setting = "app.id", reserved = [
+  "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "default",
+  "do", "double", "else", "enum", "extends", "false", "final", "finally", "float", "for", "goto", "if", "implements",
+  "import", "instanceof", "int", "interface", "long", "native", "new", "null", "package", "private", "protected",
+  "public", "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws",
+  "transient", "true", "try", "void", "volatile", "while",
+] }
 
 # permissions(camera = "To scan your tickets", cleartext = true): what the app asks of the device, each with the
 # reason the user reads. The CLI writes them in the Android manifest and the iOS Info.plist at every build; the
@@ -323,6 +332,13 @@ contacts = "text"
 notifications = "text"
 bluetooth = "text"
 cleartext = "bool"
+
+# background(voip = true): what the app keeps doing while it is closed or behind another one. iOS asks for each in
+# the Info.plist (UIBackgroundModes); on Android it is a matter of permissions and services, and nothing is written
+[project.manifest.options.background]
+voip = "bool"
+audio = "bool"
+remoteNotification = "bool"
 
 # firebase(projectId = "...", senderId = "...", androidAppId = "...", androidApiKey = "...", iosAppId = "...",
 # iosApiKey = "..."): the Firebase project the push plugins deliver through. They identify the app and travel inside
@@ -344,6 +360,11 @@ photos = { android = ["android.permission.READ_MEDIA_IMAGES"], ios = "NSPhotoLib
 contacts = { android = ["android.permission.READ_CONTACTS"], ios = "NSContactsUsageDescription" }
 notifications = { android = ["android.permission.POST_NOTIFICATIONS"] }
 bluetooth = { android = ["android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT"], ios = "NSBluetoothAlwaysUsageDescription" }
+
+[project.manifest.background]
+voip = "voip"
+audio = "audio"
+remoteNotification = "remote-notification"
 
 # the kind of declarations without a header word, by folder
 [project.kinds]

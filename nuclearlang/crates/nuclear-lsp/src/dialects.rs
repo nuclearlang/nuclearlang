@@ -77,12 +77,12 @@ pub fn builtin_doc(name: &str) -> Option<&'static str> {
     nuclear_dialect::base_doc("builtins", name)
 }
 
-/// Decorators the dialect knows: `[decorators] consumed/void`, `[decorators.provide]` (`screen.providers` →
+/// Decorators the dialect knows: `[decorators] consumed/void/annotations`, `[decorators.provide]` (`screen.providers` →
 /// `screen`) and `[decorators.args]`, sorted and without repeats.
 pub fn decorator_names(d: &Dialect) -> Vec<&str> {
     let mut names: Vec<&str> = (d.consumed_decorators.iter().chain(&d.void_decorators).map(String::as_str))
         .chain(d.provide.keys().filter_map(|k| k.split('.').next()))
-        .chain(d.decorator_args.keys().map(String::as_str))
+        .chain(d.decorator_args.keys().chain(&d.annotation_decorators).map(String::as_str))
         .collect();
     names.sort_unstable();
     names.dedup();

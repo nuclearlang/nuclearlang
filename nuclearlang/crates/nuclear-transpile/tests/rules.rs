@@ -1894,3 +1894,41 @@ fn a_type_with_angle_brackets_in_a_doc_comment_is_code_in_dart() {
     has(&build(src, "dart"), "/// a page of `Result<Error, User[]>`, a `Set<int>` kept; a < b stays");
     has(&ts(src), "/** a page of Result<Error, User[]>, a `Set<int>` kept; a < b stays */");
 }
+
+/// `[decorators] annotations`: `@pragma("...")` is Dart's own annotation, right above what it marks.
+#[test]
+fn a_pragma_is_written_above_what_it_marks() {
+    let src = "@pragma(\"vm:entry-point\")\nonPush(id: string) void\n  ~Future.delayed(Duration(seconds = 1))\n  print(id)\n\n\
+               @pragma(\"vm:prefer-inline\")\ntwice(x: int) int\n  x * 2\n\n\
+               @pragma(\"vm:entry-point\")\nRinger\n  @pragma(\"vm:entry-point\")\n  static ring(id: string) void\n    ~onPush(id)\n\n\
+               \x20 @pragma(\"vm:never-inline\")\n  add(a: int) int\n    a + 1\n";
+    for d in ["dart", "flutter"] {
+        let code = build(src, d);
+        has(&code, "@pragma('vm:entry-point')\nFuture<void> onPush(String id) async {");
+        has(&code, "@pragma('vm:prefer-inline')\nint twice(int x) {");
+        has(&code, "@pragma('vm:entry-point')\nclass Ringer {\n  @pragma('vm:entry-point')\n  static Future<void> ring(String id) async {");
+        has(&code, "  @pragma('vm:never-inline')\n  int add(int a) {");
+    }
+    // the kinds of the platform write it too
+    let kinds = "@pragma(\"vm:entry-point\")\nusecase RingUseCase\n  @pragma(\"vm:prefer-inline\")\n  exec(id: string) Result<string, int>\n    Ok(1)\n";
+    let code = build(kinds, "flutter");
+    has(&code, "@pragma('vm:entry-point')\nclass RingUseCase {");
+    has(&code, "  @pragma('vm:prefer-inline')\n  Either<String, int> exec(String id) {");
+}
+
+#[test]
+fn a_pragma_takes_a_literal_text_and_is_never_lost() {
+    for args in ["", "()", "(1)", "(\"\")", "(name = \"vm:entry-point\")", "(\"vm:${1 + 1}\")"] {
+        let src = format!("@pragma{args}\nrun() void\n  print(1)\n");
+        assert_eq!(codes(&src, "flutter"), ["N0217"], "{src}");
+        assert_eq!(codes(&src, "dart"), ["N0217"], "{src}");
+    }
+    // where the template writes no decorator, it is an error
+    let method = "repository Users\n  @pragma(\"vm:entry-point\")\n  @get(\"/users\")\n  all() string[]\n";
+    assert_eq!(codes(method, "flutter"), ["N0218"]);
+    assert_eq!(codes("@pragma(\"vm:entry-point\")\nLight\n  red\n  green\n", "dart"), ["N0218"]);
+    // it is the mobile platform's: the others refuse it by name
+    for d in ["fastapi", "nestjs", "react"] {
+        assert_eq!(codes("@pragma(\"vm:entry-point\")\nrun() void\n  print(1)\n", d), ["N0309"], "{d}");
+    }
+}

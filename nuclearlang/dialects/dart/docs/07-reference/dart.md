@@ -75,6 +75,7 @@ data Point
 | `super(...)` at the start of the constructor | initializer list: `Bird(this.wings) : super('bird')`; if it passes the inherited parameters as they are and in order, super parameters: `Dog(super.name, this.breed)` |
 | Method that overrides one of a base or interface (of the file or of the SDK type definitions, including `Object`: `toString`) | `@override` |
 | PascalCase decorator without arguments (`@DateConverter`) | the call to its const constructor: `@DateConverter()`; a camelCase one (`@override`) stays the same |
+| `@pragma("vm:entry-point")` above a function, a module or a method | `@pragma('vm:entry-point')` right above it: a release build keeps what only native code calls. Any other value the same way; its argument is a literal text (`N0217`) |
 | `[a, ...rest] = xs` / `{ a, "k": b } = m` | `final [a, ...rest] = xs;` / `final {'a': a, 'k': b} = m;` |
 | Existing names in a pattern | `[a, b] = [b, a];` |
 | `Result<E, T>`, `Ok(x)`, `Err(e)` | `Either<E, T>`, `Right(x)`, `Left(e)` of [fpdart](https://pub.dev/packages/fpdart) (imported automatically; no own runtime); `Ok()` → `Right(null)` |

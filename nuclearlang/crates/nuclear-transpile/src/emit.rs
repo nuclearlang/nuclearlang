@@ -2493,7 +2493,36 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    /// N0217: a decorator of `[decorators] annotations` takes only literal texts, one at least.
+    fn check_annotation_args(&mut self, d: &Decorator) {
+        if !self.d.annotation_decorators.contains(&d.name) || !self.checked_decorators.insert(d.span.start) {
+            return;
+        }
+        let args = d.args.as_deref().unwrap_or_default();
+        let literal = |a: &Arg| {
+            a.name.is_none()
+                && matches!(&a.value.kind, ExprKind::Str(p) if !p.is_empty() && p.iter().all(|x| matches!(x, StrPiece::Text(_))))
+        };
+        let wrong = args.iter().find(|a| !literal(a));
+        if args.is_empty() || wrong.is_some() {
+            let msg = format!("@{0} takes a literal text, known when the app is compiled: @{0}(\"...\")", d.name);
+            self.error(codes::DECORATOR_ARGS, wrong.map_or(d.span, |a| a.value.span), msg);
+        }
+    }
+
+    /// N0218: a decorator of `[decorators] annotations` above something whose template writes no decorator.
+    fn check_annotations_written(&mut self, list: &[Decorator], template: Option<&Template>, what: &str) {
+        if template.is_some_and(|t| t.used_vars().iter().any(|v| v.name == "decorators")) {
+            return;
+        }
+        for d in list.iter().filter(|d| self.d.annotation_decorators.contains(&d.name)) {
+            let msg = format!("@{} would be lost: the dialect writes no decorator above {what}", d.name);
+            self.error(codes::KIND_IGNORES, d.span, msg);
+        }
+    }
+
     fn check_decorator_args(&mut self, d: &Decorator) {
+        self.check_annotation_args(d);
         let Some(allowed) = self.d.decorator_args.get(&d.name).cloned() else { return };
         if !self.checked_decorators.insert(d.span.start) {
             return;
@@ -2813,6 +2842,7 @@ impl<'a> Emitter<'a> {
 
     /// N0218: a kind whose template never writes the declaration's generics or interfaces would drop them.
     fn check_kind_writes(&mut self, d: &Decl, kind_name: &str, k: &Kind, has_interfaces: bool) {
+        self.check_annotations_written(&d.decorators, Some(&k.template), &format!("the kind '{kind_name}'"));
         let used: HashSet<String> = k.template.used_vars().into_iter().map(|v| v.name).collect();
         if let Some(g) = d.generics.first()
             && !used.contains("generics")
@@ -3276,6 +3306,7 @@ impl<'a> Emitter<'a> {
         let Body::Members(members) = &d.body else {
             return String::new();
         };
+        self.check_annotations_written(&d.decorators, self.find_template("enum"), "an enum");
         let mut items = Vec::new();
         let mut value_type = None;
         // in a string enum, an item without a value takes its own name: `user` → user('user')
@@ -4193,6 +4224,8 @@ impl<'a> Emitter<'a> {
         let in_route = route_params(&md.decorators);
         self.check_route_params(md);
         self.check_param_decorators(md);
+        let written_by = if matches!(md.body, Body::None) { "method_signature" } else { "method" };
+        self.check_annotations_written(&md.decorators, self.find_template(written_by), &format!("{}()", md.name.name));
         if let Value::List(items) = &mut params_list {
             for item in items {
                 if let Value::Map(m) = item {

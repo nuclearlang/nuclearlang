@@ -36,7 +36,7 @@ equivalences: [../07-reference/flutter.md](../07-reference/flutter.md). What eac
 - `[decorators]`: `consumed` (read by the templates, not written as Dart annotations); `void = ["state"]` (a
   method with `@state` returns nothing to its caller: its value becomes a state); `provide`
   (`"screen.providers" = "context.read<{{name}}>()"`: with `@screen(providers = [Manager])`, `Manager.load()` is
-  that screen's manager); `args` (the arguments of each decorator; a wrong one is N0217).
+  that screen's manager); `args` (the arguments of each decorator; a wrong one is N0217); `annotations = ["pragma"]`, from `dart`: written as it is.
 - `[call_site.Log]`: every `Log.d/i/s/w/e(...)` also receives `at`, the breadcrumb
   `component › kind › Class.method · path.nuc:line`. A constant: it costs nothing at run time.
 - `[docs]`: the API reference URL of a Flutter name, for the editor's hover.
@@ -58,7 +58,7 @@ A folder with `main.nuc` (the project `marker`: there is no `nuclear.toml`); `nu
 `config.nuc` is the project's pubspec written in Nuclear. It is not transpiled: the `nuclear` command reads it to
 write the app's `pubspec.yaml` (with the packages Synapsis adds on its own) and to load the type definitions of the
 `dependencies` packages. Sections: `synapsis`, `app`, `environment`, `dependencies`, `devDependencies`, `plugins`,
-`contracts`, `permissions`, `firebase`. Only third-party packages the framework does not use can be written: the ones in `defs` and the
+`contracts`, `permissions`, `background`, `firebase`. Only third-party packages the framework does not use can be written: the ones in `defs` and the
 `reserved` list (`fpdart`, `build_runner`, `json_serializable`, `mocktail`, `bloc_test`, `integration_test`,
 `flutter_native_splash`, `flutter_test`, `flutter_lints`, `cupertino_icons`) are N0303.
 

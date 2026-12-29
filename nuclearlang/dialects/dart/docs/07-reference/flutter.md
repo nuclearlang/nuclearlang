@@ -180,6 +180,27 @@ build the CLI writes each word in the native projects, marked so the next build 
 | `notifications` | `POST_NOTIFICATIONS` | |
 | `cleartext = true` | `<application android:usesCleartextTraffic="true">` | `NSAppTransportSecurity` → `NSAllowsArbitraryLoads` |
 
+`app(id = "com.mycompany.myapp")` is the app's identifier, the one the stores and the push services know it by. The CLI
+writes it at every build, so an app made without it (or with `nuclear new --org`) takes it, and a changed one follows:
+
+| File | What |
+|---|---|
+| `android/app/build.gradle.kts` | `namespace`, `applicationId` |
+| `android/app/src/main/kotlin/<id>/MainActivity.kt` | its package and its folder |
+| `ios/Runner.xcodeproj/project.pbxproj` | `PRODUCT_BUNDLE_IDENTIFIER`, and `<id>.RunnerTests` of the tests |
+| `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner.xcodeproj/project.pbxproj` | the same |
+| `linux/CMakeLists.txt` | `APPLICATION_ID` |
+
+It is one text both Android and iOS take: a reverse domain of two parts or more, each of letters and digits, that
+starts with a letter and is no word of Java (`N0303`). Without `id` nothing is written: the app keeps the identifier it
+has (`com.example.<name>`, or `--org`'s). Changing it makes another app for the device and the stores: it does not
+update the installed one.
+
+`background(voip = true, audio = true, remoteNotification = true)` is what the app does while it is closed or behind
+another: the `UIBackgroundModes` of `ios/Runner/Info.plist` (`voip`, `audio`, `remote-notification`), with the ones the
+enabled plugins need, once each. On Android it writes nothing. A push of any kind also needs the push entitlement,
+which comes with a push plugin (§6.21).
+
 The project's pubspec written in Nuclear. It is not transpiled: `synapsis` writes the app's `pubspec.yaml`
 with it and loads the type definitions of its packages. They are calls with named arguments; each value is a
 string, a number or a boolean:
@@ -208,7 +229,7 @@ devDependencies(
 
 | Section | In the app's `pubspec.yaml` |
 |---|---|
-| `app(name, description, version, usesMaterialDesign)` | `name`, `description`, `version`, `flutter: uses-material-design` |
+| `app(name, description, version, usesMaterialDesign)` | `name`, `description`, `version`, `flutter: uses-material-design` (`id`: the native projects, above) |
 | `environment(sdk, flutter)` | `environment` |
 | `dependencies(package = "version")` | `dependencies` (with `flutter pub add`); each one has its type definitions (§2.2) |
 | `devDependencies(package = "version")` | `dev_dependencies` (no definitions: they are not imported in `lib/`) |
@@ -2341,6 +2362,24 @@ the background mode, the push entitlement, the delegate's line and the lowest ve
 the manager the app's router, so a tap opens the notification's `route`. How to use it:
 [the guide](../../../../../nuclear-synapsis-framework/platforms/mobile/docs/08-guides/notifications.md). Example:
 `examples/examples-flutter-dialect/notifications_app`.
+
+### 6.22 Code native code calls: `@pragma`
+
+A release build takes out what no Dart code calls. A function the native side calls by itself, with the app closed (a
+background push, an alarm), carries `@pragma("vm:entry-point")`, on Android and on iOS alike:
+
+```nuclear
+@pragma("vm:entry-point")
+onBackgroundCall(id: string) void
+  ~Future.delayed(Duration(seconds = 1))
+  Log.i(id)
+```
+
+It goes above a function of the file, a module, a kind or a method (a `static` one can be the entry point), and is
+written right above it. It is a function of the file, or a `static` method, that native code finds: a closure is not.
+It runs in an isolate of its own, where nothing the app started exists. The other values
+(`vm:prefer-inline`) are written the same way. The argument is a literal text (`N0217`); above an enum or a method of
+a `repository`, which the dialect writes without it, it is `N0218`.
 
 ## 7. Startup
 

@@ -23,6 +23,7 @@ a new app. The mobile and web platforms share their words: a feature reads the s
    Flutter the `.nuc` files are still written and `nuclear check` still works.
 3. **Create the project** (only for a new one): `nuclear new <name> -p mobile [--org com.example]`. It writes
    `config.nuc`, `main.nuc`, `config/project_config.nuc`, a `home` component and the Flutter app in `build/app`.
+   The app's identifier for the stores is `app(id = "com.mycompany.myapp")` in `config.nuc`; ask the user for it.
 4. **Inspect**: `nuclear gen inspect`.
 5. **Generate a resource with its screen**: `nuclear gen resource todos Todo --source rest:<base url> --path todos
    --fields "id:int title:string completed:boolean" --screen todos` writes the model and its error, an HTTP

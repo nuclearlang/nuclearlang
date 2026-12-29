@@ -1079,6 +1079,47 @@ fn the_nuclear_manifest_is_read_and_not_transpiled() {
     assert_eq!(flagged, ["fpdart", "dart"], "{:#?}", config.diagnostics);
 }
 
+/// `app(id = ...)` is a reverse domain both Android and iOS take, and `background(...)` has its own words (N0303).
+#[test]
+fn the_app_identifier_and_the_background_modes_are_checked() {
+    let (d, _) = loader(None).load("flutter");
+    let d = d.unwrap();
+    let messages = |rest: &str| -> Vec<String> {
+        let source = format!("synapsis(platform = \"mobile\", dialect = \"flutter\")\n{rest}\n");
+        let (_, diags) = project::check_config(&source, &d);
+        assert!(diags.iter().all(|x| x.code.id == "N0303"), "{diags:#?}");
+        diags.into_iter().map(|x| x.message).collect()
+    };
+    for ok in ["com.citofony.residents", "com.citofony.reception", "in.shop.App2", "io.app"] {
+        assert!(messages(&format!("app(name = \"a\", id = \"{ok}\")")).is_empty(), "{ok}");
+    }
+    for (bad, why) in [
+        ("", "two parts"),
+        ("residents", "two parts"),
+        ("com.my_shop.app", "not 'my_shop'"),
+        ("com.my-shop.app", "not 'my-shop'"),
+        ("com.2shop.app", "not '2shop'"),
+        ("com..app", "not ''"),
+        ("com.shop.app.", "not ''"),
+        ("com.shop.niño", "not 'niño'"),
+        ("com.shop.new", "'new' is a reserved word"),
+    ] {
+        let found = messages(&format!("app(id = \"{bad}\")"));
+        assert!(found.len() == 1 && found[0].contains(why), "{bad}: {found:?}");
+    }
+    assert!(messages("background(voip = true, audio = false, remoteNotification = true)").is_empty());
+    assert!(messages("background(fetch = true)")[0].contains("settings: audio, remoteNotification, voip"));
+    assert!(messages("background(voip = \"yes\")")[0].contains("background(voip = true) or false"));
+
+    let root = std::env::temp_dir().join(format!("nuclear-app-id-config-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("config.nuc"), "app(name = \"a\")\n").unwrap();
+    assert_eq!(project::app_id(&root, &d), None);
+    std::fs::write(root.join("config.nuc"), "app(name = \"a\", id = \"com.shop.app\")\n").unwrap();
+    assert_eq!(project::app_id(&root, &d).as_deref(), Some("com.shop.app"));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// ADR-synapsis-0004: a project enables a kind package in config.nuc; it builds with a dialect the package implements and
 /// reports N0306 with one it does not.
 #[test]

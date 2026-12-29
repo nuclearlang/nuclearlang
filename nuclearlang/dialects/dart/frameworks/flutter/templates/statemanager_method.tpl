@@ -1,5 +1,5 @@
 {{#decor.state}}
-{{#async}}Future<void>{{/async}}{{^async}}void{{/async}} {{name}}({{params}}){{#async}} async{{/async}} {
+{{decorators}}{{#async}}Future<void>{{/async}}{{^async}}void{{/async}} {{name}}({{params}}){{#async}} async{{/async}} {
 {{#decor.before}}
   {{decor.before.arg}}();
 {{/decor.before}}
@@ -33,7 +33,7 @@
 {{#override}}
 @override
 {{/override}}
-{{#ret}}{{ret}} {{/ret}}{{name}}({{params}}){{#async}} async{{/async}} {
+{{decorators}}{{#ret}}{{ret}} {{/ret}}{{name}}({{params}}){{#async}} async{{/async}} {
 {{#decor.before}}
   {{decor.before.arg}}();
 {{/decor.before}}

@@ -126,7 +126,8 @@ the working tree).
 ## Known limits
 
 - Generators normalize a name with `snake()` but do not validate identifiers (a leading digit, reserved words).
-- `--org` only in `new`; when `build` creates a missing app it uses `com.example`.
+- `--org` only in `new`, and it is not kept: when `build` creates a missing app it uses `com.example`. `app(id = ...)` of
+  `config.nuc` is written at every build (`native.rs`).
 - The `synapsis` Dart package is a local path until it is on pub.dev.
 - Mobile apps are built with the Flutter commands called from Rust; backend and web projects through the dialect's
   `[toolchain]`. `manifest()` still refuses a non-mobile project on the Flutter-only paths (`code`, `device`, `pub`,

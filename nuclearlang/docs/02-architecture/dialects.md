@@ -69,7 +69,7 @@ read first).
 
 ## Decorators and names
 
-`[decorators] consumed/void`, `[decorators.args]` (argument schema, N0217), `[decorators.provide]
+`[decorators] consumed/void/annotations`, `[decorators.args]` (argument schema, N0217), `[decorators.provide]
 "deco.arg"`, `[names] written/globals`, `public = ["@screen"]`. The Dart `decorator` template writes
 `@Name()` for a PascalCase decorator without arguments.
 

@@ -20,6 +20,7 @@ decorators = [
   "form", "validate", "required", "email", "url", "minLength", "maxLength", "min", "max", "pattern", "matches",
   "key", "remote", "flow", "stream",
   "entity", "primary", "created", "updated",
+  "pragma",
 ]
 plugins = ["genkit", "firebaseAI", "googleAI", "vertexAI", "openAI", "anthropic", "notifications", "firebasePush", "awsPush", "oneSignalPush", "airshipPush", "pushwooshPush"]
 

@@ -390,12 +390,12 @@ pub mod codes {
     pub const DECORATOR_ARGS: Code = Code {
         id: "N0217",
         title: "unknown or missing argument of a decorator",
-        explanation: "The dialect lists the arguments of the decorator ([decorators.args]): each named argument, each field of an object argument, and the ones that are required (!).",
+        explanation: "The dialect lists the arguments of the decorator ([decorators.args]): each named argument, each field of an object argument, and the ones that are required (!). A decorator of `[decorators] annotations` (`@pragma(\"vm:entry-point\")`) takes only literal texts, one at least: the target reads them when it compiles.",
     };
     pub const KIND_IGNORES: Code = Code {
         id: "N0218",
         title: "the kind does not write that part of the declaration",
-        explanation: "The template of the kind never writes the generics (<T>) or the interfaces (> I) of the declaration, so they would be lost: remove them or use a kind (or a plain declaration) that writes them.",
+        explanation: "The template of the kind never writes the generics (<T>) or the interfaces (> I) of the declaration, so they would be lost: remove them or use a kind (or a plain declaration) that writes them. The same for a decorator of `[decorators] annotations` (`@pragma`) above something whose template writes no decorator (an enum, a repository's method).",
     };
     pub const UNKNOWN_NAMED_ARG: Code = Code {
         id: "N0219",
