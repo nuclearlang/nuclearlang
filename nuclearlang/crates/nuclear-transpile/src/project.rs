@@ -446,8 +446,13 @@ pub fn manifest_options(root: &Path, dialect: &Dialect) -> BTreeMap<String, Vec<
 
 /// The app's identifier in its native projects (`[project.manifest] app_id`): None when config.nuc does not say it.
 pub fn app_id(root: &Path, dialect: &Dialect) -> Option<String> {
+    let (section, name) = dialect.project.manifest.as_ref()?.app_id.as_ref()?.setting.split_once('.')?;
+    manifest_value(root, dialect, section, name)
+}
+
+/// The value of one setting of the manifest (`app`, `title`): None when config.nuc does not say it.
+pub fn manifest_value(root: &Path, dialect: &Dialect, section: &str, name: &str) -> Option<String> {
     let m = dialect.project.manifest.as_ref()?;
-    let (section, name) = m.app_id.as_ref()?.setting.split_once('.')?;
     let text = std::fs::read_to_string(root.join(&m.file)).ok()?;
     let (config, _) = read_config(&text, &m.sections);
     config.get(section)?.iter().find(|(n, _)| n == name).map(|(_, value)| value.clone())

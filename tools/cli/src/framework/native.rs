@@ -1,5 +1,5 @@
 //! What a mobile project's config.nuc asks of the native projects of the app, written in them at every build: the
-//! identifier of `app(id = ...)`, the `permissions(...)`, the modes of `background(...)`, and what the packages of the enabled plugins need (`[project.plugins.<name>.native]`: SDK
+//! identifier of `app(id = ...)`, the name of `app(title = ...)`, the `permissions(...)`, the modes of `background(...)`, and what the packages of the enabled plugins need (`[project.plugins.<name>.native]`: SDK
 //! levels, receivers, resources, the push entitlement). What the build wrote carries a marker, so a permission or a
 //! plugin taken out of config.nuc leaves the app at the next build.
 
@@ -32,6 +32,10 @@ const KOTLIN_WORDS: [&str; 10] = ["as", "fun", "in", "is", "object", "typealias"
 pub fn write(root: &Path, app: &Path, d: &Dialect) -> Result<(), String> {
     if let Some(id) = project::app_id(root, d) {
         identifier(app, &id)?;
+    }
+    if let Some(title) = project::manifest_value(root, d, "app", "title").filter(|t| !t.trim().is_empty()) {
+        edit(&app.join(ANDROID), |text| android_title(text, &title))?;
+        edit(&app.join(IOS), |text| ios_title(text, &title))?;
     }
     let Some(known) = d.project.manifest.as_ref().map(|m| &m.permissions).filter(|p| !p.is_empty()) else {
         return Ok(());
@@ -104,6 +108,21 @@ fn identifier(app: &Path, id: &str) -> Result<(), String> {
         edit(&app.join(file), |text| bundle_id(text, id))?;
     }
     edit(&app.join(LINUX), |text| quoted(text, |line| line.starts_with("set(APPLICATION_ID "), id))
+}
+
+/// The name under the icon. Without `app(title = ...)` the app keeps the one it has.
+fn android_title(text: &str, title: &str) -> String {
+    let title = xml(title).replace('\\', "\\\\").replace('"', "&quot;");
+    quoted(text, |line| line.starts_with("android:label="), &title)
+}
+
+fn ios_title(text: &str, title: &str) -> String {
+    const KEY: &str = "<key>CFBundleDisplayName</key>";
+    let value = text.find(KEY).and_then(|key| {
+        let open = key + text[key..].find("<string>")? + "<string>".len();
+        Some((open, open + text[open..].find("</string>")?))
+    });
+    value.map_or_else(|| text.to_string(), |(from, to)| format!("{}{}{}", &text[..from], xml(title), &text[to..]))
 }
 
 fn gradle_id(text: &str, id: &str) -> String {
@@ -448,6 +467,19 @@ mod tests {
         assert_eq!(bundle_id(macos, "com.shop.app"), "PRODUCT_BUNDLE_IDENTIFIER = com.shop.app.RunnerTests;\n");
         assert_eq!(bundle_id("PRODUCT_BUNDLE_IDENTIFIER = a.b\n", "c.d"), "PRODUCT_BUNDLE_IDENTIFIER = c.d\n", "xcconfig");
         assert_eq!(bundle_id("no identifier\n", "c.d"), "no identifier\n");
+    }
+
+    #[test]
+    fn the_title_is_the_name_under_the_icon() {
+        let manifest = "<application\n        android:label=\"my_app\"\n        android:name=\"x\">\n    <activity android:label=\"other\"/>\n";
+        let named = android_title(manifest, "Tom & \"Co\"");
+        assert_eq!(named, manifest.replace("my_app", "Tom &amp; &quot;Co&quot;"));
+        assert_eq!(android_title(&named, "my_app"), manifest);
+        let plist = "\t<key>CFBundleDisplayName</key>\n\t<string>My App</string>\n\t<key>CFBundleName</key>\n\t<string>my_app</string>\n";
+        let named = ios_title(plist, "Tom & Co");
+        assert_eq!(named, plist.replace("My App", "Tom &amp; Co"));
+        assert_eq!(ios_title(&named, "My App"), plist);
+        assert_eq!(ios_title("<dict>\n</dict>\n", "a"), "<dict>\n</dict>\n");
     }
 
     #[test]

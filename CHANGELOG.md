@@ -10,6 +10,8 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
   would lose it is N0218.
 - **The app's identifier is in `config.nuc`**: `app(id = "com.mycompany.myapp")`, written at every build in the Android,
   iOS, macOS and Linux projects, also of an app that exists. Until now only `nuclear new --org` chose it.
+- **The name under the app's icon is in `config.nuc`**: `app(title = "My App")`, written at every build in the Android and iOS
+  projects. Until now it was the project's `name`.
 - **`background(voip = true, audio = true, remoteNotification = true)`** in `config.nuc`: iOS's background modes, together
   with the ones the plugins need.
 - **Agents know the editors.** The MCP server's manual has the page `editor`: how the user runs, debugs and hot reloads an app

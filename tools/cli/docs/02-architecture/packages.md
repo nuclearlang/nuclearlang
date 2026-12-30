@@ -11,9 +11,9 @@ The code is in `tools/cli/src/framework/`.
 ## `native.rs`: the native projects of a mobile app
 
 Every build writes in `build/app/{android,ios,macos,linux}` what `config.nuc` asks: the identifier (`app(id)`:
-`identifier`, which also moves `MainActivity` to its package), `permissions(...)`, `background(...)` and the enabled
+`identifier`, which also moves `MainActivity` to its package), the name under the icon (`app(title)`), `permissions(...)`, `background(...)` and the enabled
 plugins' `[project.plugins.<name>.native]`. A line it adds carries a mark, so what leaves `config.nuc` leaves the app;
-the identifier has none and stays.
+the identifier and the name have none and stay.
 
 ## `packages.rs`: a mobile app (`ADR-mobile-0001`)
 

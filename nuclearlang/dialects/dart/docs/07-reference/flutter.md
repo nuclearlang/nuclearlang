@@ -191,6 +191,9 @@ writes it at every build, so an app made without it (or with `nuclear new --org`
 | `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner.xcodeproj/project.pbxproj` | the same |
 | `linux/CMakeLists.txt` | `APPLICATION_ID` |
 
+`app(title = "My App")` is the name under the app's icon, written at every build too: `android:label` of
+`AndroidManifest.xml` and `CFBundleDisplayName` of `ios/Runner/Info.plist`.
+
 It is one text both Android and iOS take: a reverse domain of two parts or more, each of letters and digits, that
 starts with a letter and is no word of Java (`N0303`). Without `id` nothing is written: the app keeps the identifier it
 has (`com.example.<name>`, or `--org`'s). Changing it makes another app for the device and the stores: it does not
@@ -229,7 +232,7 @@ devDependencies(
 
 | Section | In the app's `pubspec.yaml` |
 |---|---|
-| `app(name, description, version, usesMaterialDesign)` | `name`, `description`, `version`, `flutter: uses-material-design` (`id`: the native projects, above) |
+| `app(name, description, version, usesMaterialDesign)` | `name`, `description`, `version`, `flutter: uses-material-design` (`id`, `title`: the native projects, above) |
 | `environment(sdk, flutter)` | `environment` |
 | `dependencies(package = "version")` | `dependencies` (with `flutter pub add`); each one has its type definitions (§2.2) |
 | `devDependencies(package = "version")` | `dev_dependencies` (no definitions: they are not imported in `lib/`) |

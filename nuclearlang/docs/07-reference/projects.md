@@ -19,7 +19,7 @@ plugins(sqlite = true, ollama = true)                   // §3.3
 `synapsis(...)` is required: `platform` is `web`, `mobile` or `backend`; `dialect` one of the platform's dialects
 (N0303 otherwise). `app(...)` names the generated package (`name`, in snake_case) and its description and
 version; `title` is the app's name as people read it (`title = "NuclearLang"`: the window or tab title; the name
-when absent); a platform may take more fields (`usesMaterialDesign` and `id` in mobile). The output folder is the dialect's
+when absent); a platform may take more fields (`usesMaterialDesign`, `id` and `title` in mobile). The output folder is the dialect's
 (`[project] output`, §3). Changing `dialect` changes nothing else in the project.
 
 A project of a language dialect without Synapsis uses `nuclear.toml`:

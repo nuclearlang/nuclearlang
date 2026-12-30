@@ -42,6 +42,7 @@ page (`web_read`) and add the words above.
 
 - `app(id = "com.mycompany.myapp")` in `config.nuc`: the app's identifier on Android and iOS, written at every build. Ask
   the user for it before a store or a push service knows the app; only letters and digits in each part.
+- `app(title = "My App")`: the name under the icon on both, any text; `name` stays the package's name.
 - `background(voip = true, audio = true, remoteNotification = true)`: iOS's background modes, only the ones needed.
 - A function native code calls with the app closed (a push library's background handler) needs, above it,
   `@pragma("vm:entry-point")`: a function of a file or a `static` method, or the release build takes it out.
