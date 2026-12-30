@@ -347,6 +347,10 @@ pub struct ClassDef {
     /// Methods that return a `Result<E, T>` → that type, in Nuclear notation (`find` → `Result<NotFound, T>`).
     #[serde(default)]
     pub results: HashMap<String, String>,
+    /// Methods that give another class whose methods return a `Result` → that class (`where` → `Query`): how a chain
+    /// (`tasks.where(...).getOne()`) is known to end in one.
+    #[serde(default)]
+    pub chains: HashMap<String, String>,
     /// Methods whose overrides must call the overridden method (Dart's `@mustCallSuper`) → where that call goes.
     /// The emitter writes it in an override that does not (nuclearlang/docs/02-architecture/type-definitions.md).
     #[serde(default)]
@@ -821,6 +825,7 @@ impl Dialect {
             "toplevel_const_decl",
             "optional_chain",
             "bound_param",
+            "lambda_default",
             "default_init",
             "map_sure",
             "object_any",

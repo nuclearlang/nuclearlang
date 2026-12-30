@@ -4,6 +4,13 @@ All notable changes to synapsis-backend are written here; versions follow [Seman
 
 ## Unreleased
 
+- **The contract says where a route reads a simple parameter: the URL.** `send(id: int, session: string, input: X)` of a
+  `@post`, `@put` or `@patch` was published with `session` in the body while both dialects read it from the query, so
+  a generated client got a 400. Its client now sends it in the URL. Generate the client again.
+- **A query chained in a use case gives its value**: `task = ~tasks.where({...}).getOne()` left the `Result` in `task`
+  with no error; it is handled as `tasks.find(id)` is, in `fastapi` and `nestjs`.
+- **A model may hold an entity** in `fastapi`: `nuclear check` passed and the app did not start.
+- **A static field of a model or an entity** is the class's, never a field of the JSON.
 - **Nuclear University, the backend track**: six lessons that grow the onboarding's API (a relation, a rule in a use
   case, a page and a transaction, tests, the same API in TypeScript, migrations), `docs/08-guides/lesson-*.md`; the
   app they leave is `examples/university/todos_api_lessons`.

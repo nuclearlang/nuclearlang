@@ -15,7 +15,7 @@ and usually the exact `fix`). Format before finishing: `nuclear fmt <file|folder
 | `new User("Ana")` | `User("Ana")` | no `new` |
 | `f(name: "Ana")`, `f({ name })` | `f(name = "Ana")` | named arguments use `=` |
 | `await load()`, `async` | `~load()` | a function that uses `~` is async by itself |
-| `&&` `\|\|` `!x` `===` | `and` `or` `not x` `==` | comparisons are always strict; two lists, maps or sets are equal when they hold equal values |
+| `&&` `\|\|` `!x` `===` | `and` `or` `not x` `==` | `if` takes a boolean (`if not xs.isEmpty`, N0123); strict; lists, maps and sets compare by value |
 | `a.contains(x)` / `a.includes(x)` | `x in a` | also `key in map` |
 | `class User extends Person implements Named` | `User(name: string) : Person > Named` + block | the header holds the constructor |
 | `count = 0` as a class field | `count: int = 0` | a field always has its type (N0017); a constructor parameter is a field too |

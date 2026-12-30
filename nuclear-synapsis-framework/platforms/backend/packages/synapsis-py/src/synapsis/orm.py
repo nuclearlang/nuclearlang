@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import Any, ClassVar, cast
 
 from pydantic.alias_generators import to_camel
-from pydantic import BaseModel, GetCoreSchemaHandler, SerializationInfo, SerializerFunctionWrapHandler, create_model, model_serializer
+from pydantic import BaseModel, GetCoreSchemaHandler, GetJsonSchemaHandler, SerializationInfo, SerializerFunctionWrapHandler, create_model, model_serializer
 from pydantic_core import core_schema
 from decimal import Decimal
 
@@ -305,6 +305,29 @@ class Entity(AsyncAttrs, DeclarativeBase):
     __mapper_args__ = {"eager_defaults": True}
     # SQLite: a generated key is never given again after its row is removed, as on the other databases
     __table_args__ = {"sqlite_autoincrement": True}
+
+    @classmethod
+    def __get_pydantic_core_schema__(cls, source: Any, handler: GetCoreSchemaHandler) -> core_schema.CoreSchema:
+        """An entity as a field of a model: a row of the app as it is, or the JSON of one; written as the answer of a
+        route is (`wire_of`). Its own schema is made on use: the entities it is related to may not be read yet."""
+
+        def read(value: Any) -> Any:
+            if isinstance(value, cls):
+                return value
+            row = schema_of(cls).model_validate(value)
+            columns = {c.key for c in cls.__mapper__.column_attrs}
+            return cls(**{k: getattr(row, k) for k in row.model_fields_set & columns})
+
+        def write(value: Any, info: SerializationInfo) -> Any:
+            return wire_of(value).model_dump(mode=info.mode, by_alias=info.by_alias) if isinstance(value, Entity) else value
+
+        return core_schema.no_info_plain_validator_function(
+            read, serialization=core_schema.plain_serializer_function_ser_schema(write, info_arg=True)
+        )
+
+    @classmethod
+    def __get_pydantic_json_schema__(cls, schema: core_schema.CoreSchema, handler: GetJsonSchemaHandler) -> dict[str, Any]:
+        return handler(schema_of(cls).__pydantic_core_schema__)
 
     def __setattr__(self, key: str, value: Any) -> None:
         # a list given to a @manyToMany that was not loaded (`order.tags = tags` on a found row): SQLAlchemy would have

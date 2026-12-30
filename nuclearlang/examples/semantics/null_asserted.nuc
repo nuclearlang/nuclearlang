@@ -1,0 +1,17 @@
+// `!` on a field a null check narrowed (one `!`, never two), and on what a call waited for (the value, not the future).
+Box(name?: string)
+  loud() string
+    if name != null
+      sure = name!
+      return name!.upper() + sure
+    ""
+
+find(id: int) string?
+  ~delay(1)
+  id > 0 ? "found" : null
+
+main()
+  print(Box("a").loud())
+  late = ~find(2)!
+  print(late.length)
+  print((~find(1)!).upper())

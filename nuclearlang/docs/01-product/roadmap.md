@@ -69,6 +69,9 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## To decide with the user
 
+- **A repository method named as a member of its runtime's base class** (found 2026-12-30): a route called `send` makes a
+  client that does not compile in the mobile and web dialects (`Repository.send`); `attempt`, `path`, `target`, `local`
+  and `result` would too. To decide: rename the runtime's members (a change of the published packages) or refuse the name.
 - **A type that is not Nuclear's is accepted in silence** (found 2026-12-17 by spec 026's conformance port):
   `active: bool` builds, written as the target's `bool`, though Nuclear's type is `boolean`; it is then not a boolean
   to the compiler, so `"${active}"` gives Python's `True` instead of `true` (`show_bool` is never applied) and the
@@ -82,13 +85,13 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## Pending
 
+- **A condition whose type is not known, or a `boolean?`, is not judged** (N0123, 2026-12-30): `if flag` with
+  `flag?: boolean` does not compile in Dart without its null check. Wanted: narrowing of nullable locals known to
+  `static_type`, then N0123 for a `boolean?` too. `nuc` runs a program that was not checked by its own truth
+  (`Value::truthy`: only `false` and null are false).
 - **References and rename of a member stay in its file**: a method or a field used from another file
   (`usecase.exec()`) is not found nor renamed there (a top-level declaration is, over the whole project). Signature
   help answers nothing for a member a kind gives (`repository.find(`).
-- **A lambda's default value is dropped** (found in Nuclear Builder's tests, 2026-12-18): `(a: int, b: int = 2) =>
-  a + b` checks clean and is written `lambda a, b: a + b` in Python, so `f(1)` fails at run time. Either emit the
-  default in every dialect or refuse it with a diagnostic; a top-level function is the workaround.
-
 - **A union is not narrowed after an early return** (found porting FastMCP's tests, spec 026, 2026-12-17):
   `if vals is string` + `return vals`, then `vals.join("")` is written as a method of the target (`vals.join("")` in
   Python, a failure at run time), because the rest of the function still sees `string[] | string`. Inside

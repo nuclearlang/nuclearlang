@@ -227,6 +227,7 @@ lambda = "lambda {{names}}: {{body}}"
 # a name of the loop around a lambda, bound when the lambda is made: Python binds a closure late (in a loop every
 # lambda would see the last turn; TypeScript and Dart give each turn its own binding)
 bound_param = "{{name}}{{#type}}: {{type}} = {{/type}}{{^type}}={{/type}}{{name}}"
+lambda_default = "{{name}}={{value}}"
 lambda_expr = "lambda{{#names}} {{names}}{{/names}}: {{expr}}"
 
 # --- the monitor (`--monitor`, spec 015): a context variable follows the call, sync or async ---

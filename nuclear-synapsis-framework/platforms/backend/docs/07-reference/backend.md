@@ -414,7 +414,8 @@ repositories or services for one use case. Both are plain classes with injected 
 HTTP routes. `@controller("tasks")` is the prefix; `@get`, `@post`, `@put`, `@patch`, `@delete` take a path
 relative to it: `@get()` is the prefix itself, `@get("{id}")` binds `{id}` to the parameter `id`, `@post("plan")`
 adds a segment. Paths are segments: no leading slash. A parameter that is a model is the body; a parameter named
-in the path is a path parameter; any other parameter is a query parameter (optional when `T?` or defaulted).
+in the path is a path parameter; any other parameter is a query parameter, whatever the method (optional when `T?` or defaulted): the contract says so,
+and a generated client sends it in the URL.
 `@status(201)` changes the success status. A `Result` answer becomes the value or its error's status. The order of
 the routes does not matter: a fixed segment wins over a parameter (`page` is never taken by `{id}`).
 `@controller("x", guards = [...])` checks every route of the controller with its guards, after the app's (§2.8).

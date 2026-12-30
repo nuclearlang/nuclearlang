@@ -178,6 +178,11 @@ fn a_client_builds_from_the_backend_contract_and_sees_drift() {
     copy_tree(&api_src, &api);
     copy_tree(&app_src, &app);
     let _ = std::fs::remove_dir_all(app.join("contracts"));
+    // a route that takes simple parameters beside its model
+    let controller = api.join("components/tasks/api/projects_controller.nuc");
+    let mut routes = std::fs::read_to_string(&controller).unwrap();
+    routes.push_str("\n  @post(\"{id}/copy\")\n  copy(id: int, session: string, input: NewProject, times: int = 1) Result<Error, Project>\n    ~tasks.addProject(input)\n");
+    std::fs::write(&controller, routes).unwrap();
     std::fs::write(
         app.join("config.nuc"),
         // the copy's contract is the copied backend next to it, wherever the example points to
@@ -232,6 +237,12 @@ fn a_client_builds_from_the_backend_contract_and_sees_drift() {
     // a route's model parameter is the request's body itself, never a field named like the parameter
     let repo = std::fs::read_to_string(app.join("contracts/tasks_api/tasks_repository.nuc")).unwrap();
     assert!(repo.contains("create(@body input: NewTask)"), "{repo}");
+    // its simple parameters go where the route reads them, the URL, whatever the method
+    let copy = contract["controllers"]["ProjectsController"]["routes"].as_array().unwrap().iter().find(|r| r["name"] == "copy").unwrap();
+    let places: Vec<&str> = copy["params"].as_array().unwrap().iter().map(|p| p["in"].as_str().unwrap()).collect();
+    assert_eq!(places, ["path", "query", "body", "query"]);
+    let repo = std::fs::read_to_string(app.join("contracts/tasks_api/projects_repository.nuc")).unwrap();
+    assert!(repo.contains("copy(id: int, @query session: string, @body input: NewProject, @query times: int = 1)"), "{repo}");
     // drift: the backend renames a field, the client's use of it fails at build time
     let entity = api.join("components/tasks/data/entities/task.nuc");
     std::fs::write(&entity, std::fs::read_to_string(&entity).unwrap().replace("  done: boolean = false", "  completed: boolean = false")).unwrap();

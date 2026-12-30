@@ -1,0 +1,16 @@
+// A lambda's parameter with a value: used when the call gives none; a list is a new one at every call.
+main()
+  add = (a: int, b: int = 2) => a + b
+  print(add(1))
+  print(add(1, 5))
+  collect = (x: int, into: int[] = []) =>
+    into.add(x)
+    into.length
+  print(collect(1))
+  print(collect(2))
+  count = (into: int[] = [4]) => into.length
+  print(count())
+  print(count([1, 2]))
+  pick = (a: int, b?: int) => b ?? a
+  print(pick(3))
+  print(pick(3, 4))

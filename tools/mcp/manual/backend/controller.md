@@ -26,7 +26,7 @@ controller TasksController(tasks: TasksAppComponent)
 ```
 
 - Paths are segments, no leading slash; `{id}` binds the parameter `id`; a model parameter is the body; any other
-  is a query parameter (optional when `T?` or defaulted).
+  is a query parameter, also of a `@post` (optional when `T?` or defaulted).
 - `@post` answers 201, the rest 200; another status goes in the decorator (`status = 201`), never in the body.
 - A `Result` answers its value or its error's status.
 - `@controller("x", guards = [Token(value = env("OWNER_TOKEN"))])`: its own guards after the app's.

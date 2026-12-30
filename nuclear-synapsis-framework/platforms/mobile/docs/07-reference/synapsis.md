@@ -185,7 +185,7 @@ called again before its answer comes drops the older answer when it comes back l
 | `NotificationManager(channel, showInForeground)` | the global: `requestPermission()`, `show(note)`, `schedule(note, at, repeat)` (`Repeat.none/daily/weekly`; a past time is an `ArgumentError`), `scheduled()`, `cancel(id)`, `cancelAll()`; with a provider `token()`, `subscribe(topic)`, `unsubscribe(topic)` (without one, a `StateError` that names the plugin; on the web and on a desktop the token is null and a topic does nothing). A provider that does not start is logged and the app opens |
 | `AppNotification(id, title, body, route, data)` | a notification, local or push; `route` is the screen it opens |
 | `PushAdapter` | a provider among the connections: `start(listener)`, `requestPermission()`, `token()`, `subscribe`, `unsubscribe`, `stop()`, `showsInForeground` |
-| `FirebasePush()`, `AwsPush(connection, path)`, `OneSignalPush(appId)`, `AirshipPush(appKey, appSecret, europe)`, `PushwooshPush(appCode)` | the adapters, each of its plugin |
+| `FirebasePush()`, `AwsPush(connection, path, automatic)`, `OneSignalPush(appId)`, `AirshipPush(appKey, appSecret, europe)`, `PushwooshPush(appCode)` | the adapters, each of its plugin |
 | `NotificationReceived(notification)`, `NotificationOpened(notification)`, `PushTokenChanged(token)` | the events |
 | `NotificationsTest.shown/topics/granted/receive(note)/tap(note)` (`testing.dart`) | what the app notified in a test, and what the provider or the user does |
 

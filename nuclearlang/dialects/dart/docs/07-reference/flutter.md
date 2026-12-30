@@ -2352,7 +2352,7 @@ push. `NotificationManager()` goes in the globals and the provider among the con
 | Plugin | Connection | Package of the app |
 |---|---|---|
 | `firebasePush` | `FirebasePush()` | `firebase_messaging` |
-| `awsPush` | `AwsPush(connection, path)` | the same: SNS delivers through Firebase |
+| `awsPush` | `AwsPush(connection, path, automatic)` | the same: SNS delivers through Firebase |
 | `oneSignalPush` | `OneSignalPush(appId)` | `onesignal_flutter` |
 | `airshipPush` | `AirshipPush(appKey, appSecret, europe)` | `airship_flutter` |
 | `pushwooshPush` | `PushwooshPush(appCode)` | `pushwoosh_flutter` |

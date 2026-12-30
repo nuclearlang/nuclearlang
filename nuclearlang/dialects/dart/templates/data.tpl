@@ -1,8 +1,8 @@
 {{decorators}}class {{name}} {
-  const {{class_name}}({{{#fields}}required this.{{name}}{{^@last}}, {{/@last}}{{/fields}}});
+  const {{class_name}}({{{#fields}}{{^optional}}{{^default}}{{^null_default}}required {{/null_default}}{{/default}}{{/optional}}this.{{name}}{{#default}} = {{default}}{{/default}}{{^@last}}, {{/@last}}{{/fields}}});
 
 {{#fields}}
-  final {{type}} {{name}};
+  final {{type}}{{#optional}}?{{/optional}} {{name}};
 {{/fields}}
 
   {{class_name}} copyWith({{{#fields}}{{type_nullable}} {{name}}{{^@last}}, {{/@last}}{{/fields}}}) {

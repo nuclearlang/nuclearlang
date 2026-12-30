@@ -10,7 +10,7 @@ Read this when an import is missing or wrong, an override is not detected, or yo
 `docs/07-reference/definitions.md`. Decisions: ADR-lang-0008, ADR-lang-0005 (external classes).
 
 Like `.d.ts` / `@types`: packages `name@version` in `dialects/<language>/defs/<package>/<version>/`, each with
-`package.toml`, `index.json` (for the transpiler: classes, auto-imports, re-exports, `params`, `results`,
+`package.toml`, `index.json` (for the transpiler: classes, auto-imports, re-exports, `params`, `results`, `chains`,
 `defaults`) and `api.json` (the full API in Nuclear notation, read lazily: the language server, `nuclear defs`,
 agents). GENERATED: never edit.
 

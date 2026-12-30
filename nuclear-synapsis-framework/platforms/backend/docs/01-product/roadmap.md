@@ -123,6 +123,9 @@ probes that show what still differs):
 
 ## Pending
 
+- **A list as a parameter of a route is read differently by each dialect** (found 2026-12-30): `ids: int[]` of a `@post`
+  is the body in `fastapi` and the query in `nestjs`, whose pipes read one value. The contract says the body. Wanted: a
+  list or a map in the body, checked item by item, in both, and the query for a `@get`.
 - **MCP servers** ([spec 026](../../../../../docs/04-specs/026-mcp-servers/tasks.md), ADR-backend-0006 proposed, 2026-12-17): the plugin `mcp` and
   its kind work in `fastapi` (§2.16 of the reference), on FastMCP 3; FastMCP's core tests are ported
   (`checks/mcp-conformance/`) and the parity check is green. Left: `@import`, SSE, the rest of the port (phases 5, 6:

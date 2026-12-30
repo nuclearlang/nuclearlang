@@ -4,6 +4,8 @@ import 'package:synapsis/testing.dart';
 import 'package:synapsis_push_firebase/synapsis_push_firebase.dart';
 
 class Aws extends AwsPush {
+  Aws({super.automatic});
+
   String? given = 'abc';
 
   @override
@@ -29,6 +31,12 @@ void main() {
       'POST http://localhost/api/push/devices {token: abc, platform: android}',
       'POST http://localhost/api/push/devices {token: changed, platform: android}',
     ]);
+  });
+
+  test('a route that asks for more than the token gets it in the URL', () async {
+    SynapsisTest.respondWith({});
+    await Aws(automatic: false).register(null, {'session': 's1'});
+    expect(SynapsisTest.requests.single.toString(), contains('push/devices?session=s1'));
   });
 
   test('a topic is asked of the backend with the token', () async {

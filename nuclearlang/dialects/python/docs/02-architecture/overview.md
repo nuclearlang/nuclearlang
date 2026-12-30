@@ -37,6 +37,7 @@ their fields in `__init__`. Each of those needs is a generic option of the emitt
 | `snake_case_names` | `getOne()` → `get_one()` (see Names) |
 | `doc_inside` | a doc comment is the docstring of its function, method or class |
 | `hoist_block_lambdas` | a lambda with a block becomes a local `def _fnN(...)` before its statement |
+| `lambda_default` (a template) | a lambda's parameter with a value: `lambda a, b=2: ...` |
 | `interp_prefix = "f"`, `interp_brace_escape`, `interp_open/close = "{" "}"`, `dollar_escape = "never"` | `"Hi ${name}"` → `f"Hi {name}"`; literal braces doubled |
 | `reserved_escape = "suffix"` | a Nuclear name that is a Python word gets `_` (`json_`) |
 | `max_bases = 0` | multiple inheritance (no limit of bases) |

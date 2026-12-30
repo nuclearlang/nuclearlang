@@ -23,6 +23,7 @@ budget: 4500
 | `if`/`switch` as a value | `x = if c` / `x = match v` + indented branches (`pattern -> value`, `_` else, `is Type ->`; an arm's value may be `match r` + its arms below, or `throw Error(...)`) |
 | `try/catch (e)` | `try` / `catch e` / `finally` |
 | `` `Hi ${name}` `` | `"Hi ${name}"`; `r"\d+"` raw |
+| `if (items)`, `if (user)`, `if (n)` | a condition is a boolean (N0123): `if not items.isEmpty`, `if user != null`, `if n != 0` |
 | `Math.pow(a, b)` | `a ** b`; `a ~/ b` integer division |
 | `import` | none for the target's libraries; `use path{ a, b }` for others |
 

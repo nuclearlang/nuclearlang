@@ -269,6 +269,15 @@ for (const [n, d] of decls) {
   if (d.constructors && d.constructors[0]) entry.params = d.constructors[0].params.map((p) => p.name).filter((p) => !p.startsWith('...'));
   classes[n] = entry;
 }
+// methods that give a class whose methods return a Result (`where` → `Query`), so a chain ends in a known one
+for (const [n, d] of decls) {
+  const chains = {};
+  for (const m of d.kind === 'class' ? d.members || [] : []) {
+    const c = m.kind === 'method' && m.returns ? m.returns.split('<')[0] : '';
+    if (c !== 'Result' && Object.hasOwn(classes, c) && classes[c].results) chains[m.name] = c;
+  }
+  if (Object.keys(chains).length) classes[n].chains = chains;
+}
 const out = path.join(outRoot, 'typescript', name, version);
 fs.mkdirSync(out, { recursive: true });
 const toml = [

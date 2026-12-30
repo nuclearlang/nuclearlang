@@ -1932,3 +1932,63 @@ fn a_pragma_takes_a_literal_text_and_is_never_lost() {
         assert_eq!(codes("@pragma(\"vm:entry-point\")\nrun() void\n  print(1)\n", d), ["N0309"], "{d}");
     }
 }
+
+#[test]
+fn a_class_imported_without_definitions_keeps_its_own_members() {
+    let py = build("use concurrent.futures{ ThreadPoolExecutor }\n\ndouble(x: int) int\n  x * 2\n\nmain()\n  pool = ThreadPoolExecutor(4)\n  results = pool.map(double, [1, 2, 3])\n  print(results)\n", "python");
+    has(&py, "pool.map(double, [1, 2, 3])");
+}
+
+#[test]
+fn a_name_two_libraries_export_comes_from_the_one_the_file_uses() {
+    // fpdart (a Result) and Flutter both export `State`
+    let dart = build(
+        "load(id: int) Result<Error, string>\n  id > 0 ? Ok(\"a\") : Err(Error(\"no\"))\n\nstateful Panel()\n  text: string = \"\"\n\n  open() void\n    match load(1)\n      Ok(v) ->\n        setState()\n          text = v\n      Err(e) ->\n        setState()\n          text = e.message\n\n  build\n    Text(text)\n",
+        "flutter",
+    );
+    has(&dart, "import 'package:fpdart/fpdart.dart' hide State;");
+    // a file that takes nothing by those names hides nothing
+    has(&build("load(id: int) Result<Error, string>\n  Ok(\"a\")\n", "flutter"), "import 'package:fpdart/fpdart.dart';");
+}
+
+#[test]
+fn a_static_field_of_a_kind_is_never_one_of_its_instances() {
+    let src = "model User\n  name: string\n  static last?: User\n  static top: int = 3\n";
+    let dart = build(src, "flutter");
+    has(&dart, "const User({required this.name});");
+    has(&dart, "  static User? last;\n  static int top = 3;");
+    has(&build(src, "react"), "  static last?: User;\n  static top: number = 3;");
+    has(&build(src, "fastapi"), "last: ClassVar[User | None] = None");
+    has(&build(src, "nestjs"), "static last?: User;");
+}
+
+#[test]
+fn a_data_keeps_its_optional_fields_and_its_defaults() {
+    let dart = build("data User\n  name: string\n  nick?: string\n  note: string? = null\n  age: int = 3\n", "flutter");
+    has(&dart, "const User({required this.name, this.nick, this.note, this.age = 3});");
+    has(&dart, "copyWith({String? name, String? nick, String? note, int? age})");
+}
+
+#[test]
+fn a_condition_is_a_boolean() {
+    // as in Rust: nothing else is true or false by itself
+    let params = "f(text: string, xs: int[], n: int, on: boolean, some: any, maybe?: string, flag?: boolean) void\n";
+    for wrong in [
+        "if text\n    print(1)",
+        "if not xs\n    print(1)",
+        "while n\n    print(1)",
+        "y = xs ? 1 : 2\n  print(y)",
+        "z = on and n\n  print(z)",
+        "l = [1, if text 2]\n  print(l)",
+        "if maybe\n    print(1)",
+    ] {
+        for d in ["typescript", "dart", "python"] {
+            let src = format!("{params}  {wrong}\n");
+            assert_eq!(codes(&src, d), ["N0123"], "{d}: {src}");
+        }
+    }
+    for right in ["if on or some", "if flag", "if n > 0 and not text.isEmpty", "if maybe != null", "if not on"] {
+        let src = format!("{params}  {right}\n    print(1)\n");
+        assert!(!codes(&src, "dart").contains(&"N0123"), "{src}");
+    }
+}

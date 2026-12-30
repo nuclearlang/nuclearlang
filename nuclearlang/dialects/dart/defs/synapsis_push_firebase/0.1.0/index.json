@@ -10,7 +10,7 @@
 
 },
 "classes": {
-  "AwsPush": {"supers":["FirebasePush"],"members":["connection","path","register","start","stop","subscribe","unsubscribe"],"params":["connectionName","connection","path"]},
+  "AwsPush": {"supers":["FirebasePush"],"members":["automatic","connection","path","register","start","stop","subscribe","unsubscribe"],"params":["connectionName","connection","path","automatic"]},
   "FirebasePush": {"supers":["PushAdapter"],"members":["requestPermission","showsInForeground","start","stop","subscribe","token","unsubscribe"],"params":["connectionName"]}
 }
 }

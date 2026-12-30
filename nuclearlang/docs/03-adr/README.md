@@ -33,6 +33,7 @@ answers your question.
 | [0013](0013-helpers-are-part-of-the-language.md) | The helpers of lodash that serve Nuclear are the language's own: no `use`, and the transpiler writes only the ones a program calls | accepted | 2026-11-22 |
 | [0014](0014-the-kind-writes-the-super-call.md) | An override of a method the type definitions mark `must_call_super` gets the call to the overridden method from the transpiler; the user does not write it | accepted | 2026-11-23 |
 | [0015](0015-exact-numbers.md) | The exact numbers `bigint` and `bigdouble`: literals by place, no silent conversion, the same operators, text and parsing in every target; JSON as text | accepted | 2026-11-23 |
+| [0016](0016-rust-is-the-base-of-open-rules.md) | An open rule of the language follows Rust; a condition is a boolean | accepted | 2026-12-30 |
 
 A decision cited by its old platform-wide number (`ADR-00NN`, in code or commits before 2026-11-16): see
 [the table of old numbers](../../../docs/03-adr/old-numbers.md).

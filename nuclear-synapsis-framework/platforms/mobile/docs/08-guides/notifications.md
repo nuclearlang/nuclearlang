@@ -95,6 +95,10 @@ On iOS add what the app does while closed: `background(remoteNotification = true
 endpoint: `POST push/devices` with `{token, platform}`, and `POST` or `DELETE push/devices/topics/<topic>` with
 `{token}`. `AwsPush(connection = "api", path = "push/devices")` chooses the `Http` connection and the path.
 
+It registers the device by itself when the app starts, when the token changes and when a session starts. When the route
+asks for more, or takes devices only from a session, turn that off with `AwsPush(automatic = false)` and call
+`register(null, { "session": session })` when the app has what the route needs: the map goes in the URL.
+
 ## 4. Another provider
 
 A class that extends `PushAdapter` and is listed in `connections`: `start(listener)`, `requestPermission()`, `token()`,

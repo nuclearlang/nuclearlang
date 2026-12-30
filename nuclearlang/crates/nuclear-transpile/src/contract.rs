@@ -479,12 +479,11 @@ fn api(d: &Decl, lines: &Lines, component: &str, backend: bool) -> Value {
                 let place = forced.unwrap_or_else(|| {
                     if in_path(&path, &p.name.name) || in_path(&base, &p.name.name) {
                         "path".into()
-                    } else if !read && !is_primitive(p.ty.as_ref()) {
+                    } else if !read && (!backend || !is_primitive(p.ty.as_ref()) || is_collection(p.ty.as_ref())) {
+                        // a client's call sends its parameters as the body; a route reads a simple one from the URL
                         "body".into()
-                    } else if read {
-                        "query".into()
                     } else {
-                        "body".into()
+                        "query".into()
                     }
                 });
                 pm.insert("in".into(), place.into());
@@ -531,6 +530,15 @@ fn is_primitive(t: Option<&Type>) -> bool {
         Some(TypeKind::Nullable(inner)) => is_primitive(Some(inner)),
         Some(TypeKind::List(inner)) => is_primitive(Some(inner)),
         _ => true,
+    }
+}
+
+/// A list or a map, nullable or not.
+fn is_collection(t: Option<&Type>) -> bool {
+    match t.map(|t| &t.kind) {
+        Some(TypeKind::Nullable(inner)) => is_collection(Some(inner)),
+        Some(TypeKind::List(_) | TypeKind::Map(..)) => true,
+        _ => false,
     }
 }
 

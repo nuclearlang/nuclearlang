@@ -1051,6 +1051,10 @@ text = StringBuffer()
 
 ## 7. Control flow
 
+A condition is a `boolean`: of an `if`, a `while`, `c ? a : b`, an `if` inside a list, and what `not`, `and` and `or`
+take. Nothing else is true or false by itself (error `N0123`): write what is asked, `if not items.isEmpty`,
+`if n != 0`, `if user != null`.
+
 ```nuclear
 if x > 0
   ...

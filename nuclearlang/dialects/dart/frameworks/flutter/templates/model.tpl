@@ -1,6 +1,6 @@
 @JsonSerializable(explicitToJson: true{{#generic_list}}{{#@first}}, genericArgumentFactories: true{{/@first}}{{/generic_list}})
 {{decorators}}class {{name}}{{generics}}{{#implements}} implements {{implements}}{{/implements}} {
-  const {{class_name}}({{#fields}}{{#@first}}{{{/@first}}{{^optional}}{{^default}}required {{/default}}{{/optional}}this.{{name}}{{#default}} = {{default}}{{/default}}{{^@last}}, {{/@last}}{{#@last}}}{{/@last}}{{/fields}});
+  const {{class_name}}({{#fields}}{{#@first}}{{{/@first}}{{^optional}}{{^default}}{{^null_default}}required {{/null_default}}{{/default}}{{/optional}}this.{{name}}{{#default}} = {{default}}{{/default}}{{^@last}}, {{/@last}}{{#@last}}}{{/@last}}{{/fields}});
 
 {{^generic_list}}
   factory {{class_name}}.fromJson(Map<String, dynamic> json) => _${{class_name}}FromJson(json);

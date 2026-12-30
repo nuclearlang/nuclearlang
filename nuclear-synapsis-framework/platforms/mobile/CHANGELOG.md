@@ -4,6 +4,11 @@ All notable changes to synapsis-mobile are written here; versions follow [Semant
 
 ## Unreleased
 
+- **`AwsPush(automatic = false)`**: the app registers the device itself with `register(null, { "session": session })`,
+  for a route that asks for more than the token or takes devices only from a session.
+- **A `stateful` view that handles a `Result` compiles**: Flutter and fpdart both export `State`.
+- **`x!` on a field a null check narrowed** was written `x!!`, and `~load()!` asserted the future, not its value.
+- **A `data` keeps its optional fields, defaults and static fields**, and a model its static fields.
 - **Nuclear University, the mobile track**: four lessons that grow the onboarding's app (a detail screen, a form, the
   local database, tests and a device), `docs/08-guides/lesson-*.md`, after the lesson on state both app platforms
   share; the app they leave is `examples/university/todos_app_lessons`.

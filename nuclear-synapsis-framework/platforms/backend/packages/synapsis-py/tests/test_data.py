@@ -375,3 +375,30 @@ async def test_created_and_updated_have_their_milliseconds() -> None:
         again = await millisecond()
         await notes.where({"id": note.id}).update({"text": "d"})
         assert (await notes.find(note.id)).value.updated_at >= again  # update() writes it too
+
+
+def test_a_model_holds_an_entity() -> None:
+    """A model with an entity inside is written as the entity's answer, and read back from it."""
+    import pytest
+    from pydantic import ValidationError
+
+    from synapsis import Model
+
+    class Shelf(Entity):
+        __tablename__ = "shelves_in_models"
+        id: Mapped[int] = primary(generated=True)
+        roomName: Mapped[str] = column(length=20)
+
+    class Note(Model):
+        text: str
+        shelf: Shelf
+        others: list[Shelf]
+
+    note = Note(text="n", shelf=Shelf(id=1, roomName="a"), others=[Shelf(id=2, roomName="b")])
+    data = note.model_dump(mode="json", by_alias=True)
+    assert data == {"text": "n", "shelf": {"id": 1, "roomName": "a"}, "others": [{"id": 2, "roomName": "b"}]}
+    back = Note.model_validate(data)
+    assert isinstance(back.shelf, Shelf) and back.others[0].roomName == "b"
+    assert "roomName" in str(Note.model_json_schema())
+    with pytest.raises(ValidationError):
+        Note.model_validate({"text": "n", "shelf": {"id": "x"}, "others": []})

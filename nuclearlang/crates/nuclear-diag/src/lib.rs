@@ -262,6 +262,11 @@ pub mod codes {
         title: "a required parameter after one with a value",
         explanation: "The parameters with a value (`name?: Type`, `name: Type = value`) go after the required ones: Python and Dart refuse `page(size: int = 10, query: string)`, and a call could not leave `size` out. Write `page(query: string, size: int = 10)`; a call that passed `size` by its place (`page(20, \"ana\")`) passes it by name (`page(\"ana\", size = 20)`). The parameters are not moved for you: a call in another file that passes them by their place would change its meaning without a word.",
     };
+    pub const NOT_A_BOOLEAN: Code = Code {
+        id: "N0123",
+        title: "a condition that is not a boolean",
+        explanation: "The condition of an `if`, a `while` or `c ? a : b`, and what `not`, `and` and `or` take, is a boolean: nothing else is true or false by itself. An empty list is true in one target, false in another and refused by a third. Say what is asked: `not items.isEmpty`, `not text.isEmpty`, `n != 0`, `user != null`. For a value or another one, `name ?? \"nobody\"`.",
+    };
     pub const CONTEXT_AFTER_AWAIT: Code = Code {
         id: "N0229",
         title: "the screen's context used after a `~` (warning)",
@@ -530,6 +535,7 @@ pub mod codes {
         BIG_UNSUPPORTED,
         INHERITED_ASSIGN,
         NEEDLESS_NON_NULL,
+        NOT_A_BOOLEAN,
         REQUIRED_AFTER_OPTIONAL,
         CONTEXT_AFTER_AWAIT,
         NOT_ASYNC,

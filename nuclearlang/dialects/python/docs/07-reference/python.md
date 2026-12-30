@@ -346,6 +346,8 @@ def total(m: dict[str, int]) -> int:
 ### 3.10 Lambdas
 
 An expression lambda is a `lambda` without types; a lambda with a block becomes a local `def` written before its statement (options.hoist_block_lambdas).
+A parameter with a value keeps it (`(a: int, b: int = 2) => a + b` → `lambda a, b=2: a + b`), an optional one is
+`b=None`; one whose value is a list or a map makes the lambda a `def`, which makes a new one at every call.
 
 ```nuclear
 names(users: User[]) string[]

@@ -301,6 +301,7 @@ pub const SYNTAX: &[TemplateSpec] = &[
     t("show_bool", &["expr"], "optional: a boolean in an interpolated text, where the target writes it as other than `true` / `false` (Python's `True`)"),
     t("renamed_params", &["renamed"], "optional: written into `public_names` of a function or method whose parameters were renamed because they would hide a function of the target; `renamed` is a list of `{ name, local }` (Python: a decorator that shows `list_` as `list` to whoever reads the signature); usually a `{ template, helper }`"),
     t("bound_param", &["name", "type"], "optional: a name of the loop around a lambda, bound when the lambda is made, for a target that binds a closure late (Python: `i=i`, `i: int = i`)"),
+    t("lambda_default", &["name", "value"], "optional: a parameter with a default (or an optional one) in the `names` of a lambda, for a target whose lambda writes no types (Python: `b=2`)"),
     t("optional_chain", &["value", "conds"], "optional: a chain after a `?.` where `?.` is not native: `value` is the chain without `?.`, `conds` its receivers' `optional_cond` joined with `and` (Python)"),
     t("optional_cond", &["object"], "optional: one receiver of `optional_chain` is not null"),
     t("index", &["object", "index", "map"], "`a[i]`; `map`: the object is a map (`m[k]`, null when absent)"),

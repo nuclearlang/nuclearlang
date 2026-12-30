@@ -290,6 +290,8 @@ enum Tail {
 /// One function body being emitted.
 #[derive(Default)]
 struct Frame {
+    /// The optional parameters (`name?: string`): they may be null, though their type does not say it.
+    optional: HashSet<String>,
     /// source name → emitted name
     vars: HashMap<String, String>,
     mutable: HashSet<String>,
@@ -581,6 +583,8 @@ pub struct Emitter<'a> {
     /// The locals a null check proved not null in the branch being written (`if user != null`): a `!` on one is
     /// needless (N0121).
     proven_locals: HashSet<String>,
+    /// The conditions already said not to be a boolean (N0123): an expression may be written more than once.
+    not_boolean: HashSet<(usize, usize)>,
     /// The `~` of the function being written, once it waited: the screen's context used after it is N0229.
     gap: Option<Span>,
     /// The operand of a `not` being written (`not xs.isEmpty`), and the one a library property wrote with its `not`
@@ -838,6 +842,7 @@ impl<'a> Emitter<'a> {
             slot_item: false,
             assign_target: false,
             narrowed_fields: HashSet::new(),
+            not_boolean: HashSet::new(),
             proven_locals: HashSet::new(),
             gap: None,
             negate: None,
@@ -1985,6 +1990,7 @@ impl<'a> Emitter<'a> {
         auto.retain(|m, _| !dropped.contains(m));
         let use_names = self.has("import_names");
         let mut auto_lines = Vec::new();
+        let used: Vec<(String, String)> = auto.iter().flat_map(|(m, ns)| ns.iter().map(move |n| (m.clone(), n.clone()))).collect();
         for (module, names) in auto {
             // a name that is its module as a whole: the module itself (`"math" = ["math"]`: Python's `import math`)
             // or its default export (`import dayjs from 'dayjs'`). Every other name is imported by name, also one
@@ -1999,7 +2005,9 @@ impl<'a> Emitter<'a> {
             }
             if (!use_names || !whole.is_empty()) && seen_modules.insert(module.clone()) {
                 // a name the project declares that the library also exports (`Task` of fpdart) is hidden
-                let hide = self.hidden_from(&module);
+                // (and one the file takes from another library: a stateful view's `State`, that fpdart exports too)
+                let taken = used.iter().filter(|(m, _)| *m != module).map(|(_, n)| n.clone());
+                let hide = self.hidden_from(&module, taken);
                 let mut clauses = BTreeMap::new();
                 if !hide.is_empty() {
                     clauses.insert("hide".to_string(), Value::str(hide.join(", ")));
@@ -2292,7 +2300,8 @@ impl<'a> Emitter<'a> {
     }
 
     /// The names the project declares that `module` exports too: a dialect with a `hide` clause keeps the project's.
-    fn hidden_from(&self, module: &str) -> Vec<String> {
+    /// `taken`: the names the file takes from other modules.
+    fn hidden_from(&self, module: &str, taken: impl Iterator<Item = String>) -> Vec<String> {
         let has_hide = self
             .find_template("import_default")
             .is_some_and(|t| t.used_vars().into_iter().any(|v| v.name == "clauses"));
@@ -2304,6 +2313,7 @@ impl<'a> Emitter<'a> {
             names.extend(p.decls.keys().cloned());
         }
         let exported = self.d.exports.get(module);
+        names.extend(taken.filter(|n| exported.is_some_and(|e| e.contains(n))));
         names
             .into_iter()
             .filter(|n| {
@@ -3208,6 +3218,9 @@ impl<'a> Emitter<'a> {
                 && let Some(f) = self.frames.last_mut()
             {
                 f.types.insert(p.name.name.clone(), t.clone());
+                if p.optional {
+                    f.optional.insert(p.name.name.clone());
+                }
             }
             let mut ty = p.ty.as_ref().map(|t| self.ty(t));
             if p.optional
@@ -3680,6 +3693,7 @@ impl<'a> Emitter<'a> {
         let mut ctor_pos: Option<usize> = None;
         let mut ctor_text: Option<String> = None;
         let mut fields_list = Vec::new();
+        let mut statics: Vec<String> = Vec::new();
         // the fields of an exact type (`bigint`, `bigdouble`, nullable or not): a template names them together
         let mut exact_fields = Vec::new();
         let mut fields_required = false;
@@ -3694,12 +3708,22 @@ impl<'a> Emitter<'a> {
                         continue; // the constructor parameter declares it
                     }
                     let mods = self.modifiers(&f.words, false);
+                    // a static field is the class's, whatever the kind: never set by a constructor, read from JSON or
+                    // compared, and written as the language writes it, not as the kind writes its own fields
+                    let is_static = f.words.iter().any(|w| w.name == "static");
+                    let kind_syntax = self.kind_syntax;
+                    if is_static {
+                        self.kind_syntax = None;
+                    }
                     self.decor_exact = f.ty.as_ref().map(|t| strip_nullable(t.clone())).as_ref().and_then(num_kind_of).filter(|k| k.is_big());
                     let decorators = self.decorators(&f.decorators, false);
                     let decor_exact = self.decor_exact.take();
                     let ty = f.ty.as_ref().map(|t| self.ty(t));
-                    let type_nullable =
-                        ty.clone().and_then(|t| self.type_tpl("nullable", Ctx::new().set("type", t), f.span));
+                    let type_nullable = if f.ty.as_ref().is_some_and(|t| matches!(t.kind, TypeKind::Nullable(_))) {
+                        ty.clone()
+                    } else {
+                        ty.clone().and_then(|t| self.type_tpl("nullable", Ctx::new().set("type", t), f.span))
+                    };
                     if let (Some(t), Some(v)) = (&f.ty, &f.default) {
                         self.check_value_type(t, v);
                     }
@@ -3708,8 +3732,6 @@ impl<'a> Emitter<'a> {
                     // a subclass without its own constructor keeps its defaults in the class: a generated
                     // constructor would hide the inherited one
                     // a kind with its own field template writes its fields itself
-                    // a static field is the class's: never set by a constructor
-                    let is_static = f.words.iter().any(|w| w.name == "static");
                     let in_init = self.d.options.init_fields
                         && !is_static
                         && self.kind_syntax.is_none_or(|m| !m.contains_key("field"))
@@ -3736,7 +3758,7 @@ impl<'a> Emitter<'a> {
                     let converter_sample = class_decorator
                         .as_ref()
                         .is_some_and(|c| self.decl_info(c).is_some_and(|i| i.methods.contains_key("sample")));
-                    if !f.optional && default.is_none() {
+                    if !f.optional && default.is_none() && !is_static {
                         fields_required = true;
                     }
                     let is_exact = decor_exact.is_some();
@@ -3750,13 +3772,17 @@ impl<'a> Emitter<'a> {
                             .set("name", &f.name.name)
                             .opt("type", ty.clone())
                             .opt("type_nullable", type_nullable)
+                            // `note: string? = null` where the target writes no null default: still not required
+                            .flag("null_default", default.is_none() && f.default.as_ref().is_some_and(|e| matches!(e.kind, ExprKind::Null)))
                             .opt("default", default.clone())
                             .flag("optional", f.optional)
                             .into_value();
-                    if is_exact {
+                    if is_exact && !is_static {
                         exact_fields.push(field_ctx.clone());
                     }
-                    fields_list.push(field_ctx);
+                    if !is_static {
+                        fields_list.push(field_ctx);
+                    }
                     let field_tinfo = self.type_info(f.ty.as_ref());
                     let text = self.tpl(
                         "field",
@@ -3778,7 +3804,11 @@ impl<'a> Emitter<'a> {
                             .value("owner_decor", self.owner_decor.clone()),
                         f.span,
                     );
+                    self.kind_syntax = kind_syntax;
                     let text = self.with_doc(f.span.start, mark(f.span.start, text));
+                    if is_static {
+                        statics.push(text.clone());
+                    }
                     parts.push((true, text));
                 }
                 Member::Ctor(c) => {
@@ -3916,6 +3946,14 @@ impl<'a> Emitter<'a> {
                             .into_value(),
                     );
                 }
+                // a template that writes the fields itself writes the static ones with the methods
+                let reads = |name: &str| k.template.used_vars().into_iter().any(|v| v.name == name);
+                let methods_code = if statics.is_empty() || !reads("methods_code") || reads("members") || reads("body") {
+                    methods_code
+                } else {
+                    let rest = if methods_code.is_empty() { String::new() } else { format!("\n\n{methods_code}") };
+                    format!("{}{rest}", statics.join("\n"))
+                };
                 let params_text = self.params(&ctor_params, true, d.span);
                 let (decor, deco_args) = self.decor(&d.decorators);
                 let file_stem = self.file_path.rsplit('/').next().unwrap_or_default().to_string();
@@ -4544,11 +4582,38 @@ impl<'a> Emitter<'a> {
                 if let Some(chain) = self.result_chain(object, &name.name, args) {
                     return if awaited { None } else { Some(chain) };
                 }
-                let m = self.module_of(object)?;
+                let m = self.module_of(object).or_else(|| self.chained_class(object))?;
                 self.sig_result(self.method_sig(&m, &name.name), awaited)
             }
             _ => None,
         }
+    }
+
+    /// The class of the type definitions a chain of calls gives (`tasks.where(...).limit(1)` → `Query`), by its
+    /// `ClassDef.chains`.
+    fn chained_class(&self, e: &Expr) -> Option<String> {
+        let ExprKind::Call { callee, .. } = &e.kind else { return None };
+        let ExprKind::Member { object, name, .. } = &callee.kind else { return None };
+        let mut pending = vec![self.module_of(object).or_else(|| self.chained_class(object))?];
+        let mut seen = HashSet::new();
+        while let Some(m) = pending.pop() {
+            if !seen.insert(m.clone()) {
+                continue;
+            }
+            if let Some(info) = self.decl_info(&m) {
+                // a method the project writes under that name is its own
+                if self.sig_of_method(info, &name.name).is_some() {
+                    return None;
+                }
+                pending.extend(info.bases.iter().cloned());
+            } else if let Some(c) = self.d.defs.get(&m) {
+                if let Some(next) = c.chains.get(&name.name) {
+                    return Some(next.clone());
+                }
+                pending.extend(c.supers.iter().cloned());
+            }
+        }
+        None
     }
 
     /// `result.ok(cb)` / `result.error(cb)` on a value known to be a Result.
@@ -5325,6 +5390,7 @@ impl<'a> Emitter<'a> {
             Stmt::While { span, cond, body } => {
                 // the condition runs again on every turn: a Result in it cannot be unwrapped before
                 self.hoist_blocked += 1;
+                self.check_boolean(cond);
                 let c = self.expr(cond).0;
                 self.hoist_blocked -= 1;
                 self.loop_names.push(HashSet::new());
@@ -5964,6 +6030,7 @@ impl<'a> Emitter<'a> {
     fn if_stmt(&mut self, i: &If, tail: &Tail) -> String {
         let mut out = String::new();
         for (idx, (cond, body)) in i.branches.iter().enumerate() {
+            self.check_boolean(cond);
             // `if not context.mounted` (or `if context.mounted`): the screen is checked after the wait
             let mut mounted = false;
             analysis::walk_expr(cond, &mut |x| mounted |= matches!(&x.kind, ExprKind::Member { name, .. } if name.name == "mounted"));
@@ -6007,6 +6074,46 @@ impl<'a> Emitter<'a> {
             out.push_str(&self.tpl("else", Ctx::new().set("body", body), i.span));
         }
         out
+    }
+
+    /// A condition is a boolean, as in Rust: a value known to be of another type is N0123. A value whose type is not
+    /// known (`any`, a library's) and a `boolean?` (its null check may be around it) are not judged.
+    fn check_boolean(&mut self, e: &Expr) {
+        let Some(t) = self.static_type(e) else { return };
+        // (an optional parameter or a field: its type does not say it may be null)
+        let maybe = matches!(&e.kind, ExprKind::Name(n) if self.frames.iter().any(|f| f.optional.contains(n)) || self.lookup_local(n).is_none())
+            || matches!(e.kind, ExprKind::Member { .. } | ExprKind::SelfField(_));
+        let nullable = maybe || matches!(t.kind, TypeKind::Nullable(_));
+        let inner = strip_nullable(t);
+        let shown = match &e.kind {
+            ExprKind::Binary { .. } | ExprKind::Ternary { .. } | ExprKind::Unary { .. } => "(...)".to_string(),
+            _ => self.src_text_any(e.span),
+        };
+        let ask = match receiver_base(&inner) {
+            Recv::Base("boolean") | Recv::Unknown => return,
+            Recv::Base("string" | "list" | "map" | "set" | "bytes") if nullable => format!("{shown} != null` or `not {shown}.isEmpty"),
+            Recv::Base("string" | "list" | "map" | "set" | "bytes") => format!("not {shown}.isEmpty"),
+            Recv::Base("int" | "double" | "bigint" | "bigdouble") if !nullable => format!("{shown} != 0"),
+            Recv::Base("int" | "double" | "bigint" | "bigdouble") => format!("{shown} != 0` or `{shown} != null"),
+            Recv::Base(_) => format!("{shown} != null"),
+            Recv::Other => match &inner.kind {
+                TypeKind::Named { name, .. } if nullable || self.decl_info(name).is_some() => format!("{shown} != null"),
+                _ => return,
+            },
+        };
+        if self.not_boolean.insert((e.span.start, e.span.end)) {
+            self.error(codes::NOT_A_BOOLEAN, e.span, format!("a condition is a boolean, and this is not one; write what is asked: `{ask}`"));
+        }
+    }
+
+    /// Whether the name `n` is read here as a field a null check narrowed, so its read carries the `!`.
+    fn reads_narrowed_field(&self, n: &str) -> bool {
+        !self.d.options.narrow_fields
+            && !self.assign_target
+            && self.narrowed_fields.contains(n)
+            && self.lookup_local(n).is_none()
+            && self.is_member(n)
+            && !self.provided.contains_key(n)
     }
 
     /// The nullable fields of the module that `cond` proves not null when it is `when` (`id != null` true,
@@ -6428,9 +6535,20 @@ impl<'a> Emitter<'a> {
                 (close_on_own_line(text, &items), P_PRIMARY)
             }
             ExprKind::Object(entries) => (self.object(entries, e.span), P_PRIMARY),
+            // `~load(id)!`: `~` waits for the whole chain, and the `!` is of the value that came, never of the future
+            ExprKind::Unary { op: UnaryOp::Await, expr } if awaited_non_null(expr).is_some() => {
+                let call = awaited_non_null(expr).cloned().unwrap_or_else(|| (**expr).clone());
+                let waited = Expr { span: Span::new(e.span.start, call.span.end), kind: ExprKind::Unary { op: UnaryOp::Await, expr: Box::new(call) } };
+                let v = self.expr(&waited);
+                let v = self.wrap(v, P_POSTFIX);
+                (self.tpl("non_null", Ctx::new().set("expr", v), e.span), P_POSTFIX)
+            }
             ExprKind::Unary { op, expr } => {
                 if *op == UnaryOp::Await {
                     self.check_not_async(expr, e.span);
+                }
+                if *op == UnaryOp::Not {
+                    self.check_boolean(expr);
                 }
                 // `~call()` kept as a Result keeps the call too
                 self.keep_next = keep && *op == UnaryOp::Await;
@@ -6469,6 +6587,7 @@ impl<'a> Emitter<'a> {
             }
             ExprKind::Binary { op, left, right } => self.binary(*op, left, right, e.span),
             ExprKind::Ternary { cond, then, otherwise } => {
+                self.check_boolean(cond);
                 let c = self.expr(cond);
                 let c = self.wrap(c, P_TERNARY + 1);
                 self.hoist_blocked += 1;
@@ -6549,6 +6668,7 @@ impl<'a> Emitter<'a> {
                 (text, prec)
             }
             ExprKind::ListIf { cond, value } => {
+                self.check_boolean(cond);
                 let slot = std::mem::take(&mut self.slot_item) && self.has("list_if_slot");
                 let c = self.expr(cond).0;
                 self.hoist_blocked += 1;
@@ -6586,6 +6706,12 @@ impl<'a> Emitter<'a> {
                     let o = self.wrap(o, P_POSTFIX);
                     let i = self.expr(index).0;
                     return (self.tpl("map_sure", Ctx::new().set("object", o).set("index", i), e.span), P_POSTFIX);
+                }
+                // a field a null check narrowed is already read with its `!` (`narrowed_fields`)
+                if let ExprKind::Name(n) = &x.kind
+                    && self.reads_narrowed_field(n)
+                {
+                    return self.expr(x);
                 }
                 let v = self.expr(x);
                 let v = self.wrap(v, P_POSTFIX);
@@ -6651,6 +6777,10 @@ impl<'a> Emitter<'a> {
     }
 
     fn binary(&mut self, op: BinaryOp, left: &Expr, right: &Expr, span: Span) -> (String, u8) {
+        if matches!(op, BinaryOp::And | BinaryOp::Or) {
+            self.check_boolean(left);
+            self.check_boolean(right);
+        }
         if let Some(out) = self.big_binary(op, left, right, span) {
             return out;
         }
@@ -7809,7 +7939,8 @@ impl<'a> Emitter<'a> {
                             }
                             _ => Vec::new(),
                         };
-                        return (self.decl_info(c).is_some() || self.d.defs.contains_key(c.as_str()))
+                        // (a class a file imports without definitions is a class all the same: its `map` is its own)
+                        return (self.decl_info(c).is_some() || self.d.defs.contains_key(c.as_str()) || self.imported.contains(c))
                             .then(|| named_type(c, type_args, sp));
                     }
                     // `~awaitAll([a(), b()])`: the results of its futures, in order
@@ -8363,7 +8494,7 @@ impl<'a> Emitter<'a> {
         }
         if self.is_member(n) && !self.provided.contains_key(n) {
             let read = self.member_access(n, false, span);
-            if !self.d.options.narrow_fields && !self.assign_target && self.narrowed_fields.contains(n) {
+            if self.reads_narrowed_field(n) {
                 return self.tpl("non_null", Ctx::new().set("expr", read), span);
             }
             return read;
@@ -9167,7 +9298,10 @@ impl<'a> Emitter<'a> {
             Vec::new()
         };
         self.body_of_params = Some(l.span);
+        let saved_inits = std::mem::take(&mut self.default_inits);
         let mut params = self.params(if typed.is_empty() { &l.params } else { &typed }, false, l.span);
+        // the lists and maps its parameters start with, made by its own body
+        let inits = std::mem::replace(&mut self.default_inits, saved_inits);
         // an untyped parameter of a library callback has the receiver's element type (`xs.map((x) => x.upper())`)
         for (i, p) in l.params.iter().enumerate() {
             if p.ty.is_none()
@@ -9177,7 +9311,28 @@ impl<'a> Emitter<'a> {
                 f.types.insert(p.name.name.clone(), h.clone());
             }
         }
-        self.lambda_names = l.params.iter().map(|p| self.escape_value(&p.name.name)).collect::<Vec<_>>().join(", ");
+        // a target whose lambda writes only names (Python) writes each default with them: `lambda a, b=2: a + b`
+        let mut names = Vec::new();
+        for p in &l.params {
+            let name = self.escape_value(&p.name.name);
+            let value = match &p.default {
+                Some(d) if self.has("lambda_default") => {
+                    // a list or a map is made by the body (`default_init`): the parameter comes without it
+                    let made = matches!(d.kind, ExprKind::List(_) | ExprKind::Object(_)) && self.has("default_init");
+                    Some(if made { Expr { span: d.span, kind: ExprKind::Null } } else { d.clone() })
+                }
+                None if p.optional && self.has("lambda_default") => Some(Expr { span: p.span, kind: ExprKind::Null }),
+                _ => None,
+            };
+            names.push(match value {
+                Some(d) => {
+                    let value = self.expr_as(&d, p.ty.as_ref());
+                    self.tpl("lambda_default", Ctx::new().set("name", name).set("value", value), p.span)
+                }
+                None => name,
+            });
+        }
+        self.lambda_names = names.join(", ");
         // `fns.add(() => i)` in a loop: each lambda keeps the value of its own turn (`lambda i=i: i`)
         for (out, ty) in &bound {
             let typed = self.tpl("bound_param", Ctx::new().set("name", out).opt("type", ty.clone()), l.span);
@@ -9193,6 +9348,7 @@ impl<'a> Emitter<'a> {
         let names = self.lambda_names.clone();
         let text = match &l.body {
             LambdaBody::Expr(e) => {
+                self.pending.extend(inits);
                 let x = self.tail_expr(e, &Tail::Return);
                 self.lambda_names = names;
                 self.expr_lambda(params, x, is_async, e.span, l.span)
@@ -9203,6 +9359,7 @@ impl<'a> Emitter<'a> {
                 if let [Stmt::Expr(e)] = b.stmts.as_slice()
                     && !matches!(e.kind, ExprKind::Lambda(_))
                 {
+                    self.pending.extend(inits);
                     let x = if returns { self.tail_expr(e, &Tail::Return) } else { self.expr(e).0 };
                     self.lambda_names = names;
                     self.expr_lambda(params, x, is_async, e.span, l.span)
@@ -9218,6 +9375,9 @@ impl<'a> Emitter<'a> {
                             let line = self.tpl(key, Ctx::new().set("names", names.join(", ")), l.span);
                             body = format!("{line}\n{body}");
                         }
+                    }
+                    if !inits.is_empty() {
+                        body = format!("{}\n{body}", inits.join("\n"));
                     }
                     self.lazy.marking = marking;
                     self.lambda_names = names;
@@ -9304,6 +9464,7 @@ impl<'a> Emitter<'a> {
             self.error(codes::BRANCHING_VALUE, i.span, "an if used as a value needs an else branch");
             return (String::new(), P_PRIMARY);
         };
+        i.branches.iter().for_each(|(c, _)| self.check_boolean(c));
         let mut arms: Vec<(Option<Expr>, &Block)> = i.branches.iter().map(|(c, b)| (Some(c.clone()), b)).collect();
         arms.push((None, otherwise));
         self.ternary_chain(&arms, i.span)
@@ -10204,6 +10365,14 @@ fn is_named(t: &Type, name: &str) -> bool {
 
 fn named_type(name: &str, args: Vec<Type>, span: Span) -> Type {
     Type { span, kind: TypeKind::Named { name: name.to_string(), args } }
+}
+
+/// The call of a `call()!` that a `~` waits for.
+fn awaited_non_null(e: &Expr) -> Option<&Expr> {
+    match &e.kind {
+        ExprKind::NonNull(x) if matches!(x.kind, ExprKind::Call { .. }) => Some(x),
+        _ => None,
+    }
 }
 
 fn strip_nullable(t: Type) -> Type {

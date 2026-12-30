@@ -67,6 +67,7 @@ component PushComponent
 
 Also `NotificationOpened`. `AwsPush` calls your backend itself: `POST push/devices` `{token, platform}`, and `POST` /
 `DELETE push/devices/topics/<topic>` `{token}`; the backend creates the SNS endpoint with its own credentials.
+`AwsPush(automatic = false)`: the app registers, with `register(null, { "session": session })` (the map goes in the URL).
 
 ## 4. Test
 

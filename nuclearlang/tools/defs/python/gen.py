@@ -337,6 +337,13 @@ def main():
                 if ctor is not None and not ctor.get("open"):
                     entry["params"] = [p["name"] for p in ctor["params"] if not p["name"].startswith("...")]
                 classes[n] = entry
+    # methods that give a class whose methods return a Result (`where` → `Query`), so a chain ends in a known one
+    for n, entry in classes.items():
+        chains = {m["name"]: c for m in decls[n].get("members", [])
+                  if m.get("kind") == "method" and not str(m.get("returns", "")).startswith("Result<")
+                  and "results" in classes.get(c := str(m.get("returns", "")).split("<")[0], {})}
+        if chains:
+            entry["chains"] = chains
     out = os.path.join(o.out, "python", o.name, o.version)
     os.makedirs(out, exist_ok=True)
     dep = [d for d in o.depends.split(",") if d]
