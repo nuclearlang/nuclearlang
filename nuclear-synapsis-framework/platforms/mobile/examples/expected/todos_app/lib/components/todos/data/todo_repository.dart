@@ -7,8 +7,8 @@ import 'package:todos_app/components/todos/domain/models/todo_error.dart';
 class TodoRepository extends Repository {
   TodoRepository() : super(path: 'todos', connection: 'todos');
 
-  Future<Either<TodoError, List<Todo>>> all() => attempt(
-        () => send(
+  Future<Either<TodoError, List<Todo>>> all() => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.get,
           '',
           decode: Decode.list(Todo.fromJson),
@@ -17,8 +17,8 @@ class TodoRepository extends Repository {
         (e) => Left(TodoError(message: e.message)),
       );
 
-  Future<Either<TodoError, Todo>> one(int id) => attempt(
-        () => send(
+  Future<Either<TodoError, Todo>> one(int id) => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.get,
           ':id',
           params: {'id': id},

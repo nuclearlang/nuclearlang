@@ -8,6 +8,6 @@ export class HolidayRepository extends HttpRepository {
   override path = 'PublicHolidays';
 
   async of(year: number, country: string): Promise<Result<AppError, Holiday[]>> {
-    return this.send('GET', ':year/:country', { year, country });
+    return this.sendHttpRequest('GET', ':year/:country', { year, country });
   }
 }

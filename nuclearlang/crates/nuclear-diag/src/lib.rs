@@ -409,8 +409,8 @@ pub mod codes {
     };
     pub const UNKNOWN_CONSTRUCTOR: Code = Code {
         id: "N0220",
-        title: "unknown class",
-        explanation: "A PascalCase call that is not declared in the project, imported, nor in the dialect's type definitions. `nuclear defs search <text> --dialect <d>` finds the real name.",
+        title: "unknown class or type",
+        explanation: "A PascalCase call, or a type written in the file, that nothing defines. A type is Nuclear's (`string`, `int`, `double`, `boolean`, `DateTime`...) or a class declared in the file or the project, imported (`use`) or of the dialect's type definitions. `bool` is `boolean`; what other languages call `str`, `float` or `num` has the Nuclear name as its fix. `nuclear defs search <text> --dialect <d>` finds the real name.",
     };
     pub const KIND_METHOD_BODY: Code = Code {
         id: "N0221",

@@ -5,8 +5,8 @@ import 'package:synapsis/synapsis.dart';
 class AuthRepository extends Repository {
   AuthRepository() : super(path: 'auth');
 
-  Future<Either<AuthError, Auth>> login(LoginParams params) => attempt(
-        () => send(
+  Future<Either<AuthError, Auth>> login(LoginParams params) => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.post,
           'login',
           params: {'params': params},

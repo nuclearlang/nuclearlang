@@ -161,7 +161,7 @@ Cart
 | raw text | `r"\d+\s"`, `r'C:\temp'`: no escapes and no interpolation (regular expressions, paths) |
 | interpolation | `'Hello ${name}'` or `"Hello ${name}"` |
 | multi-line text | `"""` ... `"""` or `'''` ... `'''` (removes the common indentation; ideal for prompts) |
-| boolean | `true`, `false` |
+| boolean | `true`, `false`; the type is `boolean`, and `bool` is the same type |
 | null | `null` |
 | list | `[1, 2, 3]`, spread `[...others, 4]`, conditional `[a, if cond b]` |
 | object or map | `{ role: 'user', content: text }`, shorthand `{ text }`, spread `{ ...base, a: 1 }` |

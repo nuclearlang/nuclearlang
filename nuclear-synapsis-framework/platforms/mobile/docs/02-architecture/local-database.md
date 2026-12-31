@@ -49,8 +49,8 @@ is [mobile.md §3, rule 6](../07-reference/mobile.md); the decision and what was
   `valueOf` reads them as a `Decimal`, so `where` (equality, `gt`, `gte`, `lt`, `lte`, `between`, `oneOf`, `ne`) and
   `orderBy` compare by value, as the backend's SQLite does (ADR-backend-0003). The dialect writes `exact:` in the
   model's table.
-- `NotFound`: a `RepositoryError`, like `HttpError`; `attempt` catches both.
-- `Repository.send(local:)`, `recall`, `target`, `local<T>()`, `saveLocal`.
+- `NotFound`: a `RepositoryError`, like `HttpError`; `attemptHttpRequest` catches both.
+- `Repository.sendHttpRequest(local:)`, `recallHttpRequest`, `httpTarget`, `local<T>()`, `saveLocal`.
 - `Synapsis.reset` closes the database; `SynapsisTest.start` sets `memory`.
 - The dialect writes the table in the model and registers it with its component at startup; nothing generated
   names the engine, so it can change in the package without touching the transpiler or any `.nuc`.

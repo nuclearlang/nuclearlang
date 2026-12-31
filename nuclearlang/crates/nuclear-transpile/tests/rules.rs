@@ -1750,7 +1750,7 @@ fn a_doc_comment_that_ends_with_a_quote_is_a_valid_docstring() {
 /// `toString` of a value without a type is every value's (`any`), never the one base that also declares it (boolean).
 #[test]
 fn to_string_of_an_unknown_value_is_any() {
-    let src = "show(answer: Answer) string\n  answer.body[\"id\"].toString()\n";
+    let src = "show(answer: any) string\n  answer.body[\"id\"].toString()\n";
     for (d, want) in [("python", "str("), ("typescript", "String("), ("dart", ".toString()")] {
         let out = build(src, d);
         assert!(out.contains(want) && !out.contains("true"), "{d}: {out}");
@@ -1990,5 +1990,48 @@ fn a_condition_is_a_boolean() {
     for right in ["if on or some", "if flag", "if n > 0 and not text.isEmpty", "if maybe != null", "if not on"] {
         let src = format!("{params}  {right}\n    print(1)\n");
         assert!(!codes(&src, "dart").contains(&"N0123"), "{src}");
+    }
+}
+
+#[test]
+fn bool_and_boolean_are_one_type() {
+    let src = |t: &str| format!("Flag(on: {t})\n  seen: {t}[] = []\n\nshow(f: Flag, x: {t}?) {t}\n  print(\"${{f.on}}\")\n  f.on and x != null\n");
+    for d in ["typescript", "dart", "python"] {
+        assert_eq!(build(&src("bool"), d), build(&src("boolean"), d), "{d}");
+    }
+}
+
+#[test]
+fn a_type_is_nuclears_or_a_declared_class() {
+    let src = |t: &str| format!("Person(name: string)\n  age: int = 0\n\ngreet(p: {t}, ps: {t}[], m: <string, {t}>, f: (x: {t}) => void) {t}?\n  print(p, ps, m, f)\n  null\n");
+    for d in ["typescript", "dart", "python", "flutter", "fastapi", "nestjs", "react"] {
+        for wrong in ["Persoon", "person", "str", "float"] {
+            let found = codes(&src(wrong), d);
+            assert!(found.len() >= 5 && found.iter().all(|c| *c == "N0220"), "{d} {wrong}: {found:?}");
+        }
+        for right in ["Person", "bool", "string", "DateTime", "Bytes", "any"] {
+            assert!(!codes(&src(right), d).contains(&"N0220"), "{d} {right}");
+        }
+    }
+    // a class nothing declares and that looks like no other: known to be wrong where the target's classes are known
+    for d in ["dart", "python", "flutter", "fastapi", "nestjs", "react"] {
+        assert!(codes(&src("Vehicle"), d).contains(&"N0220"), "{d}");
+    }
+    // a type parameter, an imported class
+    assert!(codes("first<T>(xs: T[]) T\n  xs[0]\n", "dart").is_empty());
+    assert!(codes("use shapes{ Shape }\n\narea(s: Shape) void\n  print(s)\n", "typescript").is_empty());
+}
+
+#[test]
+fn a_route_named_send_is_a_method_send() {
+    // the runtime's own members come from the dialect's `[runtime]` dictionary, with names nobody gives to a route
+    let src = "Note(text: string)\n\n@repository(path = \"notes\")\nrepository NoteRepository\n  @post\n  send(text: string) string\n\n  @get\n  attempt(id: int) Result<string, string>\n";
+    for (d, own) in [("flutter", "sendHttpRequest("), ("react", "this.sendHttpRequest("), ("nestjs", "this.sendHttpRequest"), ("fastapi", "self.send_http_request(")] {
+        let code = nuclear_transpile::transpile(src, &dialect(d)).code;
+        has(&code, own);
+        has(&code, "send(");
+        for inner in ["this.send(", "self.send(", "=> send(", "this.attempt(", "=> attempt("] {
+            assert!(!code.contains(inner), "{d}: {code}");
+        }
     }
 }

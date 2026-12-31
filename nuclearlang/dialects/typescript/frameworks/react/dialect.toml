@@ -36,6 +36,10 @@ slot_lists = ["children"]
 [types]
 Error = "AppError"
 DateTime = "Date"
+# the members of the runtime the templates write inside the user's classes: Nuclear's word = the name here
+[runtime]
+request = "sendHttpRequest"
+result = "resultOfHttpRequest"
 
 [names]
 written = ["Result", "Ok", "Err", "AppError", "AppConfig", "ComponentConfig", "Repository", "HttpMethod", "Decode",

@@ -23,7 +23,7 @@ class Price {
 
 class PriceRepository extends Repository {
   create(price: Price): Promise<Price> {
-    return this.send(HttpMethod.post, '', { body: price, decode: Decode.one(Price.fromJson) });
+    return this.sendHttpRequest(HttpMethod.post, '', { body: price, decode: Decode.one(Price.fromJson) });
   }
 }
 

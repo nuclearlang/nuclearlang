@@ -58,13 +58,13 @@ async def test_a_repository_calls_the_api_and_answers_its_type(monkeypatch: pyte
     http.client = AsyncClient(transport=ASGITransport(app=api), base_url="http://api.test/api")
     monkeypatch.setattr(Characters, "http", lambda self: http.client)
     repo = Characters()
-    one = await repo.send("GET", ":id", {"id": 1}, decode=Character)
+    one = await repo.send_http_request("GET", ":id", {"id": 1}, decode=Character)
     assert one.is_ok and one.value == Character(id=1, name="Rick")
-    many = await repo.send("GET", "", {"page": 2}, decode=list[Character])
+    many = await repo.send_http_request("GET", "", {"page": 2}, decode=list[Character])
     assert many.value == [Character(id=2, name="Morty")]
-    made = await repo.send("POST", "", {"c": NewCharacter(name="Summer")}, decode=Character)
+    made = await repo.send_http_request("POST", "", {"c": NewCharacter(name="Summer")}, decode=Character)
     assert made.value.name == "Summer"
-    missing = await repo.send("GET", ":id", {"id": 404}, decode=Character)
+    missing = await repo.send_http_request("GET", ":id", {"id": 404}, decode=Character)
     assert missing.is_err and isinstance(missing.error, NotFound) and "not found" in missing.error.message
     await http.client.aclose()
 

@@ -6,9 +6,9 @@
 {{^decor.on}}
 {{#ret_info.result}}
 {{name}}({{params}}): {{ret}} {
-  return this.result(
+  return this.{{runtime.result}}(
     () =>
-      this.send(HttpMethod.{{#decor.get}}get{{/decor.get}}{{#decor.post}}post{{/decor.post}}{{#decor.put}}put{{/decor.put}}{{#decor.patch}}patch{{/decor.patch}}{{#decor.delete}}delete{{/decor.delete}}, {{#deco_args.path}}{{deco_args.path}}{{/deco_args.path}}{{^deco_args.path}}''{{/deco_args.path}}, {
+      this.{{runtime.request}}(HttpMethod.{{#decor.get}}get{{/decor.get}}{{#decor.post}}post{{/decor.post}}{{#decor.put}}put{{/decor.put}}{{#decor.patch}}patch{{/decor.patch}}{{#decor.delete}}delete{{/decor.delete}}, {{#deco_args.path}}{{deco_args.path}}{{/deco_args.path}}{{^deco_args.path}}''{{/deco_args.path}}, {
 {{#param_groups.plain}}
         params: { {{#list}}{{name}}{{^@last}}, {{/@last}}{{/list}} },
 {{/param_groups.plain}}
@@ -39,7 +39,7 @@
 {{/ret_info.result}}
 {{^ret_info.result}}
 {{name}}({{params}}): {{ret}} {
-  return this.send(HttpMethod.{{#decor.get}}get{{/decor.get}}{{#decor.post}}post{{/decor.post}}{{#decor.put}}put{{/decor.put}}{{#decor.patch}}patch{{/decor.patch}}{{#decor.delete}}delete{{/decor.delete}}, {{#deco_args.path}}{{deco_args.path}}{{/deco_args.path}}{{^deco_args.path}}''{{/deco_args.path}}, {
+  return this.{{runtime.request}}(HttpMethod.{{#decor.get}}get{{/decor.get}}{{#decor.post}}post{{/decor.post}}{{#decor.put}}put{{/decor.put}}{{#decor.patch}}patch{{/decor.patch}}{{#decor.delete}}delete{{/decor.delete}}, {{#deco_args.path}}{{deco_args.path}}{{/deco_args.path}}{{^deco_args.path}}''{{/deco_args.path}}, {
 {{#param_groups.plain}}
     params: { {{#list}}{{name}}{{^@last}}, {{/@last}}{{/list}} },
 {{/param_groups.plain}}

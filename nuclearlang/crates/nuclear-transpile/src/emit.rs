@@ -100,6 +100,11 @@ fn number_literal(e: &Expr) -> Option<&nuclear_syntax::token::Number> {
 const PRIMITIVES: &[&str] =
     &["string", "int", "double", "number", "boolean", "bool", "dynamic", "any", "void", "bigint", "bigdouble"];
 
+/// The classes of the language and its library a name can be, besides the primitives.
+const NUCLEAR_TYPES: &[&str] = &[
+    "Set", "Bytes", "DateTime", "Duration", "Regex", "Match", "Error", "Result", "Object", "Future", "Stream",
+];
+
 /// What other code needs to know about a top-level declaration.
 #[derive(Debug, Clone)]
 pub(crate) struct DeclInfo {
@@ -4322,6 +4327,7 @@ impl<'a> Emitter<'a> {
                     .value("ret_info", ret_info)
                     .flag("async", md.is_async || kind_async)
                     .set("name", &md.name.name)
+                    .value("runtime", self.runtime_names())
                     .set("generics", generics)
                     .set("params", params)
                     .opt("ret", ret)
@@ -4353,6 +4359,7 @@ impl<'a> Emitter<'a> {
                 .value("owner_decor", owner_decor)
                 .value("plugins", self.plugin_flags())
                 .value("site", self.site(md.span))
+                .value("runtime", self.runtime_names())
                 .value("is", Value::Map(BTreeMap::from([(md.name.name.clone(), Value::Bool(true))])))
                 .set("call_args", call_args)
                 .value("param_groups", param_groups)
@@ -8626,6 +8633,52 @@ impl<'a> Emitter<'a> {
         );
     }
 
+    /// A type written in the file is Nuclear's or a declaration: of the file, of the project, imported or of the
+    /// type definitions (N0220). Checked in a file built alone too: it says where its other names come from (`use`).
+    fn check_type_name(&mut self, name: &str, span: Span) {
+        // what other languages call Nuclear's own types: an error also where the target has a class of that name
+        let own = match name {
+            "str" | "text" | "char" => Some("string"),
+            "float" | "decimal" => Some("double"),
+            "integer" | "long" | "short" => Some("int"),
+            "num" => Some("number"),
+            "unit" => Some("void"),
+            "object" | "unknown" => Some("any"),
+            _ => None,
+        };
+        let nuclear = PRIMITIVES.contains(&name) || name == "null" || NUCLEAR_TYPES.contains(&name);
+        let declared = self.decl_names.contains_key(name) || self.decls.contains_key(name) || self.imported.contains(name);
+        if nuclear || declared || self.open_imports {
+            return;
+        }
+        if own.is_none()
+            && (self.module.as_ref().is_some_and(|m| m.open)
+            || self.known_symbol(name)
+            || self.d.types.contains_key(name)
+            || self.d.defs.contains_key(name)
+            || self.d.typedefs.get(name).is_some())
+        {
+            return;
+        }
+        let names = self.decl_names.keys().chain(self.decls.keys()).chain(self.d.auto_imports.keys()).map(String::as_str);
+        let near = own.or_else(|| closest(name, PRIMITIVES.iter().copied().chain(NUCLEAR_TYPES.iter().copied()).chain(names)));
+        // a dialect without type definitions cannot tell a class of the target (`HTMLElement`) from a mistake: there
+        // only a name close to a known one is reported
+        if is_pascal(name) && near.is_none() && self.d.typedefs.packages.is_empty() {
+            return;
+        }
+        let hint = near.map(|c| format!("; did you mean '{c}'?")).unwrap_or_default();
+        let d = Diagnostic::error(
+            codes::UNKNOWN_CONSTRUCTOR,
+            span,
+            format!("'{name}' is not a type: not one of Nuclear's, nor a class declared or imported here{hint}"),
+        );
+        self.diags.push(match own {
+            Some(o) => d.with_fix(Span::new(span.start, span.start + name.len()), o),
+            None => d,
+        });
+    }
+
     /// N0304: a kind or a name of a plugin the project's `config.nuc` does not enable.
     fn plugin_hint(&self, plugin: &str) -> String {
         let file = self.d.project.manifest.as_ref().map_or("config.nuc", |m| m.file.as_str());
@@ -8643,6 +8696,11 @@ impl<'a> Emitter<'a> {
     fn package_values(&self) -> Value {
         let values = self.project.and_then(|p| p.package_values.get(&self.file_path));
         Value::Map(values.into_iter().flatten().map(|(k, v)| (k.clone(), Value::str(v))).collect())
+    }
+
+    /// `runtime.<word>` of a method's template: the dialect's `[runtime]` dictionary.
+    fn runtime_names(&self) -> Value {
+        Value::Map(self.d.runtime.iter().map(|(k, v)| (k.clone(), Value::str(v))).collect())
     }
 
     /// `site` of a method's template: where it is written, the parts of `[call_site]`'s breadcrumb as constants
@@ -9548,15 +9606,14 @@ impl<'a> Emitter<'a> {
                 let root = name.split('.').next().unwrap_or(name);
                 // `owner: Ownr`: a type written in the file names a class as a construction does (N0220); a type
                 // the type definitions give (`Result<AppError, T>` of a runtime's method) is not the file's
-                if is_pascal(name)
-                    && !self.in_cast
+                if !self.in_cast
                     && self.source.get(t.span.start..t.span.start + name.len()) == Some(name.as_str())
                     && !name.contains('.')
                     && !self.type_params.contains(name)
                     && !self.generic_names.contains(name)
                     && !self.diags.iter().any(|d| d.span == t.span && d.code.id == codes::UNKNOWN_CONSTRUCTOR.id)
                 {
-                    self.check_construct(name, &[], t.span);
+                    self.check_type_name(name, t.span);
                 }
                 // a type parameter (`A` of `Pair<A, B>`) is never a class to import (`re.A` in Python)
                 let type_param = self.type_params.iter().any(|p| p == root) || self.generic_names.contains(root);

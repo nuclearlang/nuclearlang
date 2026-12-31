@@ -45,19 +45,19 @@ class NoteRepository extends Repository {
   NoteRepository() : super(path: 'notes');
 
   Future<Note> one(int id) =>
-      send(HttpMethod.get, ':id', params: {'id': id}, local: 'NoteRepository.one', decode: Decode.one(Note.fromJson));
+      sendHttpRequest(HttpMethod.get, ':id', params: {'id': id}, local: 'NoteRepository.one', decode: Decode.one(Note.fromJson));
 
   Future<Note> oneAsLocal(int id) =>
-      recall('NoteRepository.one', ':id', params: {'id': id}, decode: Decode.one(Note.fromJson));
+      recallHttpRequest('NoteRepository.one', ':id', params: {'id': id}, decode: Decode.one(Note.fromJson));
 
   Future<List<Note>> byTag(String tag) =>
-      send(HttpMethod.get, '', params: {'tag': tag}, local: 'NoteRepository.byTag', decode: Decode.list(Note.fromJson));
+      sendHttpRequest(HttpMethod.get, '', params: {'tag': tag}, local: 'NoteRepository.byTag', decode: Decode.list(Note.fromJson));
 
   Future<List<Note>> byTagAsLocal(String tag) =>
-      recall('NoteRepository.byTag', '', params: {'tag': tag}, decode: Decode.list(Note.fromJson));
+      recallHttpRequest('NoteRepository.byTag', '', params: {'tag': tag}, decode: Decode.list(Note.fromJson));
 
   Future<Either<NotFound, Note>> oneAsLocalResult(int id) =>
-      attempt(() => oneAsLocal(id), Right.new, (e) => Left(e as NotFound));
+      attemptHttpRequest(() => oneAsLocal(id), Right.new, (e) => Left(e as NotFound));
 
   Future<List<Note>> recent(String tag) =>
       local<Note>().where({'tag': tag}).orderBy('id', desc: true).limit(2).getMany();

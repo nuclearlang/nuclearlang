@@ -4,6 +4,8 @@ All notable changes to synapsis-mobile are written here; versions follow [Semant
 
 ## Unreleased
 
+- **A repository's method may be called `send`, `attempt`, `recall`, `target` or `result`**: the runtime's own members
+  are now `sendHttpRequest`, `attemptHttpRequest`, `recallHttpRequest` and `httpTarget`. Code that called them by hand changes the name.
 - **`AwsPush(automatic = false)`**: the app registers the device itself with `register(null, { "session": session })`,
   for a route that asks for more than the token or takes devices only from a session.
 - **A `stateful` view that handles a `Result` compiles**: Flutter and fpdart both export `State`.

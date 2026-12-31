@@ -10,7 +10,7 @@ import '../local/local.dart';
 
 enum HttpMethod { get, post, put, patch, delete }
 
-/// Base of the classes of the `repository` kind. The transpiler writes one call to [send] per method.
+/// Base of the classes of the `repository` kind. The transpiler writes one call to [sendHttpRequest] per method.
 abstract class Repository {
   Repository({this.path = '', this.connection = '', this.saveLocal = false});
 
@@ -21,7 +21,7 @@ abstract class Repository {
   final String connection;
 
   /// `@repository(saveLocal = true)`: the GET methods save what they answer in the local database (the
-  /// transpiler passes `local:` to [send] and writes the `<method>AsLocal()` twins).
+  /// transpiler passes `local:` to [sendHttpRequest] and writes the `<method>AsLocal()` twins).
   final bool saveLocal;
 
   Http get http => Synapsis.connection<Http>(connection);
@@ -34,9 +34,9 @@ abstract class Repository {
   /// or [pathParams]. The [params] not used in the path go to the query (GET, DELETE) or form the body
   /// (POST, PUT, PATCH: a single value is the body as it is). [retry] is the number of extra attempts;
   /// by default 2 for GET, PUT and DELETE and 0 for POST and PATCH, which are not idempotent. [local]
-  /// (`Repository.method`) saves the decoded value in the local database, so [recall] with the same
+  /// (`Repository.method`) saves the decoded value in the local database, so [recallHttpRequest] with the same
   /// arguments answers it without network.
-  Future<T> send<T>(
+  Future<T> sendHttpRequest<T>(
     HttpMethod method,
     String path, {
     Map<String, Object?> params = const {},
@@ -52,7 +52,7 @@ abstract class Repository {
   }) async {
     final rest = Map<String, Object?>.of(params);
     final read = method == HttpMethod.get || method == HttpMethod.delete;
-    final (url, q) = target(path, params: params, pathParams: pathParams, query: query, used: rest, read: read);
+    final (url, q) = httpTarget(path, params: params, pathParams: pathParams, query: query, used: rest, read: read);
     final data = body ?? (read || rest.isEmpty ? null : (rest.length == 1 ? rest.values.first : rest));
     final key = cache == null ? null : cacheKey(cache.key ?? cacheName, url, q);
     if (key != null) {
@@ -80,10 +80,10 @@ abstract class Repository {
     }
   }
 
-  /// What [send] with [local] saved for these arguments, decoded with [decode]: the rows as they are now
+  /// What [sendHttpRequest] with [local] saved for these arguments, decoded with [decode]: the rows as they are now
   /// in the local table. Throws `NotFound` when that call never answered. The transpiler writes one per
   /// local method: `getOneAsLocal(id)`.
-  Future<T> recall<T>(
+  Future<T> recallHttpRequest<T>(
     String local,
     String path, {
     Map<String, Object?> params = const {},
@@ -91,13 +91,13 @@ abstract class Repository {
     Map<String, Object?> query = const {},
     required T Function(Object? json) decode,
   }) async {
-    final (url, q) = target(path, params: params, pathParams: pathParams, query: query);
+    final (url, q) = httpTarget(path, params: params, pathParams: pathParams, query: query);
     return decode(await Local.recall(cacheKey(local, url, q)));
   }
 
   /// The url and query of a request: the path with its `:name` values and the [params] left over
   /// (into the query when [read]).
-  (String, Map<String, Object?>) target(
+  (String, Map<String, Object?>) httpTarget(
     String path, {
     Map<String, Object?> params = const {},
     Map<String, Object?> pathParams = const {},
@@ -112,8 +112,8 @@ abstract class Repository {
 
   /// Runs [request]: its value goes through [ok] and a [RepositoryError] (an `HttpError`, a `NotFound`)
   /// through [err]. The transpiler uses it for methods that return an `Either` (fpdart):
-  /// `attempt(() => send(...), Right.new, (e) => Left(MyError(message: e.message)))`.
-  Future<R> attempt<T, R>(
+  /// `attemptHttpRequest(() => sendHttpRequest(...), Right.new, (e) => Left(MyError(message: e.message)))`.
+  Future<R> attemptHttpRequest<T, R>(
     Future<T> Function() request,
     R Function(T value) ok,
     R Function(RepositoryError error) err,
@@ -164,7 +164,7 @@ abstract class Repository {
   }
 }
 
-/// Decoders the transpiler passes to [Repository.send].
+/// Decoders the transpiler passes to [Repository.sendHttpRequest].
 abstract final class Decode {
   /// `Character.fromJson` for one object.
   static T Function(Object?) one<T>(T Function(Map<String, dynamic>) fromJson) =>

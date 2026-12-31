@@ -1,4 +1,4 @@
-// Repository: each method of the `repository` kind is an http call through `send` (fetch), with the same rules as
+// Repository: each method of the `repository` kind is an http call through `sendHttpRequest` (fetch), with the same rules as
 // the mobile platform: the path is appended to the connection's baseUrl, `:name` takes a parameter, the other
 // parameters go to the query (GET, DELETE) or the JSON body; cache by key with a ttl; retries on transient failures.
 import { Synapsis } from './app.js';
@@ -99,7 +99,7 @@ export class Repository {
   }
 
   /** The url of `path` under the repository's and the connection's, with `:name` replaced, and the query. */
-  target(
+  httpTarget(
     path: string,
     options: { params?: Record<string, unknown>; pathParams?: Record<string, unknown>; query?: Record<string, unknown> },
     read: boolean,
@@ -122,9 +122,9 @@ export class Repository {
   }
 
   /** One request: the cache first (when asked), then fetch with retries; throws HttpError. */
-  async send<T>(method: HttpMethod, path: string, options: SendOptions<T>): Promise<T> {
+  async sendHttpRequest<T>(method: HttpMethod, path: string, options: SendOptions<T>): Promise<T> {
     const read = method === HttpMethod.get || method === HttpMethod.delete;
-    const { url, query, rest } = this.target(path, options, read);
+    const { url, query, rest } = this.httpTarget(path, options, read);
     // the parameters the path did not take: the body of a write (a read sent them as the query)
     const body = options.body !== undefined ? options.body : read || Object.keys(rest).length === 0 ? undefined : rest;
     const key = options.cache ? cacheKey(options.cache.options.key ?? options.cacheName ?? url, url, query) : null;
@@ -136,7 +136,7 @@ export class Repository {
     let last: unknown;
     for (let i = 0; i < attempts; i++) {
       try {
-        const value = await this.request(method, url, query, body, options.headers ?? {}, options.decode);
+        const value = await this.exchangeHttp(method, url, query, body, options.headers ?? {}, options.decode);
         if (key !== null) Synapsis.cache.set(key, value, options.cache?.options.ttl ?? 5 * 60_000);
         return value;
       } catch (e) {
@@ -148,7 +148,7 @@ export class Repository {
     throw last;
   }
 
-  private async request<T>(
+  private async exchangeHttp<T>(
     method: HttpMethod,
     url: string,
     query: Record<string, unknown>,
@@ -182,8 +182,8 @@ export class Repository {
     return new Stream<T>((on) => Synapsis.transport(this.connection).listen(topic, (data) => on(decode(data))));
   }
 
-  /** Turns a thrown AppError into a value: `attempt(() => send(...), Ok, (e) => Err(new X({ message: e.message })))`. */
-  async attempt<T, R>(call: () => Promise<T>, ok: (value: T) => R, err: (error: AppError) => R): Promise<R> {
+  /** Turns a thrown AppError into a value: `attemptHttpRequest(() => sendHttpRequest(...), Ok, (e) => Err(new X({ message: e.message })))`. */
+  async attemptHttpRequest<T, R>(call: () => Promise<T>, ok: (value: T) => R, err: (error: AppError) => R): Promise<R> {
     try {
       return ok(await call());
     } catch (e) {
@@ -193,7 +193,7 @@ export class Repository {
   }
 
   /** A `Result` method: `Ok` of what `call` answers, or `Err(err(error))` when it throws an AppError. */
-  async result<T, E>(call: () => Promise<T>, err: (error: AppError) => E): Promise<Result<E, T>> {
+  async resultOfHttpRequest<T, E>(call: () => Promise<T>, err: (error: AppError) => E): Promise<Result<E, T>> {
     try {
       return Ok(await call());
     } catch (e) {

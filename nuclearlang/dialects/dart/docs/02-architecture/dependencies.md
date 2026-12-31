@@ -48,7 +48,7 @@ Official ecosystem libraries, one per need. What Flutter lacks is in the platfor
 `defs/<package>/<version>/`, generated with the official Dart analyzer (`package:analyzer`), so the API is exact
 for the installed versions. They give the automatic imports, the inherited members and the `@override`s of the
 SDK's and the packages' classes. Look one up with `nuclear defs show BlocBuilder --dialect flutter`,
-`nuclear defs show Repository.send --dialect flutter` or `nuclear defs search Button --dialect flutter`.
+`nuclear defs show Repository.sendHttpRequest --dialect flutter` or `nuclear defs search Button --dialect flutter`.
 
 | Dialect | `defs` |
 |---|---|

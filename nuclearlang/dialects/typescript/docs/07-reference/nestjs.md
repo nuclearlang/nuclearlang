@@ -348,7 +348,7 @@ export class CharacterRepository extends HttpRepository {
   override path = 'character';
 
   async one(id: number): Promise<Result<AppError, Character>> {
-    return this.send('GET', ':id', { id });
+    return this.sendHttpRequest('GET', ':id', { id });
   }
 }
 ```

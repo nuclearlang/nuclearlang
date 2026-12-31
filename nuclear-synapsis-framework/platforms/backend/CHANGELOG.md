@@ -4,6 +4,8 @@ All notable changes to synapsis-backend are written here; versions follow [Seman
 
 ## Unreleased
 
+- **A repository's method may be called `send`, `attempt`, `recall`, `target` or `result`**: the runtime's own members
+  are now `sendHttpRequest` (NestJS) and `send_http_request` (FastAPI). Code that called them by hand changes the name.
 - **The contract says where a route reads a simple parameter: the URL.** `send(id: int, session: string, input: X)` of a
   `@post`, `@put` or `@patch` was published with `session` in the body while both dialects read it from the query, so
   a generated client got a 400. Its client now sends it in the URL. Generate the client again.

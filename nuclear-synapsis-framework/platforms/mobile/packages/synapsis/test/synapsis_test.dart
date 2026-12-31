@@ -44,9 +44,9 @@ class Item {
 class ItemRepository extends Repository {
   ItemRepository() : super(path: 'items');
 
-  Future<Item> one(int id) => send(HttpMethod.get, ':id', params: {'id': id}, decode: Decode.one(Item.fromJson));
+  Future<Item> one(int id) => sendHttpRequest(HttpMethod.get, ':id', params: {'id': id}, decode: Decode.one(Item.fromJson));
 
-  Future<List<Item>> page(int page) => send(
+  Future<List<Item>> page(int page) => sendHttpRequest(
     HttpMethod.get,
     '',
     params: {'page': page},
@@ -55,7 +55,7 @@ class ItemRepository extends Repository {
     decode: Decode.list(Item.fromJson),
   );
 
-  Future<Item> save(Item item) => send(HttpMethod.post, '', params: {'item': item}, decode: Decode.one(Item.fromJson));
+  Future<Item> save(Item item) => sendHttpRequest(HttpMethod.post, '', params: {'item': item}, decode: Decode.one(Item.fromJson));
 }
 
 Future<FakeAdapter> setUpHttp((int, Object?) Function(RequestOptions o) respond) async {
@@ -152,7 +152,7 @@ void main() {
 
     test('attempt turns an HttpError into the error value', () async {
       await setUpHttp((o) => (500, {}));
-      final r = await ItemRepository().attempt(
+      final r = await ItemRepository().attemptHttpRequest(
         () => ItemRepository().save(Item(1, 'x')),
         (v) => 'ok',
         (e) => 'err ${(e as HttpError).statusCode}',

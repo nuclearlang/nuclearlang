@@ -166,7 +166,7 @@
   "NetworkManager": {"supers":["Global"],"members":["dispose","init","online","register"],"params":[]},
   "NotFound": {"supers":["AppError"],"members":["message","status"],"params":["message"]},
   "ReactElement": {"supers":[],"members":["key","props","type"],"kind":"interface"},
-  "Repository": {"supers":[],"members":["attempt","connection","path","purgeCache","request","result","send","stream","target"],"results":{"result":"Result<E, T>"},"params":["options"]},
+  "Repository": {"supers":[],"members":["attemptHttpRequest","connection","exchangeHttp","httpTarget","path","purgeCache","resultOfHttpRequest","sendHttpRequest","stream"],"results":{"resultOfHttpRequest":"Result<E, T>"},"params":["options"]},
   "Result": {"supers":[],"members":["andThen","errValue","error","getOrElse","inspect","inspectErr","isErr","isOk","map","mapLeft","match","okValue","orElse","value"],"results":{"andThen":"Result<E | F, U>","orElse":"Result<F, T | U>","map":"Result<E, U>","mapLeft":"Result<F, T>","inspect":"Result<E, T>","inspectErr":"Result<E, T>","ok":"Result<never, T>","err":"Result<E, never>"},"params":[]},
   "SendOptions": {"supers":[],"members":["body","cache","cacheName","decode","headers","params","pathParams","query","retry"],"kind":"interface"},
   "SessionData": {"supers":[],"members":["permissions","roles","token","userId","values"],"kind":"interface"},

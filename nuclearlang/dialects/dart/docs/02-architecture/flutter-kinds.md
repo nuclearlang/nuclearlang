@@ -44,8 +44,8 @@ With `@repository(saveLocal = true)` or `@get(local = true)`, a GET whose answer
 `fields_decor.primary` and without type arguments gets, in `repository_method.tpl` under
 `{{#deco_args.local or owner_decor.repository.saveLocal}}`:
 
-- `local: 'Repo.method'` in its `send`, so its rows are saved in the local database;
-- a `<method>AsLocal()` twin that reads them back with `recall`, without a request.
+- `local: 'Repo.method'` in its request (`sendHttpRequest`), so its rows are saved in the local database;
+- a `<method>AsLocal()` twin that reads them back with `recallHttpRequest`, without a request.
 
 The generated tests call the twin.
 

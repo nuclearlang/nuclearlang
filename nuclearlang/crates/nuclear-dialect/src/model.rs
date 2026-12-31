@@ -712,6 +712,8 @@ pub struct Dialect {
     /// argument `arg` with `text` rendered where the call is written (`path`, `line`, `component`, `kind`,
     /// `module`, `method`): a constant, so it costs nothing at run time.
     pub call_site: BTreeMap<String, (String, Template)>,
+    /// `[runtime]`: Nuclear's word for a member of the runtime (`contract::RUNTIME_WORDS`) → its name in this dialect.
+    pub runtime: BTreeMap<String, String>,
     /// Every file loaded for this dialect and its parents.
     pub files: Vec<SourceFile>,
     /// `docs.toml` of this dialect and its parents (child first), read on the first `doc()`.
@@ -1833,6 +1835,7 @@ const SECTIONS: &[&str] = &[
     "architecture",
     "docs",
     "call_site",
+    "runtime",
     "toolchain",
 ];
 
@@ -1996,6 +1999,26 @@ impl Layer<'_> {
                                     codes::BAD_DIALECT_FILE,
                                     span,
                                     format!("toolchain.{k} must be a command (a string), an OS table (windows, macos, linux), launch, settings or extensions"),
+                                );
+                            }
+                        }
+                    }
+                }
+                "runtime" => {
+                    for (word, v) in t {
+                        let known = crate::contract::RUNTIME_WORDS.iter().any(|(w, _)| w == word);
+                        match v.as_str().filter(|_| known) {
+                            Some(name) => {
+                                self.d.runtime.insert(word.clone(), name.to_string());
+                            }
+                            None => {
+                                let span = locate_key(&self.report.files[file].text, &["runtime"], word);
+                                let words: Vec<&str> = crate::contract::RUNTIME_WORDS.iter().map(|(w, _)| *w).collect();
+                                self.error(
+                                    file,
+                                    codes::BAD_DIALECT_FILE,
+                                    span,
+                                    format!("runtime.{word} must be one of {} with the name of the runtime's member", words.join(", ")),
                                 );
                             }
                         }

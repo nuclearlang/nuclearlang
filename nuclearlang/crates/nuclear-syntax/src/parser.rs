@@ -2097,6 +2097,10 @@ impl<'s> Parser<'s> {
                     args = self.type_list()?;
                     self.expect_punct(Punct::Gt);
                 }
+                // `bool` and `boolean` are one type, and the rest of the compiler knows one name
+                if name == "bool" {
+                    name = "boolean".into();
+                }
                 Some(Type { span: Span::new(start, self.prev_end()), kind: TypeKind::Named { name, args } })
             }
             TokenKind::Str(s) => {

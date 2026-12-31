@@ -1,3 +1,9 @@
+## 0.112.0
+
+- **Breaking**: the members of `Repository` the generated code calls have names no route takes: `send` is
+  `sendHttpRequest`, `attempt` is `attemptHttpRequest`, `recall` is `recallHttpRequest`, `target` is `httpTarget`. A
+  project of Nuclear only builds again.
+
 ## 0.111.0+1
 
 - The README and the package page link the website, the reference, the repository, the sample app and the issues. The

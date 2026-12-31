@@ -846,8 +846,8 @@ Output (`lib/components/characters/data/character_repository.dart`, without the 
 class CharacterRepository extends Repository {
   CharacterRepository() : super(path: 'character', saveLocal: true);
 
-  Future<Either<CharacterError, Character>> getOne(int id) => attempt(
-        () => send(
+  Future<Either<CharacterError, Character>> getOne(int id) => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.get,
           ':id',
           params: {'id': id},
@@ -859,8 +859,8 @@ class CharacterRepository extends Repository {
       );
 
   /// What `getOne` last answered for these arguments, from the local database: no request.
-  Future<Either<CharacterError, Character>> getOneAsLocal(int id) => attempt(
-        () => recall(
+  Future<Either<CharacterError, Character>> getOneAsLocal(int id) => attemptHttpRequest(
+        () => recallHttpRequest(
           'CharacterRepository.getOne',
           ':id',
           params: {'id': id},
@@ -870,8 +870,8 @@ class CharacterRepository extends Repository {
         (e) => Left(CharacterError(message: e.message)),
       );
 
-  Future<Either<CharacterError, Page<Character>>> getPage(int page) => attempt(
-        () => send(
+  Future<Either<CharacterError, Page<Character>>> getPage(int page) => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.get,
           '',
           params: {'page': page},
@@ -886,8 +886,8 @@ class CharacterRepository extends Repository {
   void purgeGetPage() => purgeCache('CharacterRepository.getPage');
 
   /// the API answers 404 when no character has that name
-  Future<Either<CharacterError, Page<Character>>> search(String name) => attempt(
-        () => send(
+  Future<Either<CharacterError, Page<Character>>> search(String name) => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.get,
           '',
           params: {'name': name},
@@ -897,7 +897,7 @@ class CharacterRepository extends Repository {
         (e) => Left(CharacterError(message: e.message)),
       );
 
-  Future<List<Character>> getMany(String ids) => send(
+  Future<List<Character>> getMany(String ids) => sendHttpRequest(
         HttpMethod.get,
         ':ids',
         pathParams: {'ids': ids},
@@ -906,15 +906,15 @@ class CharacterRepository extends Repository {
       );
 
   /// What `getMany` last answered for these arguments, from the local database: no request.
-  Future<List<Character>> getManyAsLocal(String ids) => recall(
+  Future<List<Character>> getManyAsLocal(String ids) => recallHttpRequest(
         'CharacterRepository.getMany',
         ':ids',
         pathParams: {'ids': ids},
         decode: Decode.list(Character.fromJson),
       );
 
-  Future<Either<CharacterError, Character>> save(CharacterParams character) => attempt(
-        () => send(
+  Future<Either<CharacterError, Character>> save(CharacterParams character) => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.post,
           '',
           params: {'character': character},

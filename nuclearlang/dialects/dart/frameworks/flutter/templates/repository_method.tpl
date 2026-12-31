@@ -1,6 +1,6 @@
 {{#ret_info.result}}
-{{ret}} {{name}}({{params}}) => attempt(
-      () => send(
+{{ret}} {{name}}({{params}}) => {{runtime.result}}(
+      () => {{runtime.request}}(
         HttpMethod.{{#decor.get}}get{{/decor.get}}{{#decor.post}}post{{/decor.post}}{{#decor.put}}put{{/decor.put}}{{#decor.patch}}patch{{/decor.patch}}{{#decor.delete}}delete{{/decor.delete}},
         {{#deco_args.path}}{{deco_args.path}}{{/deco_args.path}}{{^deco_args.path}}''{{/deco_args.path}},
 {{#param_groups.plain}}
@@ -41,7 +41,7 @@
     );
 {{/ret_info.result}}
 {{^ret_info.result}}
-{{ret}} {{name}}({{params}}) => send(
+{{ret}} {{name}}({{params}}) => {{runtime.request}}(
       HttpMethod.{{#decor.get}}get{{/decor.get}}{{#decor.post}}post{{/decor.post}}{{#decor.put}}put{{/decor.put}}{{#decor.patch}}patch{{/decor.patch}}{{#decor.delete}}delete{{/decor.delete}},
       {{#deco_args.path}}{{deco_args.path}}{{/deco_args.path}}{{^deco_args.path}}''{{/deco_args.path}},
 {{#param_groups.plain}}
@@ -89,8 +89,8 @@ void purge{{name|pascal}}() => purgeCache({{#deco_args.cacheKey}}{{deco_args.cac
 
 /// What `{{name}}` last answered for these arguments, from the local database: no request.
 {{#ret_info.result}}
-{{ret}} {{name}}AsLocal({{params}}) => attempt(
-      () => recall(
+{{ret}} {{name}}AsLocal({{params}}) => {{runtime.result}}(
+      () => {{runtime.recall}}(
         '{{owner}}.{{name}}',
         {{#deco_args.path}}{{deco_args.path}}{{/deco_args.path}}{{^deco_args.path}}''{{/deco_args.path}},
 {{#param_groups.plain}}
@@ -109,7 +109,7 @@ void purge{{name|pascal}}() => purgeCache({{#deco_args.cacheKey}}{{deco_args.cac
     );
 {{/ret_info.result}}
 {{^ret_info.result}}
-{{ret}} {{name}}AsLocal({{params}}) => recall(
+{{ret}} {{name}}AsLocal({{params}}) => {{runtime.recall}}(
       '{{owner}}.{{name}}',
       {{#deco_args.path}}{{deco_args.path}}{{/deco_args.path}}{{^deco_args.path}}''{{/deco_args.path}},
 {{#param_groups.plain}}

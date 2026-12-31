@@ -7,8 +7,8 @@ import 'package:todos_app/components/todos/domain/models/todo_error.dart';
 class TodoRepository extends Repository {
   TodoRepository() : super(path: 'todos', connection: 'todos', saveLocal: true);
 
-  Future<Either<TodoError, List<Todo>>> all() => attempt(
-        () => send(
+  Future<Either<TodoError, List<Todo>>> all() => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.get,
           '',
           local: 'TodoRepository.all',
@@ -19,8 +19,8 @@ class TodoRepository extends Repository {
       );
 
   /// What `all` last answered for these arguments, from the local database: no request.
-  Future<Either<TodoError, List<Todo>>> allAsLocal() => attempt(
-        () => recall(
+  Future<Either<TodoError, List<Todo>>> allAsLocal() => attemptHttpRequest(
+        () => recallHttpRequest(
           'TodoRepository.all',
           '',
           decode: Decode.list(Todo.fromJson),
@@ -29,8 +29,8 @@ class TodoRepository extends Repository {
         (e) => Left(TodoError(message: e.message)),
       );
 
-  Future<Either<TodoError, Todo>> one(int id) => attempt(
-        () => send(
+  Future<Either<TodoError, Todo>> one(int id) => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.get,
           ':id',
           params: {'id': id},
@@ -42,8 +42,8 @@ class TodoRepository extends Repository {
       );
 
   /// What `one` last answered for these arguments, from the local database: no request.
-  Future<Either<TodoError, Todo>> oneAsLocal(int id) => attempt(
-        () => recall(
+  Future<Either<TodoError, Todo>> oneAsLocal(int id) => attemptHttpRequest(
+        () => recallHttpRequest(
           'TodoRepository.one',
           ':id',
           params: {'id': id},
@@ -53,8 +53,8 @@ class TodoRepository extends Repository {
         (e) => Left(TodoError(message: e.message)),
       );
 
-  Future<Either<TodoError, Todo>> create(Todo input) => attempt(
-        () => send(
+  Future<Either<TodoError, Todo>> create(Todo input) => attemptHttpRequest(
+        () => sendHttpRequest(
           HttpMethod.post,
           '',
           params: {'input': input},

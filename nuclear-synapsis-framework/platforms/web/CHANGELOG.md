@@ -4,6 +4,8 @@ All notable changes to synapsis-web are written here; versions follow [Semantic 
 
 ## Unreleased
 
+- **A repository's method may be called `send`, `attempt`, `recall`, `target` or `result`**: the runtime's own members
+  are now `sendHttpRequest`, `attemptHttpRequest`, `resultOfHttpRequest` and `httpTarget`. Code that called them by hand changes the name.
 - **Nuclear University, the web track**: four lessons that grow the onboarding's app (a detail page, a guarded page,
   a library of npm, tests), `docs/08-guides/lesson-*.md`, after the lesson on state both app platforms share; the
   app they leave is `examples/university/todos_web_lessons`.

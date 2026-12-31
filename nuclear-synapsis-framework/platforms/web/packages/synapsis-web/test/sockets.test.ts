@@ -32,7 +32,7 @@ class NoteRepository extends Repository {
   }
 
   one(id: number): Promise<Note> {
-    return this.send(HttpMethod.get, ':id', { params: { id }, decode: Decode.one(Note.fromJson) });
+    return this.sendHttpRequest(HttpMethod.get, ':id', { params: { id }, decode: Decode.one(Note.fromJson) });
   }
 
   added() {

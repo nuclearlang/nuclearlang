@@ -6,6 +6,7 @@ publish = false
 
 [dependencies]
 nuclear-dialect = { path = "../../crates/nuclear-dialect" }
+nuclear-diag = { path = "../../crates/nuclear-diag" }
 nuclear-transpile = { path = "../../crates/nuclear-transpile" }
 
 # not part of the transpiler workspace

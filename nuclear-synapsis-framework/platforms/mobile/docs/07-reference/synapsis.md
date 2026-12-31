@@ -79,11 +79,11 @@ class CharacterRepository extends Repository {
   CharacterRepository() : super(path: 'character');
 
   Future<Character> getOne(int id) =>
-      send(HttpMethod.get, ':id', params: {'id': id}, decode: Decode.one(Character.fromJson));
+      sendHttpRequest(HttpMethod.get, ':id', params: {'id': id}, decode: Decode.one(Character.fromJson));
 }
 ```
 
-`send(method, path, {params, pathParams, query, body, headers, cache, cacheName, retry, decode})`:
+`sendHttpRequest(method, path, {params, pathParams, query, body, headers, cache, cacheName, retry, decode})`:
 
 - The path is added to the connection's `baseUrl` and the repository's `path`; `:name` takes the value of
   `params` or `pathParams` (encoded).
@@ -96,7 +96,7 @@ class CharacterRepository extends Repository {
   to 256 entries (`MemoryCache(maxEntries)`): when full, the expired ones go first and then the oldest.
 - Retries: GET, PUT and DELETE retry transient failures twice, waiting 300 ms, 600 ms...; POST and PATCH
   only with `retry`, because repeating a write can duplicate it.
-- A failure throws `HttpError`. `attempt(() => send(...), Right.new, (e) => Left(...))` turns a
+- A failure throws `HttpError`. `attemptHttpRequest(() => sendHttpRequest(...), Right.new, (e) => Left(...))` turns a
   `RepositoryError` (`HttpError`, `NotFound`) into a value (an fpdart `Either`).
 - `local: 'Repo.method'` saves the decoded value in the local database (§3.2) and
   `recall('Repo.method', path, {params, pathParams, query, decode})` answers it back for the same arguments
@@ -121,9 +121,9 @@ final alive = await Character.table.where({'status': 'Alive'}).orderBy('name').l
 | `getOne()`, `getMany()`, `count()`, `exists()`, `update({...})`, `delete()` | run the query (`count` ignores limit and offset) |
 | `Local.register(table, {component})`, `Local.table<T>()`, `Local.tables` | the registry by model type (`table.component` picks its settings); a model without a table is a `StateError` that names the fix |
 | `Local.configure(db, {component})`, `Local.settings([component])` | what `Synapsis.start` / `addConfig` pass from the configs' `local`; `settings` is the component's, else the project's, else encrypted |
-| `Local.store(call, value)`, `Local.recall(call)` | what `Repository.send(local:)` and `recall` use: the rows of a model or a list go to their table and the box `synapsis_calls` remembers their keys under `call` (`name|url?query`) |
+| `Local.store(call, value)`, `Local.recall(call)` | what `Repository.sendHttpRequest(local:)` and `recallHttpRequest` use: the rows of a model or a list go to their table and the box `synapsis_calls` remembers their keys under `call` (`name|url?query`) |
 | `Local.start()`, `Local.open(name, {component})`, `Local.reset()`, `Local.memory`, `Local.storage`, `Local.keyName` | opens hive in the app's support folder (not on web); `open` applies the component's settings (the AES key, `synapsis.local.key` in the secure storage, is made at the first encrypted box); `memory = true` (tests: `SynapsisTest.start`) keeps the boxes in memory, unencrypted; `reset` closes everything and forgets the settings |
-| `NotFound` | a `RepositoryError`: `find`/`getOne`'s `Left`, thrown by `recall` |
+| `NotFound` | a `RepositoryError`: `find`/`getOne`'s `Left`, thrown by `recallHttpRequest` |
 
 Every table is loaded in memory by hive (`Box`): it is for what a phone shows, not for millions of rows.
 

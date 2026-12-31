@@ -69,22 +69,21 @@ The pending work of the language, the compiler and the language server. A done i
 
 ## To decide with the user
 
-- **A repository method named as a member of its runtime's base class** (found 2026-12-30): a route called `send` makes a
-  client that does not compile in the mobile and web dialects (`Repository.send`); `attempt`, `path`, `target`, `local`
-  and `result` would too. To decide: rename the runtime's members (a change of the published packages) or refuse the name.
-- **A type that is not Nuclear's is accepted in silence** (found 2026-12-17 by spec 026's conformance port):
-  `active: bool` builds, written as the target's `bool`, though Nuclear's type is `boolean`; it is then not a boolean
-  to the compiler, so `"${active}"` gives Python's `True` instead of `true` (`show_bool` is never applied) and the
-  TypeScript build would not compile. Still written so: `nuclear-synapsis-framework/platforms/mobile/examples/
-  examples-flutter-dialect/flutter_app.nuc`, `widgets_tour.nuc`, `extensions/tools/nuclear-builder/spec_line.nuc`.
-  To decide: a diagnostic for an unknown type name (with the fix `boolean`), which changes what builds today.
-
 - A quick fix for N0217 (`data.fix` in the diagnostic; the language server would already apply it): offered, no
   answer.
 - Diagnostics of the closed files of a project in the editor: only if the user asks.
 
 ## Pending
 
+- **Two silences in an HTTP repository** (2026-12-31): `@get("result")` in a `repository` loses its path (only
+  `@get(path = "result")` is read there; a controller takes both), and a `model Note(id: int)` with its fields in the
+  header is written with two constructors by `nestjs`. Wanted: both read, or both an error of `nuclear check`.
+- **A repository method named `path`, `connection`, `http`, `local`, `saveLocal`, `purgeCache` or `stream`** (2026-12-31)
+  still meets a member of its runtime's base class: they are part of what a project may use, so they were not renamed
+  with `send`, `attempt`, `recall`, `target` and `result`. Wanted: an error that says it.
+- **`nuc` runs a program with a type that does not exist** (2026-12-31): N0220 is the transpiler's check only.
+- **The `typescript` dialect has no type definitions of its own** (2026-12-31): there a type `Vehicle` nothing declares
+  is accepted unless it is close to a known name.
 - **A condition whose type is not known, or a `boolean?`, is not judged** (N0123, 2026-12-30): `if flag` with
   `flag?: boolean` does not compile in Dart without its null check. Wanted: narrowing of nullable locals known to
   `static_type`, then N0123 for a `boolean?` too. `nuc` runs a program that was not checked by its own truth

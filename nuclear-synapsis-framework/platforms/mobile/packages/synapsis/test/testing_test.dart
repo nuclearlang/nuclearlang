@@ -8,7 +8,7 @@ import 'package:mocktail/mocktail.dart';
 class Repo extends Repository {
   Repo() : super(path: 'items');
 
-  Future<String> name(int id) => send(HttpMethod.get, ':id', params: {'id': id}, decode: Decode.value);
+  Future<String> name(int id) => sendHttpRequest(HttpMethod.get, ':id', params: {'id': id}, decode: Decode.value);
 }
 
 class MockRepo extends Mock implements Repo {}

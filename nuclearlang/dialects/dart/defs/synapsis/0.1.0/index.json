@@ -174,7 +174,7 @@
   "PopupType": {"supers":["Enum"],"members":[]},
   "Popups": {"supers":["Object"],"members":[],"params":[]},
   "RemoteDictionaries": {"supers":["Object"],"members":["client","headers","url"],"params":["url","headers","client"]},
-  "Repository": {"supers":["Object"],"members":["attempt","connection","http","local","path","purgeCache","recall","saveLocal","send","target"],"params":["path","connection","saveLocal"]},
+  "Repository": {"supers":["Object"],"members":["attemptHttpRequest","connection","http","httpTarget","local","path","purgeCache","recallHttpRequest","saveLocal","sendHttpRequest"],"params":["path","connection","saveLocal"]},
   "RepositoryError": {"kind":"interface","supers":["Object","Exception"],"members":["message"],"params":[]},
   "Rules": {"supers":["Object"],"members":[],"params":[]},
   "ScreenTransition": {"supers":["Enum"],"members":[]},

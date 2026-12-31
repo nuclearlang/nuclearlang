@@ -42,6 +42,9 @@ Error = "AppError"
 # JSON texts and an entity keeps them exactly (synapsis.exact)
 bigint = "BigInt"
 bigdouble = "BigDouble"
+# the members of the runtime the templates write inside the user's classes: Nuclear's word = the name here
+[runtime]
+request = "send_http_request"
 
 [names]
 written = ["Result", "Ok", "Err", "AppError", "Model", "BigInt", "BigDouble", "Awaitable", "Annotated", "MinLen", "MaxLen", "Ge", "Le",

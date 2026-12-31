@@ -78,10 +78,10 @@ class CharacterRepository extends Repository {
 
   /// GET character/:id
   Future<Character> getOne(int id) =>
-      send(HttpMethod.get, ':id', params: {'id': id}, decode: Decode.one(Character.fromJson));
+      sendHttpRequest(HttpMethod.get, ':id', params: {'id': id}, decode: Decode.one(Character.fromJson));
 
   /// GET character?page=2, cached for 10 minutes for each page
-  Future<List<Character>> getPage(int page) => send(
+  Future<List<Character>> getPage(int page) => sendHttpRequest(
         HttpMethod.get,
         '',
         params: {'page': page},
@@ -96,7 +96,7 @@ class CharacterRepository extends Repository {
   form the body of a POST, PUT or PATCH.
 - A failed request throws `HttpError` (`message`, `statusCode`, `timeout`, `offline`). `attempt` turns it
   into a value, for example an `Either` of [fpdart](https://pub.dev/packages/fpdart):
-  `attempt(() => getOne(id), Right.new, (e) => Left(e.message))`.
+  `attemptHttpRequest(() => getOne(id), Right.new, (e) => Left(e.message))`.
 - GET, PUT and DELETE retry temporary failures twice; POST and PATCH only with `retry`.
 - `purgeCache('CharacterRepository.getPage')` removes the cached pages; logging out clears the cache.
 

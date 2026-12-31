@@ -175,6 +175,7 @@ file; a Synapsis project names its dialect in `config.nuc` ([projects.md](projec
 | `[functions]` | Function shortcuts |
 | `[toolchain]` | What the `nuclear` CLI and the editors run in the generated project (`build/` or the dialect's output): `needs` (the toolchain its commands run with, `python` or `node`: the one that comes with NuclearLang, first in their PATH, ADR-platform-0018); shell commands `install`, `compile`, `run`, `test`, `serve` (the editor's own server), and `url` (where the app answers: the default of the machine's registry of projects, which gives each project its own port, `nuclear projects`; `{{url}}` and `{{port}}` of `run` and of the launches are the project's own), `web_url` (an app that also runs as a web page: where `nuclear run` serves it, the registry's default), `ready` (the line of `run` that means it is up), `installed` (the folder that means `install` ran), `install_local` (run by `install` once per dependency of `config.nuc` that is a folder, `{{path}}`: a package manager keeps the old copy of a folder whose version did not change); placeholders `{{packages}}` (the installation's runtimes), `{{url}}`, `{{port}}`, `{{host}}`; `migrate_make`, `migrate`, `migrate_down` for `nuclear migrate` with `{{message}}` and `{{migrations}}` (the project's `migrations/` folder), quoted for the shell (ADR-backend-0001); for `nuclear add|remove <package>` (ADR-lang-0008): `package_add` (`{{requirement}}`), `package_remove` (`{{name}}`), `package_version` (prints the installed version of `{{name}}`), `package_defs` (the generator: `{{defs_name}}`, `{{name}}`, `{{version}}`, `{{defs}}` the project's `defs/` folder, `{{modules}}`, `{{depends}}` the definitions of the language itself, `{{tools}}` the installation's tools), `package_companion` (prints the package that carries the types of `{{name}}` when it is another one, or nothing), and the texts `package_requirement` (how a name and a version are one requirement: `{{name}}@{{version}}`), `package_constraint` (what `config.nuc` writes for the resolved `{{version}}`: `^{{version}}`) and `package_exact` (what a version written bare gets before it: `==`). `[toolchain.linux|macos|windows]` override a key on that system. `[[toolchain.launch]]` are the editor's debug configurations, `[toolchain.settings]` its settings and `extensions` the editor extensions it recommends, with `{{name}}`, `{{app}}`, `{{url}}`, `{{port}}` (ADR-synapsis-0001, ADR-cli-0001) |
 | `[call_site]` | `Module.method(...)` calls that receive where they are written (§5.3.1) |
+| `[runtime]` | The dictionary of the runtime's members the templates write inside the user's declarations: Nuclear's word = its name in this dialect (§5.3.2) |
 | `[names]` | `globals` (names of the environment), `not_constructors` (PascalCase names called without `new`) and `written` (names templates write, like `Right`/`Left`: imported if the generated code contains them) |
 | `[kinds.<word>]` | Header words that generate whole declarations: `stateless`, `controller`... |
 | `[decorators]` | Decorators the templates read (`consumed`), that provide objects (`provide`), that do not return (`void`), that are the target's own annotations (`annotations`) and the arguments of each one (`args`, N0217) ([projects.md](projects.md) §5) |
@@ -380,6 +381,25 @@ usecase GetPageUseCase
 ```dart
 Log.d('page loaded', at: 'characters › usecase › GetPageUseCase.exec · components/characters/domain/usecases/get_page_usecase.nuc:3');
 ```
+
+#### 5.3.2 `[runtime]`: the runtime's members a template writes
+
+A repository's method is written in terms of what its base class gives. Nuclear has a word for each of those members,
+and each dialect says its name there; a template reads `{{runtime.<word>}}`, never the name:
+
+| Word | What it means | `flutter` | `react` | `nestjs` | `fastapi` |
+|---|---|---|---|---|---|
+| `request` | a repository's method makes its HTTP request | `sendHttpRequest` | `sendHttpRequest` | `sendHttpRequest` | `send_http_request` |
+| `result` | a request whose failure is a value (`Result`) | `attemptHttpRequest` | `resultOfHttpRequest` | | |
+| `recall` | what a request saved in the local database, with no network | `recallHttpRequest` | | | |
+
+```toml
+[runtime]
+request = "sendHttpRequest"
+```
+
+The name is one nobody gives to a route: a method of the user with the same name would replace the runtime's (a route
+`send` is a method `send`). Another word is an error of the dialect (`N0206`).
 
 ### 5.4 `[kinds.<word>]`: generated declarations
 
@@ -669,7 +689,7 @@ Only what sections 1–6 describe, with files in `dialects/<name>/`:
 
 | File | Content |
 |---|---|
-| `dialect.toml` | `[dialect]` (`name`, `extends`, `replaces`, `defs`), `[syntax]`, `[types]`, `[operators]`, `[options]`, `[imports]`, `[auto_imports]`, `[functions]`, `[call_site]`, `[kinds.*]`, `[modifiers]`, `[clauses]`, `[decorators]`, `[names]`, `[project]`, `[architecture]` |
+| `dialect.toml` | `[dialect]` (`name`, `extends`, `replaces`, `defs`), `[syntax]`, `[types]`, `[operators]`, `[options]`, `[imports]`, `[auto_imports]`, `[functions]`, `[call_site]`, `[runtime]`, `[kinds.*]`, `[modifiers]`, `[clauses]`, `[decorators]`, `[names]`, `[project]`, `[architecture]` |
 | `templates/*.tpl` | long templates, with the Mustache subset of §4 |
 | `keywords.toml` | reserved words of the target (escaped automatically) |
 | `spec.md` | the rules the dialect adds to the base, its translation table and the equivalences of the base examples |

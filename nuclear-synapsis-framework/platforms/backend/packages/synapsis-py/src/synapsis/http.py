@@ -84,7 +84,7 @@ class HttpRepository:
             raise RuntimeError(f"the Http connection '{self.connection_name}' is not open (is it in the app's connections?)")
         return client
 
-    async def send(self, method: str, path: str, params: dict[str, Any], decode: Any = None) -> Result[AppError, Any]:
+    async def send_http_request(self, method: str, path: str, params: dict[str, Any], decode: Any = None) -> Result[AppError, Any]:
         url, query, body = split(join(self.path, path), method, params)
         try:
             r = await self.http().request(method, url, params=query or None, json=body)

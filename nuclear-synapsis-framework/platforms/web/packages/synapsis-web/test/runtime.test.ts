@@ -59,15 +59,15 @@ class NoteRepository extends Repository {
   }
 
   one(id: number): Promise<Result<NoteError, Note>> {
-    return this.attempt(
-      () => this.send(HttpMethod.get, ':id', { params: { id }, decode: Decode.one(Note.fromJson) }),
+    return this.attemptHttpRequest(
+      () => this.sendHttpRequest(HttpMethod.get, ':id', { params: { id }, decode: Decode.one(Note.fromJson) }),
       Ok,
       (e) => Err(new NoteError(e.message)),
     );
   }
 
   byTag(tag: string): Promise<Note[]> {
-    return this.send(HttpMethod.get, '', {
+    return this.sendHttpRequest(HttpMethod.get, '', {
       params: { tag },
       cache: new Cache({ ttl: 60_000 }),
       cacheName: 'NoteRepository.byTag',
@@ -76,7 +76,7 @@ class NoteRepository extends Repository {
   }
 
   create(title: string): Promise<Note> {
-    return this.send(HttpMethod.post, '', { params: { title }, decode: Decode.one(Note.fromJson) });
+    return this.sendHttpRequest(HttpMethod.post, '', { params: { title }, decode: Decode.one(Note.fromJson) });
   }
 }
 

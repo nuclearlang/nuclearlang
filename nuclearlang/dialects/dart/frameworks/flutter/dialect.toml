@@ -618,6 +618,11 @@ async_methods = true
 template = { file = "templates/genkit_knowledge.tpl" }
 [kinds.knowledge.syntax]
 field = "{{#override}}@override\n{{/override}}final {{#type}}{{type}}{{/type}}{{^type}}var{{/type}} {{name}}{{#default}} = {{default}}{{/default}};"
+# the members of the runtime the templates write inside the user's classes: Nuclear's word = the name here
+[runtime]
+request = "sendHttpRequest"
+result = "attemptHttpRequest"
+recall = "recallHttpRequest"
 
 # extension methods (imported when the code writes them): navigation by screen
 # (context.goTo(Screen(...)), context.pushTo(...), context.goBack(value)) and test helpers

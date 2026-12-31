@@ -9,9 +9,9 @@ export class TodoRepository extends Repository {
   }
 
   all(): Promise<Result<TodoError, Todo[]>> {
-    return this.result(
+    return this.resultOfHttpRequest(
       () =>
-        this.send(HttpMethod.get, '', {
+        this.sendHttpRequest(HttpMethod.get, '', {
           decode: Decode.list(Todo.fromJson),
         }),
       (e) => new TodoError({ message: e.message }),
@@ -19,9 +19,9 @@ export class TodoRepository extends Repository {
   }
 
   one(id: number): Promise<Result<TodoError, Todo>> {
-    return this.result(
+    return this.resultOfHttpRequest(
       () =>
-        this.send(HttpMethod.get, ':id', {
+        this.sendHttpRequest(HttpMethod.get, ':id', {
           params: { id },
           decode: Decode.one(Todo.fromJson),
         }),

@@ -10,9 +10,9 @@ export class TaskRepository extends Repository {
   }
 
   all(): Promise<Result<TaskError, Task[]>> {
-    return this.result(
+    return this.resultOfHttpRequest(
       () =>
-        this.send(HttpMethod.get, '', {
+        this.sendHttpRequest(HttpMethod.get, '', {
           decode: Decode.list(Task.fromJson),
         }),
       (e) => new TaskError({ message: e.message }),
@@ -20,9 +20,9 @@ export class TaskRepository extends Repository {
   }
 
   create(input: Task): Promise<Result<TaskError, Task>> {
-    return this.result(
+    return this.resultOfHttpRequest(
       () =>
-        this.send(HttpMethod.post, '', {
+        this.sendHttpRequest(HttpMethod.post, '', {
           params: { input },
           decode: Decode.one(Task.fromJson),
         }),

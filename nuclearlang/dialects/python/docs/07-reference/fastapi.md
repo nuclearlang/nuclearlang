@@ -304,7 +304,7 @@ class CharacterRepository(HttpRepository):
     path = "character"
 
     async def one(self, id: int) -> Result[AppError, Character]:
-        return await self.send("GET", ":id", { "id": id }, Character)
+        return await self.send_http_request("GET", ":id", { "id": id }, Character)
 ```
 
 ### 2.3 Model

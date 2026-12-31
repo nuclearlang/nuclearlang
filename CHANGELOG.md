@@ -4,6 +4,16 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 ## Unreleased
 
+- **Breaking: a condition is a `boolean`, as in Rust** (N0123, ADR-lang-0016): `if items`, `while n` or `if user` meant
+  something different in each target. Write `if not items.isEmpty`, `while n != 0`, `if user != null`.
+- **Breaking: a type is Nuclear's or a declared class** (N0220), also in a file built alone: `p: Persoon` with no such
+  class, `x: float` or `s: str` were accepted and failed in the target. `bool` and `boolean` are now one type.
+- **A route may be called `send`, `attempt`, `recall`, `target` or `result`**: the runtimes' own members have other names
+  (`sendHttpRequest`, `send_http_request`), written in each dialect's `[runtime]` dictionary. A project that called
+  `send(...)` of its repository by hand changes the name.
+- Errors `nuclear check` did not see: a contract's simple parameters of a `@post` are read from the URL (generate your
+  clients again); `repo.where(...).getOne()` gives its value; a model may hold an entity; `x!` on a checked field; a
+  lambda's default values; static fields of a model; a `stateful` that handles a `Result`; `AwsPush(automatic = false)`.
 - **`@pragma("vm:entry-point")` in a mobile app.** Above a function, a module or a method, it is written as it is in the
   generated code: a release build keeps what only native code calls, like the function that receives a push with the app
   closed. The other values are written the same way; an argument that is not a literal text is N0217, and a place that

@@ -14,9 +14,9 @@ export class CharacterRepository extends Repository {
   }
 
   getOne(id: number): Promise<Result<CharacterError, Character>> {
-    return this.result(
+    return this.resultOfHttpRequest(
       () =>
-        this.send(HttpMethod.get, ':id', {
+        this.sendHttpRequest(HttpMethod.get, ':id', {
           params: { id },
           decode: Decode.one(Character.fromJson),
         }),
@@ -25,9 +25,9 @@ export class CharacterRepository extends Repository {
   }
 
   getPage(page: number): Promise<Result<CharacterError, Page<Character>>> {
-    return this.result(
+    return this.resultOfHttpRequest(
       () =>
-        this.send(HttpMethod.get, '', {
+        this.sendHttpRequest(HttpMethod.get, '', {
           params: { page },
           cache: new Cache({ ttl: 600000 }),
           cacheName: 'CharacterRepository.getPage',
@@ -43,9 +43,9 @@ export class CharacterRepository extends Repository {
 
   /** the API answers 404 when no character has that name */
   search(name: string): Promise<Result<CharacterError, Page<Character>>> {
-    return this.result(
+    return this.resultOfHttpRequest(
       () =>
-        this.send(HttpMethod.get, '', {
+        this.sendHttpRequest(HttpMethod.get, '', {
           params: { name },
           decode: Decode.one((json) => Page.fromJson(json, (o) => Character.fromJson(o as Json))),
         }),
@@ -54,16 +54,16 @@ export class CharacterRepository extends Repository {
   }
 
   getMany(ids: string): Promise<Character[]> {
-    return this.send(HttpMethod.get, ':ids', {
+    return this.sendHttpRequest(HttpMethod.get, ':ids', {
       pathParams: { ids },
       decode: Decode.list(Character.fromJson),
     });
   }
 
   save(character: CharacterParams): Promise<Result<CharacterError, Character>> {
-    return this.result(
+    return this.resultOfHttpRequest(
       () =>
-        this.send(HttpMethod.post, '', {
+        this.sendHttpRequest(HttpMethod.post, '', {
           params: { character },
           retry: 1,
           decode: Decode.one(Character.fromJson),

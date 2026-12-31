@@ -48,7 +48,7 @@ The base entry also re-exports what a view needs from React (`createElement`, `F
 - **Providers.** `@screen(providers)` wraps the screen in `Providers`; `Manager.method()` inside its views is
   `this.manager(Manager).method()`, which reads the provided manager without a hook, so it works in a callback.
   `useManager` and `useStateOf` are hooks: only in `build`.
-- **Repositories.** Each method is an http call through `send`, with the mobile platform's rules: the path is
+- **Repositories.** Each method is an http call through `sendHttpRequest`, with the mobile platform's rules: the path is
   appended to the connection's base, `:name` takes a parameter, the other parameters go to the query (GET, DELETE)
   or the JSON body; a cache by key with a ttl; retries on transient failures. The adapter is the `Transport` the
   repository is bound to (`Synapsis.transport(name)`): `Http` (fetch), `WebSocket` (a request frame and its answer)

@@ -482,6 +482,17 @@ pub const KIND_VARS: &[&str] = &[
     "component", "doc", "field_decor",
     // the `[plugin] values` of the package whose source the declaration is (ADR-platform-0017)
     "package",
+    // the dialect's `[runtime]` dictionary
+    "runtime",
+];
+
+/// The members of a platform's runtime the templates write inside the user's declarations: Nuclear's word and what
+/// it means. `[runtime]` of each dialect says the name it takes there (`request = "sendHttpRequest"`): one a person
+/// would not give to a method of theirs, because a route called `send` must be able to be a method `send`.
+pub const RUNTIME_WORDS: &[(&str, &str)] = &[
+    ("request", "a repository's method makes its HTTP request"),
+    ("result", "a request whose failure is a value: `Result`"),
+    ("recall", "what a request saved in the local database, with no network"),
 ];
 
 pub struct OptionSpec {

@@ -4,7 +4,7 @@ import 'package:synapsis/synapsis.dart';
 class EpisodeRepository extends Repository {
   EpisodeRepository() : super(path: 'episode');
 
-  Future<List<Episode>> getMany(String ids) => send(
+  Future<List<Episode>> getMany(String ids) => sendHttpRequest(
         HttpMethod.get,
         ':ids',
         params: {'ids': ids},

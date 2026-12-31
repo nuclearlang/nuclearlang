@@ -17,7 +17,7 @@ class Character {
 class CharacterRepository extends Repository {
   CharacterRepository() : super(path: 'character');
 
-  Future<List<Character>> getPage(int page) => send(
+  Future<List<Character>> getPage(int page) => sendHttpRequest(
         HttpMethod.get,
         '',
         params: {'page': page},

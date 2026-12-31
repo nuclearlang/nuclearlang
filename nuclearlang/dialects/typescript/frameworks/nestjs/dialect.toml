@@ -41,6 +41,9 @@ route_param = ":name"              # @get("{id}") of the platform → @Get(':id'
 # a use case fails with an AppError (NotFound, Invalid, Conflict...): its status is the HTTP answer
 Error = "AppError"
 DateTime = "Date"
+# the members of the runtime the templates write inside the user's classes: Nuclear's word = the name here
+[runtime]
+request = "sendHttpRequest"
 
 [names]
 written = ["Result", "Ok", "Err", "AppError", "Injectable", "Controller", "Model", "Entity", "Table", "Column", "DataType",

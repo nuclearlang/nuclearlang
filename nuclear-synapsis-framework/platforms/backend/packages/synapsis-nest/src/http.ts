@@ -51,7 +51,7 @@ export abstract class HttpRepository {
   path = '';
   connectionName = 'default';
 
-  protected async send<T>(method: string, path: string, params: Record<string, unknown>): Promise<Result<AppError, T>> {
+  protected async sendHttpRequest<T>(method: string, path: string, params: Record<string, unknown>): Promise<Result<AppError, T>> {
     const http = connection(Http, this.connectionName).options;
     const { url, query, body } = splitParams(joinPath(this.path, path), method, params);
     const qs = new URLSearchParams(query).toString();
