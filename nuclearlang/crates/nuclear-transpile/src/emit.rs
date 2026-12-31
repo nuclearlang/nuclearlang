@@ -8634,7 +8634,7 @@ impl<'a> Emitter<'a> {
     }
 
     /// A type written in the file is Nuclear's or a declaration: of the file, of the project, imported or of the
-    /// type definitions (N0220). Checked in a file built alone too: it says where its other names come from (`use`).
+    /// type definitions (N0220). Checked in a file built alone too, but for a class in a platform's dialect.
     fn check_type_name(&mut self, name: &str, span: Span) {
         // what other languages call Nuclear's own types: an error also where the target has a class of that name
         let own = match name {
@@ -8662,6 +8662,10 @@ impl<'a> Emitter<'a> {
         }
         let names = self.decl_names.keys().chain(self.decls.keys()).chain(self.d.auto_imports.keys()).map(String::as_str);
         let near = own.or_else(|| closest(name, PRIMITIVES.iter().copied().chain(NUCLEAR_TYPES.iter().copied()).chain(names)));
+        // a piece of a platform's project built alone does not see the classes of the files beside it
+        if is_pascal(name) && self.project.is_none() && self.d.platform.is_some() {
+            return;
+        }
         // a dialect without type definitions cannot tell a class of the target (`HTMLElement`) from a mistake: there
         // only a name close to a known one is reported
         if is_pascal(name) && near.is_none() && self.d.typedefs.packages.is_empty() {

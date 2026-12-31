@@ -1,7 +1,7 @@
 name: synapsis_push_firebase
 description: >-
   Push notifications for Flutter apps with synapsis through Firebase Cloud Messaging, and through Amazon SNS with its token. A runtime of NuclearLang.
-version: 0.111.0
+version: 0.112.0
 repository: https://github.com/nuclearlang/nuclearlang/tree/main/nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_firebase
 homepage: https://nuclearlang.github.io
 documentation: https://nuclearlang.github.io/mobile/reference/mobile

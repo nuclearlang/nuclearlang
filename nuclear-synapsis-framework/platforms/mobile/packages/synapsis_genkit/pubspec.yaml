@@ -1,7 +1,7 @@
 name: synapsis_genkit
 description: >-
   Genkit for Flutter apps: chats with tools and streaming, typed flows, remote flows and search by meaning. A runtime of NuclearLang with synapsis.
-version: 0.111.0
+version: 0.112.0
 repository: https://github.com/nuclearlang/nuclearlang/tree/main/nuclear-synapsis-framework/platforms/mobile/packages/synapsis_genkit
 homepage: https://nuclearlang.github.io
 documentation: https://nuclearlang.github.io/mobile/guide/genkit

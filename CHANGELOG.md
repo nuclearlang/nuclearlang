@@ -6,7 +6,7 @@ All notable changes to nuclear are written here; versions follow [Semantic Versi
 
 - **Breaking: a condition is a `boolean`, as in Rust** (N0123, ADR-lang-0016): `if items`, `while n` or `if user` meant
   something different in each target. Write `if not items.isEmpty`, `while n != 0`, `if user != null`.
-- **Breaking: a type is Nuclear's or a declared class** (N0220), also in a file built alone: `p: Persoon` with no such
+- **Breaking: a type is Nuclear's or a declared class** (N0220): `p: Persoon` with no such
   class, `x: float` or `s: str` were accepted and failed in the target. `bool` and `boolean` are now one type.
 - **A route may be called `send`, `attempt`, `recall`, `target` or `result`**: the runtimes' own members have other names
   (`sendHttpRequest`, `send_http_request`), written in each dialect's `[runtime]` dictionary. A project that called

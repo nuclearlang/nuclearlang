@@ -2,7 +2,7 @@ name: synapsis
 description: >-
   Clean architecture for Flutter: repositories, state, events, sessions, routing, forms and translations.
   The runtime of NuclearLang apps (nuclearlang.github.io).
-version: 0.111.0
+version: 0.112.0
 repository: https://github.com/nuclearlang/nuclearlang/tree/main/nuclear-synapsis-framework/platforms/mobile/packages/synapsis
 homepage: https://nuclearlang.github.io
 documentation: https://nuclearlang.github.io/mobile/reference/synapsis

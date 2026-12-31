@@ -45,7 +45,7 @@ regular package that you can use by hand.
 
 ```yaml
 dependencies:
-  synapsis: ^0.111.0
+  synapsis: ^0.112.0
 ```
 
 Configure the app once and start it before `runApp`:

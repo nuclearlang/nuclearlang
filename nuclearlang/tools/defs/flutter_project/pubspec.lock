@@ -968,49 +968,49 @@ packages:
       path: "../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis"
       relative: true
     source: path
-    version: "0.111.0"
+    version: "0.112.0"
   synapsis_genkit:
     dependency: "direct main"
     description:
       path: "../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_genkit"
       relative: true
     source: path
-    version: "0.111.0"
+    version: "0.112.0"
   synapsis_notifications:
     dependency: "direct main"
     description:
       path: "../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_notifications"
       relative: true
     source: path
-    version: "0.111.0"
+    version: "0.112.0"
   synapsis_push_airship:
     dependency: "direct main"
     description:
       path: "../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_airship"
       relative: true
     source: path
-    version: "0.111.0"
+    version: "0.112.0"
   synapsis_push_firebase:
     dependency: "direct main"
     description:
       path: "../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_firebase"
       relative: true
     source: path
-    version: "0.111.0"
+    version: "0.112.0"
   synapsis_push_onesignal:
     dependency: "direct main"
     description:
       path: "../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_onesignal"
       relative: true
     source: path
-    version: "0.111.0"
+    version: "0.112.0"
   synapsis_push_pushwoosh:
     dependency: "direct main"
     description:
       path: "../../../../nuclear-synapsis-framework/platforms/mobile/packages/synapsis_push_pushwoosh"
       relative: true
     source: path
-    version: "0.111.0"
+    version: "0.112.0"
   term_glyph:
     dependency: transitive
     description:

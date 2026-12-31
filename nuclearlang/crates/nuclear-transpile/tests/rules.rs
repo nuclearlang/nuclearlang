@@ -2005,7 +2005,13 @@ fn bool_and_boolean_are_one_type() {
 fn a_type_is_nuclears_or_a_declared_class() {
     let src = |t: &str| format!("Person(name: string)\n  age: int = 0\n\ngreet(p: {t}, ps: {t}[], m: <string, {t}>, f: (x: {t}) => void) {t}?\n  print(p, ps, m, f)\n  null\n");
     for d in ["typescript", "dart", "python", "flutter", "fastapi", "nestjs", "react"] {
+        // a piece of a platform's project alone does not see the classes of the other files
+        let platform = ["flutter", "fastapi", "nestjs", "react"].contains(&d);
         for wrong in ["Persoon", "person", "str", "float"] {
+            if platform && wrong == "Persoon" {
+                assert!(codes(&src(wrong), d).is_empty(), "{d}");
+                continue;
+            }
             let found = codes(&src(wrong), d);
             assert!(found.len() >= 5 && found.iter().all(|c| *c == "N0220"), "{d} {wrong}: {found:?}");
         }
@@ -2014,7 +2020,7 @@ fn a_type_is_nuclears_or_a_declared_class() {
         }
     }
     // a class nothing declares and that looks like no other: known to be wrong where the target's classes are known
-    for d in ["dart", "python", "flutter", "fastapi", "nestjs", "react"] {
+    for d in ["dart", "python"] {
         assert!(codes(&src("Vehicle"), d).contains(&"N0220"), "{d}");
     }
     // a type parameter, an imported class
